@@ -269,9 +269,12 @@
         });
         if(result.verified!==true||!hasUsableSources){
           factCheckComplete=false;factCheckSubmitted=false;
-          next.disabled=false;next.textContent="Retry live check";
-          speak("Guardian could not confirm this claim with usable source evidence. This task is not complete. Please review the limitations and try another current-affairs claim.");
-          status("Unverified: Guardian did not return a source-backed verdict. This task is not complete; try another claim.",true);
+          const answerBox=root.querySelector("#fg-answer");if(answerBox)answerBox.value="";
+          next.disabled=false;next.textContent="Check new claim";
+          speak("Guardian could not confirm this claim with usable source evidence. This task is not complete. Please enter a different current-affairs claim.",()=>beginTimer(()=>{
+            status("Time expired. Try another current-affairs claim.",true);renderTaskRetry()
+          }));
+          status("Unverified: Guardian did not return a source-backed verdict. This task is not complete; enter a different claim.",true);
           return;
         }
         factCheckComplete=true;
