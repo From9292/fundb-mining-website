@@ -175,10 +175,13 @@ def main() -> int:
             and "byId('authGate').hidden=true; byId('appShell').hidden=true;" in website,
             "Dashboard must remain hidden until Guardian completion")
     require("window.fundbGuardianFactCheck" in website
+            and "window.fundbGuardianVoiceToken" in website
             and "LIVE SOURCE CHECK" in guardian
+            and "ensureRealtimeVoice" in guardian
+            and "gpt-realtime-2.1-mini" in (ROOT.parent / "appwrite-function/index.js").read_text(encoding="utf-8")
             and "does not verify identity" in guardian
             and "AI-assisted assessment, not a guarantee of truth" in guardian,
-            "Guardian must use the authenticated live fact-check API and must not claim identity verification")
+            "Guardian must use authenticated live fact-checking and secure AI voice without claiming identity verification")
     require("Earn FundB Together. Powered by BNB Smart Chain." in website
             and 'id="webLaunchCount">100' in website
             and "setInterval" in website,
