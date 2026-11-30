@@ -1,5 +1,6 @@
 /* FundB Guardian onboarding with authenticated, source-backed live current-affairs checks.
- * Voice playback remains device/browser speech synthesis; this is not identity verification.
+ * Voice uses authenticated OpenAI Realtime audio when configured, with device speech fallback.
+ * This is not identity verification.
  */
 (() => {
   'use strict';
@@ -252,7 +253,7 @@
     }
     if(step===2){
       const answer=root.querySelector("#fg-answer")?.value.trim()||"";
-      if(seconds<=0){status("Time expired. Try again.",true);renderTaskRetry();return}
+      if(seconds<=0){factCheckSubmitted=false;factCheckResult=null;factCheckComplete=false;render();status("Time expired. A fresh current-affairs attempt has started.",true);return}
       if(answer.length<25){status("Please provide a meaningful answer of at least 25 characters before the timer ends.",true);return}
       if(factCheckComplete){step=3;render();return}
       if(!factCheckSubmitted && seconds<=0){status("Time expired. Try the current-affairs task again.",true);renderTaskRetry();return}
