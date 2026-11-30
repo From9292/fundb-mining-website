@@ -427,6 +427,26 @@ const registerFundBDevice = async () => {
   );
   let result = {};
 
+
+window.fundbGuardianVoiceToken = async () => {
+  await account.get();
+  const execution = await functions.createExecution(
+    FUNDB_FUNCTION_ID,
+    JSON.stringify({ action: 'guardianVoiceToken' }),
+    false,
+    '/',
+    'POST'
+  );
+  let result = {};
+  try { result = execution.responseBody ? JSON.parse(execution.responseBody) : {}; }
+  catch (_) { throw new Error('Guardian received an unreadable voice-session response.'); }
+  if (execution.responseStatusCode < 200 || execution.responseStatusCode >= 300 || !result.ok || !result.clientSecret) {
+    const error = new Error(result.message || 'Guardian AI voice is unavailable.');
+    error.code = result.code || 'GUARDIAN_VOICE_FAILED';
+    throw error;
+  }
+  return result;
+};
 window.fundbGuardianFactCheck = async ({ claim, country }) => {
   await account.get();
   const execution = await functions.createExecution(
