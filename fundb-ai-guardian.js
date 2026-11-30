@@ -41,7 +41,7 @@
   @keyframes fg-breathe{to{transform:translateY(-3px);box-shadow:0 0 0 11px #e8b83e12,0 0 40px #e8b83e88}}
   @keyframes fg-talk{from{height:3px}to{height:10px}}
   `;
-  let root, step=1, timerId=null, seconds=15, chosenCountry="", currentWord="", recognition=null, timerActive=false, factCheckComplete=false, factCheckResult=null, realtimeVoice=null, realtimeVoicePromise=null;
+  let root, step=1, timerId=null, seconds=15, chosenCountry="", currentWord="", recognition=null, timerActive=false, factCheckComplete=false, factCheckSubmitted=false, factCheckResult=null, realtimeVoice=null, realtimeVoicePromise=null;
   function stopTimer(){if(timerId){clearInterval(timerId);timerId=null}timerActive=false}
   function stopVoice(){
     try{window.speechSynthesis?.cancel()}catch(_){}
@@ -177,7 +177,7 @@
       <div id="fg-task"></div>
       <div class="fg-actions"><button id="fg-speak" class="secondary" type="button">Speak instructions</button><button id="fg-next" type="button">Continue</button></div>
       <p class="fg-note" id="fg-status" aria-live="polite">Voice support depends on your browser and device.</p>
-      <p class="fg-note">Important: live fact-checking checks a claim against web sources; it does not verify identity, prove physical location, or decide account eligibility. Voice is AI-generated when the secure Realtime service is configured; device speech is the fallback. AI voice is not a human voice.</p>
+      <p class="fg-note">Important: live fact-checking checks a claim against web sources; it does not verify identity, prove physical location, or decide account eligibility. Guardian voice is AI-generated, not a human voice; device speech is the fallback.</p>
     </div>`;
     document.body.appendChild(root);
     root.querySelector("#fg-speak").addEventListener("click",()=>speak(instructionText()));
@@ -248,16 +248,16 @@
     if(step===1){
       const sel=root.querySelector("#fg-country"),confirm=root.querySelector("#fg-confirm");
       if(!sel.value||!confirm.checked){status("Select your current country and confirm it before continuing.",true);return}
-      chosenCountry=sel.value;factCheckComplete=false;factCheckResult=null;safeStorage.set("fundb_guardian_country",chosenCountry);step=2;render();return;
+      chosenCountry=sel.value;factCheckComplete=false;factCheckSubmitted=false;factCheckResult=null;safeStorage.set("fundb_guardian_country",chosenCountry);step=2;render();return;
     }
     if(step===2){
       const answer=root.querySelector("#fg-answer")?.value.trim()||"";
       if(seconds<=0){status("Time expired. Try again.",true);renderTaskRetry();return}
       if(answer.length<25){status("Please provide a meaningful answer of at least 25 characters before the timer ends.",true);return}
       if(factCheckComplete){step=3;render();return}
-      if(seconds<=0){status("Time expired. Try the current-affairs task again.",true);renderTaskRetry();return}
-      if(!timerActive){status("Wait until the spoken task instructions finish and the timer starts.",true);return}
-      stopTimer();next.disabled=true;next.textContent="Checking live sources…";
+      if(!factCheckSubmitted && seconds<=0){status("Time expired. Try the current-affairs task again.",true);renderTaskRetry();return}
+      if(!factCheckSubmitted && !timerActive){status("Wait until the spoken task instructions finish and the timer starts.",true);return}
+      stopTimer();factCheckSubmitted=true;next.disabled=true;next.textContent="Checking live sources…";
       status("Guardian is checking current sources. Please wait.");
       try{
         if(typeof window.fundbGuardianFactCheck!=="function")throw new Error("The live fact-check service is not connected.");
@@ -284,8 +284,8 @@
       return;
     }
   }
-  function onSignedIn(){mount();step=1;chosenCountry="";factCheckComplete=false;factCheckResult=null;root.style.display="flex";render();root.querySelector("#fg-country")?.focus()}
-  function onSignedOut(){stopTimer();stopVoice();closeRealtimeVoice();if(root)root.style.display="none";step=1;chosenCountry="";factCheckComplete=false;factCheckResult=null}
+  function onSignedIn(){mount();step=1;chosenCountry="";factCheckComplete=false;factCheckSubmitted=false;factCheckResult=null;root.style.display="flex";render();root.querySelector("#fg-country")?.focus()}
+  function onSignedOut(){stopTimer();stopVoice();closeRealtimeVoice();if(root)root.style.display="none";step=1;chosenCountry="";factCheckComplete=false;factCheckSubmitted=false;factCheckResult=null}
   window.addEventListener("fundb:signed-in",onSignedIn);
   window.addEventListener("fundb:signed-out",onSignedOut);
   if(window.__fundbSignedIn)onSignedIn();
