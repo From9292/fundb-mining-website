@@ -141,6 +141,7 @@ jobs:
               "type: 'web_search'",
               "external_web_access: true",
               "fundb-guardian-live-verification.fundb-mining-website.pages.dev",
+              "fundb-guardian-live-verifica.fundb-mining-website.pages.dev",
               "extractOpenAIResponse",
               "verified: verdict === 'supported'"
           ]
