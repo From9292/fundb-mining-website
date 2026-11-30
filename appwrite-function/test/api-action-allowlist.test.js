@@ -206,6 +206,35 @@ test('Guardian fact-check requires live web search and returns only HTTPS source
   assert.equal(JSON.stringify(res.payload).includes('test-only-placeholder'), false);
 });
 
+
+test('Guardian Cloudflare branch preview origin is trusted for authenticated live checks', async () => {
+  process.env.OPENAI_API_KEY = 'test-only-placeholder';
+  const origin = 'https://fundb-guardian-live-verifica.fundb-mining-website.pages.dev';
+  const calls = installGuardianProviderMock({
+    output: [{
+      type: 'message',
+      content: [{
+        type: 'output_text',
+        text: 'VERDICT: supported\\nFINDINGS: Current reporting supports the claim.\\nLIMITATIONS: AI-assisted source review.',
+        annotations: [{
+          type: 'url_citation',
+          title: 'Current source',
+          url: 'https://example.org/current-affairs'
+        }]
+      }]
+    }]
+  });
+  const res = await invoke({
+    action: 'guardianFactCheck',
+    claim: 'A sufficiently detailed current-affairs claim to verify.',
+    country: 'NG'
+  }, origin);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.headers['Access-Control-Allow-Origin'], origin);
+  assert.equal(res.payload.verified, true);
+  assert.equal(calls.some(call => call.url === 'https://api.openai.com/v1/responses'), true);
+});
+
 test('Guardian fact-check with no source citations returns unverified, never a pass verdict', async () => {
   process.env.OPENAI_API_KEY = 'test-only-placeholder';
   const calls = installGuardianProviderMock({
