@@ -41,15 +41,92 @@
   @keyframes fg-breathe{to{transform:translateY(-3px);box-shadow:0 0 0 11px #e8b83e12,0 0 40px #e8b83e88}}
   @keyframes fg-talk{from{height:3px}to{height:10px}}
   `;
-  let root, step=1, timerId=null, seconds=15, chosenCountry="", currentWord="", recognition=null, timerActive=false, factCheckComplete=false, factCheckResult=null;
+  let root, step=1, timerId=null, seconds=15, chosenCountry="", currentWord="", recognition=null, timerActive=false, factCheckComplete=false, factCheckResult=null, realtimeVoice=null, realtimeVoicePromise=null;
   function stopTimer(){if(timerId){clearInterval(timerId);timerId=null}timerActive=false}
-  function stopVoice(){try{window.speechSynthesis?.cancel()}catch(_){} if(recognition){try{recognition.stop()}catch(_){} recognition=null} root?.classList.remove("speaking")}
+  function stopVoice(){
+    try{window.speechSynthesis?.cancel()}catch(_){}
+    if(realtimeVoice?.dc?.readyState==="open"){try{realtimeVoice.dc.send(JSON.stringify({type:"response.cancel"}))}catch(_){}}
+    if(realtimeVoice?.audio){try{realtimeVoice.audio.pause()}catch(_){}}
+    if(recognition){try{recognition.stop()}catch(_){}recognition=null}
+    root?.classList.remove("speaking");
+  }
+  async function ensureRealtimeVoice(){
+    if(realtimeVoice?.dc?.readyState==="open")return realtimeVoice;
+    if(realtimeVoicePromise)return realtimeVoicePromise;
+    realtimeVoicePromise=(async()=>{
+      if(typeof window.fundbGuardianVoiceToken!=="function")throw new Error("Secure AI voice is not connected.");
+      const token=await window.fundbGuardianVoiceToken();
+      if(!window.RTCPeerConnection)throw new Error("Realtime audio is not supported in this browser.");
+      const pc=new RTCPeerConnection();
+      pc.addTransceiver("audio",{direction:"recvonly"});
+      const audio=document.createElement("audio");audio.autoplay=true;audio.playsInline=true;audio.setAttribute("aria-label","FundB Guardian AI-generated voice");audio.style.display="none";document.body.appendChild(audio);
+      pc.ontrack=event=>{audio.srcObject=event.streams[0];audio.play().catch(()=>status("Tap Speak instructions to allow Guardian audio playback."))};
+      audio.onplaying=()=>root?.classList.add("speaking");
+      audio.onended=()=>root?.classList.remove("speaking");
+      const dc=pc.createDataChannel("oai-events");
+      const opened=new Promise((resolve,reject)=>{
+        const timeout=setTimeout(()=>reject(new Error("Guardian voice connection timed out.")),15000);
+        dc.onopen=()=>{clearTimeout(timeout);resolve()};
+        dc.onerror=()=>{clearTimeout(timeout);reject(new Error("Guardian voice data channel failed."))};
+      });
+      const offer=await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      const response=await fetch("https://api.openai.com/v1/realtime/calls",{
+        method:"POST",
+        headers:{"Authorization":"Bearer "+token.clientSecret,"Content-Type":"application/sdp"},
+        body:offer.sdp
+      });
+      if(!response.ok)throw new Error("Guardian realtime audio connection was rejected.");
+      const answer=await response.text();
+      await pc.setRemoteDescription({type:"answer",sdp:answer});
+      await opened;
+      const session={pc,dc,audio,onDone:null};
+      dc.onmessage=event=>{
+        let message={};try{message=JSON.parse(event.data)}catch(_){}
+        if(message.type==="response.done"){
+          root?.classList.remove("speaking");
+          const done=session.onDone;session.onDone=null;if(done)done();
+        }else if(message.type==="error"){
+          root?.classList.remove("speaking");
+          const done=session.onDone;session.onDone=null;if(done)done();
+          status("Guardian AI voice had a problem. Written guidance remains available.",true);
+        }
+      };
+      realtimeVoice=session;
+      return session;
+    })().catch(error=>{
+      realtimeVoicePromise=null;
+      throw error;
+    });
+    return realtimeVoicePromise;
+  }
+  async function speakRealtime(text,onDone){
+    const session=await ensureRealtimeVoice();
+    session.onDone=onDone||null;
+    session.dc.send(JSON.stringify({
+      type:"response.create",
+      response:{
+        output_modalities:["audio"],
+        instructions:"Speak the following exact text in a warm, clear, natural Nigerian English voice. This is an AI-generated voice, not a human. Do not add or remove facts. Text: "+String(text).slice(0,2200)
+      }
+    }));
+    status("FundB Guardian AI voice is speaking. The avatar mouth animates with the spoken response.");
+  }
   function speak(text,onDone){
+    if(window.fundbGuardianVoiceToken&&window.RTCPeerConnection){
+      speakRealtime(text,onDone).catch(error=>{
+        status("AI voice is unavailable on this device; using the device speech voice instead. "+(error?.message||""),true);
+        speakWithDeviceVoice(text,onDone);
+      });
+      return;
+    }
+    speakWithDeviceVoice(text,onDone);
+  }
+  function speakWithDeviceVoice(text,onDone){
     if(!("speechSynthesis" in window)||typeof SpeechSynthesisUtterance!=="function") {
       status("Voice playback is unavailable on this device. Follow the written instructions.");
       if(onDone)onDone();return;
     }
-    stopVoice();
     try{
       const u=new SpeechSynthesisUtterance(text);
       const voices=window.speechSynthesis.getVoices()||[];
@@ -62,8 +139,12 @@
       u.onstart=()=>root.classList.add("speaking");
       u.onend=()=>{root.classList.remove("speaking");if(onDone)onDone()};
       u.onerror=()=>{root.classList.remove("speaking");status("Voice playback is unavailable. Written instructions remain available.");if(onDone)onDone()};
-      window.speechSynthesis.speak(u);status("Guardian is speaking. You can also read the instructions.");
+      window.speechSynthesis.speak(u);status("Guardian device voice is speaking. AI-generated voice is preferred when connected.");
     }catch(_){status("Voice playback is unavailable. Written instructions remain available.");if(onDone)onDone()}
+  }
+  function closeRealtimeVoice(){
+    if(realtimeVoice){try{realtimeVoice.dc.close()}catch(_){}try{realtimeVoice.pc.close()}catch(_){}try{realtimeVoice.audio.remove()}catch(_){}}
+    realtimeVoice=null;realtimeVoicePromise=null;
   }
   function startDictation(textarea,button){
     const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -96,7 +177,7 @@
       <div id="fg-task"></div>
       <div class="fg-actions"><button id="fg-speak" class="secondary" type="button">Speak instructions</button><button id="fg-next" type="button">Continue</button></div>
       <p class="fg-note" id="fg-status" aria-live="polite">Voice support depends on your browser and device.</p>
-      <p class="fg-note">Important: live fact-checking checks a claim against web sources; it does not verify identity, prove physical location, or decide account eligibility. Voice uses the device speech engine.</p>
+      <p class="fg-note">Important: live fact-checking checks a claim against web sources; it does not verify identity, prove physical location, or decide account eligibility. Voice is AI-generated when the secure Realtime service is configured; device speech is the fallback. AI voice is not a human voice.</p>
     </div>`;
     document.body.appendChild(root);
     root.querySelector("#fg-speak").addEventListener("click",()=>speak(instructionText()));
@@ -204,7 +285,7 @@
     }
   }
   function onSignedIn(){mount();step=1;chosenCountry="";factCheckComplete=false;factCheckResult=null;root.style.display="flex";render();root.querySelector("#fg-country")?.focus()}
-  function onSignedOut(){stopTimer();stopVoice();if(root)root.style.display="none";step=1;chosenCountry="";factCheckComplete=false;factCheckResult=null}
+  function onSignedOut(){stopTimer();stopVoice();closeRealtimeVoice();if(root)root.style.display="none";step=1;chosenCountry="";factCheckComplete=false;factCheckResult=null}
   window.addEventListener("fundb:signed-in",onSignedIn);
   window.addEventListener("fundb:signed-out",onSignedOut);
   if(window.__fundbSignedIn)onSignedIn();
