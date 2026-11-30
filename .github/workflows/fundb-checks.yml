@@ -45,6 +45,37 @@ jobs:
                   subprocess.run(["node", "--check", handle.name], check=True)
               print(f"Embedded script {number}: syntax OK")
           PY
+      - name: Check FundB AI Guardian voice onboarding module
+        run: |
+          node --check fundb-ai-guardian.js
+          python3 - <<'PY'
+          from pathlib import Path
+          html = Path("index.html").read_text(encoding="utf-8")
+          guardian = Path("fundb-ai-guardian.js").read_text(encoding="utf-8")
+          required_html = [
+              '<script src="./fundb-ai-guardian.js" defer></script>',
+              "window.__fundbSignedIn = true",
+              "window.dispatchEvent(new Event('fundb:signed-in'))"
+          ]
+          missing = [item for item in required_html if item not in html]
+          if missing:
+              raise SystemExit("Guardian sign-in integration is missing: " + ", ".join(missing))
+          required_module = [
+              "SpeechSynthesisUtterance",
+              "Intl.DisplayNames",
+              "aria-modal",
+              "fundb:signed-in",
+              "fundb_guardian_country"
+          ]
+          missing = [item for item in required_module if item not in guardian]
+          if missing:
+              raise SystemExit("Guardian module requirement missing: " + ", ".join(missing))
+          forbidden = ["getCurrentPosition(", "SpeechRecognition", "password", "recovery phrase", "private key"]
+          if any(item.lower() in guardian.lower() for item in forbidden):
+              raise SystemExit("Guardian must not request sensitive credentials or use untrusted location/voice identity checks.")
+          print("FundB AI Guardian module syntax and safe sign-in integration checks passed.")
+          PY
+
       - name: Verify every page tab and inline page action is wired
         run: |
           python3 - <<'PY'
