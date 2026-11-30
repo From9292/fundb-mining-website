@@ -62,6 +62,10 @@ class MainActivity : Activity() {
     }
     private val appUrl = "https://$appHost/"
 
+    private fun isTrustedFundBUri(uri: android.net.Uri): Boolean =
+        uri.scheme == "https" && uri.host == appHost &&
+            (uri.port == -1 || uri.port == 443) && uri.userInfo == null
+
     // Google's official sample rewarded-ad unit. Never replace with a live unit for testing.
     private val testRewardedAdUnitId = "ca-app-pub-3940256099942544/5224354917"
 
@@ -201,7 +205,7 @@ class MainActivity : Activity() {
                 request: WebResourceRequest
             ): Boolean {
                 val uri = request.url
-                if (uri.scheme == "https" && uri.host == appHost) return false
+                if (isTrustedFundBUri(uri)) return false
                 if (uri.scheme == "https" || uri.scheme == "http") {
                     runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
                 }
@@ -215,7 +219,7 @@ class MainActivity : Activity() {
 
             override fun onPageFinished(view: WebView, url: String?) {
                 val finishedUri = runCatching { android.net.Uri.parse(url ?: "") }.getOrNull()
-                if (finishedUri?.scheme != "https" || finishedUri.host != appHost) return
+                if (finishedUri == null || !isTrustedFundBUri(finishedUri)) return
                 progress.visibility = View.GONE
                 status.visibility = View.GONE
                 retryButton.visibility = View.GONE
