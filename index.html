@@ -832,6 +832,13 @@ window.addEventListener('fundb:guardian-complete', event => {
   showTab('home');
   status('FundB onboarding completed. Welcome to FundB.');
 });
+window.addEventListener('fundb:guardian-deferred', () => {
+  if (!window.__fundbSignedIn) return;
+  byId('authGate').hidden = true;
+  byId('appShell').hidden = false;
+  showTab('home');
+  status('You are signed in. Guardian onboarding can be retried later.');
+});
 const showSignedIn = async (user, referralCode = '') => {
   byId('authGate').hidden=true; byId('appShell').hidden=true;
   byId('authForm').hidden=true; byId('signedInPanel').hidden=false;
