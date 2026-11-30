@@ -48,6 +48,7 @@ class MainActivity : Activity() {
     private var splashTimer: CountDownTimer? = null
     private lateinit var progress: ProgressBar
     private lateinit var status: TextView
+    private lateinit var retryButton: Button
     private var rewardedAd: RewardedAd? = null
     private var adStatus: TextView? = null
     private var testAdButton: Button? = null
@@ -86,6 +87,19 @@ class MainActivity : Activity() {
             LinearLayout.LayoutParams.MATCH_PARENT, 4
         ))
         content.addView(status)
+        retryButton = Button(this).apply {
+            text = "Retry connection"
+            visibility = View.GONE
+            setOnClickListener {
+                visibility = View.GONE
+                status.visibility = View.GONE
+                progress.visibility = View.VISIBLE
+                appPageLoaded = false
+                webView.stopLoading()
+                webView.loadUrl(appUrl)
+            }
+        }
+        content.addView(retryButton)
         // Test-only UI is present in debug APKs, never in release builds.
         if (BuildConfig.DEBUG) {
             val testPanel = LinearLayout(this).apply {
@@ -200,7 +214,11 @@ class MainActivity : Activity() {
             }
 
             override fun onPageFinished(view: WebView, url: String?) {
+                val finishedUri = runCatching { android.net.Uri.parse(url ?: "") }.getOrNull()
+                if (finishedUri?.scheme != "https" || finishedUri.host != appHost) return
                 progress.visibility = View.GONE
+                status.visibility = View.GONE
+                retryButton.visibility = View.GONE
                 appPageLoaded = true
                 hideSplashWhenReady()
             }
@@ -319,9 +337,11 @@ class MainActivity : Activity() {
 
     private fun showConnectionError(message: String) {
         progress.visibility = View.GONE
+        appPageLoaded = false
         if (::splashOverlay.isInitialized) splashOverlay.visibility = View.GONE
-        status.text = "$message\n\nReopen FundB Mining to retry."
+        status.text = message
         status.visibility = View.VISIBLE
+        retryButton.visibility = View.VISIBLE
     }
 
     @Deprecated("Use system back navigation when migrating to AndroidX")
