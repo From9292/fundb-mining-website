@@ -91,7 +91,7 @@ def main() -> int:
             and 'if (splashTimerFinished && ::splashOverlay.isInitialized) splashOverlay.visibility = View.GONE' in source,
             "Connection errors must not hide the splash before the countdown finishes")
     require('if (BuildConfig.DEBUG)' in source
-            and "fundb-home-splash-onboarding.fundb-mining-website.pages.dev" in source
+            and "fundb-guardian-live-verification.fundb-mining-website.pages.dev" in source
             and "fundb-production-hardening.fundb-mining-website.pages.dev" in source,
             "Debug APK must use the PR preview host and release APK must use production")
     require("SslErrorHandler" in source and "handler.cancel()" in source,
