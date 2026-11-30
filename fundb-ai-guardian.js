@@ -1,163 +1,150 @@
-/* FundB AI Guardian — accessible, voice-guided onboarding foundation.
- * This is a scripted local guide, not a conversational AI or identity verifier.
- * It does not collect passwords, OTPs, recovery phrases, private keys, biometrics,
- * or precise location. Country is an optional, self-selected preference.
+/* FundB Guardian onboarding gate.
+ * This is a voice-guided, rule-based preview—not an AI model, identity verifier,
+ * country detector, or biometric system. Do not use it to make identity claims.
  */
 (() => {
   'use strict';
-
   const countries = "AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW".split(" ");
-
+  const words = ["bridge","garden","river","honest","bright","journey","market","window","planet","harvest","courage","silver","forest","future","community","orange","morning","library","ocean","village"];
   const safeStorage = {
-    get(key) {
-      try { return window.localStorage ? window.localStorage.getItem(key) : null; }
-      catch (_) { return null; }
-    },
-    set(key, value) {
-      try { if (window.localStorage) window.localStorage.setItem(key, value); }
-      catch (_) { /* Private browsing or storage restrictions: continue without persistence. */ }
-    },
-    remove(key) {
-      try { if (window.localStorage) window.localStorage.removeItem(key); }
-      catch (_) { /* Storage may be unavailable; continue without persistence. */ }
-    }
+    get(k){try{return localStorage.getItem(k)}catch(_){return null}},
+    set(k,v){try{localStorage.setItem(k,v)}catch(_){}},
+    remove(k){try{localStorage.removeItem(k)}catch(_){}}
   };
-
-  function countryName(code) {
-    try {
-      if (typeof Intl !== 'undefined' && typeof Intl.DisplayNames === 'function') {
-        return new Intl.DisplayNames([navigator.language || 'en'], {type:'region'}).of(code) || code;
-      }
-    } catch (_) { /* Fall back to the ISO code on older WebViews. */ }
-    return code;
-  }
-
+  const countryName = code => {
+    try{return new Intl.DisplayNames([navigator.language||"en"],{type:"region"}).of(code)||code}
+    catch(_){return code}
+  };
   const styles = `
-  #fundb-guardian{position:fixed;inset:0;z-index:99999;background:#08090eef;display:none;align-items:center;justify-content:center;padding:18px;font:15px system-ui;color:#fff}
-  #fundb-guardian .fg-panel{width:min(100%,480px);max-height:90vh;overflow:auto;background:linear-gradient(145deg,#211b10,#101217);border:1px solid #8d6c2b;border-radius:22px;padding:22px;box-shadow:0 20px 70px #000b}
-  #fundb-guardian .fg-avatar{width:76px;height:76px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#ffe9a8,#bd8420 55%,#34220a);color:#1b1408;font-size:34px;font-weight:900;box-shadow:0 0 0 6px #e8b83e20}
-  #fundb-guardian h2{text-align:center;color:#ffe39a;margin:6px 0}
-  #fundb-guardian p{color:#d0c9b9;line-height:1.55;font-size:13px}
-  #fundb-guardian label{display:block;margin:14px 0 6px;color:#ffe39a}
-  #fundb-guardian select{width:100%;padding:13px;border-radius:10px;background:#090a0e;color:#fff;border:1px solid #6b5423}
-  #fundb-guardian .fg-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
-  #fundb-guardian button{flex:1;min-width:110px;border:0;border-radius:10px;padding:12px;font-weight:800;background:#e8b83e;color:#171107}
-  #fundb-guardian button.fg-secondary{background:#29251e;color:#ffe39a;border:1px solid #6b5423}
+  #fundb-guardian{position:fixed;inset:0;z-index:100000;background:#07080cf5;display:none;align-items:center;justify-content:center;padding:16px;font:15px system-ui;color:#fff}
+  #fundb-guardian .fg-panel{width:min(100%,520px);max-height:94svh;overflow:auto;background:linear-gradient(145deg,#242016,#101217);border:1px solid #98732f;border-radius:24px;padding:20px;box-shadow:0 24px 80px #000d}
+  #fundb-guardian .fg-head{text-align:center}
+  #fundb-guardian .fg-avatar{width:100px;height:100px;margin:0 auto 12px;position:relative;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 25%,#fff0c0,#e2ad45 48%,#50320d 78%);box-shadow:0 0 0 7px #e8b83e20,0 0 32px #e8b83e66;animation:fg-breathe 2s ease-in-out infinite alternate}
+  #fundb-guardian .fg-face{width:57px;height:67px;border-radius:48% 48% 44% 44%;background:linear-gradient(145deg,#fff7df,#d9a94e);position:relative;box-shadow:inset 0 -5px 10px #8b5a1d55}
+  #fundb-guardian .fg-eyes{position:absolute;top:25px;left:13px;width:7px;height:7px;border-radius:50%;background:#292015;box-shadow:24px 0 #292015}
+  #fundb-guardian .fg-mouth{position:absolute;left:22px;top:43px;width:13px;height:5px;border-bottom:2px solid #633d1a;border-radius:50%}
+  #fundb-guardian.speaking .fg-mouth{animation:fg-talk .18s infinite alternate}
+  #fundb-guardian h2{text-align:center;color:#ffe39a;margin:8px 0}
+  #fundb-guardian p{color:#d7d0c0;line-height:1.5;font-size:13px}
+  #fundb-guardian label{display:block;margin:12px 0 6px;color:#ffe39a}
+  #fundb-guardian select,#fundb-guardian textarea{width:100%;padding:12px;border-radius:11px;background:#090a0e;color:#fff;border:1px solid #6b5423;font:inherit}
+  #fundb-guardian textarea{min-height:86px;resize:vertical}
+  #fundb-guardian .fg-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+  #fundb-guardian button{flex:1;min-width:120px;border:0;border-radius:12px;padding:13px;font-weight:850;background:#e8b83e;color:#171107}
+  #fundb-guardian button.secondary{background:#29251e;color:#ffe39a;border:1px solid #6b5423}
+  #fundb-guardian button:disabled{opacity:.45}
   #fundb-guardian .fg-note{font-size:11px;color:#aaa}
-  @media(prefers-reduced-motion:no-preference){#fundb-guardian .fg-avatar{animation:fg-glow 2.8s ease-in-out infinite alternate}@keyframes fg-glow{from{box-shadow:0 0 0 5px #e8b83e16}to{box-shadow:0 0 0 9px #e8b83e30}}}
+  #fundb-guardian .fg-timer{font-size:32px;text-align:center;font-weight:900;color:#ffe39a;margin:8px}
+  #fundb-guardian .fg-step{font-size:11px;letter-spacing:1px;color:#e8b83e;text-align:center;font-weight:900}
+  #fundb-guardian .fg-error{color:#ffb4a8}
+  @keyframes fg-breathe{to{transform:translateY(-3px);box-shadow:0 0 0 11px #e8b83e12,0 0 40px #e8b83e88}}
+  @keyframes fg-talk{from{height:3px}to{height:10px}}
   `;
-
-  function mount() {
-    if (document.getElementById('fundb-guardian')) return;
-
-    const style = document.createElement('style');
-    style.textContent = styles;
-    document.head.appendChild(style);
-
-    const root = document.createElement('div');
-    root.id = 'fundb-guardian';
-    root.setAttribute('role', 'dialog');
-    root.setAttribute('aria-modal', 'true');
-    root.setAttribute('aria-labelledby', 'fg-title');
-    root.setAttribute('aria-describedby', 'fg-message');
-    root.innerHTML = '<div class="fg-panel"><div class="fg-avatar" aria-hidden="true">F</div><h2 id="fg-title">FundB AI Guardian</h2><p id="fg-message">Welcome to FundB. I can guide you through the app using spoken instructions. You may select your current country to personalize the welcome, or continue without selecting one.</p><label for="fg-country">Your current country (optional)</label><select id="fg-country"><option value="">Continue without selecting a country</option></select><p class="fg-note">Country is self-selected. Network location can be inaccurate, especially with VPNs or while travelling. This choice does not verify identity.</p><div class="fg-actions"><button id="fg-speak" type="button" class="fg-secondary">Speak instructions</button><button id="fg-continue" type="button">Continue to FundB</button></div><p class="fg-note" id="fg-status" aria-live="polite">Voice availability depends on your browser and device settings. Written instructions are always available.</p></div>';
-
+  let root, step=1, timerId=null, seconds=15, chosenCountry="", currentWord="", recognition=null;
+  function stopTimer(){if(timerId){clearInterval(timerId);timerId=null}}
+  function stopVoice(){try{window.speechSynthesis?.cancel()}catch(_){} if(recognition){try{recognition.stop()}catch(_){} recognition=null} root?.classList.remove("speaking")}
+  function speak(text){
+    if(!("speechSynthesis" in window)||typeof SpeechSynthesisUtterance!=="function") {
+      status("Voice playback is unavailable on this device. Follow the written instructions."); return;
+    }
+    stopVoice();
+    try{
+      const u=new SpeechSynthesisUtterance(text);u.lang=navigator.language||"en-US";u.rate=.95;
+      u.onstart=()=>root.classList.add("speaking");
+      u.onend=()=>root.classList.remove("speaking");
+      u.onerror=()=>{root.classList.remove("speaking");status("Voice playback is unavailable. Written instructions remain available.")};
+      window.speechSynthesis.speak(u);status("Guardian is speaking. You can also read the instructions.");
+    }catch(_){status("Voice playback is unavailable. Written instructions remain available.")}
+  }
+  function status(message,error=false){const el=root?.querySelector("#fg-status");if(el){el.textContent=message;el.classList.toggle("fg-error",error)}}
+  function beginTimer(onExpire){
+    stopTimer();seconds=15;const display=root.querySelector("#fg-timer");display.textContent="15";
+    timerId=setInterval(()=>{seconds--;display.textContent=String(seconds);if(seconds<=0){stopTimer();onExpire()}},1000);
+  }
+  function mount(){
+    if(document.getElementById("fundb-guardian")){root=document.getElementById("fundb-guardian");return}
+    const style=document.createElement("style");style.textContent=styles;document.head.appendChild(style);
+    root=document.createElement("div");root.id="fundb-guardian";root.setAttribute("role","dialog");root.setAttribute("aria-modal","true");root.setAttribute("aria-labelledby","fg-title");
+    root.innerHTML=`<div class="fg-panel">
+      <div class="fg-head"><div class="fg-avatar" aria-hidden="true"><div class="fg-face"><i class="fg-eyes"></i><i class="fg-mouth"></i></div></div><h2 id="fg-title">FundB AI Guardian</h2></div>
+      <div class="fg-step" id="fg-step">SECURITY ONBOARDING · STEP 1 OF 3</div>
+      <p id="fg-message">Welcome. Complete the three onboarding tasks before entering FundB.</p>
+      <div id="fg-task"></div>
+      <div class="fg-actions"><button id="fg-speak" class="secondary" type="button">Speak instructions</button><button id="fg-next" type="button">Continue</button></div>
+      <p class="fg-note" id="fg-status" aria-live="polite">Voice support depends on your browser and device.</p>
+      <p class="fg-note">Important: this preview guide does not verify identity, prove a person's country, or provide AI fact-checking. Travel, VPNs and device settings can make location signals inaccurate.</p>
+    </div>`;
     document.body.appendChild(root);
-    const select = root.querySelector('#fg-country');
-    countries.forEach(code => {
-      const option = document.createElement('option');
-      option.value = code;
-      option.textContent = countryName(code);
-      select.appendChild(option);
-    });
-
-    const saved = safeStorage.get('fundb_guardian_country');
-    if (saved && countries.includes(saved)) select.value = saved;
-
-    const message = root.querySelector('#fg-message');
-    const status = root.querySelector('#fg-status');
-    const speakButton = root.querySelector('#fg-speak');
-    const continueButton = root.querySelector('#fg-continue');
-
-    function speak() {
-      if (!('speechSynthesis' in window) || typeof window.SpeechSynthesisUtterance !== 'function') {
-        status.textContent = 'Spoken guidance is not supported on this device. Please use the written instructions.';
-        return;
-      }
-      try {
-        window.speechSynthesis.cancel();
-        const country = select.value ? select.selectedOptions[0].textContent : '';
-        const words = country
-          ? 'Welcome to FundB. Your selected country is ' + country + '. I am your FundB guide. Please continue to your dashboard.'
-          : 'Welcome to FundB. You can continue to your dashboard now.';
-        const utterance = new window.SpeechSynthesisUtterance(words);
-        utterance.lang = navigator.language || 'en-US';
-        utterance.onend = () => { status.textContent = 'Spoken guidance finished.'; };
-        utterance.onerror = () => { status.textContent = 'Voice playback is unavailable. Please use the written instructions.'; };
-        window.speechSynthesis.speak(utterance);
-        status.textContent = 'Speaking FundB onboarding guidance.';
-      } catch (_) {
-        status.textContent = 'Voice playback is unavailable. Please use the written instructions.';
-      }
-    }
-
-    speakButton.addEventListener('click', speak);
-    select.addEventListener('change', () => {
-      if (select.value) {
-        safeStorage.set('fundb_guardian_country', select.value);
-        message.textContent = 'Thank you. Your selected country is ' + select.selectedOptions[0].textContent + '. I will use this selection in your FundB welcome message.';
-      } else {
-        safeStorage.remove('fundb_guardian_country');
-        message.textContent = 'Welcome to FundB. You can continue without selecting a country.';
-      }
-    });
-
-    continueButton.addEventListener('click', () => {
-      root.style.display = 'none';
-      if ('speechSynthesis' in window) {
-        try { window.speechSynthesis.cancel(); } catch (_) { /* Ignore unsupported speech engines. */ }
-      }
-    });
-
-    root.addEventListener('keydown', event => {
-      if (event.key !== 'Tab') return;
-      const controls = Array.from(root.querySelectorAll('select, button, [href], input, textarea, [tabindex]:not([tabindex="-1"])'))
-        .filter(element => !element.disabled && element.getAttribute('aria-hidden') !== 'true');
-      if (!controls.length) return;
-      const first = controls[0];
-      const last = controls[controls.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    });
-
-    root.style.display = 'flex';
-    select.focus();
+    root.querySelector("#fg-speak").addEventListener("click",()=>speak(instructionText()));
+    root.querySelector("#fg-next").addEventListener("click",advance);
+    render();
   }
-
-  function onSignedIn() {
-    mount();
-    const root = document.getElementById('fundb-guardian');
-    if (root) {
-      root.style.display = 'flex';
-      const select = root.querySelector('#fg-country');
-      if (select) select.focus();
+  function instructionText(){
+    if(step===1)return "Task one. Select the country where you are currently located. Confirm your selection to continue.";
+    if(step===2)return "Task two. In fifteen seconds, write or say one recent current affairs event in "+countryName(chosenCountry)+" and explain why it matters.";
+    return "Task three. In fifteen seconds, make a sentence using the word "+currentWord+".";
+  }
+  function render(){
+    stopTimer();stopVoice();
+    root.querySelector("#fg-step").textContent="SECURITY ONBOARDING · STEP "+step+" OF 3";
+    const task=root.querySelector("#fg-task"),msg=root.querySelector("#fg-message"),next=root.querySelector("#fg-next");
+    next.disabled=false;next.textContent=step===3?"Enter FundB":"Continue";
+    if(step===1){
+      msg.textContent="Task 1 — Confirm your current country. This is a self-declared choice, not proof of identity.";
+      task.innerHTML='<label for="fg-country">Where are you currently located?</label><select id="fg-country"><option value="">Choose your current country</option></select><label><input id="fg-confirm" type="checkbox" style="width:auto"> I confirm this is the country where I am currently located.</label><p class="fg-note" id="fg-mismatch"></p>';
+      const sel=task.querySelector("#fg-country");
+      countries.forEach(code=>{const o=document.createElement("option");o.value=code;o.textContent=countryName(code);sel.appendChild(o)});
+      const saved=safeStorage.get("fundb_guardian_country");if(saved&&countries.includes(saved))sel.value=saved;
+      const locale=(navigator.language||"").split("-")[1]?.toUpperCase();
+      if(locale&&countries.includes(locale)){task.querySelector("#fg-mismatch").textContent="Your browser language region is "+countryName(locale)+". This is only a device setting and may not match where you are physically located."}
+      sel.addEventListener("change",()=>{chosenCountry=sel.value;task.querySelector("#fg-confirm").checked=false});
+      task.querySelector("#fg-confirm").addEventListener("change",()=>{next.disabled=!(sel.value&&task.querySelector("#fg-confirm").checked)});
+      next.disabled=!(sel.value&&task.querySelector("#fg-confirm").checked);
+      speak(instructionText());
+    }else if(step===2){
+      msg.textContent="Task 2 — Current affairs. You have 15 seconds to respond.";
+      task.innerHTML='<p>In one or two sentences, describe one recent current-affairs event in <strong>'+countryName(chosenCountry)+'</strong> and explain why it matters.</p><div class="fg-timer" id="fg-timer">15</div><label for="fg-answer">Your response</label><textarea id="fg-answer" maxlength="500" placeholder="Type your answer here."></textarea><p class="fg-note">You may use voice input if your keyboard provides it. The preview does not have a live AI/news fact-check service.</p>';
+      beginTimer(()=>{status("Time expired. Try the current-affairs task again.",true);renderTaskRetry()});
+      speak(instructionText());
+    }else{
+      currentWord=words[Math.floor(Math.random()*words.length)];
+      msg.textContent="Task 3 — Sentence challenge. You have 15 seconds.";
+      task.innerHTML='<p>Use this word in a clear sentence:</p><h2 style="text-align:center;font-size:27px;color:#ffe39a">'+currentWord+'</h2><div class="fg-timer" id="fg-timer">15</div><label for="fg-sentence">Your sentence</label><textarea id="fg-sentence" maxlength="300" placeholder="Write a sentence containing the word."></textarea>';
+      beginTimer(()=>{status("Time expired. A new word will be given. Try again.",true);renderTaskRetry()});
+      speak(instructionText());
     }
   }
-
-  function onSignedOut() {
-    const root = document.getElementById('fundb-guardian');
-    if (root) root.style.display = 'none';
-    if ('speechSynthesis' in window) {
-      try { window.speechSynthesis.cancel(); } catch (_) { /* Ignore unavailable speech engines. */ }
+  function renderTaskRetry(){
+    const task=root.querySelector("#fg-task");const old=task.querySelector("textarea");if(old)old.value="";
+    if(step===2){const p=task.querySelector("#fg-timer");if(p)p.textContent="0";const b=root.querySelector("#fg-next");b.textContent="Try again";b.disabled=false;b.onclick=()=>{b.onclick=null;render()}}
+    else if(step===3){const p=task.querySelector("#fg-timer");if(p)p.textContent="0";const b=root.querySelector("#fg-next");b.textContent="New word";b.disabled=false;b.onclick=()=>{b.onclick=null;render()}}
+  }
+  function advance(){
+    const next=root.querySelector("#fg-next");
+    if(step===1){
+      const sel=root.querySelector("#fg-country"),confirm=root.querySelector("#fg-confirm");
+      if(!sel.value||!confirm.checked){status("Select your current country and confirm it before continuing.",true);return}
+      chosenCountry=sel.value;safeStorage.set("fundb_guardian_country",chosenCountry);step=2;render();return;
+    }
+    if(step===2){
+      const answer=root.querySelector("#fg-answer")?.value.trim()||"";
+      if(seconds<=0){status("Time expired. Try again.",true);renderTaskRetry();return}
+      if(answer.length<25){status("Please provide a meaningful answer of at least 25 characters before the timer ends.",true);return}
+      stopTimer();step=3;render();return;
+    }
+    if(step===3){
+      const sentence=root.querySelector("#fg-sentence")?.value.trim()||"";
+      const hasWord=sentence.toLowerCase().split(/[^a-z]+/).includes(currentWord);
+      if(seconds<=0){status("Time expired. Try again.",true);renderTaskRetry();return}
+      if(sentence.split(/\s+/).length<5||!hasWord){status("Write at least five words and include the exact word “"+currentWord+"” before the timer ends.",true);return}
+      stopTimer();stopVoice();root.style.display="none";
+      window.dispatchEvent(new CustomEvent("fundb:guardian-complete",{detail:{country:chosenCountry,completedAt:Date.now(),checks:["country-confirmed","current-affairs-response-submitted","word-sentence-submitted"]}}));
+      return;
     }
   }
-
-  window.addEventListener('fundb:signed-in', onSignedIn);
-  window.addEventListener('fundb:signed-out', onSignedOut);
-  if (window.__fundbSignedIn) onSignedIn();
+  function onSignedIn(){mount();step=1;chosenCountry="";root.style.display="flex";render();root.querySelector("#fg-country")?.focus()}
+  function onSignedOut(){stopTimer();stopVoice();if(root)root.style.display="none";step=1;chosenCountry=""}
+  window.addEventListener("fundb:signed-in",onSignedIn);
+  window.addEventListener("fundb:signed-out",onSignedOut);
+  if(window.__fundbSignedIn)onSignedIn();
 })();
