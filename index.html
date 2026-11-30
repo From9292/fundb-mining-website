@@ -277,6 +277,53 @@ $('copyBtn').onclick=async()=>{const code=$('refCode').textContent.trim();if(!$(
 // Display-name saving is handled by the authenticated Appwrite account flow below.
 
 
+const FUNDB_SKILL_LESSONS_KEY='fundb_skill_lessons_v1';
+function getCompletedSkillLessons(){
+  try {
+    const saved=JSON.parse(localStorage.getItem(FUNDB_SKILL_LESSONS_KEY)||'[]');
+    return Array.isArray(saved)?[...new Set(saved.map(Number).filter(id=>id===1||id===2))]:[];
+  } catch (_) { return []; }
+}
+function renderSkillLessonProgress(){
+  const completed=getCompletedSkillLessons();
+  [1,2].forEach(id=>{
+    const panel=$('skillLesson'+id);
+    const button=panel?.querySelector('button');
+    if(button){
+      const done=completed.includes(id);
+      button.disabled=done;
+      button.textContent=done?'Lesson completed on this device':'Mark lesson complete on this device';
+    }
+  });
+  const status=$('passportStatus');
+  if(status){
+    status.textContent=completed.length+' of 2 sample lessons completed on this device. These are learning activities only; they do not create verified credentials or FUNDB rewards.';
+  }
+}
+function showSkillLesson(id){
+  const lessonId=Number(id);
+  if(lessonId!==1&&lessonId!==2)return;
+  const panel=$('skillLesson'+lessonId);
+  if(!panel)return;
+  panel.hidden=false;
+  panel.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function completeSkillLesson(id){
+  const lessonId=Number(id);
+  if(lessonId!==1&&lessonId!==2)return;
+  const completed=getCompletedSkillLessons();
+  if(completed.includes(lessonId)){renderSkillLessonProgress();return;}
+  try{
+    localStorage.setItem(FUNDB_SKILL_LESSONS_KEY,JSON.stringify([...completed,lessonId]));
+    renderSkillLessonProgress();
+    toast('Learning lesson saved on this device');
+  }catch(_){
+    const status=$('passportStatus');
+    if(status)status.textContent='This browser could not save the lesson. Check device storage settings and try again.';
+  }
+}
+renderSkillLessonProgress();
+
 function sendSupportEmail(){const topic=$('supportTopic').value.trim()||'FundB support request';const msg=$('supportMsg').value.trim();const from=$('supportEmail').value.trim();const body=(from?'My email: '+from+'\n\n':'')+msg+'\n\nSent from FundB Mining';location.href='mailto:luckyutu9@gmail.com?subject='+encodeURIComponent(topic)+'&body='+encodeURIComponent(body)}
 function enterMedia(){const v=$('mediaLanguage').value;if(!v){$('mediaLanguageStatus').textContent='Please choose your language before entering FundB Media.';$('mediaLanguage').focus();return}try{localStorage.setItem('fundb_media_language',v)}catch(e){}$('chosenLanguage').textContent=v;$('mediaInside').hidden=false;$('mediaLanguageStatus').textContent='Language selected: '+v;$('mediaInside').scrollIntoView({behavior:'smooth',block:'start'});toast('Welcome to FundB Media')}
 const FUNDB_COMMUNITY_STORAGE_KEY='fundb_local_community_posts_v1';
