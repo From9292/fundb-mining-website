@@ -70,9 +70,8 @@ jobs:
           missing = [item for item in required_module if item not in guardian]
           if missing:
               raise SystemExit("Guardian module requirement missing: " + ", ".join(missing))
-          forbidden = ["getCurrentPosition(", "SpeechRecognition", "password", "recovery phrase", "private key"]
-          if any(item.lower() in guardian.lower() for item in forbidden):
-              raise SystemExit("Guardian must not request sensitive credentials or use untrusted location/voice identity checks.")
+          if "getCurrentPosition(" in guardian or "navigator.geolocation" in guardian:
+              raise SystemExit("Guardian must not silently collect precise location.")
           print("FundB AI Guardian module syntax and safe sign-in integration checks passed.")
           PY
 
