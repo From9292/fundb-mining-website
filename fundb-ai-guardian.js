@@ -138,7 +138,7 @@
       speak(instructionText());
     }else if(step===2){
       msg.textContent="Task 2 — Current affairs. You have 15 seconds to respond.";
-      task.innerHTML='<p>In one or two sentences, describe one recent current-affairs event in <strong>'+countryName(chosenCountry)+'</strong> and explain why it matters.</p><div class="fg-timer" id="fg-timer">15</div><label for="fg-answer">Your response</label><textarea id="fg-answer" maxlength="500" placeholder="Type your answer here."></textarea><button type="button" class="secondary" id="fg-dictate">Speak answer</button><p class="fg-note">Speech input uses your browser microphone and requires your permission. The preview does not have a live AI/news fact-check service; your response is not checked against live news.</p>';
+      task.innerHTML='<p>In one or two sentences, describe one recent current-affairs event in <strong>'+countryName(chosenCountry)+'</strong> and explain why it matters.</p><div class="fg-timer" id="fg-timer">15</div><label for="fg-answer">Your response</label><textarea id="fg-answer" maxlength="500" placeholder="Type your answer here."></textarea><button type="button" class="secondary" id="fg-dictate">Speak answer</button><p class="fg-note">Speech input uses your browser microphone and requires your permission. The preview does not have a live AI/news fact-check service. Your response is not checked against live news in this preview.</p>';
       task.querySelector("#fg-dictate").addEventListener("click",()=>startDictation(task.querySelector("#fg-answer"),task.querySelector("#fg-dictate")));
       speak(instructionText(),()=>beginTimer(()=>{status("Time expired. Try the current-affairs task again.",true);renderTaskRetry()}));
     }else{
