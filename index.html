@@ -426,6 +426,27 @@ const registerFundBDevice = async () => {
     'POST'
   );
   let result = {};
+
+window.fundbGuardianFactCheck = async ({ claim, country }) => {
+  await account.get();
+  const execution = await functions.createExecution(
+    FUNDB_FUNCTION_ID,
+    JSON.stringify({ action: 'guardianFactCheck', claim, country }),
+    false,
+    '/',
+    'POST'
+  );
+  let result = {};
+  try { result = execution.responseBody ? JSON.parse(execution.responseBody) : {}; }
+  catch (_) { throw new Error('Guardian received an unreadable fact-check response.'); }
+  if (execution.responseStatusCode < 200 || execution.responseStatusCode >= 300 || !result.ok) {
+    const error = new Error(result.message || 'Live fact-checking is unavailable. Your answer has not been verified.');
+    error.code = result.code || 'GUARDIAN_FACT_CHECK_FAILED';
+    throw error;
+  }
+  return result;
+};
+
   try { result = execution.responseBody ? JSON.parse(execution.responseBody) : {}; }
   catch (_) { throw new Error('The device security service returned an unreadable response.'); }
   if (execution.responseStatusCode < 200 || execution.responseStatusCode >= 300 || !result.ok) {
