@@ -480,7 +480,7 @@ const syncCloudProfile = async (referralCodeOverride = '') => {
     ['balance','miningBalance','walletBalance'].forEach(id => { const el = byId(id); if (el) el.textContent = pointsDisplay; });
     byId('cloudReferral').textContent = result.profile.referralCode || 'Not assigned';
     byId('refCode').textContent = result.profile.referralCode || 'Not assigned';
-    const inviteLink = result.profile.referralCode
+    const inviteLink = isValidReferralCode(result.profile.referralCode)
       ? location.origin + location.pathname + '?ref=' + encodeURIComponent(result.profile.referralCode)
       : '';
     byId('inviteLink').value = inviteLink;
@@ -822,6 +822,8 @@ const showSignedIn = async (user, referralCode = '') => {
 const showSignedOut = () => {
   window.__fundbRestoredUser = null;
   if (byId('gateContinueBtn')) byId('gateContinueBtn').hidden = true;
+  if (byId('inviteLink')) byId('inviteLink').value = '';
+  if (byId('shareInviteBtn')) byId('shareInviteBtn').disabled = true;
   window.__fundbSignedIn = false;
   window.dispatchEvent(new Event('fundb:signed-out'));
   byId('authGate').hidden=false; byId('appShell').hidden=true; Object.keys(missionIds).forEach(number => { const statusEl = byId('missionStatus' + number); const button = byId('submitMissionBtn' + number); if (statusEl) statusEl.textContent = 'Sign in to submit missions and view your submission status.'; if (button) button.disabled = false; }); byId('refCode').textContent='Sign in to view your code'; byId('copyBtn').disabled=true; byId('copyBtn').textContent='Sign in to copy referral code'; byId('authForm').hidden=false; byId('signedInPanel').hidden=true; byId('cloudPoints').textContent='—'; byId('cloudReferral').textContent='—'; byId('cloudReferrals').textContent='—'; byId('cloudReferralStatus').textContent='Referral status: —'; byId('cloudProfileStatus').textContent='Sign in to load your saved profile.'; };
@@ -862,13 +864,13 @@ byId('gateContinueBtn').addEventListener('click',async()=>{
 byId('gateRegisterBtn').addEventListener('click',async()=>{
  const name=byId('gateAuthName').value.trim(),email=byId('gateAuthEmail').value.trim(),password=byId('gateAuthPassword').value;
  if(!name||!email||password.length<8){gateStatus('Enter your display name, a valid email and a password of at least 8 characters.',true);return;}
- try{gateBusy(true);gateStatus('Creating your secure FundB account…');const referralCode=getPendingReferralCode();await account.create(ID.unique(),email,password,name);await account.createEmailPasswordSession(email,password);const user=await account.get();await showSignedIn(user,referralCode);byId('gateAuthPassword').value='';}
+ try{gateBusy(true);gateStatus('Creating your secure FundB account…');const referralCode=getPendingReferralCode();if(window.__fundbRestoredUser){await account.deleteSession('current');window.__fundbRestoredUser=null;}await account.create(ID.unique(),email,password,name);await account.createEmailPasswordSession(email,password);const user=await account.get();await showSignedIn(user,referralCode);byId('gateAuthPassword').value='';}
  catch(e){gateStatus(getError(e),true);}finally{gateBusy(false);}
 });
 byId('gateLoginBtn').addEventListener('click',async()=>{
  const email=byId('gateAuthEmail').value.trim(),password=byId('gateAuthPassword').value;
  if(!email||!password){gateStatus('Enter your email and password to sign in.',true);return;}
- try{gateBusy(true);gateStatus('Signing in securely…');await account.createEmailPasswordSession(email,password);const user=await account.get();await showSignedIn(user);byId('gateAuthPassword').value='';}
+ try{gateBusy(true);gateStatus('Signing in securely…');if(window.__fundbRestoredUser){await account.deleteSession('current');window.__fundbRestoredUser=null;}await account.createEmailPasswordSession(email,password);const user=await account.get();await showSignedIn(user);byId('gateAuthPassword').value='';}
  catch(e){gateStatus(getError(e),true);}finally{gateBusy(false);}
 });
 byId('gateResetBtn').addEventListener('click',async()=>{
