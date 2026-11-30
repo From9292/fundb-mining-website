@@ -4,7 +4,7 @@ const https = require('node:https');
 const { EventEmitter } = require('node:events');
 
 const originalRequest = https.request;
-const envNames = ['APPWRITE_FUNCTION_PROJECT_ID', 'APPWRITE_FUNCTION_API_ENDPOINT'];
+const envNames = ['APPWRITE_FUNCTION_PROJECT_ID', 'APPWRITE_FUNCTION_API_ENDPOINT', 'OPENAI_API_KEY', 'FUNDB_OPENAI_API_KEY'];
 const originalEnv = Object.fromEntries(envNames.map(name => [name, process.env[name]]));
 process.env.APPWRITE_FUNCTION_PROJECT_ID = 'fundb-ci-test-project';
 process.env.APPWRITE_FUNCTION_API_ENDPOINT = 'https://nyc.cloud.appwrite.io/v1';
@@ -96,6 +96,27 @@ test('rejects an untrusted browser origin before authenticating or accessing App
   assert.equal(res.headers['Pragma'], 'no-cache');
   assert.equal(res.headers['X-Content-Type-Options'], 'nosniff');
   assert.equal(calls.length, 0);
+});
+
+
+test('Guardian live fact-check fails closed when its server-side OpenAI key is not configured', async () => {
+  delete process.env.OPENAI_API_KEY;
+  delete process.env.FUNDB_OPENAI_API_KEY;
+  const calls = installAccountMock();
+  const res = await invoke({ action: 'guardianFactCheck', claim: 'A sufficiently long current affairs claim to verify.', country: 'NG' });
+  assert.equal(res.statusCode, 503);
+  assert.equal(res.payload.code, 'GUARDIAN_AI_NOT_CONFIGURED');
+  assert.equal(res.payload.verified, undefined);
+  assert.deepEqual(calls.map(call => call.path), ['/v1/account']);
+});
+
+test('Guardian live fact-check validates claims and country before calling an external provider', async () => {
+  process.env.OPENAI_API_KEY = 'test-only-placeholder';
+  const calls = installAccountMock();
+  const res = await invoke({ action: 'guardianFactCheck', claim: 'short', country: 'Nigeria' });
+  assert.equal(res.statusCode, 400);
+  assert.equal(res.payload.code, 'INVALID_GUARDIAN_CLAIM');
+  assert.deepEqual(calls.map(call => call.path), ['/v1/account']);
 });
 
 test.after(() => {
