@@ -14,7 +14,7 @@ small{color:#bdb6a6}
 </head>
 <body><main>
 <h1>FundB Appwrite connection check</h1>
-<p>This test makes a read-only request to the FundB Appwrite account endpoint. It does not sign in, create an account, change a password, or modify account data.</p>
+<p>This performs two read-only checks. It does not sign in, create an account, change a password, or modify account data.</p>
 <p id="state">Testing connection…</p><pre id="details">Please wait.</pre>
 <small>Project: 6aedc1580001af2161b0 · Region: NYC</small>
 </main>
@@ -22,28 +22,32 @@ small{color:#bdb6a6}
 (async()=>{
  const state=document.getElementById('state');
  const details=document.getElementById('details');
- try{
-  const response=await fetch('https://nyc.cloud.appwrite.io/v1/account',{
-   method:'GET',
-   mode:'cors',
-   credentials:'include',
-   headers:{'X-Appwrite-Project':'6aedc1580001af2161b0'}
-  });
-  const body=await response.text();
-  let parsed;
-  try{parsed=JSON.parse(body)}catch(_){parsed=body.slice(0,1200)}
-  if(response.status===401){
-   state.textContent='CONNECTION OK — Appwrite answered the request (401 is expected when no active session is present).';
-  }else if(response.ok){
-   state.textContent='CONNECTION OK — Appwrite answered successfully.';
-  }else{
-   state.textContent='APPWRITE REPLIED WITH HTTP '+response.status+'. The browser could reach Appwrite; inspect the response below.';
+ const endpoint='https://nyc.cloud.appwrite.io/v1/account';
+ const project='6aedc1580001af2161b0';
+ const lines=[];
+ async function check(label,headers){
+  try{
+   const response=await fetch(endpoint,{method:'GET',mode:'cors',credentials:'omit',headers});
+   const body=await response.text();
+   lines.push(label+': BROWSER READ RESPONSE — HTTP '+response.status+'\n'+body.slice(0,700));
+   return true;
+  }catch(error){
+   lines.push(label+': FAILED — '+(error&&error.name||'unknown')+': '+(error&&error.message||String(error)));
+   return false;
   }
-  details.textContent=typeof parsed==='string'?parsed:JSON.stringify(parsed,null,2);
- }catch(error){
-  state.textContent='BROWSER COULD NOT READ THE APPWRITE RESPONSE.';
-  details.textContent='Error name: '+(error&&error.name||'unknown')+'\nError message: '+(error&&error.message||String(error))+'\n\nThis usually means the browser blocked the cross-origin request or could not reach the endpoint. No account data was changed.';
  }
+ const basic=await check('CHECK 1 (simple request; no custom headers)',{});
+ const projectCheck=await check('CHECK 2 (Appwrite project header; browser preflight may apply)',{'X-Appwrite-Project':project});
+ if(basic&&projectCheck){
+  state.textContent='BOTH CHECKS REACHED APPWRITE. The preview can read both responses.';
+ }else if(basic&&!projectCheck){
+  state.textContent='PROJECT-HEADER CHECK FAILED. This strongly points to a CORS preflight / allowed-header issue for X-Appwrite-Project.';
+ }else if(!basic&&projectCheck){
+  state.textContent='UNEXPECTED RESULT: only the project-header check succeeded.';
+ }else{
+  state.textContent='BROWSER COULD NOT READ EITHER RESPONSE. This points to endpoint reachability or origin-level CORS, not a password problem.';
+ }
+ details.textContent=lines.join('\n\n')+'\n\nNo account data was changed.';
 })();
 </script>
 </body></html>
