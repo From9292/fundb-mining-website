@@ -91,7 +91,14 @@ jobs:
               "fundb:signed-in",
               "fundb:signed-out",
               "function onSignedOut()",
-              "fundb_guardian_country"
+              "fundb_guardian_country",
+              "fg-voice-label",
+              "startDictation",
+              "SpeechRecognition",
+              "fg-dictate",
+              "timerActive",
+              "en-NG",
+              "Your response is not checked against live news in this preview."
           ]
           missing = [item for item in required_module if item not in guardian]
           if missing:
