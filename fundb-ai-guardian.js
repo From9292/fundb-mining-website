@@ -43,18 +43,19 @@
   let root, step=1, timerId=null, seconds=15, chosenCountry="", currentWord="", recognition=null;
   function stopTimer(){if(timerId){clearInterval(timerId);timerId=null}}
   function stopVoice(){try{window.speechSynthesis?.cancel()}catch(_){} if(recognition){try{recognition.stop()}catch(_){} recognition=null} root?.classList.remove("speaking")}
-  function speak(text){
+  function speak(text,onDone){
     if(!("speechSynthesis" in window)||typeof SpeechSynthesisUtterance!=="function") {
-      status("Voice playback is unavailable on this device. Follow the written instructions."); return;
+      status("Voice playback is unavailable on this device. Follow the written instructions.");
+      if(onDone)onDone();return;
     }
     stopVoice();
     try{
       const u=new SpeechSynthesisUtterance(text);u.lang=navigator.language||"en-US";u.rate=.95;
       u.onstart=()=>root.classList.add("speaking");
-      u.onend=()=>root.classList.remove("speaking");
-      u.onerror=()=>{root.classList.remove("speaking");status("Voice playback is unavailable. Written instructions remain available.")};
+      u.onend=()=>{root.classList.remove("speaking");if(onDone)onDone()};
+      u.onerror=()=>{root.classList.remove("speaking");status("Voice playback is unavailable. Written instructions remain available.");if(onDone)onDone()};
       window.speechSynthesis.speak(u);status("Guardian is speaking. You can also read the instructions.");
-    }catch(_){status("Voice playback is unavailable. Written instructions remain available.")}
+    }catch(_){status("Voice playback is unavailable. Written instructions remain available.");if(onDone)onDone()}
   }
   function status(message,error=false){const el=root?.querySelector("#fg-status");if(el){el.textContent=message;el.classList.toggle("fg-error",error)}}
   function beginTimer(onExpire){
@@ -104,14 +105,12 @@
     }else if(step===2){
       msg.textContent="Task 2 — Current affairs. You have 15 seconds to respond.";
       task.innerHTML='<p>In one or two sentences, describe one recent current-affairs event in <strong>'+countryName(chosenCountry)+'</strong> and explain why it matters.</p><div class="fg-timer" id="fg-timer">15</div><label for="fg-answer">Your response</label><textarea id="fg-answer" maxlength="500" placeholder="Type your answer here."></textarea><p class="fg-note">You may use voice input if your keyboard provides it. The preview does not have a live AI/news fact-check service.</p>';
-      beginTimer(()=>{status("Time expired. Try the current-affairs task again.",true);renderTaskRetry()});
-      speak(instructionText());
+      speak(instructionText(),()=>beginTimer(()=>{status("Time expired. Try the current-affairs task again.",true);renderTaskRetry()}));
     }else{
       currentWord=words[Math.floor(Math.random()*words.length)];
       msg.textContent="Task 3 — Sentence challenge. You have 15 seconds.";
       task.innerHTML='<p>Use this word in a clear sentence:</p><h2 style="text-align:center;font-size:27px;color:#ffe39a">'+currentWord+'</h2><div class="fg-timer" id="fg-timer">15</div><label for="fg-sentence">Your sentence</label><textarea id="fg-sentence" maxlength="300" placeholder="Write a sentence containing the word."></textarea>';
-      beginTimer(()=>{status("Time expired. A new word will be given. Try again.",true);renderTaskRetry()});
-      speak(instructionText());
+      speak(instructionText(),()=>beginTimer(()=>{status("Time expired. A new word will be given. Try again.",true);renderTaskRetry()}));
     }
   }
   function renderTaskRetry(){
