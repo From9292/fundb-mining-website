@@ -165,6 +165,41 @@ function openAIResponsesRequest(apiKey, body) {
   });
 }
 
+
+function openAIClientSecretRequest(apiKey, body) {
+  return new Promise((resolve, reject) => {
+    const payload = Buffer.from(JSON.stringify(body));
+    const request = https.request('https://api.openai.com/v1/realtime/client_secrets', {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer ' + apiKey,
+        'Content-Type': 'application/json',
+        'Content-Length': String(payload.length)
+      },
+      timeout: 20000
+    }, response => {
+      let raw = '';
+      response.setEncoding('utf8');
+      response.on('data', chunk => { raw += chunk; });
+      response.on('end', () => {
+        let data = {};
+        try { data = raw ? JSON.parse(raw) : {}; }
+        catch (_) { return reject(new Error('The Guardian voice service returned unreadable data.')); }
+        if (response.statusCode < 200 || response.statusCode >= 300 || typeof data.value !== 'string') {
+          const err = new Error('The Guardian voice service is temporarily unavailable.');
+          err.statusCode = response.statusCode;
+          return reject(err);
+        }
+        resolve(data);
+      });
+    });
+    request.on('timeout', () => request.destroy(new Error('Guardian voice session setup timed out.')));
+    request.on('error', reject);
+    request.write(payload);
+    request.end();
+  });
+}
+
 function extractOpenAIResponse(response) {
   const textParts = [];
   const citations = [];
@@ -262,7 +297,8 @@ module.exports = async ({ req, res, log, error }) => {
       'reviewMissionSubmission',
       'deviceRegister',
       'smileIdStatus',
-      'guardianFactCheck'
+      'guardianFactCheck',
+      'guardianVoiceToken'
     ]);
     if (requestBody.action !== undefined &&
         (typeof requestBody.action !== 'string' || !allowedActions.has(requestBody.action))) {
@@ -364,6 +400,49 @@ module.exports = async ({ req, res, log, error }) => {
           ok: false,
           code: 'GUARDIAN_FACT_CHECK_UNAVAILABLE',
           message: 'Live fact-checking is temporarily unavailable. Your answer has not been verified.'
+        }, origin);
+      }
+    }
+
+
+    if (requestBody.action === 'guardianVoiceToken') {
+      const apiKey = process.env.OPENAI_API_KEY || process.env.FUNDB_OPENAI_API_KEY || '';
+      if (!apiKey) {
+        return json(res, 503, {
+          ok: false,
+          code: 'GUARDIAN_VOICE_NOT_CONFIGURED',
+          message: 'AI voice is not configured yet. Device speech remains available as a fallback.'
+        }, origin);
+      }
+      try {
+        const session = await openAIClientSecretRequest(apiKey, {
+          expires_after: { anchor: 'created_at', seconds: 60 },
+          session: {
+            type: 'realtime',
+            model: process.env.FUNDB_GUARDIAN_VOICE_MODEL || 'gpt-realtime-2.1-mini',
+            output_modalities: ['audio'],
+            instructions: 'You are FundB Guardian, an AI-generated voice guide. Speak clearly, warmly and naturally in English suitable for Nigerian listeners. You are not a human. Do not claim to verify identity, location, or financial eligibility. Read only the text provided in each response request; do not add claims.',
+            audio: { output: { voice: 'marin' } },
+            max_output_tokens: 500
+          }
+        });
+        return json(res, 200, {
+          ok: true,
+          clientSecret: session.value,
+          expiresAt: Number(session.expires_at || 0),
+          model: session.session && session.session.model || process.env.FUNDB_GUARDIAN_VOICE_MODEL || 'gpt-realtime-2.1-mini',
+          voice: 'marin',
+          disclosure: 'AI-generated voice, not a human voice.'
+        }, origin);
+      } catch (voiceError) {
+        log('Guardian realtime voice session creation failed: ' + JSON.stringify({
+          statusCode: voiceError && voiceError.statusCode,
+          message: voiceError && voiceError.message
+        }));
+        return json(res, 503, {
+          ok: false,
+          code: 'GUARDIAN_VOICE_UNAVAILABLE',
+          message: 'AI voice is temporarily unavailable. Device speech remains available as a fallback.'
         }, origin);
       }
     }
