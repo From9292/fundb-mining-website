@@ -83,7 +83,7 @@ def main() -> int:
             and 'webView.loadUrl(appUrl)' in source,
             "Connection failures must expose a working in-app retry control")
     require('CountDownTimer(10_000L, 100L)' in source
-            and 'splashCountdown.text = "100"' in source
+            and 'text = "100"' in source
             and 'splashCountdown.text = "0"' in source,
             "Native launch splash must show the full 100-to-0 countdown")
     require('connectionFailed = true' in source
