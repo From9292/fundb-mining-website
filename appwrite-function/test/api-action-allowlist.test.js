@@ -229,6 +229,36 @@ test('Guardian fact-check with no source citations returns unverified, never a p
   assert.equal(calls.some(call => call.url === 'https://api.openai.com/v1/responses'), true);
 });
 
+
+test('Guardian does not pass contradicted or mixed claims even when citations exist', async () => {
+  process.env.OPENAI_API_KEY = 'test-only-placeholder';
+  for (const verdict of ['contradicted', 'mixed']) {
+    const calls = installGuardianProviderMock({
+      output: [{
+        type: 'message',
+        content: [{
+          type: 'output_text',
+          text: 'VERDICT: ' + verdict + '\\nFINDINGS: The evidence does not fully support the submitted claim.\\nLIMITATIONS: AI-assisted source review.',
+          annotations: [{
+            type: 'url_citation',
+            title: 'Relevant source',
+            url: 'https://example.org/current-affairs'
+          }]
+        }]
+      }]
+    });
+    const res = await invoke({
+      action: 'guardianFactCheck',
+      claim: 'A sufficiently detailed current-affairs claim to verify.',
+      country: 'NG'
+    });
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.payload.verdict, verdict);
+    assert.equal(res.payload.verified, false);
+    assert.equal(calls.some(call => call.url === 'https://api.openai.com/v1/responses'), true);
+  }
+});
+
 test('Guardian voice returns a short-lived client secret without exposing the permanent API key', async () => {
   process.env.OPENAI_API_KEY = 'test-only-placeholder';
   delete process.env.FUNDB_OPENAI_API_KEY;
