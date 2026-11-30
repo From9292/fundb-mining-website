@@ -20,10 +20,12 @@
   #fundb-guardian .fg-panel{width:min(100%,520px);max-height:94svh;overflow:auto;background:linear-gradient(145deg,#242016,#101217);border:1px solid #98732f;border-radius:24px;padding:20px;box-shadow:0 24px 80px #000d}
   #fundb-guardian .fg-head{text-align:center}
   #fundb-guardian .fg-avatar{width:100px;height:100px;margin:0 auto 12px;position:relative;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 25%,#fff0c0,#e2ad45 48%,#50320d 78%);box-shadow:0 0 0 7px #e8b83e20,0 0 32px #e8b83e66;animation:fg-breathe 2s ease-in-out infinite alternate}
-  #fundb-guardian .fg-face{width:57px;height:67px;border-radius:48% 48% 44% 44%;background:linear-gradient(145deg,#fff7df,#d9a94e);position:relative;box-shadow:inset 0 -5px 10px #8b5a1d55}
-  #fundb-guardian .fg-eyes{position:absolute;top:25px;left:13px;width:7px;height:7px;border-radius:50%;background:#292015;box-shadow:24px 0 #292015}
-  #fundb-guardian .fg-mouth{position:absolute;left:22px;top:43px;width:13px;height:5px;border-bottom:2px solid #633d1a;border-radius:50%}
-  #fundb-guardian.speaking .fg-mouth{animation:fg-talk .18s infinite alternate}
+  #fundb-guardian .fg-face{width:59px;height:70px;border-radius:47% 47% 45% 45%;background:linear-gradient(145deg,#f8d6b5,#bd8055);position:relative;box-shadow:inset 0 -5px 10px #70432655;z-index:1}
+  #fundb-guardian .fg-face:before{content:"";position:absolute;z-index:-1;left:-4px;top:-5px;width:67px;height:37px;border-radius:52% 52% 22% 22%;background:linear-gradient(145deg,#3a241b,#17110e);clip-path:polygon(0 0,100% 0,95% 70%,78% 48%,67% 82%,50% 58%,30% 82%,15% 52%,4% 82%)}
+  #fundb-guardian .fg-eyes{position:absolute;top:29px;left:13px;width:7px;height:4px;border-radius:50%;background:#241812;box-shadow:25px 0 #241812}
+  #fundb-guardian .fg-mouth{position:absolute;left:23px;top:49px;width:13px;height:5px;border-bottom:2px solid #6e3028;border-radius:50%;background:#9b4b42}
+  #fundb-guardian.speaking .fg-mouth{animation:fg-talk .16s infinite alternate}
+  #fundb-guardian .fg-voice-label{font-size:10px;letter-spacing:1.2px;color:#e8b83e;text-align:center;font-weight:800;margin-top:-4px}
   #fundb-guardian h2{text-align:center;color:#ffe39a;margin:8px 0}
   #fundb-guardian p{color:#d7d0c0;line-height:1.5;font-size:13px}
   #fundb-guardian label{display:block;margin:12px 0 6px;color:#ffe39a}
@@ -40,8 +42,8 @@
   @keyframes fg-breathe{to{transform:translateY(-3px);box-shadow:0 0 0 11px #e8b83e12,0 0 40px #e8b83e88}}
   @keyframes fg-talk{from{height:3px}to{height:10px}}
   `;
-  let root, step=1, timerId=null, seconds=15, chosenCountry="", currentWord="", recognition=null;
-  function stopTimer(){if(timerId){clearInterval(timerId);timerId=null}}
+  let root, step=1, timerId=null, seconds=15, chosenCountry="", currentWord="", recognition=null, timerActive=false;
+  function stopTimer(){if(timerId){clearInterval(timerId);timerId=null}timerActive=false}
   function stopVoice(){try{window.speechSynthesis?.cancel()}catch(_){} if(recognition){try{recognition.stop()}catch(_){} recognition=null} root?.classList.remove("speaking")}
   function speak(text,onDone){
     if(!("speechSynthesis" in window)||typeof SpeechSynthesisUtterance!=="function") {
@@ -50,16 +52,38 @@
     }
     stopVoice();
     try{
-      const u=new SpeechSynthesisUtterance(text);u.lang=navigator.language||"en-US";u.rate=.95;
+      const u=new SpeechSynthesisUtterance(text);
+      const voices=window.speechSynthesis.getVoices()||[];
+      const english=voices.filter(v=>/^en([_-]|$)/i.test(v.lang||""));
+      const voice=english.find(v=>/^en[-_]NG$/i.test(v.lang||""))||
+        english.find(v=>/female|woman|zira|samantha|aria|jenny|susan|victoria/i.test(v.name||""))||
+        english.find(v=>/^en[-_]GB/i.test(v.lang||""))||english[0]||null;
+      if(voice){u.voice=voice;u.lang=voice.lang||"en-NG"}else{u.lang=navigator.language||"en-NG"}
+      u.rate=.94;u.pitch=1.02;
       u.onstart=()=>root.classList.add("speaking");
       u.onend=()=>{root.classList.remove("speaking");if(onDone)onDone()};
       u.onerror=()=>{root.classList.remove("speaking");status("Voice playback is unavailable. Written instructions remain available.");if(onDone)onDone()};
       window.speechSynthesis.speak(u);status("Guardian is speaking. You can also read the instructions.");
     }catch(_){status("Voice playback is unavailable. Written instructions remain available.");if(onDone)onDone()}
   }
-  function status(message,error=false){const el=root?.querySelector("#fg-status");if(el){el.textContent=message;el.classList.toggle("fg-error",error)}}
+  function startDictation(textarea,button){
+    const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(!Recognition){status("Speech-to-text is not supported by this browser. You can type your answer instead.");return}
+    try{
+      const rec=new Recognition();recognition=rec;rec.lang="en-NG";rec.interimResults=false;rec.continuous=false;
+      button.disabled=true;button.textContent="Listening…";
+      rec.onresult=event=>{
+        const transcript=Array.from(event.results||[]).map(item=>item[0]?.transcript||"").join(" ").trim();
+        if(transcript)textarea.value=(textarea.value.trim()?textarea.value.trim()+" ":"")+transcript;
+        status(transcript?"Your spoken answer was added. Review it before continuing.":"No speech was captured. You can type your answer.");
+      };
+      rec.onerror=event=>status(event.error==="not-allowed"?"Microphone permission was denied. You can type your answer.":"Speech input stopped. You can type your answer.");
+      rec.onend=()=>{if(recognition===rec)recognition=null;button.disabled=false;button.textContent="Speak answer"};
+      rec.start();status("Listening for your answer. Speak clearly.");
+    }catch(_){recognition=null;button.disabled=false;button.textContent="Speak answer";status("Could not start speech input. You can type your answer.")}
+  }
   function beginTimer(onExpire){
-    stopTimer();seconds=15;const display=root.querySelector("#fg-timer");display.textContent="15";
+    stopTimer();seconds=15;timerActive=true;const display=root.querySelector("#fg-timer");display.textContent="15";
     timerId=setInterval(()=>{seconds--;display.textContent=String(seconds);if(seconds<=0){stopTimer();onExpire()}},1000);
   }
   function mount(){
@@ -67,7 +91,7 @@
     const style=document.createElement("style");style.textContent=styles;document.head.appendChild(style);
     root=document.createElement("div");root.id="fundb-guardian";root.setAttribute("role","dialog");root.setAttribute("aria-modal","true");root.setAttribute("aria-labelledby","fg-title");
     root.innerHTML=`<div class="fg-panel">
-      <div class="fg-head"><div class="fg-avatar" aria-hidden="true"><div class="fg-face"><i class="fg-eyes"></i><i class="fg-mouth"></i></div></div><h2 id="fg-title">FundB AI Guardian</h2></div>
+      <div class="fg-head"><div class="fg-avatar" aria-hidden="true"><div class="fg-face"><i class="fg-eyes"></i><i class="fg-mouth"></i></div></div><h2 id="fg-title">FundB AI Guardian</h2><div class="fg-voice-label">VOICE GUIDE · PREVIEW</div></div>
       <div class="fg-step" id="fg-step">SECURITY ONBOARDING · STEP 1 OF 3</div>
       <p id="fg-message">Welcome. Complete the three onboarding tasks before entering FundB.</p>
       <div id="fg-task"></div>
@@ -114,7 +138,8 @@
       speak(instructionText());
     }else if(step===2){
       msg.textContent="Task 2 — Current affairs. You have 15 seconds to respond.";
-      task.innerHTML='<p>In one or two sentences, describe one recent current-affairs event in <strong>'+countryName(chosenCountry)+'</strong> and explain why it matters.</p><div class="fg-timer" id="fg-timer">15</div><label for="fg-answer">Your response</label><textarea id="fg-answer" maxlength="500" placeholder="Type your answer here."></textarea><p class="fg-note">You may use voice input if your keyboard provides it. The preview does not have a live AI/news fact-check service.</p>';
+      task.innerHTML='<p>In one or two sentences, describe one recent current-affairs event in <strong>'+countryName(chosenCountry)+'</strong> and explain why it matters.</p><div class="fg-timer" id="fg-timer">15</div><label for="fg-answer">Your response</label><textarea id="fg-answer" maxlength="500" placeholder="Type your answer here."></textarea><button type="button" class="secondary" id="fg-dictate">Speak answer</button><p class="fg-note">Speech input uses your browser microphone and requires your permission. Your response is not checked against live news in this preview.</p>';
+      task.querySelector("#fg-dictate").addEventListener("click",()=>startDictation(task.querySelector("#fg-answer"),task.querySelector("#fg-dictate")));
       speak(instructionText(),()=>beginTimer(()=>{status("Time expired. Try the current-affairs task again.",true);renderTaskRetry()}));
     }else{
       currentWord=words[Math.floor(Math.random()*words.length)];
@@ -130,7 +155,8 @@
   }
   function advance(){
     const next=root.querySelector("#fg-next");
-    if(step>=2 && seconds<=0){render();return;}
+    if(step>=2 && !timerActive){status("Wait until the spoken task instructions finish and the timer starts.",true);return}
+    if(step>=2 && seconds<=0){render();return}
     if(step===1){
       const sel=root.querySelector("#fg-country"),confirm=root.querySelector("#fg-confirm");
       if(!sel.value||!confirm.checked){status("Select your current country and confirm it before continuing.",true);return}
