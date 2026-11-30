@@ -97,8 +97,18 @@
       countries.forEach(code=>{const o=document.createElement("option");o.value=code;o.textContent=countryName(code);sel.appendChild(o)});
       const saved=safeStorage.get("fundb_guardian_country");if(saved&&countries.includes(saved))sel.value=saved;
       const locale=(navigator.language||"").split("-")[1]?.toUpperCase();
-      if(locale&&countries.includes(locale)){task.querySelector("#fg-mismatch").textContent="Your browser language region is "+countryName(locale)+". This is only a device setting and may not match where you are physically located."}
-      sel.addEventListener("change",()=>{chosenCountry=sel.value;task.querySelector("#fg-confirm").checked=false});
+      const signal=task.querySelector("#fg-mismatch");
+      function updateCountrySignal(){
+        if(locale&&countries.includes(locale)&&sel.value&&locale!==sel.value){
+          signal.textContent="Mismatch warning: your browser language-region setting is "+countryName(locale)+", but you selected "+countryName(sel.value)+". Travel, VPNs and device settings can explain this; it is not proof of your physical location or identity. Please confirm your actual current country.";
+        }else if(locale&&countries.includes(locale)){
+          signal.textContent="Your browser language-region setting is "+countryName(locale)+". This is only a device setting and cannot verify your physical location.";
+        }else{
+          signal.textContent="Your device does not provide a usable country-region hint. Select and confirm your current country.";
+        }
+      }
+      updateCountrySignal();
+      sel.addEventListener("change",()=>{chosenCountry=sel.value;task.querySelector("#fg-confirm").checked=false;next.disabled=true;updateCountrySignal()});
       task.querySelector("#fg-confirm").addEventListener("change",()=>{next.disabled=!(sel.value&&task.querySelector("#fg-confirm").checked)});
       next.disabled=!(sel.value&&task.querySelector("#fg-confirm").checked);
       speak(instructionText());
