@@ -12,6 +12,8 @@ on:
     branches:
       - fundb-android-foundation
       - fundb-production-hardening
+      - fundb-home-splash-onboarding
+      - fundb-guardian-live-verification
     paths:
       - "android/**"
       - ".github/workflows/android-build.yml"
