@@ -71,6 +71,10 @@ def main() -> int:
     source = activity_path.read_text(encoding="utf-8")
     require('uri.scheme == "https" && uri.host == appHost' in source,
             "Only the exact HTTPS FundB host may load inside the WebView")
+    require('if (BuildConfig.DEBUG)' in source
+            and "fundb-home-splash-onboarding.fundb-mining-website.pages.dev" in source
+            and "fundb-production-hardening.fundb-mining-website.pages.dev" in source,
+            "Debug APK must use the PR preview host and release APK must use production")
     require("SslErrorHandler" in source and "handler.cancel()" in source,
             "TLS errors must be rejected")
     require("handler.proceed()" not in source,
