@@ -109,6 +109,8 @@ jobs:
               "fundbGuardianFactCheck",
               "LIVE SOURCE CHECK",
               "factCheckComplete",
+              "result.verified!==true||!hasUsableSources",
+              "This task is not complete",
               "SpeechSynthesisUtterance",
               "AI-assisted assessment, not a guarantee of truth or an identity check."
           ]
