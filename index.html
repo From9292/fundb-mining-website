@@ -84,7 +84,7 @@ input,textarea,select{border-radius:14px!important}
 <body>
 <div id="webLaunchSplash" role="status" aria-live="polite"><img class="launch-logo" src="assets/fundb-logo.png" alt="FundB logo"><div class="launch-tagline">Earn FundB Together. Powered by BNB Smart Chain.</div><div class="launch-spinner" aria-hidden="true"></div><div class="launch-count" id="webLaunchCount">100</div><div class="muted">Loading FundB Mining…</div></div>
 <script>
-(()=>{const splash=document.getElementById('webLaunchSplash');if(!splash)return;const ua=navigator.userAgent||'';let seen=false;try{seen=sessionStorage.getItem('fundb_launch_splash_seen')==='1'}catch(_){}if(/;\\s?wv\\)/i.test(ua)||seen){splash.remove();return}try{sessionStorage.setItem('fundb_launch_splash_seen','1')}catch(_){}let count=100;const output=document.getElementById('webLaunchCount');const timer=setInterval(()=>{count=Math.max(0,count-1);if(output)output.textContent=String(count);if(count===0){clearInterval(timer);splash.classList.add('done');setTimeout(()=>splash.remove(),300)}},100)});
+(()=>{const splash=document.getElementById('webLaunchSplash');if(!splash)return;const ua=navigator.userAgent||'';let seen=false;try{seen=sessionStorage.getItem('fundb_launch_splash_seen')==='1'}catch(_){}if(/;\\s?wv\\)/i.test(ua)||seen){splash.remove();return}try{sessionStorage.setItem('fundb_launch_splash_seen','1')}catch(_){}let count=100;const output=document.getElementById('webLaunchCount');const timer=setInterval(()=>{count=Math.max(0,count-1);if(output)output.textContent=String(count);if(count===0){clearInterval(timer);splash.classList.add('done');setTimeout(()=>splash.remove(),300)}},100)})();
 </script>
 
 <section id="authGate" aria-labelledby="gateTitle">
