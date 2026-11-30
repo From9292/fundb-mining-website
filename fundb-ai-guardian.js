@@ -149,6 +149,15 @@
     }
   }
 
+  function onSignedOut() {
+    const root = document.getElementById('fundb-guardian');
+    if (root) root.style.display = 'none';
+    if ('speechSynthesis' in window) {
+      try { window.speechSynthesis.cancel(); } catch (_) { /* Ignore unavailable speech engines. */ }
+    }
+  }
+
   window.addEventListener('fundb:signed-in', onSignedIn);
+  window.addEventListener('fundb:signed-out', onSignedOut);
   if (window.__fundbSignedIn) onSignedIn();
 })();
