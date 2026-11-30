@@ -122,7 +122,11 @@ jobs:
               "LIVE SOURCE CHECK",
               "factCheckComplete",
               "result.verified!==true||!hasUsableSources",
-              "This task is not complete",
+              "A different current-affairs task has started.",
+              "currentAffairsCategories",
+              "fundb_guardian_question_history_v1",
+              "fg-defer",
+              "Continue to FundB",
               "SpeechSynthesisUtterance",
               "AI-assisted assessment, not a guarantee of truth or an identity check."
           ]
