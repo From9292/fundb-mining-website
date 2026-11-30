@@ -76,7 +76,7 @@ jobs:
           html = Path("index.html").read_text(encoding="utf-8")
           guardian = Path("fundb-ai-guardian.js").read_text(encoding="utf-8")
           required_html = [
-              '<script src="./fundb-ai-guardian.js" defer></script>',
+              '<script src="./fundb-ai-guardian.js?v=guardian-gate-2"></script>',
               "window.__fundbSignedIn = true",
               "window.dispatchEvent(new Event('fundb:signed-in'))",
               "window.dispatchEvent(new Event('fundb:signed-out'))",
