@@ -403,6 +403,7 @@ const client = new Client().setEndpoint(APPWRITE_ENDPOINT).setProject(APPWRITE_P
 const account = new Account(client);
 const functions = new Functions(client);
 const FUNDB_FUNCTION_ID = 'FundBRewardsAPI';
+const FUNDB_GUARDIAN_FUNCTION_ID = location.hostname === 'fundb-production-hardening.fundb-mining-website.pages.dev' ? 'FundBGuardianAPI' : 'FundBGuardianStagingAPI';
 const byId = id => document.getElementById(id);
 const DEVICE_INSTALLATION_KEY = 'fundb_installation_token_v1';
 const getInstallationToken = () => {
@@ -431,7 +432,7 @@ const registerFundBDevice = async () => {
 window.fundbGuardianVoiceToken = async () => {
   await account.get();
   const execution = await functions.createExecution(
-    FUNDB_FUNCTION_ID,
+    FUNDB_GUARDIAN_FUNCTION_ID,
     JSON.stringify({ action: 'guardianVoiceToken' }),
     false,
     '/',
@@ -450,7 +451,7 @@ window.fundbGuardianVoiceToken = async () => {
 window.fundbGuardianFactCheck = async ({ claim, country }) => {
   await account.get();
   const execution = await functions.createExecution(
-    FUNDB_FUNCTION_ID,
+    FUNDB_GUARDIAN_FUNCTION_ID,
     JSON.stringify({ action: 'guardianFactCheck', claim, country }),
     false,
     '/',
