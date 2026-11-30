@@ -6,6 +6,16 @@
   'use strict';
   const countries = "AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW".split(" ");
   const words = ["bridge","garden","river","honest","bright","journey","market","window","planet","harvest","courage","silver","forest","future","community","orange","morning","library","ocean","village"];
+  const currentAffairsCategories = ["government policy","economic development","public services","education","public health","security and public safety","transport and infrastructure","court and legal affairs","technology and telecommunications","environment and climate","elections and governance","sports and culture"];
+  const currentAffairsAngles = ["who is affected and why it matters","what changed and when it happened","which reliable reports support the event","what the likely effects are for ordinary people","what important context or limitation readers should know"];
+  const currentAffairsFormats = [
+    "Describe a recent {category} development in {country}. Explain {angle}.",
+    "What is one recent {category} event in {country}? Explain {angle}.",
+    "Choose a verifiable {category} news event from {country} in the past 30 days and explain {angle}.",
+    "Summarize a recent {category} story affecting {country}, then explain {angle}.",
+    "Name a recent {category} development reported in {country} and explain {angle}."
+  ];
+
   const safeStorage = {
     get(k){try{return localStorage.getItem(k)}catch(_){return null}},
     set(k,v){try{localStorage.setItem(k,v)}catch(_){}},
@@ -15,6 +25,31 @@
     try{return new Intl.DisplayNames([navigator.language||"en"],{type:"region"}).of(code)||code}
     catch(_){return code}
   };
+  function nextCurrentAffairsQuestion(){
+    const key="fundb_guardian_question_history_v1_"+chosenCountry;
+    let used=[];
+    try{const parsed=JSON.parse(safeStorage.get(key)||"[]");if(Array.isArray(parsed))used=parsed.filter(x=>typeof x==="string")}catch(_){}
+    const candidates=[];
+    for(let f=0;f<currentAffairsFormats.length;f++){
+      for(let c=0;c<currentAffairsCategories.length;c++){
+        for(let a=0;a<currentAffairsAngles.length;a++){
+          const id=f+":"+c+":"+a;
+          if(!used.includes(id))candidates.push({id,f,c,a});
+        }
+      }
+    }
+    if(!candidates.length){
+      return "Choose a different, specific and verifiable news event in "+countryName(chosenCountry)+" from the past 30 days. Explain what happened and why it matters.";
+    }
+    const pick=candidates[Math.floor(Math.random()*candidates.length)];
+    used.push(pick.id);
+    safeStorage.set(key,JSON.stringify(used));
+    return currentAffairsFormats[pick.f]
+      .replace("{category}",currentAffairsCategories[pick.c])
+      .replace("{country}",countryName(chosenCountry))
+      .replace("{angle}",currentAffairsAngles[pick.a]);
+  }
+
   const styles = `
   #fundb-guardian{position:fixed;inset:0;z-index:100000;background:#07080cf5;display:none;align-items:center;justify-content:center;padding:16px;font:15px system-ui;color:#fff}
   #fundb-guardian .fg-panel{width:min(100%,520px);max-height:94svh;overflow:auto;background:linear-gradient(145deg,#242016,#101217);border:1px solid #98732f;border-radius:24px;padding:20px;box-shadow:0 24px 80px #000d}
@@ -42,7 +77,7 @@
   @keyframes fg-breathe{to{transform:translateY(-3px);box-shadow:0 0 0 11px #e8b83e12,0 0 40px #e8b83e88}}
   @keyframes fg-talk{from{height:3px}to{height:10px}}
   `;
-  let root, step=1, timerId=null, seconds=15, chosenCountry="", currentWord="", recognition=null, timerActive=false, factCheckComplete=false, factCheckSubmitted=false, factCheckResult=null, realtimeVoice=null, realtimeVoicePromise=null;
+  let root, step=1, timerId=null, seconds=15, chosenCountry="", currentWord="", currentQuestion="", recognition=null, timerActive=false, factCheckComplete=false, factCheckSubmitted=false, factCheckResult=null, realtimeVoice=null, realtimeVoicePromise=null;
   function stopTimer(){if(timerId){clearInterval(timerId);timerId=null}timerActive=false}
   function stopVoice(){
     try{window.speechSynthesis?.cancel()}catch(_){}
@@ -176,18 +211,24 @@
       <div class="fg-step" id="fg-step">SECURITY ONBOARDING · STEP 1 OF 3</div>
       <p id="fg-message">Welcome. Complete the three onboarding tasks before entering FundB.</p>
       <div id="fg-task"></div>
-      <div class="fg-actions"><button id="fg-speak" class="secondary" type="button">Speak instructions</button><button id="fg-next" type="button">Continue</button></div>
+      <div class="fg-actions"><button id="fg-speak" class="secondary" type="button">Speak instructions</button><button id="fg-next" type="button">Continue</button><button id="fg-defer" class="secondary" type="button">Continue to FundB</button></div>
       <p class="fg-note" id="fg-status" aria-live="polite">Voice support depends on your browser and device.</p>
-      <p class="fg-note">Important: live fact-checking checks a claim against web sources; it does not verify identity, prove physical location, or decide account eligibility. Guardian voice is AI-generated, not a human voice; device speech is the fallback.</p>
+      <p class="fg-note">Important: live fact-checking checks a claim against web sources; it does not verify identity, prove physical location, or decide account eligibility. If live sources are unavailable, you can continue to FundB and retry later. Guardian voice is AI-generated, not a human voice; device speech is the fallback.</p>
     </div>`;
     document.body.appendChild(root);
     root.querySelector("#fg-speak").addEventListener("click",()=>speak(instructionText()));
     root.querySelector("#fg-next").addEventListener("click",advance);
+    root.querySelector("#fg-defer").addEventListener("click",()=>{
+      stopTimer();stopVoice();closeRealtimeVoice();
+      safeStorage.set("fundb_guardian_defer_until",String(Date.now()+24*60*60*1000));
+      root.style.display="none";
+      window.dispatchEvent(new CustomEvent("fundb:guardian-deferred"));
+    });
     render();
   }
   function instructionText(){
     if(step===1)return "Task one. Select the country where you are currently located. Confirm your selection to continue.";
-    if(step===2)return "Task two. Describe a recent current-affairs event in "+countryName(chosenCountry)+" and explain why it matters. Guardian will check your claim against live web sources and read the result aloud.";
+    if(step===2)return "Task two. "+currentQuestion+" Guardian will check your answer against live web sources and read the result aloud.";
     return "Task three. In fifteen seconds, make a sentence using the word "+currentWord+".";
   }
   function render(){
@@ -218,8 +259,10 @@
       next.disabled=!(sel.value&&task.querySelector("#fg-confirm").checked);
       speak(instructionText());
     }else if(step===2){
+      if(!currentQuestion)currentQuestion=nextCurrentAffairsQuestion();
       msg.textContent="Task 2 — Current affairs. You have 15 seconds to respond.";
-      task.innerHTML='<p>Describe a recent current-affairs event in <strong>'+countryName(chosenCountry)+'</strong> and explain why it matters. You have 15 seconds to prepare your response; live checking happens after submission.</p><div class="fg-timer" id="fg-timer">15</div><label for="fg-answer">Your response</label><textarea id="fg-answer" maxlength="600" placeholder="Type your answer here."></textarea><button type="button" class="secondary" id="fg-dictate">Speak answer</button><div id="fg-fact-result" aria-live="polite"></div><p class="fg-note">Your claim is checked against current web sources. The result is an AI-assisted assessment, not a guarantee of truth or an identity check.</p>';
+      task.innerHTML='<p id="fg-question"></p><div class="fg-timer" id="fg-timer">15</div><label for="fg-answer">Your response</label><textarea id="fg-answer" maxlength="600" placeholder="Type your answer here."></textarea><button type="button" class="secondary" id="fg-dictate">Speak answer</button><div id="fg-fact-result" aria-live="polite"></div><p class="fg-note">Your answer is checked against current web sources. Only a supported claim with source evidence passes. The result is an AI-assisted assessment, not a guarantee of truth or an identity check.</p>';
+      task.querySelector("#fg-question").textContent=currentQuestion+" You have 15 seconds to prepare; live checking happens after submission.";
       task.querySelector("#fg-dictate").addEventListener("click",()=>startDictation(task.querySelector("#fg-answer"),task.querySelector("#fg-dictate")));
       if(factCheckComplete&&factCheckResult)showFactCheckResult(factCheckResult);
       speak(instructionText(),()=>{if(!factCheckComplete)beginTimer(()=>{status("Time expired. Try the current-affairs task again.",true);renderTaskRetry()})});
@@ -240,9 +283,15 @@
     if(sources.length){const label=document.createElement("p");label.textContent="Sources";label.style.fontWeight="800";panel.appendChild(label);const list=document.createElement("ul");for(const source of sources){try{const url=new URL(source.url);if(url.protocol!=="https:")continue;const li=document.createElement("li");const a=document.createElement("a");a.href=url.toString();a.target="_blank";a.rel="noopener noreferrer";a.textContent=String(source.title||url.hostname).slice(0,180);a.style.color="#ffe39a";li.appendChild(a);list.appendChild(li)}catch(_){}}panel.appendChild(list)}
   }
   function renderTaskRetry(){
+    if(step===2){
+      factCheckComplete=false;factCheckSubmitted=false;factCheckResult=null;
+      currentQuestion=nextCurrentAffairsQuestion();
+      render();
+      status("Time expired. A different current-affairs task has started.",true);
+      return;
+    }
     const task=root.querySelector("#fg-task");const old=task.querySelector("textarea");if(old)old.value="";
-    if(step===2){const p=task.querySelector("#fg-timer");if(p)p.textContent="0";const b=root.querySelector("#fg-next");b.textContent="Try again";b.disabled=false}
-    else if(step===3){const p=task.querySelector("#fg-timer");if(p)p.textContent="0";const b=root.querySelector("#fg-next");b.textContent="New word";b.disabled=false}
+    if(step===3){const p=task.querySelector("#fg-timer");if(p)p.textContent="0";const b=root.querySelector("#fg-next");b.textContent="New word";b.disabled=false}
   }
   async function advance(){
     const next=root.querySelector("#fg-next");
@@ -268,13 +317,10 @@
           try{return new URL(source.url).protocol==="https"}catch(_){return false}
         });
         if(result.verified!==true||!hasUsableSources){
-          factCheckComplete=false;factCheckSubmitted=false;
-          const answerBox=root.querySelector("#fg-answer");if(answerBox)answerBox.value="";
-          next.disabled=false;next.textContent="Check new claim";
-          speak("Guardian could not confirm this claim with usable source evidence. This task is not complete. Please enter a different current-affairs claim.",()=>beginTimer(()=>{
-            status("Time expired. Try another current-affairs claim.",true);renderTaskRetry()
-          }));
-          status("Unverified: Guardian did not return a source-backed verdict. This task is not complete; enter a different claim.",true);
+          factCheckComplete=false;factCheckSubmitted=false;factCheckResult=null;
+          currentQuestion=nextCurrentAffairsQuestion();
+          render();
+          status("This answer was not sufficiently supported by current sources. A different current-affairs task has started.",true);
           return;
         }
         factCheckComplete=true;
@@ -299,7 +345,13 @@
       return;
     }
   }
-  function onSignedIn(){mount();step=1;chosenCountry="";factCheckComplete=false;factCheckSubmitted=false;factCheckResult=null;root.style.display="flex";render();root.querySelector("#fg-country")?.focus()}
+  function onSignedIn(){
+    mount();
+    const deferredUntil=Number(safeStorage.get("fundb_guardian_defer_until")||0);
+    if(deferredUntil>Date.now()){root.style.display="none";return}
+    step=1;chosenCountry="";currentQuestion="";factCheckComplete=false;factCheckSubmitted=false;factCheckResult=null;
+    root.style.display="flex";render();root.querySelector("#fg-country")?.focus();
+  }
   function onSignedOut(){stopTimer();stopVoice();closeRealtimeVoice();if(root)root.style.display="none";step=1;chosenCountry="";factCheckComplete=false;factCheckSubmitted=false;factCheckResult=null}
   window.addEventListener("fundb:signed-in",onSignedIn);
   window.addEventListener("fundb:signed-out",onSignedOut);
