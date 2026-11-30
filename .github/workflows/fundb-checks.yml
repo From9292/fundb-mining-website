@@ -98,7 +98,7 @@ jobs:
               "fg-dictate",
               "timerActive",
               "en-NG",
-              "Your response is not checked against live news in this preview."
+              "The preview does not have a live AI/news fact-check service. Your response is not checked against live news in this preview."
           ]
           missing = [item for item in required_module if item not in guardian]
           if missing:
