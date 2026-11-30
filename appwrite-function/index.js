@@ -19,13 +19,14 @@ const ALLOWED_MISSION_IDS = new Set([
   'product-feedback'
 ]);
 const API_ENDPOINT = process.env.APPWRITE_FUNCTION_API_ENDPOINT || 'https://nyc.cloud.appwrite.io/v1';
-const ALLOWED_ORIGINS = new Set(
-  (process.env.FUNDB_ALLOWED_ORIGIN ||
-    'https://cosmic-cupcake-cc56c4.netlify.app,https://fundb-production-hardening.fundb-mining-website.pages.dev,https://fundb-public-content-legal.fundb-mining-website.pages.dev,https://fundb-mission-submissions-ha.fundb-mining-website.pages.dev')
-    .split(',')
-    .map(origin => origin.trim())
-    .filter(Boolean)
-);
+const ALLOWED_ORIGINS = new Set([
+  ...(process.env.FUNDB_ALLOWED_ORIGIN || '').split(','),
+  'https://cosmic-cupcake-cc56c4.netlify.app',
+  'https://fundb-production-hardening.fundb-mining-website.pages.dev',
+  'https://fundb-home-splash-onboarding.fundb-mining-website.pages.dev',
+  'https://fundb-public-content-legal.fundb-mining-website.pages.dev',
+  'https://fundb-mission-submissions-ha.fundb-mining-website.pages.dev'
+].map(origin => origin.trim()).filter(Boolean));
 
 function responseHeaders(origin) {
   const headers = {
@@ -195,7 +196,8 @@ module.exports = async ({ req, res, log, error }) => {
       'myMissionSubmissions',
       'adminMissionQueue',
       'reviewMissionSubmission',
-      'deviceRegister'
+      'deviceRegister',
+      'smileIdStatus'
     ]);
     if (requestBody.action !== undefined &&
         (typeof requestBody.action !== 'string' || !allowedActions.has(requestBody.action))) {
@@ -205,6 +207,33 @@ module.exports = async ({ req, res, log, error }) => {
         message: 'This FundB action is not available.'
       }, origin);
     }
+    if (requestBody.action === 'smileIdStatus') {
+      // KYC is deliberately NOT enabled before the FUNDB token launch.
+      // This endpoint exposes configuration readiness only; it never starts a
+      // verification, accepts identity data, or unlocks any FundB feature.
+      const partnerIdConfigured = Boolean(process.env.FUNDB_SMILE_ID_PARTNER_ID);
+      const apiKeyConfigured = Boolean(process.env.FUNDB_SMILE_ID_API_KEY);
+      const signatureKeyConfigured = Boolean(process.env.FUNDB_SMILE_ID_SIGNATURE_KEY);
+      const callbackUrlConfigured = Boolean(process.env.FUNDB_SMILE_ID_CALLBACK_URL);
+      return json(res, 200, {
+        ok: true,
+        provider: 'Smile ID',
+        environment: 'sandbox',
+        verificationEnabled: false,
+        launchGateEnabled: false,
+        canStartVerification: false,
+        configuration: {
+          partnerIdConfigured,
+          apiKeyConfigured,
+          signatureKeyConfigured,
+          callbackUrlConfigured,
+          sandboxCredentialsReady: partnerIdConfigured && apiKeyConfigured &&
+            signatureKeyConfigured && callbackUrlConfigured
+        },
+        message: 'Smile ID preparation is in progress. Identity verification will be introduced after the FUNDB token launch.'
+      }, origin);
+    }
+
     if (requestBody.action === 'deviceRegister') {
       // A browser-generated random installation token is HMACed on the server.
       // Only the digest is stored; no browser fingerprint, IP address, or raw token.

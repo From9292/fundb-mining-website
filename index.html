@@ -72,8 +72,21 @@ input,textarea,select{border-radius:14px!important}
 @media(min-width:900px){.nav{grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media(max-width:380px){.nav{gap:8px}.nav button{width:100%;min-height:88px;font-size:11px}.auth-card{padding:21px 17px}}
 
+
+#webLaunchSplash{position:fixed;inset:0;z-index:100001;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:28px;text-align:center;background:radial-gradient(ellipse at 50% 20%,#463217,#090a0e 68%);color:#ffe39a;transition:opacity .25s ease}
+#webLaunchSplash .launch-logo{width:88px;height:88px;border-radius:50%;border:3px solid #edbd4b;box-shadow:0 0 0 8px #edbd4b20;object-fit:cover}
+#webLaunchSplash .launch-spinner{width:48px;height:48px;border:4px solid #ffffff30;border-top-color:#ffe39a;border-radius:50%;animation:fundb-spin .8s linear infinite}
+#webLaunchSplash .launch-count{font-size:40px;font-weight:900;letter-spacing:1px}
+#webLaunchSplash .launch-tagline{max-width:340px;font-size:19px;font-weight:850;line-height:1.4}
+#webLaunchSplash.done{opacity:0;pointer-events:none}
+@keyframes fundb-spin{to{transform:rotate(360deg)}}
 </style></head>
 <body>
+<div id="webLaunchSplash" role="status" aria-live="polite"><img class="launch-logo" src="assets/fundb-logo.png" alt="FundB logo"><div class="launch-tagline">Earn FundB Together. Powered by BNB Smart Chain.</div><div class="launch-spinner" aria-hidden="true"></div><div class="launch-count" id="webLaunchCount">100</div><div class="muted">Loading FundB Mining…</div></div>
+<script>
+(()=>{const splash=document.getElementById('webLaunchSplash');if(!splash)return;const ua=navigator.userAgent||'';if(/;\s?wv\)/i.test(ua)){splash.remove();return}let count=100;const output=document.getElementById('webLaunchCount');const timer=setInterval(()=>{count=Math.max(0,count-1);if(output)output.textContent=String(count);if(count===0){clearInterval(timer);splash.classList.add('done');setTimeout(()=>splash.remove(),300)}},100)})();
+</script>
+
 <section id="authGate" aria-labelledby="gateTitle">
 <div class="auth-wrap">
 <div class="auth-brand"><img src="assets/fundb-logo.png" alt="FundB logo"><div><div class="brand">FundB Mining</div><div class="sub">MINE • PARTICIPATE • GROW</div></div></div>
@@ -83,8 +96,10 @@ input,textarea,select{border-radius:14px!important}
 <label for="gateAuthName">Display name</label><input id="gateAuthName" maxlength="40" autocomplete="name" placeholder="Your display name">
 <label for="gateAuthEmail">Email address</label><input id="gateAuthEmail" type="email" autocomplete="email" placeholder="you@example.com">
 <label for="gateAuthPassword">Password</label><input id="gateAuthPassword" type="password" autocomplete="current-password" minlength="8" placeholder="At least 8 characters">
+<label for="gateReferralCode">Invitation code (optional)</label><input id="gateReferralCode" maxlength="10" autocomplete="off" placeholder="FB12345678 — enter your inviter's code">
 <button class="primary" id="gateRegisterBtn" type="button">Create my account</button>
 <button class="secondary" id="gateLoginBtn" type="button">Sign in to FundB</button>
+<button class="secondary" id="gateContinueBtn" type="button" hidden>Continue to FundB</button>
 <button class="ghost" id="gateResetBtn" type="button">Forgot password?</button>
 <p id="gateAuthStatus" class="notice" role="status" aria-live="polite">Checking your secure FundB connection…</p>
 <p class="muted auth-footnote">Use an email address you can access. Never share your password or verification code.</p>
@@ -137,7 +152,7 @@ input,textarea,select{border-radius:14px!important}
 </nav>
 
 <section id="home">
-<div class="card"><div class="eyebrow">Your FUNDB Balance</div><div class="balance" id="balance">FUNDB $0.00</div><div class="unit">Preview display only · no cash value or withdrawals</div><div class="progress"><div class="bar" id="progress"></div></div><div class="row"><span class="muted" id="mineStatus">Mining is locked</span><span class="muted" id="timeLeft">24:00:00</span></div><p class="muted" id="adStatus" role="status">Mining will open when eligible ad verification, reward rules and account safeguards are ready. Standard website ads are separate and never affect your FUNDB balance.</p><button class="primary" style="width:100%" onclick="showTab('mining')">Go to mining</button></div>
+<div class="card"><div class="eyebrow">Your FUNDB Balance</div><div class="balance" id="balance">FUNDB $0.00</div><div class="unit">FUNDB · BNB Smart Chain testnet · no market price or cash value</div><div class="progress"><div class="bar" id="progress"></div></div><div class="row"><span class="muted" id="mineStatus">Mining is locked</span><span class="muted" id="timeLeft">24:00:00</span></div><p class="muted" id="adStatus" role="status">Mining will open when eligible ad verification, reward rules and account safeguards are ready. Standard website ads are separate and never affect your FUNDB balance.</p><button class="primary" style="width:100%" onclick="showTab('mining')">Go to mining</button></div>
 <div class="grid"><div class="stat"><span class="eyebrow">Today's FUNDB</span><strong id="today">0.00</strong></div><div class="stat"><span class="eyebrow">Daily check-ins</span><strong id="streak">0</strong></div><div class="stat"><span class="eyebrow">Ad progress</span><strong id="adCount">0 / 10</strong></div></div>
 <div class="card"><div class="eyebrow">Quick access</div><div class="two" style="margin-top:12px"><button class="primary" onclick="showTab('tasks')">✦ Explore missions</button><button class="secondary" onclick="showTab('media')">◎ Open FundB Media</button><button class="secondary" onclick="showTab('referral')">↗ Invite friends</button><button class="secondary" onclick="showTab('account')">♙ My account</button></div></div>
 <div class="card"><h2>Welcome to FundB Mining</h2><p class="muted">Welcome to FundB Mining — a global community built around learning, useful activities, community learning and the proposed FundB ecosystem. Explore missions, mining information, games and FundB Media to connect with members worldwide. Our goal is to make participation accessible and easy to understand.</p></div>
@@ -217,7 +232,7 @@ input,textarea,select{border-radius:14px!important}
 
 <section id="support" hidden><div class="card"><h2>Customer care & feedback</h2><p class="muted">Contact the FundB team through the official email or Telegram community. The email button opens your email application with a prepared message.</p><label for="supportEmail">Your email (optional)</label><input id="supportEmail" type="email" placeholder="you@example.com"><label for="supportTopic">Subject</label><input id="supportTopic" placeholder="How can we help?"><label for="supportMsg">Message</label><textarea id="supportMsg" placeholder="Describe your question or feedback"></textarea><button class="primary" style="width:100%" onclick="sendSupportEmail()">Send support email</button><p class="muted">Official support: <a href="mailto:luckyutu9@gmail.com">luckyutu9@gmail.com</a> · <a href="./privacy.html">Privacy notice & data requests</a> · <a href="./terms.html">Terms of use</a></p><p><a class="btn secondary" href="https://t.me/fundBminingofficial" target="_blank" rel="noopener">Open official FundB Telegram</a></p><p class="muted">Never share your password, one-time code or wallet recovery phrase with anyone.</p></div></section>
 
-<section id="referral" hidden><div class="card"><h2>Invite friends</h2><p class="muted">Share your personal invite link. New accounts created through it can be attributed to your code. Referral rewards will follow published eligibility rules when the programme opens.</p><div class="eyebrow">Your code</div><div class="balance" style="font-size:28px" id="refCode">FUNDB----</div><button class="secondary" id="copyBtn" style="width:100%" disabled>Sign in to copy referral code</button></div></section>
+<section id="referral" hidden><div class="card"><h2>Invite friends worldwide</h2><p class="muted">Share your personal FundB invitation link. A new member can open it, create an account and have your referral code attached to their profile. Referral rewards are not active yet; no FUNDB credits are issued for invitations in this preview.</p><div class="eyebrow">Your referral code</div><div class="balance" style="font-size:28px" id="refCode">FUNDB----</div><label for="inviteLink">Your personal invitation link</label><input id="inviteLink" type="url" readonly value="" placeholder="Sign in to load your invitation link" style="width:100%;padding:12px;background:#090909;color:#fff;border:1px solid #504329;border-radius:10px"><button class="secondary" id="copyBtn" style="width:100%;margin-top:10px" disabled>Sign in to load invite link</button><button class="primary" id="shareInviteBtn" style="width:100%;margin-top:8px" disabled>Share invitation</button><p class="muted" id="inviteHelp" role="status">Your link will be ready when your saved FundB profile has loaded.</p></div></section>
 
 <section id="how" hidden><div class="card"><h2>How FundB Mining works</h2><p class="muted">FundB is being built in stages. Here is how to participate today and what the team is preparing next.</p><div class="item"><h3>1. Join the global community</h3><p class="muted">Create your personal FundB account for free and keep your sign-in details secure. FundB follows a one-person, one-account participation rule so community opportunities can be shared fairly. Please use your own account rather than creating additional accounts.</p><span class="pill">One personal account per member</span></div><div class="item"><h3>Account and device protection</h3><p class="muted">FundB is developing account-integrity checks to identify unusual sign-up and reward patterns. A shared phone or household device does not by itself mean accounts belong to the same person. Where a review is needed, members can contact support and request a human review. Confirmed duplicate reward activity may be restricted under the published programme rules.</p><span class="pill">Fair participation · member support</span></div><div class="item"><h3>2. Explore missions and contribute</h3><p class="muted">Complete a community mission and submit your own response for review. Submissions are saved securely and can be checked from your account. Submissions are recorded for review; FUNDB rewards are not issued yet.</p><span class="pill">Submissions available · review workflow</span></div><div class="item"><h3>3. Invite genuine community members</h3><p class="muted">Share your personal invitation link. New registrations can be attributed to your referral code. Referral bonuses are not active yet.</p><span class="pill">Referral attribution available</span></div><div class="item"><h3>4. Follow the mining and rewards development</h3><p class="muted">Mining is a proposed future community feature. An early design concept may be revised or cancelled; no rate, ad count or reward is guaranteed. Mining will remain disabled until a compliant rewarded-ad provider, server verification, anti-fraud controls, a secure ledger and final published rules are ready. Ordinary website ads never count toward mining.</p><span class="pill">In development</span></div><div class="item"><h3>5. Testnet participation and future mainnet review</h3><p class="muted">The testnet token is used to test contracts and wallet functions. It is not the live FUNDB token and is not what members currently mine. FundB may preserve verified participation records for a future mainnet distribution review. No conversion ratio, allocation or airdrop is guaranteed. Before any distribution, FundB will publish eligibility dates, qualifying activities, anti-sybil checks, exclusions, snapshot and appeal procedures.</p><span class="pill">Test phase · no token payout</span></div><div class="item"><h3>6. Prepare for the FundB ecosystem</h3><p class="muted">The team is working toward the December 2028 FundB Token launch target. Token details, eligibility, distribution criteria and claim instructions will be published through official channels when finalized.</p><span class="pill">Roadmap target · December 2028</span></div></div></section>
 
@@ -273,9 +288,57 @@ $('mineStatus').textContent='Mining is not active yet';$('sessionLabel').textCon
 let ms=a?state.end-Date.now():SESSION,h=Math.floor(ms/3600000),m=Math.floor(ms%3600000/60000),s=Math.floor(ms%60000/1000),clock=[h,m,s].map(v=>String(v).padStart(2,'0')).join(':');$('timeLeft').textContent=clock;$('timeLeft2').textContent=clock;
 $('claimBtn').disabled=true;$('claimStatus').textContent='Daily rewards are paused until secure server-side reward verification is enabled.'}
 $('claimBtn').onclick=()=>toast('Daily rewards are not active yet. Please check back after secure rewards are enabled.');
-$('copyBtn').onclick=async()=>{const code=$('refCode').textContent.trim();if(!$('copyBtn').disabled && /^FB[A-Z0-9]{8}$/.test(code)){const link=location.origin+location.pathname+'?ref='+encodeURIComponent(code);try{await navigator.clipboard.writeText(link);toast('FundB invite link copied')}catch{toast('Share this invite link: '+link)}}else{toast('Sign in and load your cloud profile first.')}};
+$('copyBtn').onclick=async()=>{const link=$('inviteLink').value.trim();if(!$('copyBtn').disabled&&link){try{await navigator.clipboard.writeText(link);toast('FundB invitation link copied')}catch{$('inviteLink').focus();$('inviteLink').select();toast('Select and copy your invitation link above.')}}else{toast('Sign in and load your cloud profile first.')}};
+$('shareInviteBtn').onclick=async()=>{const link=$('inviteLink').value.trim();if($('shareInviteBtn').disabled||!link)return;const shareData={title:'Join FundB Mining',text:'Join me on FundB Mining — a global community to learn, participate and grow.',url:link};try{if(navigator.share){await navigator.share(shareData)}else{await navigator.clipboard.writeText(link);toast('Invitation link copied. Share it with your friends.')}}catch(error){if(error?.name!=='AbortError'){try{await navigator.clipboard.writeText(link);toast('Invitation link copied. Share it with your friends.')}catch{$('inviteLink').focus();$('inviteLink').select();toast('Select and copy your invitation link above.')}}}};
 // Display-name saving is handled by the authenticated Appwrite account flow below.
 
+
+const FUNDB_SKILL_LESSONS_KEY='fundb_skill_lessons_v1';
+function getCompletedSkillLessons(){
+  try {
+    const saved=JSON.parse(localStorage.getItem(FUNDB_SKILL_LESSONS_KEY)||'[]');
+    return Array.isArray(saved)?[...new Set(saved.map(Number).filter(id=>id===1||id===2))]:[];
+  } catch (_) { return []; }
+}
+function renderSkillLessonProgress(){
+  const completed=getCompletedSkillLessons();
+  [1,2].forEach(id=>{
+    const panel=$('skillLesson'+id);
+    const button=panel?.querySelector('button');
+    if(button){
+      const done=completed.includes(id);
+      button.disabled=done;
+      button.textContent=done?'Lesson completed on this device':'Mark lesson complete on this device';
+    }
+  });
+  const status=$('passportStatus');
+  if(status){
+    status.textContent=completed.length+' of 2 sample lessons completed on this device. These are learning activities only; they do not create verified credentials or FUNDB rewards.';
+  }
+}
+function showSkillLesson(id){
+  const lessonId=Number(id);
+  if(lessonId!==1&&lessonId!==2)return;
+  const panel=$('skillLesson'+lessonId);
+  if(!panel)return;
+  panel.hidden=false;
+  panel.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function completeSkillLesson(id){
+  const lessonId=Number(id);
+  if(lessonId!==1&&lessonId!==2)return;
+  const completed=getCompletedSkillLessons();
+  if(completed.includes(lessonId)){renderSkillLessonProgress();return;}
+  try{
+    localStorage.setItem(FUNDB_SKILL_LESSONS_KEY,JSON.stringify([...completed,lessonId]));
+    renderSkillLessonProgress();
+    toast('Learning lesson saved on this device');
+  }catch(_){
+    const status=$('passportStatus');
+    if(status)status.textContent='This browser could not save the lesson. Check device storage settings and try again.';
+  }
+}
+renderSkillLessonProgress();
 
 function sendSupportEmail(){const topic=$('supportTopic').value.trim()||'FundB support request';const msg=$('supportMsg').value.trim();const from=$('supportEmail').value.trim();const body=(from?'My email: '+from+'\n\n':'')+msg+'\n\nSent from FundB Mining';location.href='mailto:luckyutu9@gmail.com?subject='+encodeURIComponent(topic)+'&body='+encodeURIComponent(body)}
 function enterMedia(){const v=$('mediaLanguage').value;if(!v){$('mediaLanguageStatus').textContent='Please choose your language before entering FundB Media.';$('mediaLanguage').focus();return}try{localStorage.setItem('fundb_media_language',v)}catch(e){}$('chosenLanguage').textContent=v;$('mediaInside').hidden=false;$('mediaLanguageStatus').textContent='Language selected: '+v;$('mediaInside').scrollIntoView({behavior:'smooth',block:'start'});toast('Welcome to FundB Media')}
@@ -340,6 +403,8 @@ const client = new Client().setEndpoint(APPWRITE_ENDPOINT).setProject(APPWRITE_P
 const account = new Account(client);
 const functions = new Functions(client);
 const FUNDB_FUNCTION_ID = 'FundBRewardsAPI';
+const FUNDB_GUARDIAN_FUNCTION_ID = '6b0d53c10029895d1da0';
+const FUNDB_GUARDIAN_FUNCTION_NAME = 'FundBGuardianStagingAPI';
 const byId = id => document.getElementById(id);
 const DEVICE_INSTALLATION_KEY = 'fundb_installation_token_v1';
 const getInstallationToken = () => {
@@ -370,6 +435,44 @@ const registerFundBDevice = async () => {
   }
   return result;
 };
+window.fundbGuardianVoiceToken = async () => {
+  await account.get();
+  const execution = await functions.createExecution(
+    FUNDB_GUARDIAN_FUNCTION_ID,
+    JSON.stringify({ action: 'guardianVoiceToken' }),
+    false,
+    '/',
+    'POST'
+  );
+  let result = {};
+  try { result = execution.responseBody ? JSON.parse(execution.responseBody) : {}; }
+  catch (_) { throw new Error('Guardian received an unreadable voice-session response.'); }
+  if (execution.responseStatusCode < 200 || execution.responseStatusCode >= 300 || !result.ok || !result.clientSecret) {
+    const error = new Error(result.message || 'Guardian AI voice is unavailable.');
+    error.code = result.code || 'GUARDIAN_VOICE_FAILED';
+    throw error;
+  }
+  return result;
+};
+window.fundbGuardianFactCheck = async ({ claim, country }) => {
+  await account.get();
+  const execution = await functions.createExecution(
+    FUNDB_GUARDIAN_FUNCTION_ID,
+    JSON.stringify({ action: 'guardianFactCheck', claim, country }),
+    false,
+    '/',
+    'POST'
+  );
+  let result = {};
+  try { result = execution.responseBody ? JSON.parse(execution.responseBody) : {}; }
+  catch (_) { throw new Error('Guardian received an unreadable fact-check response.'); }
+  if (execution.responseStatusCode < 200 || execution.responseStatusCode >= 300 || !result.ok) {
+    const error = new Error(result.message || 'Live fact-checking is unavailable. Your answer has not been verified.');
+    error.code = result.code || 'GUARDIAN_FACT_CHECK_FAILED';
+    throw error;
+  }
+  return result;
+};
 const REFERRAL_SESSION_KEY = 'fundb_pending_referral_v1';
 const referralParams = new URLSearchParams(location.search);
 const referralFromUrl = (referralParams.get('ref') || referralParams.get('referral') || referralParams.get('referralCode') || '').trim().toUpperCase();
@@ -378,12 +481,14 @@ const getPendingReferralCode = () => {
   let saved = '';
   try { saved = sessionStorage.getItem(REFERRAL_SESSION_KEY) || ''; } catch (_) {}
   const entered = byId('signupReferralCode')?.value || '';
-  const candidate = referralFromUrl || entered || saved;
+  const gateEntered = byId('gateReferralCode')?.value || '';
+  const candidate = referralFromUrl || gateEntered || entered || saved;
   return isValidReferralCode(candidate) ? candidate.trim().toUpperCase() : '';
 };
 if (isValidReferralCode(referralFromUrl)) {
   try { sessionStorage.setItem(REFERRAL_SESSION_KEY, referralFromUrl); } catch (_) {}
   byId('signupReferralCode').value = referralFromUrl;
+  if (byId('gateReferralCode')) byId('gateReferralCode').value = referralFromUrl;
   const inviteField = byId('existingReferralCode');
   if (inviteField) inviteField.value = referralFromUrl;
 }
@@ -415,8 +520,16 @@ const syncCloudProfile = async (referralCodeOverride = '') => {
     ['balance','miningBalance','walletBalance'].forEach(id => { const el = byId(id); if (el) el.textContent = pointsDisplay; });
     byId('cloudReferral').textContent = result.profile.referralCode || 'Not assigned';
     byId('refCode').textContent = result.profile.referralCode || 'Not assigned';
-    byId('copyBtn').disabled = !result.profile.referralCode;
-    byId('copyBtn').textContent = result.profile.referralCode ? 'Copy invite link' : 'Referral code unavailable';
+    const inviteLink = isValidReferralCode(result.profile.referralCode)
+      ? location.origin + location.pathname + '?ref=' + encodeURIComponent(result.profile.referralCode)
+      : '';
+    byId('inviteLink').value = inviteLink;
+    byId('copyBtn').disabled = !inviteLink;
+    byId('shareInviteBtn').disabled = !inviteLink;
+    byId('copyBtn').textContent = inviteLink ? 'Copy invitation link' : 'Referral code unavailable';
+    byId('inviteHelp').textContent = inviteLink
+      ? 'Friends who register through this link can be linked to your account. Rewards remain disabled until the programme is officially launched.'
+      : 'A personal invitation link is not available yet.';
     byId('cloudReferrals').textContent = String(result.profile.totalReferrals ?? 0);
     byId('cloudReferralStatus').textContent = result.profile.referralLinked ? 'Referral status: Linked to an inviter.' : (referralCode ? 'Referral status: invitation code received, but no matching inviter was saved. Check the code and try again.' : 'Referral status: No inviter linked to this account.');
     if (referralCode && result.profile.referralLinked) { try { sessionStorage.removeItem(REFERRAL_SESSION_KEY); } catch (_) {} }
@@ -424,8 +537,11 @@ const syncCloudProfile = async (referralCodeOverride = '') => {
     await loadTransactionHistory();
   } catch (err) {
     byId('refCode').textContent = 'Code unavailable';
+    byId('inviteLink').value = '';
     byId('copyBtn').disabled = true;
+    byId('shareInviteBtn').disabled = true;
     byId('copyBtn').textContent = 'Referral code unavailable';
+    byId('inviteHelp').textContent = 'Could not load your invitation link. Refresh your saved profile and try again.';
     cloudStatus.textContent = `Cloud profile could not load: ${err?.message || 'Please try again.'}`;
   }
 }
@@ -707,8 +823,15 @@ window.submitMissionLive = async number => {
     if (button) button.disabled = false;
   }
 };
+window.addEventListener('fundb:guardian-complete', event => {
+  if (!window.__fundbSignedIn) return;
+  byId('authGate').hidden = true;
+  byId('appShell').hidden = false;
+  showTab('home');
+  status('FundB onboarding completed. Welcome to FundB.');
+});
 const showSignedIn = async (user, referralCode = '') => {
-  byId('authGate').hidden=true; byId('appShell').hidden=false;
+  byId('authGate').hidden=true; byId('appShell').hidden=true;
   byId('authForm').hidden=true; byId('signedInPanel').hidden=false;
   byId('accountDetails').textContent=`Signed in as ${user.name || 'FundB member'} · ${user.email}`;
   const pendingInvite = getPendingReferralCode();
@@ -720,6 +843,8 @@ const showSignedIn = async (user, referralCode = '') => {
   byId('username').value = user.name || '';
   byId('profileStatus').textContent = user.name ? 'Display name loaded from your FundB account.' : 'Choose a display name and save it to your FundB account.';
   status('Your FundB account is connected.');
+  window.__fundbSignedIn = true;
+  window.dispatchEvent(new Event('fundb:signed-in'));
   try {
     await registerFundBDevice();
     byId('profileStatus').textContent = (byId('profileStatus').textContent || '') + ' Device registration is active.';
@@ -735,22 +860,57 @@ const showSignedIn = async (user, referralCode = '') => {
   showTab('home');
 };
 const showSignedOut = () => {
+  window.__fundbRestoredUser = null;
+  if (byId('gateContinueBtn')) byId('gateContinueBtn').hidden = true;
+  if (byId('inviteLink')) byId('inviteLink').value = '';
+  if (byId('shareInviteBtn')) byId('shareInviteBtn').disabled = true;
+  window.__fundbSignedIn = false;
+  window.dispatchEvent(new Event('fundb:signed-out'));
   byId('authGate').hidden=false; byId('appShell').hidden=true; Object.keys(missionIds).forEach(number => { const statusEl = byId('missionStatus' + number); const button = byId('submitMissionBtn' + number); if (statusEl) statusEl.textContent = 'Sign in to submit missions and view your submission status.'; if (button) button.disabled = false; }); byId('refCode').textContent='Sign in to view your code'; byId('copyBtn').disabled=true; byId('copyBtn').textContent='Sign in to copy referral code'; byId('authForm').hidden=false; byId('signedInPanel').hidden=true; byId('cloudPoints').textContent='—'; byId('cloudReferral').textContent='—'; byId('cloudReferrals').textContent='—'; byId('cloudReferralStatus').textContent='Referral status: —'; byId('cloudProfileStatus').textContent='Sign in to load your saved profile.'; };
-const getError = e => e?.message || 'Something went wrong. Please try again.';
-try { const user=await account.get(); await showSignedIn(user); }
-catch(e){ showSignedOut(); status('Appwrite is ready. Create an account or sign in.', false); byId('gateAuthStatus').textContent='Your secure FundB connection is ready. Create an account or sign in to continue.'; }
+const getError = e => { const message = String(e?.message || ''); if (e instanceof TypeError || /failed to fetch|networkerror|load failed/i.test(message)) return 'FundB cannot reach Appwrite. The website domain must be registered in the Appwrite project Platforms settings, and the connection must be available. No account data was changed. Please try again after the connection is restored.'; return message || 'Something went wrong. Please try again.'; };
+// Always present the sign-in/registration screen after the native splash.
+ // Preserve an existing Appwrite session, but do not silently skip the explicit
+ // welcome screen or the Guardian onboarding step.
+ window.__fundbRestoredUser = null;
+ try {
+   const user = await account.get();
+   window.__fundbRestoredUser = user;
+   byId('authGate').hidden = false;
+   byId('appShell').hidden = true;
+   byId('gateContinueBtn').hidden = false;
+   byId('gateContinueBtn').textContent = 'Continue as ' + (user.name || 'FundB member');
+   byId('gateAuthStatus').textContent = 'Your secure FundB session is ready. Continue to the voice-guided onboarding, or sign in with another account.';
+ } catch(e) {
+   showSignedOut();
+   const message=getError(e);
+   status(message,true);
+   byId('gateAuthStatus').textContent=message;
+ }
 const gateStatus=(message,bad=false)=>{const el=byId('gateAuthStatus');el.textContent=message;el.style.borderColor=bad?'#9b4545':'#6b5423';};
-const gateBusy=busy=>['gateRegisterBtn','gateLoginBtn','gateResetBtn'].forEach(id=>byId(id).disabled=busy);
+const gateBusy=busy=>['gateRegisterBtn','gateLoginBtn','gateContinueBtn','gateResetBtn'].forEach(id=>byId(id).disabled=busy);
+byId('gateContinueBtn').addEventListener('click',async()=>{
+ try {
+   gateBusy(true);
+   const user = window.__fundbRestoredUser || await account.get();
+   await showSignedIn(user);
+ } catch(e) {
+   window.__fundbRestoredUser = null;
+   gateStatus(getError(e),true);
+   byId('gateContinueBtn').hidden = true;
+ } finally {
+   gateBusy(false);
+ }
+});
 byId('gateRegisterBtn').addEventListener('click',async()=>{
  const name=byId('gateAuthName').value.trim(),email=byId('gateAuthEmail').value.trim(),password=byId('gateAuthPassword').value;
  if(!name||!email||password.length<8){gateStatus('Enter your display name, a valid email and a password of at least 8 characters.',true);return;}
- try{gateBusy(true);gateStatus('Creating your secure FundB account…');const referralCode=getPendingReferralCode();await account.create(ID.unique(),email,password,name);await account.createEmailPasswordSession(email,password);const user=await account.get();await showSignedIn(user,referralCode);byId('gateAuthPassword').value='';}
+ try{gateBusy(true);gateStatus('Creating your secure FundB account…');const referralCode=getPendingReferralCode();if(window.__fundbRestoredUser){await account.deleteSession('current');window.__fundbRestoredUser=null;}await account.create(ID.unique(),email,password,name);await account.createEmailPasswordSession(email,password);const user=await account.get();await showSignedIn(user,referralCode);byId('gateAuthPassword').value='';}
  catch(e){gateStatus(getError(e),true);}finally{gateBusy(false);}
 });
 byId('gateLoginBtn').addEventListener('click',async()=>{
  const email=byId('gateAuthEmail').value.trim(),password=byId('gateAuthPassword').value;
  if(!email||!password){gateStatus('Enter your email and password to sign in.',true);return;}
- try{gateBusy(true);gateStatus('Signing in securely…');await account.createEmailPasswordSession(email,password);const user=await account.get();await showSignedIn(user);byId('gateAuthPassword').value='';}
+ try{gateBusy(true);gateStatus('Signing in securely…');if(window.__fundbRestoredUser){await account.deleteSession('current');window.__fundbRestoredUser=null;}await account.createEmailPasswordSession(email,password);const user=await account.get();await showSignedIn(user);byId('gateAuthPassword').value='';}
  catch(e){gateStatus(getError(e),true);}finally{gateBusy(false);}
 });
 byId('gateResetBtn').addEventListener('click',async()=>{
@@ -809,4 +969,5 @@ byId('resetPasswordBtn').addEventListener('click', async()=>{
   const email=byId('authEmail').value.trim(); if(!email){status('Enter your email address first.',true);return;}
   try{await account.createRecovery(email,location.origin+location.pathname);status('Password reset email requested. Check your inbox and spam folder.');}catch(e){status(getError(e),true);}
 });
-</script></body></html>
+</script><script src="./fundb-ai-guardian.js?v=guardian-live-ai-1"></script>
+</body></html>

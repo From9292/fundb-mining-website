@@ -71,6 +71,29 @@ def main() -> int:
     source = activity_path.read_text(encoding="utf-8")
     require('uri.scheme == "https" && uri.host == appHost' in source,
             "Only the exact HTTPS FundB host may load inside the WebView")
+    require('private fun isTrustedFundBUri' in source
+            and 'uri.port == -1 || uri.port == 443' in source
+            and 'uri.userInfo == null' in source,
+            "WebView trust checks must reject unexpected ports and URL user-info")
+    require('if (isTrustedFundBUri(uri)) return false' in source
+            and 'finishedUri == null || !isTrustedFundBUri(finishedUri)' in source,
+            "Both WebView navigation and page readiness must use the strict origin check")
+    require('text = "Retry connection"' in source
+            and 'retryButton.visibility = View.VISIBLE' in source
+            and 'webView.loadUrl(appUrl)' in source,
+            "Connection failures must expose a working in-app retry control")
+    require('CountDownTimer(10_000L, 100L)' in source
+            and 'text = "100"' in source
+            and 'splashCountdown.text = "0"' in source,
+            "Native launch splash must show the full 100-to-0 countdown")
+    require('connectionFailed = true' in source
+            and 'splashTimerFinished && (appPageLoaded || connectionFailed)' in source
+            and 'if (splashTimerFinished && ::splashOverlay.isInitialized) splashOverlay.visibility = View.GONE' in source,
+            "Connection errors must not hide the splash before the countdown finishes")
+    require('if (BuildConfig.DEBUG)' in source
+            and "fundb-home-splash-onboarding.fundb-mining-website.pages.dev" in source
+            and "fundb-production-hardening.fundb-mining-website.pages.dev" in source,
+            "Debug APK must use the PR preview host and release APK must use production")
     require("SslErrorHandler" in source and "handler.cancel()" in source,
             "TLS errors must be rejected")
     require("handler.proceed()" not in source,
@@ -138,6 +161,29 @@ def main() -> int:
             "Dashboard must continue to display FUNDB $0.00")
     require("FundB Points" not in website,
             "Do not expose a FundB Points label on the dashboard")
+    guardian_path = ROOT.parent / "fundb-ai-guardian.js"
+    require(guardian_path.is_file(), "FundB Guardian onboarding script must exist")
+    guardian = guardian_path.read_text(encoding="utf-8")
+    require("Where are you currently located?" in guardian
+            and "current-affairs event" in guardian
+            and "Use this word in a clear sentence" in guardian,
+            "Guardian must present all three requested onboarding tasks")
+    require("seconds=15" in guardian and "beginTimer" in guardian,
+            "Guardian current-affairs and sentence tasks must use 15-second timers")
+    require("fundb:guardian-complete" in guardian
+            and "fundb:guardian-complete" in website
+            and "byId('authGate').hidden=true; byId('appShell').hidden=true;" in website,
+            "Dashboard must remain hidden until Guardian completion")
+    require("fundbGuardianFactCheck" in website
+            and "guardianFactCheck" in website
+            and "FundBGuardianStagingAPI" in website
+            and "does not verify identity" in guardian,
+            "Guardian must use the authenticated live fact-check API and must not claim to verify identity")
+    require("Earn FundB Together. Powered by BNB Smart Chain." in website
+            and 'id="webLaunchCount">100' in website
+            and "setInterval" in website,
+            "Web preview must display the branded 100-to-0 launch splash")
+
     wallet_marker = '<h2>FundB Wallet · unavailable</h2>'
     require(wallet_marker in website
             and "No live deposit address is issued" in website,

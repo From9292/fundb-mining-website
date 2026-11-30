@@ -4,6 +4,9 @@ import android.app.Activity
 import android.content.Intent
 import android.graphics.Bitmap
 import android.os.Bundle
+import android.os.CountDownTimer
+import android.view.Gravity
+import android.widget.FrameLayout
 import android.view.View
 import android.webkit.SslErrorHandler
 import android.webkit.WebResourceError
@@ -38,14 +41,31 @@ import com.google.android.gms.ads.FullScreenContentCallback
  */
 class MainActivity : Activity() {
     private lateinit var webView: WebView
+    private lateinit var splashOverlay: LinearLayout
+    private lateinit var splashCountdown: TextView
+    private var splashTimerFinished = false
+    private var appPageLoaded = false
+    private var connectionFailed = false
+    private var splashTimer: CountDownTimer? = null
     private lateinit var progress: ProgressBar
     private lateinit var status: TextView
+    private lateinit var retryButton: Button
     private var rewardedAd: RewardedAd? = null
     private var adStatus: TextView? = null
     private var testAdButton: Button? = null
 
-    private val appHost = "fundb-production-hardening.fundb-mining-website.pages.dev"
-    private val appUrl = "https://$appHost/"
+    // Debug APKs exercise this PR's Cloudflare branch preview; release APKs
+    // use the stable production origin. The WebView allowlist uses the same host.
+    private val appHost = if (BuildConfig.DEBUG) {
+        "fundb-home-splash-onboarding.fundb-mining-website.pages.dev"
+    } else {
+        "fundb-production-hardening.fundb-mining-website.pages.dev"
+    }
+    private val appUrl = "https://$appHost/" + if (BuildConfig.DEBUG) "?fundb_preview=guardian-gate-2" else ""
+
+    private fun isTrustedFundBUri(uri: android.net.Uri): Boolean =
+        uri.scheme == "https" && uri.host == appHost &&
+            (uri.port == -1 || uri.port == 443) && uri.userInfo == null
 
     // Google's official sample rewarded-ad unit. Never replace with a live unit for testing.
     private val testRewardedAdUnitId = "ca-app-pub-3940256099942544/5224354917"
@@ -53,7 +73,10 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val root = LinearLayout(this).apply {
+        val root = FrameLayout(this).apply {
+            setBackgroundColor(android.graphics.Color.rgb(12, 12, 12))
+        }
+        val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(android.graphics.Color.rgb(12, 12, 12))
         }
@@ -65,10 +88,24 @@ class MainActivity : Activity() {
             visibility = View.GONE
         }
         webView = WebView(this)
-        root.addView(progress, LinearLayout.LayoutParams(
+        content.addView(progress, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, 4
         ))
-        root.addView(status)
+        content.addView(status)
+        retryButton = Button(this).apply {
+            text = "Retry connection"
+            visibility = View.GONE
+            setOnClickListener {
+                visibility = View.GONE
+                status.visibility = View.GONE
+                progress.visibility = View.VISIBLE
+                appPageLoaded = false
+                connectionFailed = false
+                webView.stopLoading()
+                webView.loadUrl(appUrl)
+            }
+        }
+        content.addView(retryButton)
         // Test-only UI is present in debug APKs, never in release builds.
         if (BuildConfig.DEBUG) {
             val testPanel = LinearLayout(this).apply {
@@ -89,20 +126,70 @@ class MainActivity : Activity() {
             }
             testPanel.addView(adStatus)
             testPanel.addView(testAdButton)
-            root.addView(testPanel, LinearLayout.LayoutParams(
+            content.addView(testPanel, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ))
         }
 
-        root.addView(webView, LinearLayout.LayoutParams(
+        content.addView(webView, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
         ))
 
 
 
 
+        root.addView(content, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+
+        splashCountdown = TextView(this).apply {
+            text = "100"
+            textSize = 42f
+            gravity = Gravity.CENTER
+            setTextColor(android.graphics.Color.rgb(255, 224, 150))
+            setPadding(0, 18, 0, 0)
+        }
+        splashOverlay = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(28, 32, 28, 32)
+            setBackgroundColor(android.graphics.Color.rgb(12, 12, 12))
+            val tagline = TextView(this@MainActivity).apply {
+                text = "Earn FundB Together. Powered by BNB Smart Chain."
+                textSize = 22f
+                gravity = Gravity.CENTER
+                setTextColor(android.graphics.Color.rgb(255, 224, 150))
+                setTypeface(null, android.graphics.Typeface.BOLD)
+            }
+            val loading = ProgressBar(this@MainActivity).apply {
+                isIndeterminate = true
+            }
+            val loadingLabel = TextView(this@MainActivity).apply {
+                text = "Loading FundB Mining…"
+                textSize = 13f
+                gravity = Gravity.CENTER
+                setTextColor(android.graphics.Color.LTGRAY)
+                setPadding(0, 18, 0, 0)
+            }
+            addView(tagline, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ))
+            addView(loading, LinearLayout.LayoutParams(
+                54, 54
+            ).apply { gravity = Gravity.CENTER; topMargin = 28 })
+            addView(loadingLabel, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ))
+            addView(splashCountdown, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ))
+        }
+        root.addView(splashOverlay, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+        ))
         setContentView(root)
+        startSplashCountdown()
 
         webView.settings.apply {
             javaScriptEnabled = true // Required by the existing PWA UI.
@@ -120,7 +207,7 @@ class MainActivity : Activity() {
                 request: WebResourceRequest
             ): Boolean {
                 val uri = request.url
-                if (uri.scheme == "https" && uri.host == appHost) return false
+                if (isTrustedFundBUri(uri)) return false
                 if (uri.scheme == "https" || uri.scheme == "http") {
                     runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
                 }
@@ -133,7 +220,14 @@ class MainActivity : Activity() {
             }
 
             override fun onPageFinished(view: WebView, url: String?) {
+                val finishedUri = runCatching { android.net.Uri.parse(url ?: "") }.getOrNull()
+                if (finishedUri == null || !isTrustedFundBUri(finishedUri)) return
                 progress.visibility = View.GONE
+                status.visibility = View.GONE
+                retryButton.visibility = View.GONE
+                connectionFailed = false
+                appPageLoaded = true
+                hideSplashWhenReady()
             }
 
             override fun onReceivedSslError(
@@ -169,6 +263,26 @@ class MainActivity : Activity() {
                     loadTestRewardedAd()
                 }
             }
+        }
+    }
+
+    private fun startSplashCountdown() {
+        // A short visual countdown only; it is not represented as an identity or security check.
+        splashTimer = object : CountDownTimer(10_000L, 100L) {
+            override fun onTick(millisUntilFinished: Long) {
+                splashCountdown.text = ((millisUntilFinished + 99L) / 100L).coerceIn(0L, 100L).toString()
+            }
+            override fun onFinish() {
+                splashCountdown.text = "0"
+                splashTimerFinished = true
+                hideSplashWhenReady()
+            }
+        }.start()
+    }
+
+    private fun hideSplashWhenReady() {
+        if (splashTimerFinished && (appPageLoaded || connectionFailed) && ::splashOverlay.isInitialized) {
+            splashOverlay.visibility = View.GONE
         }
     }
 
@@ -230,8 +344,12 @@ class MainActivity : Activity() {
 
     private fun showConnectionError(message: String) {
         progress.visibility = View.GONE
-        status.text = "$message\n\nReopen FundB Mining to retry."
+        appPageLoaded = false
+        connectionFailed = true
+        status.text = message
         status.visibility = View.VISIBLE
+        retryButton.visibility = View.VISIBLE
+        if (splashTimerFinished && ::splashOverlay.isInitialized) splashOverlay.visibility = View.GONE
     }
 
     @Deprecated("Use system back navigation when migrating to AndroidX")
@@ -249,6 +367,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        splashTimer?.cancel()
         if (::webView.isInitialized) {
             webView.stopLoading()
             webView.destroy()
