@@ -390,7 +390,7 @@ module.exports = async ({ req, res, log, error }) => {
           findings: findings || 'The sources did not provide a clear finding.',
           limitations,
           sources: extracted.sources,
-          verified: verdict === 'supported' || verdict === 'contradicted' || verdict === 'mixed'
+          verified: verdict === 'supported'
         }, origin);
       } catch (factCheckError) {
         log('Guardian live fact-check failed: ' + JSON.stringify({
