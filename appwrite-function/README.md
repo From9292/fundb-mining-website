@@ -85,3 +85,12 @@ Real rewards require separate server-side transaction records, idempotency keys,
 The profile API stores a one-time `referred_by` relationship for an eligible invite code. On subsequent profile syncs, it recalculates the inviter's `total_referrals` from saved relationships, so a missed counter update can be repaired without counting the same referred account twice. Referral codes may be submitted during registration or through the account's explicit one-time “Apply an invitation code” action while the profile has no inviter. A later sign-in or ordinary profile refresh does not silently attach a stale URL code. The referred account receives a boolean `referralLinked` status; its own `totalReferrals` remains the number of people it has invited.
 
 After changing `appwrite-function/index.js`, redeploy the existing **FundB Rewards API** function from this folder in Appwrite. A Cloudflare Pages deployment does not deploy this function automatically. Keep rewards disabled until a live Appwrite execution confirms the relationship and counter behavior.
+
+
+## Guardian live fact-check service
+
+The authenticated `guardianFactCheck` action uses the OpenAI Responses API with live web search. Configure `OPENAI_API_KEY` (or the compatibility name `FUNDB_OPENAI_API_KEY`) as a **server-side Appwrite Function environment secret**. Never put this key in `index.html`, Android assets, GitHub source, or browser storage. The optional `FUNDB_GUARDIAN_MODEL` setting defaults to `gpt-6.2-astra`.
+
+The API accepts a short user-submitted current-affairs claim and a two-letter, self-selected country context. It returns an AI-assisted verdict, findings, limitations, and HTTPS source links. Missing configuration, provider errors, malformed input, or missing source links fail closed as unverified/unavailable. The fact-check is not KYC, proof of physical location, fraud detection, or an account eligibility decision. Do not use its verdict to award FUNDB, unlock financial functions, or reject an account.
+
+The website's Guardian avatar currently speaks using the device/browser speech engine. This is not a connected human voice or the OpenAI Realtime API. A future real-time voice session requires a separate secure ephemeral-token endpoint and explicit microphone consent; do not expose the permanent API key to the browser.
