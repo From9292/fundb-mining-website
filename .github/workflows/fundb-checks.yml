@@ -124,6 +124,7 @@ jobs:
               "gpt-realtime-2.1-mini",
               "type: 'web_search'",
               "external_web_access: true",
+              "fundb-guardian-live-verification.fundb-mining-website.pages.dev",
               "extractOpenAIResponse",
               "verified: verdict === 'supported' || verdict === 'contradicted' || verdict === 'mixed'"
           ]
