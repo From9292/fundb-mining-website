@@ -79,7 +79,14 @@ jobs:
               '<script src="./fundb-ai-guardian.js" defer></script>',
               "window.__fundbSignedIn = true",
               "window.dispatchEvent(new Event('fundb:signed-in'))",
-              "window.dispatchEvent(new Event('fundb:signed-out'))"
+              "window.dispatchEvent(new Event('fundb:signed-out'))",
+              'id="gateReferralCode"',
+              'id="gateContinueBtn"',
+              "window.__fundbRestoredUser = user;",
+              "const gateEntered = byId('gateReferralCode')?.value || '';",
+              'id="inviteLink"',
+              'id="shareInviteBtn"',
+              "navigator.share(shareData)"
           ]
           missing = [item for item in required_html if item not in html]
           if missing:
