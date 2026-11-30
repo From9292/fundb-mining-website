@@ -71,6 +71,12 @@ def main() -> int:
     source = activity_path.read_text(encoding="utf-8")
     require('uri.scheme == "https" && uri.host == appHost' in source,
             "Only the exact HTTPS FundB host may load inside the WebView")
+    require('finishedUri?.scheme != "https" || finishedUri.host != appHost' in source,
+            "Only a completed HTTPS FundB-origin page may satisfy app load readiness")
+    require('text = "Retry connection"' in source
+            and 'retryButton.visibility = View.VISIBLE' in source
+            and 'webView.loadUrl(appUrl)' in source,
+            "Connection failures must expose a working in-app retry control")
     require('if (BuildConfig.DEBUG)' in source
             and "fundb-home-splash-onboarding.fundb-mining-website.pages.dev" in source
             and "fundb-production-hardening.fundb-mining-website.pages.dev" in source,
