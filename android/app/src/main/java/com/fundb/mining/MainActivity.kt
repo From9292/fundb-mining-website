@@ -57,7 +57,7 @@ class MainActivity : Activity() {
     // Debug APKs exercise this PR's Cloudflare branch preview; release APKs
     // use the stable production origin. The WebView allowlist uses the same host.
     private val appHost = if (BuildConfig.DEBUG) {
-        "fundb-home-splash-onboarding.fundb-mining-website.pages.dev"
+        "fundb-guardian-live-verification.fundb-mining-website.pages.dev"
     } else {
         "fundb-production-hardening.fundb-mining-website.pages.dev"
     }
