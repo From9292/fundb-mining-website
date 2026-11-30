@@ -348,7 +348,7 @@
   function onSignedIn(){
     mount();
     const deferredUntil=Number(safeStorage.get("fundb_guardian_defer_until")||0);
-    if(deferredUntil>Date.now()){root.style.display="none";return}
+    if(deferredUntil>Date.now()){root.style.display="none";window.dispatchEvent(new CustomEvent("fundb:guardian-deferred"));return}
     step=1;chosenCountry="";currentQuestion="";factCheckComplete=false;factCheckSubmitted=false;factCheckResult=null;
     root.style.display="flex";render();root.querySelector("#fg-country")?.focus();
   }
