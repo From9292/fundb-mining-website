@@ -71,8 +71,13 @@ def main() -> int:
     source = activity_path.read_text(encoding="utf-8")
     require('uri.scheme == "https" && uri.host == appHost' in source,
             "Only the exact HTTPS FundB host may load inside the WebView")
-    require('finishedUri?.scheme != "https" || finishedUri.host != appHost' in source,
-            "Only a completed HTTPS FundB-origin page may satisfy app load readiness")
+    require('private fun isTrustedFundBUri' in source
+            and 'uri.port == -1 || uri.port == 443' in source
+            and 'uri.userInfo == null' in source,
+            "WebView trust checks must reject unexpected ports and URL user-info")
+    require('if (isTrustedFundBUri(uri)) return false' in source
+            and 'finishedUri == null || !isTrustedFundBUri(finishedUri)' in source,
+            "Both WebView navigation and page readiness must use the strict origin check")
     require('text = "Retry connection"' in source
             and 'retryButton.visibility = View.VISIBLE' in source
             and 'webView.loadUrl(appUrl)' in source,
