@@ -82,6 +82,14 @@ def main() -> int:
             and 'retryButton.visibility = View.VISIBLE' in source
             and 'webView.loadUrl(appUrl)' in source,
             "Connection failures must expose a working in-app retry control")
+    require('CountDownTimer(10_000L, 100L)' in source
+            and 'splashCountdown.text = "100"' in source
+            and 'splashCountdown.text = "0"' in source,
+            "Native launch splash must show the full 100-to-0 countdown")
+    require('connectionFailed = true' in source
+            and 'splashTimerFinished && (appPageLoaded || connectionFailed)' in source
+            and 'if (splashTimerFinished && ::splashOverlay.isInitialized) splashOverlay.visibility = View.GONE' in source,
+            "Connection errors must not hide the splash before the countdown finishes")
     require('if (BuildConfig.DEBUG)' in source
             and "fundb-home-splash-onboarding.fundb-mining-website.pages.dev" in source
             and "fundb-production-hardening.fundb-mining-website.pages.dev" in source,
