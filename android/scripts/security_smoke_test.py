@@ -174,9 +174,11 @@ def main() -> int:
             and "fundb:guardian-complete" in website
             and "byId('authGate').hidden=true; byId('appShell').hidden=true;" in website,
             "Dashboard must remain hidden until Guardian completion")
-    require("does not have a live AI/news fact-check service" in guardian
+    require("fundbGuardianFactCheck" in website
+            and "guardianFactCheck" in website
+            and "FundBGuardianStagingAPI" in website
             and "does not verify identity" in guardian,
-            "Preview must not misrepresent scripted onboarding as AI or identity verification")
+            "Guardian must use the authenticated live fact-check API and must not claim to verify identity")
     require("Earn FundB Together. Powered by BNB Smart Chain." in website
             and 'id="webLaunchCount">100' in website
             and "setInterval" in website,
