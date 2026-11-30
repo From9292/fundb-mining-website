@@ -138,7 +138,7 @@ jobs:
               "external_web_access: true",
               "fundb-guardian-live-verification.fundb-mining-website.pages.dev",
               "extractOpenAIResponse",
-              "verified: verdict === 'supported' || verdict === 'contradicted' || verdict === 'mixed'"
+              "verified: verdict === 'supported'"
           ]
           missing_backend = [item for item in backend_required if item not in backend]
           if missing_backend:
