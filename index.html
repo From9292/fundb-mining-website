@@ -72,8 +72,21 @@ input,textarea,select{border-radius:14px!important}
 @media(min-width:900px){.nav{grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media(max-width:380px){.nav{gap:8px}.nav button{width:100%;min-height:88px;font-size:11px}.auth-card{padding:21px 17px}}
 
+
+#webLaunchSplash{position:fixed;inset:0;z-index:100001;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:28px;text-align:center;background:radial-gradient(ellipse at 50% 20%,#463217,#090a0e 68%);color:#ffe39a;transition:opacity .25s ease}
+#webLaunchSplash .launch-logo{width:88px;height:88px;border-radius:50%;border:3px solid #edbd4b;box-shadow:0 0 0 8px #edbd4b20;object-fit:cover}
+#webLaunchSplash .launch-spinner{width:48px;height:48px;border:4px solid #ffffff30;border-top-color:#ffe39a;border-radius:50%;animation:fundb-spin .8s linear infinite}
+#webLaunchSplash .launch-count{font-size:40px;font-weight:900;letter-spacing:1px}
+#webLaunchSplash .launch-tagline{max-width:340px;font-size:19px;font-weight:850;line-height:1.4}
+#webLaunchSplash.done{opacity:0;pointer-events:none}
+@keyframes fundb-spin{to{transform:rotate(360deg)}}
 </style></head>
 <body>
+<div id="webLaunchSplash" role="status" aria-live="polite"><img class="launch-logo" src="assets/fundb-logo.png" alt="FundB logo"><div class="launch-tagline">Earn FundB Together. Powered by BNB Smart Chain.</div><div class="launch-spinner" aria-hidden="true"></div><div class="launch-count" id="webLaunchCount">100</div><div class="muted">Loading FundB Mining…</div></div>
+<script>
+(()=>{const splash=document.getElementById('webLaunchSplash');if(!splash)return;const ua=navigator.userAgent||'';let seen=false;try{seen=sessionStorage.getItem('fundb_launch_splash_seen')==='1'}catch(_){}if(/;\\s?wv\\)/i.test(ua)||seen){splash.remove();return}try{sessionStorage.setItem('fundb_launch_splash_seen','1')}catch(_){}let count=100;const output=document.getElementById('webLaunchCount');const timer=setInterval(()=>{count=Math.max(0,count-1);if(output)output.textContent=String(count);if(count===0){clearInterval(timer);splash.classList.add('done');setTimeout(()=>splash.remove(),300)}},100)});
+</script>
+
 <section id="authGate" aria-labelledby="gateTitle">
 <div class="auth-wrap">
 <div class="auth-brand"><img src="assets/fundb-logo.png" alt="FundB logo"><div><div class="brand">FundB Mining</div><div class="sub">MINE • PARTICIPATE • GROW</div></div></div>
