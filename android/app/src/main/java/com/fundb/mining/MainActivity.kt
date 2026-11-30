@@ -45,6 +45,7 @@ class MainActivity : Activity() {
     private lateinit var splashCountdown: TextView
     private var splashTimerFinished = false
     private var appPageLoaded = false
+    private var connectionFailed = false
     private var splashTimer: CountDownTimer? = null
     private lateinit var progress: ProgressBar
     private lateinit var status: TextView
@@ -99,6 +100,7 @@ class MainActivity : Activity() {
                 status.visibility = View.GONE
                 progress.visibility = View.VISIBLE
                 appPageLoaded = false
+                connectionFailed = false
                 webView.stopLoading()
                 webView.loadUrl(appUrl)
             }
@@ -223,6 +225,7 @@ class MainActivity : Activity() {
                 progress.visibility = View.GONE
                 status.visibility = View.GONE
                 retryButton.visibility = View.GONE
+                connectionFailed = false
                 appPageLoaded = true
                 hideSplashWhenReady()
             }
@@ -278,7 +281,7 @@ class MainActivity : Activity() {
     }
 
     private fun hideSplashWhenReady() {
-        if (splashTimerFinished && appPageLoaded && ::splashOverlay.isInitialized) {
+        if (splashTimerFinished && (appPageLoaded || connectionFailed) && ::splashOverlay.isInitialized) {
             splashOverlay.visibility = View.GONE
         }
     }
@@ -342,10 +345,11 @@ class MainActivity : Activity() {
     private fun showConnectionError(message: String) {
         progress.visibility = View.GONE
         appPageLoaded = false
-        if (::splashOverlay.isInitialized) splashOverlay.visibility = View.GONE
+        connectionFailed = true
         status.text = message
         status.visibility = View.VISIBLE
         retryButton.visibility = View.VISIBLE
+        if (splashTimerFinished && ::splashOverlay.isInitialized) splashOverlay.visibility = View.GONE
     }
 
     @Deprecated("Use system back navigation when migrating to AndroidX")
