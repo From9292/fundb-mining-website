@@ -4,6 +4,9 @@ import android.app.Activity
 import android.content.Intent
 import android.graphics.Bitmap
 import android.os.Bundle
+import android.os.CountDownTimer
+import android.view.Gravity
+import android.widget.FrameLayout
 import android.view.View
 import android.webkit.SslErrorHandler
 import android.webkit.WebResourceError
@@ -38,6 +41,11 @@ import com.google.android.gms.ads.FullScreenContentCallback
  */
 class MainActivity : Activity() {
     private lateinit var webView: WebView
+    private lateinit var splashOverlay: LinearLayout
+    private lateinit var splashCountdown: TextView
+    private var splashTimerFinished = false
+    private var appPageLoaded = false
+    private var splashTimer: CountDownTimer? = null
     private lateinit var progress: ProgressBar
     private lateinit var status: TextView
     private var rewardedAd: RewardedAd? = null
@@ -53,7 +61,10 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val root = LinearLayout(this).apply {
+        val root = FrameLayout(this).apply {
+            setBackgroundColor(android.graphics.Color.rgb(12, 12, 12))
+        }
+        val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(android.graphics.Color.rgb(12, 12, 12))
         }
@@ -65,10 +76,10 @@ class MainActivity : Activity() {
             visibility = View.GONE
         }
         webView = WebView(this)
-        root.addView(progress, LinearLayout.LayoutParams(
+        content.addView(progress, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, 4
         ))
-        root.addView(status)
+        content.addView(status)
         // Test-only UI is present in debug APKs, never in release builds.
         if (BuildConfig.DEBUG) {
             val testPanel = LinearLayout(this).apply {
@@ -89,20 +100,70 @@ class MainActivity : Activity() {
             }
             testPanel.addView(adStatus)
             testPanel.addView(testAdButton)
-            root.addView(testPanel, LinearLayout.LayoutParams(
+            content.addView(testPanel, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ))
         }
 
-        root.addView(webView, LinearLayout.LayoutParams(
+        content.addView(webView, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
         ))
 
 
 
 
+        root.addView(content, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+
+        splashCountdown = TextView(this).apply {
+            text = "100"
+            textSize = 42f
+            gravity = Gravity.CENTER
+            setTextColor(android.graphics.Color.rgb(255, 224, 150))
+            setPadding(0, 18, 0, 0)
+        }
+        splashOverlay = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(28, 32, 28, 32)
+            setBackgroundColor(android.graphics.Color.rgb(12, 12, 12))
+            val tagline = TextView(this@MainActivity).apply {
+                text = "Earn FundB Together. Powered by BNB Smart Chain."
+                textSize = 22f
+                gravity = Gravity.CENTER
+                setTextColor(android.graphics.Color.rgb(255, 224, 150))
+                setTypeface(null, android.graphics.Typeface.BOLD)
+            }
+            val loading = ProgressBar(this@MainActivity).apply {
+                isIndeterminate = true
+            }
+            val loadingLabel = TextView(this@MainActivity).apply {
+                text = "Loading FundB Mining…"
+                textSize = 13f
+                gravity = Gravity.CENTER
+                setTextColor(android.graphics.Color.LTGRAY)
+                setPadding(0, 18, 0, 0)
+            }
+            addView(tagline, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ))
+            addView(loading, LinearLayout.LayoutParams(
+                54, 54
+            ).apply { gravity = Gravity.CENTER; topMargin = 28 })
+            addView(loadingLabel, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ))
+            addView(splashCountdown, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ))
+        }
+        root.addView(splashOverlay, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+        ))
         setContentView(root)
+        startSplashCountdown()
 
         webView.settings.apply {
             javaScriptEnabled = true // Required by the existing PWA UI.
@@ -134,6 +195,8 @@ class MainActivity : Activity() {
 
             override fun onPageFinished(view: WebView, url: String?) {
                 progress.visibility = View.GONE
+                appPageLoaded = true
+                hideSplashWhenReady()
             }
 
             override fun onReceivedSslError(
@@ -169,6 +232,26 @@ class MainActivity : Activity() {
                     loadTestRewardedAd()
                 }
             }
+        }
+    }
+
+    private fun startSplashCountdown() {
+        // A short visual countdown only; it is not represented as an identity or security check.
+        splashTimer = object : CountDownTimer(10_000L, 100L) {
+            override fun onTick(millisUntilFinished: Long) {
+                splashCountdown.text = ((millisUntilFinished + 99L) / 100L).coerceIn(0L, 100L).toString()
+            }
+            override fun onFinish() {
+                splashCountdown.text = "0"
+                splashTimerFinished = true
+                hideSplashWhenReady()
+            }
+        }.start()
+    }
+
+    private fun hideSplashWhenReady() {
+        if (splashTimerFinished && appPageLoaded && ::splashOverlay.isInitialized) {
+            splashOverlay.visibility = View.GONE
         }
     }
 
@@ -230,6 +313,7 @@ class MainActivity : Activity() {
 
     private fun showConnectionError(message: String) {
         progress.visibility = View.GONE
+        if (::splashOverlay.isInitialized) splashOverlay.visibility = View.GONE
         status.text = "$message\n\nReopen FundB Mining to retry."
         status.visibility = View.VISIBLE
     }
@@ -249,6 +333,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        splashTimer?.cancel()
         if (::webView.isInitialized) {
             webView.stopLoading()
             webView.destroy()
