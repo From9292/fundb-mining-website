@@ -12,7 +12,10 @@ The current Gradle configuration defines:
 - Minimum Android SDK: `24`
 - Target Android SDK: `35`
 - Java/Kotlin target: `17`
-- Debug/preview Web app origin: `https://fundb-home-splash-onboarding.fundb-mining-website.pages.dev/`\n- Release/production Web app origin: `https://fundb-production-hardening.fundb-mining-website.pages.dev/`\n\nThe Android host selects the matching origin by build type: debug builds load the pull-request preview so testing does not silently exercise the production website; release builds load the stable production website. WebView navigation remains restricted to the single selected HTTPS host.
+- Debug/preview Web app origin: `https://fundb-home-splash-onboarding.fundb-mining-website.pages.dev/`
+- Release/production Web app origin: `https://fundb-production-hardening.fundb-mining-website.pages.dev/`
+
+The Android host selects the matching origin by build type: debug builds load the pull-request preview so testing does not silently exercise the production website; release builds load the stable production website. WebView navigation remains restricted to the single selected HTTPS host.
 
 The Application ID above is the value currently in Gradle. It must be kept unchanged for updates to installs signed with the matching original signing key. Confirm it against the already-installed app and Play Console before any public Play Store release; do not change it casually.
 
