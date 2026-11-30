@@ -96,8 +96,10 @@ input,textarea,select{border-radius:14px!important}
 <label for="gateAuthName">Display name</label><input id="gateAuthName" maxlength="40" autocomplete="name" placeholder="Your display name">
 <label for="gateAuthEmail">Email address</label><input id="gateAuthEmail" type="email" autocomplete="email" placeholder="you@example.com">
 <label for="gateAuthPassword">Password</label><input id="gateAuthPassword" type="password" autocomplete="current-password" minlength="8" placeholder="At least 8 characters">
+<label for="gateReferralCode">Invitation code (optional)</label><input id="gateReferralCode" maxlength="10" autocomplete="off" placeholder="FB12345678 — enter your inviter's code">
 <button class="primary" id="gateRegisterBtn" type="button">Create my account</button>
 <button class="secondary" id="gateLoginBtn" type="button">Sign in to FundB</button>
+<button class="secondary" id="gateContinueBtn" type="button" hidden>Continue to FundB</button>
 <button class="ghost" id="gateResetBtn" type="button">Forgot password?</button>
 <p id="gateAuthStatus" class="notice" role="status" aria-live="polite">Checking your secure FundB connection…</p>
 <p class="muted auth-footnote">Use an email address you can access. Never share your password or verification code.</p>
@@ -438,12 +440,14 @@ const getPendingReferralCode = () => {
   let saved = '';
   try { saved = sessionStorage.getItem(REFERRAL_SESSION_KEY) || ''; } catch (_) {}
   const entered = byId('signupReferralCode')?.value || '';
-  const candidate = referralFromUrl || entered || saved;
+  const gateEntered = byId('gateReferralCode')?.value || '';
+  const candidate = referralFromUrl || gateEntered || entered || saved;
   return isValidReferralCode(candidate) ? candidate.trim().toUpperCase() : '';
 };
 if (isValidReferralCode(referralFromUrl)) {
   try { sessionStorage.setItem(REFERRAL_SESSION_KEY, referralFromUrl); } catch (_) {}
   byId('signupReferralCode').value = referralFromUrl;
+  if (byId('gateReferralCode')) byId('gateReferralCode').value = referralFromUrl;
   const inviteField = byId('existingReferralCode');
   if (inviteField) inviteField.value = referralFromUrl;
 }
@@ -804,14 +808,45 @@ const showSignedIn = async (user, referralCode = '') => {
   showTab('home');
 };
 const showSignedOut = () => {
+  window.__fundbRestoredUser = null;
+  if (byId('gateContinueBtn')) byId('gateContinueBtn').hidden = true;
   window.__fundbSignedIn = false;
   window.dispatchEvent(new Event('fundb:signed-out'));
   byId('authGate').hidden=false; byId('appShell').hidden=true; Object.keys(missionIds).forEach(number => { const statusEl = byId('missionStatus' + number); const button = byId('submitMissionBtn' + number); if (statusEl) statusEl.textContent = 'Sign in to submit missions and view your submission status.'; if (button) button.disabled = false; }); byId('refCode').textContent='Sign in to view your code'; byId('copyBtn').disabled=true; byId('copyBtn').textContent='Sign in to copy referral code'; byId('authForm').hidden=false; byId('signedInPanel').hidden=true; byId('cloudPoints').textContent='—'; byId('cloudReferral').textContent='—'; byId('cloudReferrals').textContent='—'; byId('cloudReferralStatus').textContent='Referral status: —'; byId('cloudProfileStatus').textContent='Sign in to load your saved profile.'; };
 const getError = e => { const message = String(e?.message || ''); if (e instanceof TypeError || /failed to fetch|networkerror|load failed/i.test(message)) return 'FundB cannot reach Appwrite. The website domain must be registered in the Appwrite project Platforms settings, and the connection must be available. No account data was changed. Please try again after the connection is restored.'; return message || 'Something went wrong. Please try again.'; };
-try { const user=await account.get(); await showSignedIn(user); }
-catch(e){ showSignedOut(); const message=getError(e); status(message,true); byId('gateAuthStatus').textContent=message; }
+// Always present the sign-in/registration screen after the native splash.
+ // Preserve an existing Appwrite session, but do not silently skip the explicit
+ // welcome screen or the Guardian onboarding step.
+ window.__fundbRestoredUser = null;
+ try {
+   const user = await account.get();
+   window.__fundbRestoredUser = user;
+   byId('authGate').hidden = false;
+   byId('appShell').hidden = true;
+   byId('gateContinueBtn').hidden = false;
+   byId('gateContinueBtn').textContent = 'Continue as ' + (user.name || 'FundB member');
+   byId('gateAuthStatus').textContent = 'Your secure FundB session is ready. Continue to the voice-guided onboarding, or sign in with another account.';
+ } catch(e) {
+   showSignedOut();
+   const message=getError(e);
+   status(message,true);
+   byId('gateAuthStatus').textContent=message;
+ }
 const gateStatus=(message,bad=false)=>{const el=byId('gateAuthStatus');el.textContent=message;el.style.borderColor=bad?'#9b4545':'#6b5423';};
-const gateBusy=busy=>['gateRegisterBtn','gateLoginBtn','gateResetBtn'].forEach(id=>byId(id).disabled=busy);
+const gateBusy=busy=>['gateRegisterBtn','gateLoginBtn','gateContinueBtn','gateResetBtn'].forEach(id=>byId(id).disabled=busy);
+byId('gateContinueBtn').addEventListener('click',async()=>{
+ try {
+   gateBusy(true);
+   const user = window.__fundbRestoredUser || await account.get();
+   await showSignedIn(user);
+ } catch(e) {
+   window.__fundbRestoredUser = null;
+   gateStatus(getError(e),true);
+   byId('gateContinueBtn').hidden = true;
+ } finally {
+   gateBusy(false);
+ }
+});
 byId('gateRegisterBtn').addEventListener('click',async()=>{
  const name=byId('gateAuthName').value.trim(),email=byId('gateAuthEmail').value.trim(),password=byId('gateAuthPassword').value;
  if(!name||!email||password.length<8){gateStatus('Enter your display name, a valid email and a password of at least 8 characters.',true);return;}
