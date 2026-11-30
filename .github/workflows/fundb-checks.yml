@@ -93,6 +93,7 @@ jobs:
               "window.__fundbSignedIn = true",
               "window.dispatchEvent(new Event('fundb:signed-in'))",
               "window.dispatchEvent(new Event('fundb:signed-out'))",
+              "window.addEventListener('fundb:guardian-deferred'",
               'id="gateReferralCode"',
               'id="gateContinueBtn"',
               "window.__fundbRestoredUser = user;",
