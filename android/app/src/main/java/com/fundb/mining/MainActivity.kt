@@ -61,7 +61,7 @@ class MainActivity : Activity() {
     } else {
         "fundb-production-hardening.fundb-mining-website.pages.dev"
     }
-    private val appUrl = "https://$appHost/"
+    private val appUrl = "https://$appHost/" + if (BuildConfig.DEBUG) "?fundb_preview=guardian-gate-2" else ""
 
     private fun isTrustedFundBUri(uri: android.net.Uri): Boolean =
         uri.scheme == "https" && uri.host == appHost &&
