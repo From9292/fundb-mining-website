@@ -16,6 +16,10 @@
     set(key, value) {
       try { if (window.localStorage) window.localStorage.setItem(key, value); }
       catch (_) { /* Private browsing or storage restrictions: continue without persistence. */ }
+    },
+    remove(key) {
+      try { if (window.localStorage) window.localStorage.removeItem(key); }
+      catch (_) { /* Storage may be unavailable; continue without persistence. */ }
     }
   };
 
@@ -103,6 +107,7 @@
         safeStorage.set('fundb_guardian_country', select.value);
         message.textContent = 'Thank you. Your selected country is ' + select.selectedOptions[0].textContent + '. I will use this selection in your FundB welcome message.';
       } else {
+        safeStorage.remove('fundb_guardian_country');
         message.textContent = 'Welcome to FundB. You can continue without selecting a country.';
       }
     });
