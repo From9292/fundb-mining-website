@@ -86,7 +86,10 @@ jobs:
               "const gateEntered = byId('gateReferralCode')?.value || '';",
               'id="inviteLink"',
               'id="shareInviteBtn"',
-              "navigator.share(shareData)"
+              "navigator.share(shareData)",
+              "window.fundbGuardianVoiceToken",
+              "window.fundbGuardianFactCheck",
+              "FundBGuardianStagingAPI"
           ]
           missing = [item for item in required_html if item not in html]
           if missing:
@@ -108,8 +111,6 @@ jobs:
               "window.fundbGuardianVoiceToken",
               "window.fundbGuardianFactCheck",
               "api.openai.com/v1/realtime/calls",
-              "guardianFactCheck",
-              "FundBGuardianStagingAPI",
               "Source-backed check completed"
           ]
           missing = [item for item in required_module if item not in guardian]
