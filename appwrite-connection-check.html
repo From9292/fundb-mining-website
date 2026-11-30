@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>FundB Appwrite Connection Check</title>
+<style>
+body{margin:0;padding:24px;background:#090a0e;color:#f5edda;font:16px system-ui,sans-serif}
+main{max-width:680px;margin:8vh auto;padding:22px;border:1px solid #80612d;border-radius:18px;background:#17191f}
+h1{color:#ffe39a;font-size:22px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#090a0e;padding:14px;border-radius:10px}
+small{color:#bdb6a6}
+</style>
+</head>
+<body><main>
+<h1>FundB Appwrite connection check</h1>
+<p>This test makes a read-only request to the FundB Appwrite account endpoint. It does not sign in, create an account, change a password, or modify account data.</p>
+<p id="state">Testing connection…</p><pre id="details">Please wait.</pre>
+<small>Project: 6aedc1580001af2161b0 · Region: NYC</small>
+</main>
+<script>
+(async()=>{
+ const state=document.getElementById('state');
+ const details=document.getElementById('details');
+ try{
+  const response=await fetch('https://nyc.cloud.appwrite.io/v1/account',{
+   method:'GET',
+   mode:'cors',
+   credentials:'include',
+   headers:{'X-Appwrite-Project':'6aedc1580001af2161b0'}
+  });
+  const body=await response.text();
+  let parsed;
+  try{parsed=JSON.parse(body)}catch(_){parsed=body.slice(0,1200)}
+  if(response.status===401){
+   state.textContent='CONNECTION OK — Appwrite answered the request (401 is expected when no active session is present).';
+  }else if(response.ok){
+   state.textContent='CONNECTION OK — Appwrite answered successfully.';
+  }else{
+   state.textContent='APPWRITE REPLIED WITH HTTP '+response.status+'. The browser could reach Appwrite; inspect the response below.';
+  }
+  details.textContent=typeof parsed==='string'?parsed:JSON.stringify(parsed,null,2);
+ }catch(error){
+  state.textContent='BROWSER COULD NOT READ THE APPWRITE RESPONSE.';
+  details.textContent='Error name: '+(error&&error.name||'unknown')+'\nError message: '+(error&&error.message||String(error))+'\n\nThis usually means the browser blocked the cross-origin request or could not reach the endpoint. No account data was changed.';
+ }
+})();
+</script>
+</body></html>
