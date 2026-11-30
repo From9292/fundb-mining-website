@@ -116,7 +116,9 @@
 
     root.addEventListener('keydown', event => {
       if (event.key !== 'Tab') return;
-      const controls = [speakButton, continueButton];
+      const controls = Array.from(root.querySelectorAll('select, button, [href], input, textarea, [tabindex]:not([tabindex="-1"])'))
+        .filter(element => !element.disabled && element.getAttribute('aria-hidden') !== 'true');
+      if (!controls.length) return;
       const first = controls[0];
       const last = controls[controls.length - 1];
       if (event.shiftKey && document.activeElement === first) {
