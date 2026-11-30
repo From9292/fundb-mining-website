@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main, fundb-production-hardening, fundb-wallet-foundation, fundb-home-splash-onboarding, fundb-guardian-live-verification]
   push:
-    branches: [main, fundb-production-hardening, fundb-mission-submissions-hardening-2026-11-22, fundb-wallet-foundation]
+    branches: [main, fundb-production-hardening, fundb-mission-submissions-hardening-2026-11-22, fundb-wallet-foundation, fundb-home-splash-onboarding, fundb-guardian-live-verification]
 
 jobs:
   appwrite-function:
