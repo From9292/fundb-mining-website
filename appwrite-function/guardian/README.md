@@ -12,9 +12,9 @@ Do **not** change or redeploy the existing `FundBRewardsAPI` function to test
 Guardian. Configure:
 
 - Runtime: Node.js 26 (or the supported Node runtime configured for this project)
-- Function root directory: `appwrite-function/guardian`
-- Entrypoint: `index.js`
-- Build command: `npm install` (no third-party dependencies are required)
+- Function root directory: `appwrite-function`
+- Entrypoint: `guardian/index.js` (the shared handler at `index.js` must remain inside this deployed source bundle)
+- Build command: `npm install`
 - Execution access: `Users` only; never `Any`
 - No database scopes are required by the Guardian-only actions.
 
