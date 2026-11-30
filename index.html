@@ -754,8 +754,15 @@ window.submitMissionLive = async number => {
     if (button) button.disabled = false;
   }
 };
+window.addEventListener('fundb:guardian-complete', event => {
+  if (!window.__fundbSignedIn) return;
+  byId('authGate').hidden = true;
+  byId('appShell').hidden = false;
+  showTab('home');
+  status('FundB onboarding completed. Welcome to FundB.');
+});
 const showSignedIn = async (user, referralCode = '') => {
-  byId('authGate').hidden=true; byId('appShell').hidden=false;
+  byId('authGate').hidden=true; byId('appShell').hidden=true;
   byId('authForm').hidden=true; byId('signedInPanel').hidden=false;
   byId('accountDetails').textContent=`Signed in as ${user.name || 'FundB member'} · ${user.email}`;
   const pendingInvite = getPendingReferralCode();
