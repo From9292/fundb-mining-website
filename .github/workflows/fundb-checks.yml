@@ -105,14 +105,31 @@ jobs:
               "fg-dictate",
               "timerActive",
               "en-NG",
-              "The preview does not have a live AI/news fact-check service. Your response is not checked against live news in this preview."
+              "fundbGuardianFactCheck",
+              "LIVE SOURCE CHECK",
+              "factCheckComplete",
+              "SpeechSynthesisUtterance",
+              "AI-assisted assessment, not a guarantee of truth or an identity check."
           ]
           missing = [item for item in required_module if item not in guardian]
           if missing:
               raise SystemExit("Guardian module requirement missing: " + ", ".join(missing))
+          backend_required = [
+              "'guardianFactCheck'",
+              "OPENAI_API_KEY",
+              "type: 'web_search'",
+              "external_web_access: true",
+              "extractOpenAIResponse",
+              "verified: verdict === 'supported' || verdict === 'contradicted' || verdict === 'mixed'"
+          ]
+          missing_backend = [item for item in backend_required if item not in backend]
+          if missing_backend:
+              raise SystemExit("Live Guardian backend check missing: " + ", ".join(missing_backend))
           if "getCurrentPosition(" in guardian or "navigator.geolocation" in guardian:
               raise SystemExit("Guardian must not silently collect precise location.")
-          print("FundB AI Guardian module syntax and safe sign-in integration checks passed.")
+          if "window.fundbGuardianFactCheck" not in html:
+              raise SystemExit("Guardian frontend-to-backend integration is missing.")
+          print("FundB Guardian live fact-check API, source links and safe sign-in integration checks passed.")
           PY
 
       - name: Verify every page tab and inline page action is wired
