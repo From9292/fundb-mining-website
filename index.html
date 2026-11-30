@@ -787,6 +787,8 @@ const showSignedIn = async (user, referralCode = '') => {
   byId('username').value = user.name || '';
   byId('profileStatus').textContent = user.name ? 'Display name loaded from your FundB account.' : 'Choose a display name and save it to your FundB account.';
   status('Your FundB account is connected.');
+  window.__fundbSignedIn = true;
+  window.dispatchEvent(new Event('fundb:signed-in'));
   try {
     await registerFundBDevice();
     byId('profileStatus').textContent = (byId('profileStatus').textContent || '') + ' Device registration is active.';
@@ -800,8 +802,6 @@ const showSignedIn = async (user, referralCode = '') => {
   await loadMyMissionSubmissions();
   await loadAdminMissionQueue();
   showTab('home');
-  window.__fundbSignedIn = true;
-  window.dispatchEvent(new Event('fundb:signed-in'));
 };
 const showSignedOut = () => {
   window.__fundbSignedIn = false;
