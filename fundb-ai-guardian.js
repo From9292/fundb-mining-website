@@ -116,11 +116,12 @@
   }
   function renderTaskRetry(){
     const task=root.querySelector("#fg-task");const old=task.querySelector("textarea");if(old)old.value="";
-    if(step===2){const p=task.querySelector("#fg-timer");if(p)p.textContent="0";const b=root.querySelector("#fg-next");b.textContent="Try again";b.disabled=false;b.onclick=()=>{b.onclick=null;render()}}
-    else if(step===3){const p=task.querySelector("#fg-timer");if(p)p.textContent="0";const b=root.querySelector("#fg-next");b.textContent="New word";b.disabled=false;b.onclick=()=>{b.onclick=null;render()}}
+    if(step===2){const p=task.querySelector("#fg-timer");if(p)p.textContent="0";const b=root.querySelector("#fg-next");b.textContent="Try again";b.disabled=false}
+    else if(step===3){const p=task.querySelector("#fg-timer");if(p)p.textContent="0";const b=root.querySelector("#fg-next");b.textContent="New word";b.disabled=false}
   }
   function advance(){
     const next=root.querySelector("#fg-next");
+    if(step>=2 && seconds<=0){render();return;}
     if(step===1){
       const sel=root.querySelector("#fg-country"),confirm=root.querySelector("#fg-confirm");
       if(!sel.value||!confirm.checked){status("Select your current country and confirm it before continuing.",true);return}
