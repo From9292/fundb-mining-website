@@ -66,7 +66,7 @@ jobs:
                       self.tabs.add(attrs["data-tab"])
                   for key in ("onclick", "onchange", "onsubmit"):
                       value = attrs.get(key, "")
-                      match = re.match(r"\\s*([A-Za-z_$][\\w$]*)\\s*\\(", value)
+                      match = re.match(r"\s*([A-Za-z_$][\w$]*)\s*\(", value)
                       if match:
                           self.handlers.append(match.group(1))
 
@@ -81,13 +81,13 @@ jobs:
           if missing_nav:
               raise SystemExit("App pages have no navigation tab: " + ", ".join(missing_nav))
 
-          declared = set(re.findall(r"function\\s+([A-Za-z_$][\\w$]*)\\s*\\(", html))
-          declared.update(re.findall(r"window\\.([A-Za-z_$][\\w$]*)\\s*=", html))
+          declared = set(re.findall(r"function\s+([A-Za-z_$][\w$]*)\s*\(", html))
+          declared.update(re.findall(r"window\.([A-Za-z_$][\w$]*)\s*=", html))
           missing_handlers = sorted(set(parser.handlers) - declared)
           if missing_handlers:
               raise SystemExit("Page buttons reference missing JavaScript handlers: " + ", ".join(missing_handlers))
           for required in ("showSkillLesson", "completeSkillLesson", "renderSkillLessonProgress"):
-              if not re.search(r"function\\s+" + required + r"\\s*\\(", html):
+              if not re.search(r"function\s+" + required + r"\s*\(", html):
                   raise SystemExit("Proof-of-Skill Passport action is missing: " + required)
           print("All app navigation targets, page sections and inline button handlers are wired.")
           PY
