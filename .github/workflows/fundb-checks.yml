@@ -55,7 +55,8 @@ jobs:
           required_html = [
               '<script src="./fundb-ai-guardian.js" defer></script>',
               "window.__fundbSignedIn = true",
-              "window.dispatchEvent(new Event('fundb:signed-in'))"
+              "window.dispatchEvent(new Event('fundb:signed-in'))",
+              "window.dispatchEvent(new Event('fundb:signed-out'))"
           ]
           missing = [item for item in required_html if item not in html]
           if missing:
@@ -65,6 +66,8 @@ jobs:
               "Intl.DisplayNames",
               "aria-modal",
               "fundb:signed-in",
+              "fundb:signed-out",
+              "function onSignedOut()",
               "fundb_guardian_country"
           ]
           missing = [item for item in required_module if item not in guardian]
