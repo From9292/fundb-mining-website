@@ -24,6 +24,7 @@ const ALLOWED_ORIGINS = new Set([
   'https://cosmic-cupcake-cc56c4.netlify.app',
   'https://fundb-production-hardening.fundb-mining-website.pages.dev',
   'https://fundb-home-splash-onboarding.fundb-mining-website.pages.dev',
+  'https://fundb-guardian-live-verification.fundb-mining-website.pages.dev',
   'https://fundb-public-content-legal.fundb-mining-website.pages.dev',
   'https://fundb-mission-submissions-ha.fundb-mining-website.pages.dev'
 ].map(origin => origin.trim()).filter(Boolean));
