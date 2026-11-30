@@ -89,7 +89,8 @@ jobs:
               "navigator.share(shareData)",
               "window.fundbGuardianVoiceToken",
               "window.fundbGuardianFactCheck",
-              "FundBGuardianStagingAPI"
+              "FundBGuardianStagingAPI",
+              "6b0d53c10029895d1da0"
           ]
           missing = [item for item in required_html if item not in html]
           if missing:
