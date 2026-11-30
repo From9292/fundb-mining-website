@@ -76,7 +76,7 @@ jobs:
           html = Path("index.html").read_text(encoding="utf-8")
           guardian = Path("fundb-ai-guardian.js").read_text(encoding="utf-8")
           required_html = [
-              '<script src="./fundb-ai-guardian.js?v=guardian-gate-2"></script>',
+              '<script src="./fundb-ai-guardian.js?v=guardian-live-ai-1"></script>',
               "window.__fundbSignedIn = true",
               "window.dispatchEvent(new Event('fundb:signed-in'))",
               "window.dispatchEvent(new Event('fundb:signed-out'))",
@@ -105,7 +105,12 @@ jobs:
               "fg-dictate",
               "timerActive",
               "en-NG",
-              "The preview does not have a live AI/news fact-check service. Your response is not checked against live news in this preview."
+              "window.fundbGuardianVoiceToken",
+              "window.fundbGuardianFactCheck",
+              "api.openai.com/v1/realtime/calls",
+              "guardianFactCheck",
+              "FundBGuardianStagingAPI",
+              "Source-backed check completed"
           ]
           missing = [item for item in required_module if item not in guardian]
           if missing:
