@@ -1,6 +1,5 @@
-/* FundB Guardian onboarding gate.
- * This is a voice-guided, rule-based preview—not an AI model, identity verifier,
- * country detector, or biometric system. Do not use it to make identity claims.
+/* FundB Guardian onboarding with authenticated, source-backed live current-affairs checks.
+ * Voice playback remains device/browser speech synthesis; this is not identity verification.
  */
 (() => {
   'use strict';
@@ -42,7 +41,7 @@
   @keyframes fg-breathe{to{transform:translateY(-3px);box-shadow:0 0 0 11px #e8b83e12,0 0 40px #e8b83e88}}
   @keyframes fg-talk{from{height:3px}to{height:10px}}
   `;
-  let root, step=1, timerId=null, seconds=15, chosenCountry="", currentWord="", recognition=null, timerActive=false;
+  let root, step=1, timerId=null, seconds=15, chosenCountry="", currentWord="", recognition=null, timerActive=false, factCheckComplete=false, factCheckResult=null;
   function stopTimer(){if(timerId){clearInterval(timerId);timerId=null}timerActive=false}
   function stopVoice(){try{window.speechSynthesis?.cancel()}catch(_){} if(recognition){try{recognition.stop()}catch(_){} recognition=null} root?.classList.remove("speaking")}
   function speak(text,onDone){
@@ -91,13 +90,13 @@
     const style=document.createElement("style");style.textContent=styles;document.head.appendChild(style);
     root=document.createElement("div");root.id="fundb-guardian";root.setAttribute("role","dialog");root.setAttribute("aria-modal","true");root.setAttribute("aria-labelledby","fg-title");
     root.innerHTML=`<div class="fg-panel">
-      <div class="fg-head"><div class="fg-avatar" aria-hidden="true"><div class="fg-face"><i class="fg-eyes"></i><i class="fg-mouth"></i></div></div><h2 id="fg-title">FundB AI Guardian</h2><div class="fg-voice-label">VOICE GUIDE · PREVIEW</div></div>
+      <div class="fg-head"><div class="fg-avatar" aria-hidden="true"><div class="fg-face"><i class="fg-eyes"></i><i class="fg-mouth"></i></div></div><h2 id="fg-title">FundB AI Guardian</h2><div class="fg-voice-label">LIVE FACT-CHECK · SPOKEN GUIDE</div></div>
       <div class="fg-step" id="fg-step">SECURITY ONBOARDING · STEP 1 OF 3</div>
       <p id="fg-message">Welcome. Complete the three onboarding tasks before entering FundB.</p>
       <div id="fg-task"></div>
       <div class="fg-actions"><button id="fg-speak" class="secondary" type="button">Speak instructions</button><button id="fg-next" type="button">Continue</button></div>
       <p class="fg-note" id="fg-status" aria-live="polite">Voice support depends on your browser and device.</p>
-      <p class="fg-note">Important: this preview guide does not verify identity, prove a person's country, or provide AI fact-checking. Travel, VPNs and device settings can make location signals inaccurate.</p>
+      <p class="fg-note">Important: live fact-checking checks a claim against web sources; it does not verify identity, prove physical location, or decide account eligibility. Voice uses the device speech engine.</p>
     </div>`;
     document.body.appendChild(root);
     root.querySelector("#fg-speak").addEventListener("click",()=>speak(instructionText()));
@@ -106,7 +105,7 @@
   }
   function instructionText(){
     if(step===1)return "Task one. Select the country where you are currently located. Confirm your selection to continue.";
-    if(step===2)return "Task two. In fifteen seconds, write or say one recent current affairs event in "+countryName(chosenCountry)+" and explain why it matters.";
+    if(step===2)return "Task two. Describe a recent current-affairs event in "+countryName(chosenCountry)+" and explain why it matters. Guardian will check your claim against live web sources and read the result aloud.";
     return "Task three. In fifteen seconds, make a sentence using the word "+currentWord+".";
   }
   function render(){
@@ -138,9 +137,10 @@
       speak(instructionText());
     }else if(step===2){
       msg.textContent="Task 2 — Current affairs. You have 15 seconds to respond.";
-      task.innerHTML='<p>In one or two sentences, describe one recent current-affairs event in <strong>'+countryName(chosenCountry)+'</strong> and explain why it matters.</p><div class="fg-timer" id="fg-timer">15</div><label for="fg-answer">Your response</label><textarea id="fg-answer" maxlength="500" placeholder="Type your answer here."></textarea><button type="button" class="secondary" id="fg-dictate">Speak answer</button><p class="fg-note">Speech input uses your browser microphone and requires your permission. The preview does not have a live AI/news fact-check service. Your response is not checked against live news in this preview.</p>';
+      task.innerHTML='<p>Describe a recent current-affairs event in <strong>'+countryName(chosenCountry)+'</strong> and explain why it matters. You have 15 seconds to prepare your response; live checking happens after submission.</p><div class="fg-timer" id="fg-timer">15</div><label for="fg-answer">Your response</label><textarea id="fg-answer" maxlength="600" placeholder="Type your answer here."></textarea><button type="button" class="secondary" id="fg-dictate">Speak answer</button><div id="fg-fact-result" aria-live="polite"></div><p class="fg-note">Your claim is checked against current web sources. The result is an AI-assisted assessment, not a guarantee of truth or an identity check.</p>';
       task.querySelector("#fg-dictate").addEventListener("click",()=>startDictation(task.querySelector("#fg-answer"),task.querySelector("#fg-dictate")));
-      speak(instructionText(),()=>beginTimer(()=>{status("Time expired. Try the current-affairs task again.",true);renderTaskRetry()}));
+      if(factCheckComplete&&factCheckResult)showFactCheckResult(factCheckResult);
+      speak(instructionText(),()=>{if(!factCheckComplete)beginTimer(()=>{status("Time expired. Try the current-affairs task again.",true);renderTaskRetry()})});
     }else{
       currentWord=words[Math.floor(Math.random()*words.length)];
       msg.textContent="Task 3 — Sentence challenge. You have 15 seconds.";
@@ -148,27 +148,52 @@
       speak(instructionText(),()=>beginTimer(()=>{status("Time expired. A new word will be given. Try again.",true);renderTaskRetry()}));
     }
   }
+  function showFactCheckResult(result){
+    const panel=root.querySelector("#fg-fact-result");if(!panel)return;
+    panel.replaceChildren();
+    const heading=document.createElement("p");heading.textContent="LIVE SOURCE CHECK · "+String(result.verdict||"unverified").toUpperCase();heading.style.color="#ffe39a";heading.style.fontWeight="900";panel.appendChild(heading);
+    const findings=document.createElement("p");findings.textContent=result.findings||"No clear finding was returned.";panel.appendChild(findings);
+    if(result.limitations){const limits=document.createElement("p");limits.className="fg-note";limits.textContent="Limitations: "+result.limitations;panel.appendChild(limits)}
+    const sources=Array.isArray(result.sources)?result.sources:[];
+    if(sources.length){const label=document.createElement("p");label.textContent="Sources";label.style.fontWeight="800";panel.appendChild(label);const list=document.createElement("ul");for(const source of sources){try{const url=new URL(source.url);if(url.protocol!=="https:")continue;const li=document.createElement("li");const a=document.createElement("a");a.href=url.toString();a.target="_blank";a.rel="noopener noreferrer";a.textContent=String(source.title||url.hostname).slice(0,180);a.style.color="#ffe39a";li.appendChild(a);list.appendChild(li)}catch(_){}}panel.appendChild(list)}
+  }
   function renderTaskRetry(){
     const task=root.querySelector("#fg-task");const old=task.querySelector("textarea");if(old)old.value="";
     if(step===2){const p=task.querySelector("#fg-timer");if(p)p.textContent="0";const b=root.querySelector("#fg-next");b.textContent="Try again";b.disabled=false}
     else if(step===3){const p=task.querySelector("#fg-timer");if(p)p.textContent="0";const b=root.querySelector("#fg-next");b.textContent="New word";b.disabled=false}
   }
-  function advance(){
+  async function advance(){
     const next=root.querySelector("#fg-next");
-    if(step>=2 && seconds<=0){render();return}
-    if(step>=2 && !timerActive){status("Wait until the spoken task instructions finish and the timer starts.",true);return}
     if(step===1){
       const sel=root.querySelector("#fg-country"),confirm=root.querySelector("#fg-confirm");
       if(!sel.value||!confirm.checked){status("Select your current country and confirm it before continuing.",true);return}
-      chosenCountry=sel.value;safeStorage.set("fundb_guardian_country",chosenCountry);step=2;render();return;
+      chosenCountry=sel.value;factCheckComplete=false;factCheckResult=null;safeStorage.set("fundb_guardian_country",chosenCountry);step=2;render();return;
     }
     if(step===2){
       const answer=root.querySelector("#fg-answer")?.value.trim()||"";
       if(seconds<=0){status("Time expired. Try again.",true);renderTaskRetry();return}
       if(answer.length<25){status("Please provide a meaningful answer of at least 25 characters before the timer ends.",true);return}
-      stopTimer();step=3;render();return;
+      if(factCheckComplete){step=3;render();return}
+      if(seconds<=0){status("Time expired. Try the current-affairs task again.",true);renderTaskRetry();return}
+      if(!timerActive){status("Wait until the spoken task instructions finish and the timer starts.",true);return}
+      stopTimer();next.disabled=true;next.textContent="Checking live sources…";
+      status("Guardian is checking current sources. Please wait.");
+      try{
+        if(typeof window.fundbGuardianFactCheck!=="function")throw new Error("The live fact-check service is not connected.");
+        const result=await window.fundbGuardianFactCheck({claim:answer,country:chosenCountry});
+        factCheckResult=result;factCheckComplete=true;showFactCheckResult(result);
+        next.disabled=false;next.textContent="Continue";
+        speak("Guardian live source check. Verdict: "+String(result.verdict||"unverified")+". "+String(result.findings||"No clear finding.")+" "+String(result.limitations||""));
+        status("Live source check completed. Review the findings and cited sources, then continue.");
+      }catch(error){
+        next.disabled=false;next.textContent="Retry live check";
+        status(error?.message||"Live fact-checking failed. Your answer has not been verified.",true);
+      }
+      return;
     }
     if(step===3){
+      if(seconds<=0){render();return}
+      if(!timerActive){status("Wait until the spoken task instructions finish and the timer starts.",true);return}
       const sentence=root.querySelector("#fg-sentence")?.value.trim()||"";
       const hasWord=sentence.toLowerCase().split(/[^a-z]+/).includes(currentWord);
       if(seconds<=0){status("Time expired. Try again.",true);renderTaskRetry();return}
@@ -178,8 +203,8 @@
       return;
     }
   }
-  function onSignedIn(){mount();step=1;chosenCountry="";root.style.display="flex";render();root.querySelector("#fg-country")?.focus()}
-  function onSignedOut(){stopTimer();stopVoice();if(root)root.style.display="none";step=1;chosenCountry=""}
+  function onSignedIn(){mount();step=1;chosenCountry="";factCheckComplete=false;factCheckResult=null;root.style.display="flex";render();root.querySelector("#fg-country")?.focus()}
+  function onSignedOut(){stopTimer();stopVoice();if(root)root.style.display="none";step=1;chosenCountry="";factCheckComplete=false;factCheckResult=null}
   window.addEventListener("fundb:signed-in",onSignedIn);
   window.addEventListener("fundb:signed-out",onSignedOut);
   if(window.__fundbSignedIn)onSignedIn();
