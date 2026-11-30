@@ -155,8 +155,8 @@
   }
   function advance(){
     const next=root.querySelector("#fg-next");
-    if(step>=2 && !timerActive){status("Wait until the spoken task instructions finish and the timer starts.",true);return}
     if(step>=2 && seconds<=0){render();return}
+    if(step>=2 && !timerActive){status("Wait until the spoken task instructions finish and the timer starts.",true);return}
     if(step===1){
       const sel=root.querySelector("#fg-country"),confirm=root.querySelector("#fg-confirm");
       if(!sel.value||!confirm.checked){status("Select your current country and confirm it before continuing.",true);return}
