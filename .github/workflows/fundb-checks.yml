@@ -18,10 +18,22 @@ jobs:
           node-version: 20
       - name: Install Appwrite function dependencies
         run: npm install --prefix appwrite-function --ignore-scripts --no-audit --no-fund
-      - name: Check function syntax
-        run: node --check appwrite-function/index.js
-      - name: Verify function module loads
-        run: node -e "require('./appwrite-function/index.js')"
+      - name: Check function syntax and Guardian-only entrypoint
+        run: |
+          node --check appwrite-function/index.js
+          node --check appwrite-function/guardian/index.js
+      - name: Verify function modules load
+        run: |
+          node -e "require('./appwrite-function/index.js')"
+          node -e "require('./appwrite-function/guardian/index.js')"
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path('appwrite-function/guardian/index.js').read_text(encoding='utf-8')
+          for required in ("'guardianFactCheck'", "'guardianVoiceToken'", "GUARDIAN_ACTION_ONLY", "sharedHandler(context)"):
+              if required not in source:
+                  raise SystemExit('Guardian-only function isolation missing: ' + required)
+          print('Guardian staging entrypoint exposes only Guardian actions.')
+          PY
       - name: Verify Smile ID remains prepared but disabled until token launch
         run: |
           python3 - <<'PY'
