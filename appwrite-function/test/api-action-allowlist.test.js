@@ -119,6 +119,18 @@ test('Guardian live fact-check validates claims and country before calling an ex
   assert.deepEqual(calls.map(call => call.path), ['/v1/account']);
 });
 
+
+test('Guardian Realtime voice token fails closed when its server-side OpenAI key is not configured', async () => {
+  delete process.env.OPENAI_API_KEY;
+  delete process.env.FUNDB_OPENAI_API_KEY;
+  const calls = installAccountMock();
+  const res = await invoke({ action: 'guardianVoiceToken' });
+  assert.equal(res.statusCode, 503);
+  assert.equal(res.payload.code, 'GUARDIAN_VOICE_NOT_CONFIGURED');
+  assert.equal(res.payload.clientSecret, undefined);
+  assert.deepEqual(calls.map(call => call.path), ['/v1/account']);
+});
+
 test.after(() => {
   https.request = originalRequest;
   for (const name of envNames) {
