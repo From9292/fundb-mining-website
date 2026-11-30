@@ -5,6 +5,8 @@ on:
   pull_request:
     paths:
       - "android/**"
+      - "fundb-ai-guardian.js"
+      - "index.html"
       - ".github/workflows/android-build.yml"
   push:
     branches:
