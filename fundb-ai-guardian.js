@@ -263,10 +263,21 @@
       try{
         if(typeof window.fundbGuardianFactCheck!=="function")throw new Error("The live fact-check service is not connected.");
         const result=await window.fundbGuardianFactCheck({claim:answer,country:chosenCountry});
-        factCheckResult=result;factCheckComplete=true;showFactCheckResult(result);
+        factCheckResult=result;showFactCheckResult(result);
+        const hasUsableSources=Array.isArray(result.sources)&&result.sources.some(source=>{
+          try{return new URL(source.url).protocol==="https"}catch(_){return false}
+        });
+        if(result.verified!==true||!hasUsableSources){
+          factCheckComplete=false;factCheckSubmitted=false;
+          next.disabled=false;next.textContent="Retry live check";
+          speak("Guardian could not confirm this claim with usable source evidence. This task is not complete. Please review the limitations and try another current-affairs claim.");
+          status("Unverified: Guardian did not return a source-backed verdict. This task is not complete; try another claim.",true);
+          return;
+        }
+        factCheckComplete=true;
         next.disabled=false;next.textContent="Continue";
         speak("Guardian live source check. Verdict: "+String(result.verdict||"unverified")+". "+String(result.findings||"No clear finding.")+" "+String(result.limitations||""));
-        status("Live source check completed. Review the findings and cited sources, then continue.");
+        status("Source-backed check completed. Review the findings and cited sources, then continue.");
       }catch(error){
         next.disabled=false;next.textContent="Retry live check";
         status(error?.message||"Live fact-checking failed. Your answer has not been verified.",true);
