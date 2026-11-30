@@ -117,7 +117,9 @@ jobs:
               raise SystemExit("Guardian module requirement missing: " + ", ".join(missing))
           backend_required = [
               "'guardianFactCheck'",
+              "'guardianVoiceToken'",
               "OPENAI_API_KEY",
+              "gpt-realtime-2.1-mini",
               "type: 'web_search'",
               "external_web_access: true",
               "extractOpenAIResponse",
