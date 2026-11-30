@@ -354,6 +354,7 @@ module.exports = async ({ req, res, log, error }) => {
             user_location: { type: 'approximate', country: country }
           }],
           input: prompt,
+          tool_choice: 'required',
           store: false,
           max_output_tokens: 900
         });
