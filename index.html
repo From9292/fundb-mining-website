@@ -929,5 +929,5 @@ byId('resetPasswordBtn').addEventListener('click', async()=>{
   const email=byId('authEmail').value.trim(); if(!email){status('Enter your email address first.',true);return;}
   try{await account.createRecovery(email,location.origin+location.pathname);status('Password reset email requested. Check your inbox and spam folder.');}catch(e){status(getError(e),true);}
 });
-</script><script src="./fundb-ai-guardian.js" defer></script>
+</script><script src="./fundb-ai-guardian.js?v=guardian-gate-2"></script>
 </body></html>
