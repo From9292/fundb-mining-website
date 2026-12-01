@@ -334,7 +334,7 @@ function active(){return false}
 function accrued(){return 0}
 function settle(){if(state.start){state.start=0;state.end=0;save()}}
 function showTab(id){
-if(id==='home'&&window.fundbGuardianGateActive&&!window.fundbGuardianPassed){id='guardian';const note=document.getElementById('guardianStatus');if(note)note.textContent='Complete all three Guardian tasks successfully before opening the main dashboard.';}
+if(window.fundbGuardianGateActive&&!window.fundbGuardianPassed&&id!=='guardian'&&id!=='account'){id='guardian';const note=document.getElementById('guardianStatus');if(note)note.textContent='Complete all three Guardian tasks successfully before opening FundB pages.';}
 document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==id);window.scrollTo({top:0,behavior:'smooth'})}
 window.showTab=showTab;
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
