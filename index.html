@@ -427,8 +427,17 @@ const registerFundBDevice = async () => {
     'POST'
   );
   let result = {};
+  try { result = execution.responseBody ? JSON.parse(execution.responseBody) : {}; }
+  catch (_) { throw new Error('The device security service returned an unreadable response.'); }
+  if (execution.responseStatusCode < 200 || execution.responseStatusCode >= 300 || !result.ok) {
+    throw new Error(result.message || 'Device registration could not be completed.');
+  }
+  return result;
+};
 
-
+// Register Guardian APIs immediately during module initialization. They must
+// exist before the signed-in event opens the Guardian overlay; device
+// registration is independent and must never gate Guardian initialization.
 window.fundbGuardianVoiceToken = async () => {
   await account.get();
   const execution = await functions.createExecution(
@@ -468,13 +477,6 @@ window.fundbGuardianFactCheck = async ({ claim, country }) => {
   return result;
 };
 
-  try { result = execution.responseBody ? JSON.parse(execution.responseBody) : {}; }
-  catch (_) { throw new Error('The device security service returned an unreadable response.'); }
-  if (execution.responseStatusCode < 200 || execution.responseStatusCode >= 300 || !result.ok) {
-    throw new Error(result.message || 'Device registration could not be completed.');
-  }
-  return result;
-};
 const REFERRAL_SESSION_KEY = 'fundb_pending_referral_v1';
 const referralParams = new URLSearchParams(location.search);
 const referralFromUrl = (referralParams.get('ref') || referralParams.get('referral') || referralParams.get('referralCode') || '').trim().toUpperCase();
