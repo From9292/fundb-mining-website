@@ -131,6 +131,7 @@ test('issues a user-bound, expiring sentence challenge and rejects a mismatched 
   });
   assert.equal(rejected.statusCode, 400);
   assert.equal(rejected.payload.meaningful, undefined);
+  delete process.env.OPENAI_API_KEY;
 });
 
 test('does not pretend AI question generation works without server-side OpenAI configuration', async () => {
