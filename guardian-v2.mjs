@@ -159,7 +159,8 @@ async function callGuardian(action, data = {}) {
   try { result = execution.responseBody ? JSON.parse(execution.responseBody) : {}; }
   catch (_) { throw new Error('Guardian returned an unreadable response.'); }
   if (execution.responseStatusCode < 200 || execution.responseStatusCode >= 300 || !result.ok) {
-    throw new Error(result.message || result.code || 'Guardian could not complete this request.');
+    const diagnostic = result.code ? ' (' + result.code + (result.serviceStatus ? ' / HTTP ' + result.serviceStatus : '') + ')' : '';
+    throw new Error((result.message || 'Guardian could not complete this request.') + diagnostic);
   }
   return result;
 }
@@ -456,8 +457,8 @@ $('guardianConfirmCountry').addEventListener('click', async () => {
   $('guardianStartBtn').hidden = false;
   $('guardianConfirmCountry').disabled = true;
   $('guardianCountry').disabled = true;
-  status('Country selected. Guardian will use it only as question context, not as proof of your location.');
-  speak('Thank you. You selected ' + $('guardianCountry').selectedOptions[0].textContent + '. I will use this choice to prepare country-related current-affairs questions. This selection is not proof of your physical location. Let us begin the current-affairs task.', () => startCurrentAffairs());
+  status('Country selected. Tap “Generate current-affairs question” when you are ready. Your selection is question context only, not proof of location.');
+  speak('Thank you. You selected ' + $('guardianCountry').selectedOptions[0].textContent + '. Tap Generate current-affairs question to continue.');
 });
 $('guardianStartBtn').addEventListener('click', startCurrentAffairs);
 $('guardianCurrentSubmit').addEventListener('click', submitCurrentAffairs);
