@@ -120,7 +120,7 @@ test('issues a user-bound, expiring sentence challenge and rejects a mismatched 
   const issued = await invoke({ action: 'guardianSentenceWord' });
   assert.equal(issued.statusCode, 200);
   assert.equal(typeof issued.payload.sentenceChallengeToken, 'string');
-  assert.match(issued.payload.sentenceChallengeToken, /^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$/);
+  assert.match(issued.payload.sentenceChallengeToken, /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/);
   process.env.OPENAI_API_KEY = 'test-only-placeholder';
   mockAccountRequest();
   const rejected = await invoke({
