@@ -32,6 +32,9 @@ let realtimePeer = null;
 let realtimeStream = null;
 let realtimeAudio = null;
 let realtimeChannel = null;
+let countryConfirmed = false;
+let currentAffairsVerified = false;
+let sentenceVerified = false;
 
 function status(message, bad = false) {
   const el = $('guardianStatus');
@@ -238,6 +241,7 @@ function showStep(step) {
   ['guardianCountryStep', 'guardianCurrentStep', 'guardianSentenceStep', 'guardianCompleteStep'].forEach(id => { $(id).hidden = id !== step; });
 }
 async function startCurrentAffairs() {
+  currentAffairsVerified = false;
   stopRealtimeVoice();
   const taskIndex = getTaskIndex();
   if (taskIndex > 300) {
@@ -290,6 +294,7 @@ async function submitCurrentAffairs() {
       challengeToken: activeQuestion.challengeToken,
       answer
     });
+    currentAffairsVerified = result.verified === true;
     const label = result.verified ? 'SUPPORTED BY SOURCES' : String(result.verdict || 'UNVERIFIED').replaceAll('_', ' ').toUpperCase();
     setText('guardianCurrentVerdict', label);
     setText('guardianCurrentFindings', result.findings || 'No further findings were returned.');
@@ -297,14 +302,17 @@ async function submitCurrentAffairs() {
     renderSources($('guardianAnswerSources'), result.sources);
     $('guardianCurrentResult').hidden = false;
     $('guardianCurrentContinue').hidden = false;
-    status(result.verified ? 'Your answer is supported by the cited sources.' : 'Guardian could not confirm this answer as fully correct. It will not be counted as verified.', !result.verified);
+    $('guardianCurrentContinue').textContent = result.verified ? 'Continue to sentence task' : 'Try another current-affairs question';
+    status(result.verified ? 'Your answer is supported by the cited sources.' : 'Guardian could not confirm this answer. Try another question to complete this task.', !result.verified);
     speak(result.findings || label);
   } catch (error) {
     status(error.message || 'Guardian could not verify this answer.', true);
     $('guardianCurrentContinue').hidden = false;
+    $('guardianCurrentContinue').textContent = 'Try another current-affairs question';
   }
 }
 async function startSentenceTask() {
+  sentenceVerified = false;
   stopRealtimeVoice();
   status('Preparing your random word challenge…');
   $('guardianCurrentContinue').hidden = true;
@@ -345,23 +353,48 @@ async function submitSentence() {
     setText('guardianSentenceVerdict', result.meaningful ? 'MEANINGFUL SENTENCE' : 'NEEDS IMPROVEMENT');
     setText('guardianSentenceFeedback', result.feedback || result.reason || '');
     $('guardianSentenceResult').hidden = false;
-    $('guardianFinishBtn').hidden = false;
-    status(result.meaningful ? 'Your sentence is meaningful and uses the required word.' : 'Guardian recommends improving the sentence. This is feedback, not an account decision.', !result.meaningful);
+    sentenceVerified = result.meaningful === true;
+    $('guardianFinishBtn').hidden = !sentenceVerified;
+    $('guardianSentenceInput').disabled = sentenceVerified;
+    $('guardianSentenceSubmit').disabled = sentenceVerified;
+    status(result.meaningful ? 'Your sentence is meaningful and uses the required word.' : 'Please improve your sentence and submit again to complete Guardian.', !result.meaningful);
     speak(result.feedback || result.reason || 'Sentence check complete.');
   } catch (error) {
+    $('guardianSentenceSubmit').disabled = false;
+    $('guardianSentenceInput').disabled = false;
     status(error.message || 'Guardian could not check this sentence.', true);
-    $('guardianFinishBtn').hidden = false;
   }
 }
-function finish() {
+async function finish() {
+  if (!countryConfirmed || !currentAffairsVerified || !sentenceVerified) {
+    status('Complete the country, source-supported current-affairs, and meaningful-sentence tasks before continuing.', true);
+    return;
+  }
   stopTimer();
   activeQuestion = null;
   showStep('guardianCompleteStep');
-  status('This three-task Guardian practice cycle is complete. No FUNDB rewards or account eligibility were changed.');
+  try {
+    const user = await account.get();
+    sessionStorage.setItem('fundb_guardian_passed_' + user.$id, '1');
+    window.fundbGuardianPassed = true;
+  } catch (_) {
+    status('Your FundB sign-in could not be confirmed. Please sign in again before opening the dashboard.', true);
+    return;
+  }
+  status('All three Guardian tasks passed. You can now continue to your FundB dashboard.');
+  const continueButton = document.createElement('button');
+  continueButton.className = 'primary';
+  continueButton.textContent = 'Continue to FundB dashboard';
+  continueButton.addEventListener('click', () => {
+    window.fundbGuardianGateActive = false;
+    if (typeof window.showTab === 'function') window.showTab('home');
+  });
+  $('guardianCompleteStep').append(continueButton);
 }
 $('guardianConfirmCountry').addEventListener('click', async () => {
   currentCountry = $('guardianCountry').value;
   if (!currentCountry) { status('Choose your country first.', true); return; }
+  countryConfirmed = true;
   $('guardianStartBtn').hidden = false;
   $('guardianConfirmCountry').disabled = true;
   $('guardianCountry').disabled = true;
@@ -371,7 +404,7 @@ $('guardianConfirmCountry').addEventListener('click', async () => {
 $('guardianStartBtn').addEventListener('click', startCurrentAffairs);
 $('guardianCurrentSubmit').addEventListener('click', submitCurrentAffairs);
 $('guardianCurrentSpeak').addEventListener('click', () => speechInput('guardianCurrentAnswer', 'guardianCurrentSpeak'));
-$('guardianCurrentContinue').addEventListener('click', startSentenceTask);
+$('guardianCurrentContinue').addEventListener('click', () => currentAffairsVerified ? startSentenceTask() : startCurrentAffairs());
 $('guardianSentenceSubmit').addEventListener('click', submitSentence);
 $('guardianSentenceSpeak').addEventListener('click', () => speechInput('guardianSentenceInput', 'guardianSentenceSpeak'));
 $('guardianFinishBtn').addEventListener('click', finish);
@@ -379,6 +412,9 @@ $('guardianVoiceStart').addEventListener('click', () => startRealtimeVoice().cat
 $('guardianVoiceStop').addEventListener('click', () => { stopRealtimeVoice(); status('Guardian voice stopped.'); });
 $('guardianRestartBtn').addEventListener('click', () => {
   stopTimer();
+  countryConfirmed = false;
+  currentAffairsVerified = false;
+  sentenceVerified = false;
   activeQuestion = null;
   $('guardianCountry').disabled = false;
   $('guardianConfirmCountry').disabled = false;
