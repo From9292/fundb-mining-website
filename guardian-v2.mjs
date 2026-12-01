@@ -13,7 +13,11 @@ let timerId = null;
 let remaining = 15;
 let activeQuestion = null;
 let currentCountry = '';
-let currentWord = '';\nlet realtimePeer = null;\nlet realtimeStream = null;\nlet realtimeAudio = null;\nlet realtimeChannel = null;
+let currentWord = '';
+let realtimePeer = null;
+let realtimeStream = null;
+let realtimeAudio = null;
+let realtimeChannel = null;
 
 function status(message, bad = false) {
   const el = $('guardianStatus');
@@ -49,11 +53,13 @@ function stopTimer() {
 function startTimer(onExpire, barId = 'guardianTimerBar') {
   stopTimer();
   remaining = 15;
-  setText('guardianTimer', '15 seconds');\n  setText('guardianSentenceTimer', '15 seconds');
+  setText('guardianTimer', '15 seconds');
+  setText('guardianSentenceTimer', '15 seconds');
   $(barId).style.width = '100%';
   timerId = setInterval(() => {
     remaining -= 1;
-    setText('guardianTimer', remaining + (remaining === 1 ? ' second' : ' seconds'));\n    setText('guardianSentenceTimer', remaining + (remaining === 1 ? ' second' : ' seconds'));
+    setText('guardianTimer', remaining + (remaining === 1 ? ' second' : ' seconds'));
+    setText('guardianSentenceTimer', remaining + (remaining === 1 ? ' second' : ' seconds'));
     $(barId).style.width = Math.max(0, remaining / 15 * 100) + '%';
     if (remaining <= 0) {
       stopTimer();
@@ -205,7 +211,8 @@ function stopRealtimeVoice() {
   if ($('guardianVoiceStart')) $('guardianVoiceStart').hidden = false;
   if ($('guardianVoiceStop')) $('guardianVoiceStop').hidden = true;
 }
-\nfunction showStep(step) {
+
+function showStep(step) {
   ['guardianCountryStep', 'guardianCurrentStep', 'guardianSentenceStep', 'guardianCompleteStep'].forEach(id => { $(id).hidden = id !== step; });
 }
 async function startCurrentAffairs() {
@@ -345,7 +352,9 @@ $('guardianCurrentSpeak').addEventListener('click', () => speechInput('guardianC
 $('guardianCurrentContinue').addEventListener('click', startSentenceTask);
 $('guardianSentenceSubmit').addEventListener('click', submitSentence);
 $('guardianSentenceSpeak').addEventListener('click', () => speechInput('guardianSentenceInput', 'guardianSentenceSpeak'));
-$('guardianFinishBtn').addEventListener('click', finish);\n$('guardianVoiceStart').addEventListener('click', () => startRealtimeVoice().catch(error => status(error.message || 'Guardian voice could not start.', true)));\n$('guardianVoiceStop').addEventListener('click', () => { stopRealtimeVoice(); status('Guardian voice stopped.'); });
+$('guardianFinishBtn').addEventListener('click', finish);
+$('guardianVoiceStart').addEventListener('click', () => startRealtimeVoice().catch(error => status(error.message || 'Guardian voice could not start.', true)));
+$('guardianVoiceStop').addEventListener('click', () => { stopRealtimeVoice(); status('Guardian voice stopped.'); });
 $('guardianRestartBtn').addEventListener('click', () => {
   stopTimer();
   activeQuestion = null;
