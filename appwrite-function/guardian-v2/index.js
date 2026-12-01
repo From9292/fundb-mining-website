@@ -358,8 +358,11 @@ module.exports = async context => {
   if (origin && !ALLOWED_ORIGINS.has(origin)) return reply(res, 403, { ok: false, code: 'ORIGIN_NOT_ALLOWED', message: 'This website is not allowed to access Guardian.' }, origin);
   if (req.method === 'OPTIONS') return res.text('', 204, headers(origin));
   if (req.method !== 'POST') return reply(res, 405, { ok: false, code: 'METHOD_NOT_ALLOWED' }, origin);
-  if (!PROJECT_ID || !req.headers['x-appwrite-user-jwt'] || !req.headers['x-appwrite-key']) {
-    return reply(res, 401, { ok: false, code: 'AUTH_REQUIRED', message: 'Sign in to your existing FundB account before opening Guardian.' }, origin);
+  // Appwrite injects the scoped function API key into the runtime environment.
+  // Do not depend on a client-supplied or forwarded X-Appwrite-Key header.
+  const functionApiKey = process.env.APPWRITE_FUNCTION_API_KEY || req.headers['x-appwrite-key'] || '';
+  if (!PROJECT_ID || !req.headers['x-appwrite-user-jwt'] || !functionApiKey) {
+    return reply(res, 503, { ok: false, code: 'GUARDIAN_SERVER_CONFIGURATION', message: 'Guardian is temporarily unavailable. Please try again later.' }, origin);
   }
   try {
     const account = await requestJson(API_ENDPOINT + '/account', 'GET', {
@@ -368,7 +371,7 @@ module.exports = async context => {
     });
     if (!account || typeof account.$id !== 'string') return reply(res, 401, { ok: false, code: 'AUTH_REQUIRED' }, origin);
     const body = readBody(req);
-    body.__guardianApiKey = req.headers['x-appwrite-key'];
+    body.__guardianApiKey = functionApiKey;
     let result;
     if (body.action === 'guardianQuestion') result = await createCurrentAffairsTask(body, account.$id);
     else if (body.action === 'guardianAnswer') result = await checkCurrentAffairs(body, account.$id);
