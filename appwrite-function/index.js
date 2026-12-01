@@ -27,7 +27,9 @@ const ALLOWED_ORIGINS = new Set([
   'https://fundb-guardian-live-verification.fundb-mining-website.pages.dev',
   'https://fundb-guardian-live-verifica.fundb-mining-website.pages.dev',
   'https://fundb-public-content-legal.fundb-mining-website.pages.dev',
-  'https://fundb-mission-submissions-ha.fundb-mining-website.pages.dev'
+  'https://fundb-mission-submissions-ha.fundb-mining-website.pages.dev',
+  'https://fundb-guardian-clean-integra.fundb-mining-website.pages.dev',
+  'https://ab8099da.fundb-mining-website.pages.dev'
 ].map(origin => origin.trim()).filter(Boolean));
 
 function responseHeaders(origin) {
