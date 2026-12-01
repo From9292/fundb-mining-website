@@ -211,6 +211,52 @@ test('rejects expired or tampered encrypted challenge tokens', async () => {
   assert.equal(res.statusCode, 502);
   assert.equal(res.payload.verified, undefined);
 });
+\n
+test('downgrades a model pass to unverified when no live HTTPS source citation exists', async () => {
+  process.env.OPENAI_API_KEY = 'test-only-placeholder';
+  mockProvider([
+    {
+      output: [{
+        type: 'message',
+        content: [{
+          type: 'output_text',
+          text: JSON.stringify({
+            question: 'Which agency announced the new national programme this month?',
+            referenceAnswer: 'The National Planning Commission',
+            explanation: 'The announcement was reported in current coverage.',
+            topic: 'Public policy',
+            publishedDate: '2026-12-01'
+          }),
+          annotations: [{ type: 'url_citation', title: 'Recent report', url: 'https://news.example.org/report' }]
+        }]
+      }]
+    },
+    {
+      output: [{
+        type: 'message',
+        content: [{
+          type: 'output_text',
+          text: JSON.stringify({
+            verdict: 'supported',
+            findings: 'The answer appears plausible.',
+            correction: '',
+            limitations: 'No independent source citation was returned.'
+          })
+        }]
+      }]
+    }
+  ]);
+  const question = await invoke({ action: 'guardianQuestion', country: 'NG', taskIndex: 8 });
+  const answer = await invoke({
+    action: 'guardianAnswer',
+    challengeToken: question.payload.challengeToken,
+    answer: 'The National Planning Commission'
+  });
+  assert.equal(answer.statusCode, 200);
+  assert.equal(answer.payload.verified, false);
+  assert.equal(answer.payload.verdict, 'unverified');
+  assert.deepEqual(answer.payload.sources, []);
+});
 \ntest.after(() => {
   https.request = originalRequest;
   for (const name of envNames) {
