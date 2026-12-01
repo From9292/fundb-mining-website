@@ -238,6 +238,7 @@ function showStep(step) {
   ['guardianCountryStep', 'guardianCurrentStep', 'guardianSentenceStep', 'guardianCompleteStep'].forEach(id => { $(id).hidden = id !== step; });
 }
 async function startCurrentAffairs() {
+  stopRealtimeVoice();
   const taskIndex = getTaskIndex();
   if (taskIndex > 300) {
     status('You have reached the end of the 300-question sequence on this device. A fresh sequence requires a new authorised cycle.', true);
@@ -304,6 +305,7 @@ async function submitCurrentAffairs() {
   }
 }
 async function startSentenceTask() {
+  stopRealtimeVoice();
   status('Preparing your random word challenge…');
   $('guardianCurrentContinue').hidden = true;
   $('guardianCurrentContinue').disabled = true;
