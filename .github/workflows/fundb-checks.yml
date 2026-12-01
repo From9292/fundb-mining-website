@@ -50,6 +50,32 @@ jobs:
               raise SystemExit("Guardian 300-task scope and limitations must be documented accurately.")
           print("Guardian v2 is isolated from FundB rewards/profile writes; challenge encryption and live-source checks are present.")
           PY
+      - name: Check Guardian browser module and three-task wiring
+        run: |
+          node --check guardian-v2.mjs
+          python3 - <<'PY'
+          from pathlib import Path
+          html = Path("index.html").read_text(encoding="utf-8")
+          js = Path("guardian-v2.mjs").read_text(encoding="utf-8")
+          required_html = [
+              'data-tab="guardian"', 'id="guardianCountryStep"',
+              'id="guardianCurrentStep"', 'id="guardianSentenceStep"',
+              'id="guardianCompleteStep"', 'src="./guardian-v2.mjs"'
+          ]
+          missing = [item for item in required_html if item not in html]
+          if missing:
+              raise SystemExit("Guardian page wiring missing: " + ", ".join(missing))
+          required_js = [
+              "account.get()", "guardianQuestion", "guardianAnswer",
+              "guardianSentenceWord", "guardianSentenceCheck",
+              "startTimer(onExpire, barId = 'guardianTimerBar')",
+              "speechRecognition"
+          ]
+          missing = [item for item in required_js if item.lower() not in js.lower()]
+          if missing:
+              raise SystemExit("Guardian browser workflow missing: " + ", ".join(missing))
+          print("Guardian three-task UI is wired to the existing authenticated FundB account.")
+          PY
       - name: Check embedded website JavaScript
         run: |
           python3 - <<'PY'
