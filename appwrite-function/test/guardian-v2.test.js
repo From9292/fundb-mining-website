@@ -212,7 +212,7 @@ test('rejects expired or tampered encrypted challenge tokens', async () => {
   assert.equal(res.statusCode, 502);
   assert.equal(res.payload.verified, undefined);
 });
-\n
+
 test('downgrades a model pass to unverified when no live HTTPS source citation exists', async () => {
   process.env.OPENAI_API_KEY = 'test-only-placeholder';
   mockProvider([
