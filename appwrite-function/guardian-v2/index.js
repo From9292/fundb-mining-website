@@ -369,6 +369,7 @@ module.exports = async context => {
   if (!PROJECT_ID || !functionApiKey) {
     return reply(res, 503, { ok: false, code: 'GUARDIAN_SERVER_CONFIGURATION', message: 'Guardian is temporarily unavailable. Please try again later.' }, origin);
   }
+  let stage = 'account_auth';
   try {
     const account = await requestJson(API_ENDPOINT + '/account', 'GET', {
       'X-Appwrite-Project': PROJECT_ID,
@@ -378,16 +379,17 @@ module.exports = async context => {
     const body = readBody(req);
     body.__guardianApiKey = functionApiKey;
     let result;
-    if (body.action === 'guardianQuestion') result = await createCurrentAffairsTask(body, account.$id);
-    else if (body.action === 'guardianAnswer') result = await checkCurrentAffairs(body, account.$id);
-    else if (body.action === 'guardianSentenceCheck') result = await checkSentence(body, account.$id);
+    if (body.action === 'guardianQuestion') { stage = 'current_affairs_question'; result = await createCurrentAffairsTask(body, account.$id); }
+    else if (body.action === 'guardianAnswer') { stage = 'current_affairs_answer'; result = await checkCurrentAffairs(body, account.$id); }
+    else if (body.action === 'guardianSentenceCheck') { stage = 'sentence_check'; result = await checkSentence(body, account.$id); }
     else if (body.action === 'guardianSentenceWord') {
+      stage = 'sentence_word';
       const word = WORDS[crypto.randomInt(0, WORDS.length)];
       const sentenceChallenge = { kind: 'sentence', id: crypto.randomUUID(), userId: account.$id, word, expiresAt: Date.now() + 90 * 1000 };
       const sentenceChallengeToken = sealChallenge(sentenceChallenge);
       await saveGuardianChallenge(sentenceChallenge, sentenceChallengeToken, 'sentence', functionApiKey);
       result = { ok: true, word, sentenceChallengeToken };
-    } else if (body.action === 'guardianVoiceToken') result = await createVoiceToken(account.$id);
+    } else if (body.action === 'guardianVoiceToken') { stage = 'voice_token'; result = await createVoiceToken(account.$id); }
     else return reply(res, 400, { ok: false, code: 'UNSUPPORTED_GUARDIAN_ACTION' }, origin);
     return reply(res, 200, result, origin);
   } catch (err) {
@@ -395,7 +397,8 @@ module.exports = async context => {
     const status = Number.isInteger(err.statusCode) ? err.statusCode : ['GUARDIAN_AI_NOT_CONFIGURED', 'GUARDIAN_CHALLENGE_NOT_CONFIGURED', 'GUARDIAN_DATABASE_NOT_CONFIGURED', 'GUARDIAN_VOICE_NOT_CONFIGURED'].includes(err.code) ? 503 : 502;
     return reply(res, status, {
       ok: false,
-      code: err.code || (status === 400 ? 'INVALID_REQUEST' : status === 409 ? 'CHALLENGE_ALREADY_USED' : status === 503 ? 'GUARDIAN_NOT_CONFIGURED' : 'GUARDIAN_TEMPORARILY_UNAVAILABLE'),
+      code: err.code || (status === 400 ? 'INVALID_REQUEST' : status === 409 ? 'CHALLENGE_ALREADY_USED' : status === 503 ? 'GUARDIAN_NOT_CONFIGURED' : 'GUARDIAN_' + stage.toUpperCase() + '_FAILED'),
+      stage,
       message: status === 400 ? err.message : status === 503 ? 'Guardian is not fully configured yet.' : 'Guardian could not complete this request. Please try again.',
       ...(Number.isInteger(err.serviceStatus) ? { serviceStatus: err.serviceStatus } : {})
     }, origin);
