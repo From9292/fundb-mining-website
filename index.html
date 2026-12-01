@@ -8,6 +8,8 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="assets/fundb-logo.png">
 <title>FundB Mining & FundB Media | Version 2.6.2</title>
 <style>
+#fundbIntro{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:radial-gradient(ellipse at top,#292012 0,#090909 58%);padding:20px}
+#fundbIntro[hidden]{display:none}
 :root{--bg:#090909;--panel:#151515;--panel2:#101010;--gold:#e8b83e;--gold2:#ffdc79;--muted:#aaa;--line:#393226;--green:#76d6a0}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#292012 0,#090909 48%);color:#f8f4e9;font:15px system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
 header{display:flex;align-items:center;gap:12px;padding:16px 18px 10px;max-width:980px;margin:auto}.logo{width:48px;height:48px;border-radius:50%;object-fit:cover;border:2px solid var(--gold)}.brand{font-weight:900;font-size:21px}.sub{color:var(--gold);font-size:10px;letter-spacing:2px}
@@ -74,7 +76,17 @@ input,textarea,select{border-radius:14px!important}
 
 </style></head>
 <body>
-<section id="authGate" aria-labelledby="gateTitle">
+<section id="fundbIntro" aria-label="FundB loading screen">
+  <div class="auth-wrap"><div class="auth-card" style="text-align:center">
+    <img src="assets/fundb-logo.png" alt="FundB logo" style="width:92px;height:92px;object-fit:contain">
+    <h1>Earn FundB Together. Powered by BNB Smart Chain.</h1>
+    <p class="muted">Preparing your secure FundB experience</p>
+    <div id="fundbIntroCount" class="balance" style="font-size:clamp(42px,12vw,68px)">100</div>
+    <div class="progress"><div id="fundbIntroBar" class="bar" style="width:0%"></div></div>
+    <p class="muted">Please wait while FundB loads</p>
+  </div></div>
+</section>
+<section id="authGate" aria-labelledby="gateTitle" hidden>
 <div class="auth-wrap">
 <div class="auth-brand"><img src="assets/fundb-logo.png" alt="FundB logo"><div><div class="brand">FundB Mining</div><div class="sub">MINE • PARTICIPATE • GROW</div></div></div>
 <div class="auth-card">
@@ -321,7 +333,9 @@ function toast(s){let t=$('toast');t.textContent=s;t.style.display='block';clear
 function active(){return false}
 function accrued(){return 0}
 function settle(){if(state.start){state.start=0;state.end=0;save()}}
-function showTab(id){document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==id);window.scrollTo({top:0,behavior:'smooth'})}
+function showTab(id){
+if(id==='home'&&window.fundbGuardianGateActive&&!window.fundbGuardianPassed){id='guardian';const note=document.getElementById('guardianStatus');if(note)note.textContent='Complete all three Guardian tasks successfully before opening the main dashboard.';}
+document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==id);window.scrollTo({top:0,behavior:'smooth'})}
 window.showTab=showTab;
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
 function render(){settle();let a=false,earned=0,total=0,pct=0;
@@ -765,6 +779,8 @@ window.submitMissionLive = async number => {
   }
 };
 const showSignedIn = async (user, referralCode = '') => {
+  window.fundbGuardianGateActive = true;
+  try { window.fundbGuardianPassed = sessionStorage.getItem('fundb_guardian_passed_' + user.$id) === '1'; } catch (_) { window.fundbGuardianPassed = false; }
   byId('authGate').hidden=true; byId('appShell').hidden=false;
   byId('authForm').hidden=true; byId('signedInPanel').hidden=false;
   byId('accountDetails').textContent=`Signed in as ${user.name || 'FundB member'} · ${user.email}`;
@@ -786,10 +802,14 @@ const showSignedIn = async (user, referralCode = '') => {
     byId('profileStatus').textContent = (byId('profileStatus').textContent || '') + ' Device security is temporarily unavailable; your account remains accessible.';
     console.warn('FundB device registration unavailable:', deviceError?.message || 'unknown error');
   }
-  await syncCloudProfile(referralCode);
-  await loadMyMissionSubmissions();
-  await loadAdminMissionQueue();
-  showTab('home');
+  try { await syncCloudProfile(referralCode); }
+  catch (profileError) {
+    byId('cloudProfileStatus').textContent = 'You are signed in, but your saved profile could not be loaded right now. Use Refresh saved profile to retry.';
+    console.warn('FundB profile sync unavailable after sign-in:', profileError?.message || 'unknown error');
+  }
+  try { await loadMyMissionSubmissions(); } catch (e) { console.warn('Mission list unavailable:', e?.message || 'unknown error'); }
+  try { await loadAdminMissionQueue(); } catch (e) { console.warn('Admin queue unavailable:', e?.message || 'unknown error'); }
+  showTab(window.fundbGuardianPassed ? 'home' : 'guardian');
 };
 const showSignedOut = () => {
   byId('authGate').hidden=false; byId('appShell').hidden=true; Object.keys(missionIds).forEach(number => { const statusEl = byId('missionStatus' + number); const button = byId('submitMissionBtn' + number); if (statusEl) statusEl.textContent = 'Sign in to submit missions and view your submission status.'; if (button) button.disabled = false; }); byId('refCode').textContent='Sign in to view your code'; byId('copyBtn').disabled=true; byId('copyBtn').textContent='Sign in to copy referral code'; byId('authForm').hidden=false; byId('signedInPanel').hidden=true; byId('cloudPoints').textContent='—'; byId('cloudReferral').textContent='—'; byId('cloudReferrals').textContent='—'; byId('cloudReferralStatus').textContent='Referral status: —'; byId('cloudProfileStatus').textContent='Sign in to load your saved profile.'; };
@@ -866,4 +886,26 @@ byId('resetPasswordBtn').addEventListener('click', async()=>{
   const email=byId('authEmail').value.trim(); if(!email){status('Enter your email address first.',true);return;}
   try{await account.createRecovery(email,location.origin+location.pathname);status('Password reset email requested. Check your inbox and spam folder.');}catch(e){status(getError(e),true);}
 });
-</script><script type="module" src="./guardian-v2.mjs"></script></body></html>
+</script>
+<script>
+(() => {
+  const intro = document.getElementById('fundbIntro');
+  const count = document.getElementById('fundbIntroCount');
+  const bar = document.getElementById('fundbIntroBar');
+  const gate = document.getElementById('authGate');
+  let value = 100;
+  const tick = () => {
+    value = Math.max(0, value - 1);
+    count.textContent = String(value);
+    bar.style.width = (100 - value) + '%';
+    if (value === 0) {
+      clearInterval(timer);
+      intro.hidden = true;
+      window.fundbIntroComplete = true;
+      if (document.getElementById('appShell').hidden) gate.hidden = false;
+    }
+  };
+  const timer = setInterval(tick, 35);
+})();
+</script>
+<script type="module" src="./guardian-v2.mjs"></script></body></html>
