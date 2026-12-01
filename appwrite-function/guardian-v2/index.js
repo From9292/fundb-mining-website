@@ -241,8 +241,10 @@ async function checkSentence(body) {
 }
 async function createVoiceToken(userId) {
   if (!OPENAI_API_KEY) { const e = new Error('Guardian voice is not configured.'); e.code = 'GUARDIAN_VOICE_NOT_CONFIGURED'; throw e; }
+  const safetyId = crypto.createHash('sha256').update(String(userId), 'utf8').digest('hex').slice(0, 64);
   const response = await requestJson('https://api.openai.com/v1/realtime/client_secrets', 'POST', {
-    Authorization: 'Bearer ' + OPENAI_API_KEY
+    Authorization: 'Bearer ' + OPENAI_API_KEY,
+    'OpenAI-Safety-Identifier': safetyId
   }, {
     expires_after: { anchor: 'created_at', seconds: 60 },
     session: {
