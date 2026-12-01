@@ -12,21 +12,23 @@ Use the already separate Appwrite Function **FundBGuardianStagingAPI** for stagi
 - Runtime: Node.js 20 or newer
 - Build command: none (Node built-ins only)
 - Execute access: authenticated users only
-- Required Appwrite scopes: none for this function (it verifies the caller through Appwrite Account REST using the request JWT and does not access database tables)
+- Required Appwrite function API-key scopes: `rows.read` and `rows.write` for the dedicated Guardian challenge table only. Do not grant these scopes to the FundB Rewards API just for Guardian.
 
 ## Required server-side environment variables
 
 - `APPWRITE_FUNCTION_PROJECT_ID`: supplied automatically by Appwrite
 - `APPWRITE_FUNCTION_API_ENDPOINT`: supplied automatically by Appwrite, expected to end in `/v1`
 - `OPENAI_API_KEY`: permanent OpenAI API key stored only as an Appwrite Function secret
-- `FUNDB_GUARDIAN_CHALLENGE_SECRET`: recommended random secret of at least 32 UTF-8 bytes, stored only as an Appwrite Function secret. If omitted, Guardian derives a domain-separated challenge-encryption key from the server-only `OPENAI_API_KEY`; no extra browser secret or new user account is required.
+- `FUNDB_GUARDIAN_CHALLENGE_SECRET`: random secret of at least 32 UTF-8 bytes, stored only as an Appwrite Function secret. Required for the dedicated staging configuration; it is used to derive the AES-256-GCM challenge-token key.
+- `FUNDB_GUARDIAN_DATABASE_ID`: the dedicated Appwrite database ID for Guardian challenge persistence.
+- `FUNDB_GUARDIAN_TABLE_ID`: the dedicated `guardian_challenges` table ID.
 - `FUNDB_GUARDIAN_MODEL`: optional; defaults to `gpt-6.2-astra`
 
 Never put these secrets in the browser, website source, Android assets, GitHub repository, or local storage.
 
 ## Actions
 
-- `guardianQuestion`: requires a two-letter ISO country code and taskIndex 1–300. Generates one current-affairs question using required live web search, extracts HTTPS citations, and encrypts the hidden reference answer in an AES-256-GCM challenge token. The encrypted challenge token expires after 90 seconds, bounding how long a generated question can be submitted.
+- `guardianQuestion`: requires a two-letter ISO country code and taskIndex 1–300. Generates one current-affairs question using required live web search, extracts HTTPS citations, and encrypts the hidden reference answer in an AES-256-GCM challenge token. The encrypted challenge token expires after 90 seconds, bounding how long a generated question can be submitted. The encrypted token is persisted in the dedicated Guardian table; plaintext reference answers are never stored.
 - `guardianAnswer`: checks a submitted answer against the encrypted challenge and current web evidence. A pass requires verdict `supported` and at least one HTTPS citation. Partial, incorrect, or inconclusive answers never pass.
 - `guardianSentenceWord`: returns a cryptographically selected word and an encrypted, user-bound sentence challenge token that expires after 90 seconds.
 - `guardianSentenceCheck`: requires the matching unexpired, user-bound sentence token and exact word before asking the model to assess meaning and intelligibility.
@@ -36,7 +38,7 @@ The frontend presents three tasks in order: (1) user selects and confirms a coun
 
 ## Important 300-task behavior
 
-The API supports task sequence numbers 1–300 and accepts recent question texts to reduce repeats when generating subsequent questions. It generates each question on demand from live sources; it does **not** claim to contain a pre-written database of 300 verified questions. A production-ready per-user no-repeat guarantee, strict single-use challenge enforcement, and distributed rate limiting require durable server-side challenge storage and rate-limit state. Until that storage is implemented and tested, the 300 sequence is a device-local challenge plan, and encrypted tokens provide expiry and user binding but are not single-use or a rewards/security control.
+The API supports task sequence numbers 1–300 and accepts recent question texts to reduce repeats when generating subsequent questions. It generates each question on demand from live sources; it does **not** claim to contain a pre-written database of 300 verified questions. Challenge and sentence tokens are saved as encrypted payloads in the dedicated Guardian table. Redemption uses a deterministic server-side marker row so a challenge can be consumed only once, including concurrent replay attempts. This is challenge replay protection, not a full distributed rate limiter or a rewards/security authorization control.
 
 ## Security and limitations
 
@@ -56,4 +58,4 @@ Run from `appwrite-function`:
 node --test test/guardian-v2.test.js
 ```
 
-These tests use mocked Appwrite responses and do not prove that the live OpenAI secret, Appwrite deployment, browser login, microphone, or Realtime audio are configured. Those require staging integration tests.
+These tests use mocked Appwrite row and account responses and do not prove that the live Appwrite table permissions, function API-key scopes, OpenAI secret, browser login, microphone, or Realtime audio are configured. Those require staging integration tests.
