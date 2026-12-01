@@ -180,7 +180,7 @@ async function createCurrentAffairsTask(body, userId) {
     topic: String(data.topic || 'Current affairs').slice(0, 80),
     publishedDate: String(data.publishedDate || '').slice(0, 40),
     sources,
-    expiresAt: Date.now() + 15 * 60 * 1000
+    expiresAt: Date.now() + 90 * 1000
   };
   return {
     ok: true,
@@ -231,8 +231,11 @@ async function checkCurrentAffairs(body, userId) {
     challengeId: challenge.id
   };
 }
-async function checkSentence(body) {
+async function checkSentence(body, userId) {
+  const challenge = openChallenge(body.sentenceChallengeToken);
+  if (challenge.userId !== userId || challenge.kind !== 'sentence') { const e = new Error('This sentence challenge belongs to a different signed-in FundB account.'); e.statusCode = 403; throw e; }
   const word = typeof body.word === 'string' ? body.word.trim().toLowerCase() : '';
+  if (word !== challenge.word) { const e = new Error('The sentence does not match the current Guardian word challenge.'); e.statusCode = 400; throw e; }
   const sentence = typeof body.sentence === 'string' ? body.sentence.trim().slice(0, 700) : '';
   if (!WORDS.includes(word) || sentence.length < 8 || sentence.length > 700 || !new RegExp('(^|[^a-z])' + word + '([^a-z]|$)', 'i').test(sentence)) {
     const e = new Error('Write a meaningful sentence that includes the exact challenge word.'); e.statusCode = 400; throw e;
@@ -293,10 +296,11 @@ module.exports = async context => {
     let result;
     if (body.action === 'guardianQuestion') result = await createCurrentAffairsTask(body, account.$id);
     else if (body.action === 'guardianAnswer') result = await checkCurrentAffairs(body, account.$id);
-    else if (body.action === 'guardianSentenceCheck') result = await checkSentence(body);
+    else if (body.action === 'guardianSentenceCheck') result = await checkSentence(body, account.$id);
     else if (body.action === 'guardianSentenceWord') {
       const word = WORDS[crypto.randomInt(0, WORDS.length)];
-      result = { ok: true, word };
+      const sentenceChallengeToken = sealChallenge({ kind: 'sentence', id: crypto.randomUUID(), userId: account.$id, word, expiresAt: Date.now() + 90 * 1000 });
+      result = { ok: true, word, sentenceChallengeToken };
     } else if (body.action === 'guardianVoiceToken') result = await createVoiceToken(account.$id);
     else return reply(res, 400, { ok: false, code: 'UNSUPPORTED_GUARDIAN_ACTION' }, origin);
     return reply(res, 200, result, origin);
