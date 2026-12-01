@@ -26,17 +26,17 @@ Never put these secrets in the browser, website source, Android assets, GitHub r
 
 ## Actions
 
-- `guardianQuestion`: requires a two-letter ISO country code and taskIndex 1–300. Generates one current-affairs question using required live web search, extracts HTTPS citations, and encrypts the hidden reference answer in an AES-256-GCM challenge token. The token expires after 15 minutes.
+- `guardianQuestion`: requires a two-letter ISO country code and taskIndex 1–300. Generates one current-affairs question using required live web search, extracts HTTPS citations, and encrypts the hidden reference answer in an AES-256-GCM challenge token. The encrypted challenge token expires after 90 seconds, bounding how long a generated question can be submitted.
 - `guardianAnswer`: checks a submitted answer against the encrypted challenge and current web evidence. A pass requires verdict `supported` and at least one HTTPS citation. Partial, incorrect, or inconclusive answers never pass.
-- `guardianSentenceWord`: returns a cryptographically selected word from the challenge vocabulary.
-- `guardianSentenceCheck`: checks whether a submitted sentence includes the exact word and asks the model to assess meaning and intelligibility.
+- `guardianSentenceWord`: returns a cryptographically selected word and an encrypted, user-bound sentence challenge token that expires after 90 seconds.
+- `guardianSentenceCheck`: requires the matching unexpired, user-bound sentence token and exact word before asking the model to assess meaning and intelligibility.
 - `guardianVoiceToken`: creates a short-lived Realtime client secret. The permanent API key stays on the server. The browser connects by WebRTC with microphone permission, and the frontend closes the peer connection and microphone tracks when voice is stopped.
 
 The frontend presents three tasks in order: (1) user selects and confirms a country; (2) user answers one live current-affairs question within 15 seconds; (3) user writes or speaks a meaningful sentence using Guardian's random word within 15 seconds. A separate optional Realtime voice session supports natural speech conversation. The question and sentence tasks remain the authoritative scored interactions; the general voice conversation does not verify facts.
 
 ## Important 300-task behavior
 
-The API supports task sequence numbers 1–300 and accepts recent question texts to reduce repeats when generating subsequent questions. It generates each question on demand from live sources; it does **not** claim to contain a pre-written database of 300 verified questions. A production-ready per-user no-repeat guarantee requires durable challenge history and rate limiting. Until that storage is implemented and tested, the 300 sequence is a session-level challenge plan, not a security or rewards control.
+The API supports task sequence numbers 1–300 and accepts recent question texts to reduce repeats when generating subsequent questions. It generates each question on demand from live sources; it does **not** claim to contain a pre-written database of 300 verified questions. A production-ready per-user no-repeat guarantee, strict single-use challenge enforcement, and distributed rate limiting require durable server-side challenge storage and rate-limit state. Until that storage is implemented and tested, the 300 sequence is a device-local challenge plan, and encrypted tokens provide expiry and user binding but are not single-use or a rewards/security control.
 
 ## Security and limitations
 
