@@ -782,6 +782,8 @@ const showSignedIn = async (user, referralCode = '') => {
   window.fundbGuardianGateActive = true;
   try { window.fundbGuardianPassed = sessionStorage.getItem('fundb_guardian_passed_' + user.$id) === '1'; } catch (_) { window.fundbGuardianPassed = false; }
   byId('authGate').hidden=true; byId('appShell').hidden=false;
+  // Switch away from the default Home section immediately, before any network calls.
+  showTab(window.fundbGuardianPassed ? 'home' : 'guardian');
   byId('authForm').hidden=true; byId('signedInPanel').hidden=false;
   byId('accountDetails').textContent=`Signed in as ${user.name || 'FundB member'} · ${user.email}`;
   const pendingInvite = getPendingReferralCode();
