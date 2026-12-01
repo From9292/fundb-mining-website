@@ -816,32 +816,24 @@ const showSignedIn = async (user, referralCode = '') => {
   byId('username').value = user.name || '';
   byId('profileStatus').textContent = user.name ? 'Display name loaded from your FundB account.' : 'Choose a display name and save it to your FundB account.';
   status('Your FundB account is connected.');
-  try {
-    await registerFundBDevice();
+  // Nonessential profile, device and mission requests run in the background.
+  // A slow secondary service must never keep the sign-in buttons busy or delay Guardian.
+  Promise.resolve().then(() => registerFundBDevice()).then(() => {
     byId('profileStatus').textContent = (byId('profileStatus').textContent || '') + ' Device registration is active.';
-  } catch (deviceError) {
-    // Keep existing members able to sign in; never block or reset an account
-    // because this monitor-only security feature is temporarily unavailable.
+  }).catch(deviceError => {
     byId('profileStatus').textContent = (byId('profileStatus').textContent || '') + ' Device security is temporarily unavailable; your account remains accessible.';
     console.warn('FundB device registration unavailable:', deviceError?.message || 'unknown error');
-  }
-  try { await syncCloudProfile(referralCode); }
-  catch (profileError) {
+  });
+  Promise.resolve().then(() => syncCloudProfile(referralCode)).catch(profileError => {
     byId('cloudProfileStatus').textContent = 'You are signed in, but your saved profile could not be loaded right now. Use Refresh saved profile to retry.';
     console.warn('FundB profile sync unavailable after sign-in:', profileError?.message || 'unknown error');
-  }
-  try { await loadMyMissionSubmissions(); } catch (e) { console.warn('Mission list unavailable:', e?.message || 'unknown error'); }
-  try { await loadAdminMissionQueue(); } catch (e) { console.warn('Admin queue unavailable:', e?.message || 'unknown error'); }
-  if (window.fundbGuardianPassed) {
-    byId('guardianGate').hidden=true;
-    byId('appShell').hidden=false;
-    showTab('home');
-  } else {
-    byId('appShell').hidden=true;
-    byId('guardianGate').hidden=false;
-  }
+  });
+  Promise.resolve().then(() => loadMyMissionSubmissions()).catch(e => console.warn('Mission list unavailable:', e?.message || 'unknown error'));
+  Promise.resolve().then(() => loadAdminMissionQueue()).catch(e => console.warn('Admin queue unavailable:', e?.message || 'unknown error'));
 };
 const showSignedOut = () => {
+  window.fundbGuardianGateActive = false;
+  window.fundbGuardianPassed = false;
   byId('guardianGate').hidden=true;
   byId('authGate').hidden=false; byId('appShell').hidden=true; Object.keys(missionIds).forEach(number => { const statusEl = byId('missionStatus' + number); const button = byId('submitMissionBtn' + number); if (statusEl) statusEl.textContent = 'Sign in to submit missions and view your submission status.'; if (button) button.disabled = false; }); byId('refCode').textContent='Sign in to view your code'; byId('copyBtn').disabled=true; byId('copyBtn').textContent='Sign in to copy referral code'; byId('authForm').hidden=false; byId('signedInPanel').hidden=true; byId('cloudPoints').textContent='—'; byId('cloudReferral').textContent='—'; byId('cloudReferrals').textContent='—'; byId('cloudReferralStatus').textContent='Referral status: —'; byId('cloudProfileStatus').textContent='Sign in to load your saved profile.'; };
 const getError = e => {
