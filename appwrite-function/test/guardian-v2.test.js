@@ -151,7 +151,7 @@ test('generates a live-sourced question with an encrypted hidden answer', async 
   assert.equal(res.statusCode, 200);
   assert.equal(res.payload.ok, true);
   assert.equal(res.payload.taskIndex, 1);
-  assert.match(res.payload.challengeToken, /^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$/);
+  assert.match(res.payload.challengeToken, /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/);
   assert.equal(JSON.stringify(res.payload).includes('The National Planning Commission'), false);
   const providerCall = calls.find(call => call.url === 'https://api.openai.com/v1/responses');
   assert.equal(providerCall.body.tool_choice, 'required');
