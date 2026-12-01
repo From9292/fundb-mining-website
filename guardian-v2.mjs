@@ -326,14 +326,17 @@ async function startSentenceTask() {
     $('guardianSentenceSubmit').disabled = false;
     $('guardianSentenceSpeak').disabled = false;
     $('guardianSentenceResult').hidden = true;
+    $('guardianSentenceRetryBtn').hidden = true;
+    $('guardianFinishBtn').hidden = true;
     showStep('guardianSentenceStep');
     status('Use the exact word in a meaningful sentence. You have 15 seconds.');
     speak('Your word is ' + currentWord + '. Make a meaningful sentence using this word.', () => startTimer(() => {
       $('guardianSentenceInput').disabled = true;
       $('guardianSentenceSubmit').disabled = true;
       $('guardianSentenceSpeak').disabled = true;
-      status('Time is up. The sentence was not submitted or checked.', true);
-      $('guardianFinishBtn').hidden = false;
+      status('Time is up. This attempt was not checked. Try a fresh word and sentence.', true);
+      $('guardianFinishBtn').hidden = true;
+      $('guardianSentenceRetryBtn').hidden = false;
     }, 'guardianSentenceTimerBar'));
   } catch (error) {
     status(error.message || 'Guardian could not prepare the sentence task.', true);
@@ -357,6 +360,7 @@ async function submitSentence() {
     $('guardianFinishBtn').hidden = !sentenceVerified;
     $('guardianSentenceInput').disabled = sentenceVerified;
     $('guardianSentenceSubmit').disabled = sentenceVerified;
+    $('guardianSentenceSpeak').disabled = sentenceVerified;
     status(result.meaningful ? 'Your sentence is meaningful and uses the required word.' : 'Please improve your sentence and submit again to complete Guardian.', !result.meaningful);
     speak(result.feedback || result.reason || 'Sentence check complete.');
   } catch (error) {
@@ -387,6 +391,11 @@ async function finish() {
   continueButton.textContent = 'Continue to FundB dashboard';
   continueButton.addEventListener('click', () => {
     window.fundbGuardianGateActive = false;
+    window.fundbGuardianPassed = true;
+    const gate = document.getElementById('guardianGate');
+    const shell = document.getElementById('appShell');
+    if (gate) gate.hidden = true;
+    if (shell) shell.hidden = false;
     if (typeof window.showTab === 'function') window.showTab('home');
   });
   $('guardianCompleteStep').append(continueButton);
@@ -408,6 +417,7 @@ $('guardianCurrentContinue').addEventListener('click', () => currentAffairsVerif
 $('guardianSentenceSubmit').addEventListener('click', submitSentence);
 $('guardianSentenceSpeak').addEventListener('click', () => speechInput('guardianSentenceInput', 'guardianSentenceSpeak'));
 $('guardianFinishBtn').addEventListener('click', finish);
+$('guardianSentenceRetryBtn').addEventListener('click', startSentenceTask);
 $('guardianVoiceStart').addEventListener('click', () => startRealtimeVoice().catch(error => status(error.message || 'Guardian voice could not start.', true)));
 $('guardianVoiceStop').addEventListener('click', () => { stopRealtimeVoice(); status('Guardian voice stopped.'); });
 $('guardianRestartBtn').addEventListener('click', () => {
