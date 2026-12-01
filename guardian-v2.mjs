@@ -36,6 +36,7 @@ let remaining = 15;
 let activeQuestion = null;
 let currentCountry = '';
 let currentWord = '';
+let currentSentenceChallengeToken = '';
 let realtimePeer = null;
 let realtimeStream = null;
 let realtimeAudio = null;
@@ -354,6 +355,7 @@ async function startSentenceTask() {
   try {
     const result = await callGuardian('guardianSentenceWord');
     currentWord = result.word;
+    currentSentenceChallengeToken = result.sentenceChallengeToken;
     setText('guardianRequiredWord', currentWord);
     $('guardianSentenceInput').value = '';
     $('guardianSentenceInput').disabled = false;
@@ -386,7 +388,7 @@ async function submitSentence() {
   $('guardianSentenceSpeak').disabled = true;
   status('Checking whether your sentence is meaningful and uses the word correctly…');
   try {
-    const result = await callGuardian('guardianSentenceCheck', { word: currentWord, sentence });
+    const result = await callGuardian('guardianSentenceCheck', { word: currentWord, sentence, sentenceChallengeToken: currentSentenceChallengeToken });
     setText('guardianSentenceVerdict', result.meaningful ? 'MEANINGFUL SENTENCE' : 'NEEDS IMPROVEMENT');
     setText('guardianSentenceFeedback', result.feedback || result.reason || '');
     $('guardianSentenceResult').hidden = false;
@@ -420,6 +422,7 @@ async function finish() {
   }
   stopTimer();
   activeQuestion = null;
+  currentSentenceChallengeToken = '';
   showStep('guardianCompleteStep');
   try {
     const user = await account.get();
@@ -491,6 +494,8 @@ $('guardianRestartBtn').addEventListener('click', async () => {
   currentAffairsVerified = false;
   sentenceVerified = false;
   activeQuestion = null;
+  currentSentenceChallengeToken = '';
+  currentWord = '';
   $('guardianCountry').disabled = false;
   $('guardianConfirmCountry').disabled = false;
   $('guardianStartBtn').hidden = true;
