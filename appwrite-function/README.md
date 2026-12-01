@@ -32,7 +32,7 @@ The previously supplied Profile-table screenshot showed `userId`, `points`, `ref
 Optional environment variables:
 - `FUNDB_DATABASE_ID` (defaults to `fundB_database`)
 - `FUNDB_PROFILE_TABLE_ID` (legacy read-only fallback candidate; it is not used for profile creation or referral writes unless exact Profile table discovery confirms the same internal ID)
-- `FUNDB_ALLOWED_ORIGIN` (optional comma-separated exact-origin allowlist. Defaults to the known Netlify and Cloudflare Pages FundB origins; set it to your current exact website origin(s) if the hosting domain changes.)
+- `FUNDB_ALLOWED_ORIGIN` (optional comma-separated exact-origin allowlist. Defaults to the known Netlify and Cloudflare Pages FundB origins, including the `fundb-guardian-live-verification` preview host; set it to your current exact website origin(s) if the hosting domain changes.)
 
 Appwrite automatically provides `APPWRITE_FUNCTION_PROJECT_ID`, the ephemeral key in `x-appwrite-key`, and the authenticated user's JWT in `x-appwrite-user-jwt`. Do not put API keys, passwords, or JWTs in GitHub.
 
@@ -84,4 +84,13 @@ Real rewards require separate server-side transaction records, idempotency keys,
 
 The profile API stores a one-time `referred_by` relationship for an eligible invite code. On subsequent profile syncs, it recalculates the inviter's `total_referrals` from saved relationships, so a missed counter update can be repaired without counting the same referred account twice. Referral codes may be submitted during registration or through the account's explicit one-time “Apply an invitation code” action while the profile has no inviter. A later sign-in or ordinary profile refresh does not silently attach a stale URL code. The referred account receives a boolean `referralLinked` status; its own `totalReferrals` remains the number of people it has invited.
 
-After changing `appwrite-function/index.js`, redeploy the existing **FundB Rewards API** function from this folder in Appwrite. A Cloudflare Pages deployment does not deploy this function automatically. Keep rewards disabled until a live Appwrite execution confirms the relationship and counter behavior.
+After changing the existing FundB API code, deploy it only through the approved production release process. For Guardian testing, create and deploy the separate `FundBGuardianStagingAPI` from `appwrite-function/guardian`; do not replace the existing **FundB Rewards API** function. A Cloudflare Pages deployment does not deploy this function automatically. Keep rewards disabled until a live Appwrite execution confirms the relationship and counter behavior.
+
+
+## Guardian live fact-check service
+
+The authenticated `guardianFactCheck` action uses the OpenAI Responses API with live web search. Configure `OPENAI_API_KEY` as a **server-side secret on the separate `FundBGuardianStagingAPI` function** (see `appwrite-function/guardian/README.md`). Do not add it to the existing production `FundBRewardsAPI` just to test Guardian. Never put this key in `index.html`, Android assets, GitHub source, or browser storage. The optional `FUNDB_GUARDIAN_MODEL` setting defaults to `gpt-6.2-astra`.
+
+The API accepts a short user-submitted current-affairs claim and a two-letter, self-selected country context. It returns an AI-assisted verdict, findings, limitations, and HTTPS source links. Missing configuration, provider errors, malformed input, or missing source links fail closed as unverified/unavailable. The fact-check is not KYC, proof of physical location, fraud detection, or an account eligibility decision. Do not use its verdict to award FUNDB, unlock financial functions, or reject an account.
+
+The Guardian avatar uses OpenAI Realtime audio output when the server-side key is configured, through a short-lived ephemeral client secret created by the authenticated Appwrite Function. The browser never receives the permanent API key. The avatar animates while generated audio plays. A device/browser speech engine remains as a fallback. The voice is AI-generated, not a human voice. The current session is voice output, not a full-duplex conversational microphone agent.

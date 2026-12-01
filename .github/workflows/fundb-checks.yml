@@ -2,9 +2,9 @@ name: FundB code checks
 
 on:
   pull_request:
-    branches: [main, fundb-production-hardening, fundb-wallet-foundation]
+    branches: [main, fundb-production-hardening, fundb-wallet-foundation, fundb-home-splash-onboarding, fundb-guardian-live-verification]
   push:
-    branches: [main, fundb-production-hardening, fundb-mission-submissions-hardening-2026-11-22, fundb-wallet-foundation]
+    branches: [main, fundb-production-hardening, fundb-mission-submissions-hardening-2026-11-22, fundb-wallet-foundation, fundb-home-splash-onboarding, fundb-guardian-live-verification]
 
 jobs:
   appwrite-function:
@@ -18,10 +18,45 @@ jobs:
           node-version: 20
       - name: Install Appwrite function dependencies
         run: npm install --prefix appwrite-function --ignore-scripts --no-audit --no-fund
-      - name: Check function syntax
-        run: node --check appwrite-function/index.js
-      - name: Verify function module loads
-        run: node -e "require('./appwrite-function/index.js')"
+      - name: Check function syntax and Guardian-only entrypoint
+        run: |
+          node --check appwrite-function/index.js
+          node --check appwrite-function/guardian/index.js
+      - name: Verify function modules load
+        run: |
+          node -e "require('./appwrite-function/index.js')"
+          node -e "require('./appwrite-function/guardian/index.js')"
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path('appwrite-function/guardian/index.js').read_text(encoding='utf-8')
+          for required in ("'guardianFactCheck'", "'guardianVoiceToken'", "GUARDIAN_ACTION_ONLY", "sharedHandler(context)"):
+              if required not in source:
+                  raise SystemExit('Guardian-only function isolation missing: ' + required)
+          print('Guardian staging entrypoint exposes only Guardian actions.')
+          PY
+      - name: Verify Smile ID remains prepared but disabled until token launch
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path("appwrite-function/index.js").read_text(encoding="utf-8")
+          required = [
+              "'smileIdStatus'",
+              "provider: 'Smile ID'",
+              "verificationEnabled: false",
+              "launchGateEnabled: false",
+              "canStartVerification: false",
+              "FUNDB_SMILE_ID_PARTNER_ID",
+              "FUNDB_SMILE_ID_API_KEY",
+              "FUNDB_SMILE_ID_SIGNATURE_KEY",
+              "FUNDB_SMILE_ID_CALLBACK_URL"
+          ]
+          missing = [item for item in required if item not in source]
+          if missing:
+              raise SystemExit("Smile ID preparation safety check failed: " + ", ".join(missing))
+          if "smileIdStatus" not in source[source.index("const allowedActions"):source.index("if (requestBody.action === 'deviceRegister')")]:
+              raise SystemExit("Smile ID status action is not explicitly allowlisted.")
+          print("Smile ID readiness endpoint exists; verification and token-launch gates remain disabled.")
+          PY
       - name: Run mocked Appwrite safety tests
         run: node --test appwrite-function/test/*.test.js
       - name: Check embedded website JavaScript
@@ -45,6 +80,129 @@ jobs:
                   subprocess.run(["node", "--check", handle.name], check=True)
               print(f"Embedded script {number}: syntax OK")
           PY
+      - name: Check FundB AI Guardian voice onboarding module
+        run: |
+          node --check fundb-ai-guardian.js
+          python3 - <<'PY'
+          from pathlib import Path
+          html = Path("index.html").read_text(encoding="utf-8")
+          guardian = Path("fundb-ai-guardian.js").read_text(encoding="utf-8")
+          backend = Path("appwrite-function/index.js").read_text(encoding="utf-8")
+          required_html = [
+              '<script src="./fundb-ai-guardian.js?v=guardian-gate-2"></script>',
+              "window.__fundbSignedIn = true",
+              "window.dispatchEvent(new Event('fundb:signed-in'))",
+              "window.dispatchEvent(new Event('fundb:signed-out'))",
+              "window.addEventListener('fundb:guardian-deferred'",
+              'id="gateReferralCode"',
+              'id="gateContinueBtn"',
+              "window.__fundbRestoredUser = user;",
+              "const gateEntered = byId('gateReferralCode')?.value || '';",
+              'id="inviteLink"',
+              'id="shareInviteBtn"',
+              "navigator.share(shareData)"
+          ]
+          missing = [item for item in required_html if item not in html]
+          if missing:
+              raise SystemExit("Guardian sign-in integration is missing: " + ", ".join(missing))
+          required_module = [
+              "SpeechSynthesisUtterance",
+              "Intl.DisplayNames",
+              "aria-modal",
+              "fundb:signed-in",
+              "fundb:signed-out",
+              "function onSignedOut()",
+              "fundb_guardian_country",
+              "fg-voice-label",
+              "startDictation",
+              "SpeechRecognition",
+              "fg-dictate",
+              "timerActive",
+              "en-NG",
+              "fundbGuardianFactCheck",
+              "LIVE SOURCE CHECK",
+              "factCheckComplete",
+              "result.verified!==true||!hasUsableSources",
+              "A different current-affairs task has started.",
+              "currentAffairsCategories",
+              "fundb_guardian_question_history_v1",
+              "fg-defer",
+              "Continue to FundB",
+              "SpeechSynthesisUtterance",
+              "AI-assisted assessment, not a guarantee of truth or an identity check."
+          ]
+          missing = [item for item in required_module if item not in guardian]
+          if missing:
+              raise SystemExit("Guardian module requirement missing: " + ", ".join(missing))
+          backend_required = [
+              "'guardianFactCheck'",
+              "'guardianVoiceToken'",
+              "OPENAI_API_KEY",
+              "gpt-realtime-2.1-mini",
+              "type: 'web_search'",
+              "external_web_access: true",
+              "fundb-guardian-live-verification.fundb-mining-website.pages.dev",
+              "fundb-guardian-live-verifica.fundb-mining-website.pages.dev",
+              "extractOpenAIResponse",
+              "verified: verdict === 'supported'"
+          ]
+          missing_backend = [item for item in backend_required if item not in backend]
+          if missing_backend:
+              raise SystemExit("Live Guardian backend check missing: " + ", ".join(missing_backend))
+          if "getCurrentPosition(" in guardian or "navigator.geolocation" in guardian:
+              raise SystemExit("Guardian must not silently collect precise location.")
+          if "window.fundbGuardianFactCheck" not in html:
+              raise SystemExit("Guardian frontend-to-backend integration is missing.")
+          print("FundB Guardian live fact-check API, source links and safe sign-in integration checks passed.")
+          PY
+
+      - name: Verify every page tab and inline page action is wired
+        run: |
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          import re
+
+          class PageAudit(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.sections = set()
+                  self.tabs = set()
+                  self.handlers = []
+              def handle_starttag(self, tag, attrs):
+                  attrs = dict(attrs)
+                  if tag == "section" and attrs.get("id"):
+                      self.sections.add(attrs["id"])
+                  if attrs.get("data-tab"):
+                      self.tabs.add(attrs["data-tab"])
+                  for key in ("onclick", "onchange", "onsubmit"):
+                      value = attrs.get(key, "")
+                      match = re.match(r"\s*([A-Za-z_$][\w$]*)\s*\(", value)
+                      if match:
+                          self.handlers.append(match.group(1))
+
+          html = Path("index.html").read_text(encoding="utf-8")
+          parser = PageAudit()
+          parser.feed(html)
+          page_sections = parser.sections - {"authGate"}
+          missing_pages = sorted(parser.tabs - page_sections)
+          if missing_pages:
+              raise SystemExit("Navigation points to missing pages: " + ", ".join(missing_pages))
+          missing_nav = sorted(page_sections - parser.tabs)
+          if missing_nav:
+              raise SystemExit("App pages have no navigation tab: " + ", ".join(missing_nav))
+
+          declared = set(re.findall(r"function\s+([A-Za-z_$][\w$]*)\s*\(", html))
+          declared.update(re.findall(r"window\.([A-Za-z_$][\w$]*)\s*=", html))
+          missing_handlers = sorted(set(parser.handlers) - declared)
+          if missing_handlers:
+              raise SystemExit("Page buttons reference missing JavaScript handlers: " + ", ".join(missing_handlers))
+          for required in ("showSkillLesson", "completeSkillLesson", "renderSkillLessonProgress"):
+              if not re.search(r"function\s+" + required + r"\s*\(", html):
+                  raise SystemExit("Proof-of-Skill Passport action is missing: " + required)
+          print("All app navigation targets, page sections and inline button handlers are wired.")
+          PY
+
       - name: Verify Appwrite function execution is authenticated-only
         run: |
           python3 - <<'PY'
