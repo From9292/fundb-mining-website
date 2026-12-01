@@ -239,6 +239,7 @@ async function createCurrentAffairsTask(body, userId) {
     throw new Error('Guardian could not find enough recent evidence to prepare a safe question.');
   }
   const challenge = {
+    kind: 'current-affairs',
     id: crypto.randomUUID(),
     userId,
     country,
