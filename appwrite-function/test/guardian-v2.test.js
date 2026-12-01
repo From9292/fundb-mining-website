@@ -8,6 +8,7 @@ const originalRequest = https.request;
 const envNames = [
   'APPWRITE_FUNCTION_PROJECT_ID',
   'APPWRITE_FUNCTION_API_ENDPOINT',
+  'APPWRITE_FUNCTION_API_KEY',
   'OPENAI_API_KEY',
   'FUNDB_GUARDIAN_CHALLENGE_SECRET',
   'FUNDB_GUARDIAN_DATABASE_ID',
@@ -120,7 +121,7 @@ async function invoke(bodyJson, opts = {}) {
       method: opts.method || 'POST',
       headers: {
         origin: opts.origin === undefined ? 'https://fundb-production-hardening.fundb-mining-website.pages.dev' : opts.origin,
-        ...(opts.auth === false ? {} : { 'x-appwrite-user-jwt': 'test-user-jwt', 'x-appwrite-key': 'test-function-key' })
+        ...(opts.auth === false ? {} : { 'x-appwrite-user-jwt': 'test-user-jwt', ...(opts.keyHeader === false ? {} : { 'x-appwrite-key': 'test-function-key' }) })
       },
       bodyJson
     },
@@ -142,6 +143,15 @@ test('requires an authenticated existing FundB session', async () => {
   assert.equal(res.statusCode, 401);
   assert.equal(res.payload.code, 'AUTH_REQUIRED');
   assert.equal(calls.length, 0);
+});
+test('uses the Appwrite runtime API key when no API-key request header is forwarded', async () => {
+  process.env.APPWRITE_FUNCTION_API_KEY = 'runtime-function-key';
+  const calls = mockAccountRequest();
+  const res = await invoke({ action: 'guardianSentenceWord' }, { keyHeader: false });
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.payload.ok, true);
+  assert.equal(calls.filter(call => call.path.includes('/tablesdb/')).length, 1);
+  delete process.env.APPWRITE_FUNCTION_API_KEY;
 });
 test('creates a random sentence word only after verifying the existing user', async () => {
   const calls = mockAccountRequest();
