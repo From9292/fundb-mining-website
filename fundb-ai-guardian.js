@@ -320,7 +320,7 @@
           factCheckComplete=false;factCheckSubmitted=false;factCheckResult=null;
           currentQuestion=nextCurrentAffairsQuestion();
           render();
-          status("This answer was not sufficiently supported by current sources. A different current-affairs task has started.",true);
+          status("This answer was not sufficiently supported by current sources. A different task has started. You can retry or choose Continue to FundB and return to Guardian later.",true);
           return;
         }
         factCheckComplete=true;
@@ -329,7 +329,7 @@
         status("Source-backed check completed. Review the findings and cited sources, then continue.");
       }catch(error){
         next.disabled=false;next.textContent="Retry live check";
-        status(error?.message||"Live fact-checking failed. Your answer has not been verified.",true);
+        status((error?.message||"Live fact-checking is temporarily unavailable. Your answer has not been verified.")+" You can retry, or choose Continue to FundB and return to Guardian later.",true);
       }
       return;
     }
