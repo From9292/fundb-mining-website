@@ -361,8 +361,11 @@ module.exports = async context => {
   // Appwrite injects the scoped function API key into the runtime environment.
   // Do not depend on a client-supplied or forwarded X-Appwrite-Key header.
   const functionApiKey = process.env.APPWRITE_FUNCTION_API_KEY || req.headers['x-appwrite-key'] || '';
-  if (!PROJECT_ID || !req.headers['x-appwrite-user-jwt'] || !functionApiKey) {
+  if (!PROJECT_ID || !functionApiKey) {
     return reply(res, 503, { ok: false, code: 'GUARDIAN_SERVER_CONFIGURATION', message: 'Guardian is temporarily unavailable. Please try again later.' }, origin);
+  }
+  if (!req.headers['x-appwrite-user-jwt']) {
+    return reply(res, 401, { ok: false, code: 'AUTH_REQUIRED', message: 'Sign in to your existing FundB account before opening Guardian.' }, origin);
   }
   try {
     const account = await requestJson(API_ENDPOINT + '/account', 'GET', {
