@@ -69,7 +69,7 @@ function requestJson(url, method, requestHeaders, body, timeout = 25000) {
   });
 }
 function secretKey() {
-  if (Buffer.byteLength(CHALLENGE_SECRET, 'utf8') < 32) throw new Error('Guardian challenge signing is not configured.');
+  if (Buffer.byteLength(CHALLENGE_SECRET, 'utf8') < 32) { const e = new Error('Guardian challenge signing is not configured.'); e.code = 'GUARDIAN_CHALLENGE_NOT_CONFIGURED'; throw e; }
   return crypto.createHash('sha256').update(CHALLENGE_SECRET, 'utf8').digest();
 }
 function sealChallenge(value) {
@@ -139,7 +139,7 @@ async function createCurrentAffairsTask(body) {
     const e = new Error('Select a country and a valid task number from 1 to 300.');
     e.statusCode = 400; throw e;
   }
-  const exclusions = Array.isArray(body.recentQuestions)
+  secretKey(); // Fail before spending an AI request if encrypted challenge storage is not configured.\n  const exclusions = Array.isArray(body.recentQuestions)
     ? body.recentQuestions.filter(x => typeof x === 'string').slice(-30).map(x => x.slice(0, 180))
     : [];
   const prompt = [
@@ -172,7 +172,7 @@ async function createCurrentAffairsTask(body) {
     expiresAt: Date.now() + 15 * 60 * 1000
   };
   return {
-    challengeToken: sealChallenge(challenge),
+    ok: true,\n    challengeToken: sealChallenge(challenge),
     challengeId: challenge.id,
     taskIndex,
     question: challenge.question,
@@ -287,7 +287,7 @@ module.exports = async context => {
     return reply(res, 200, result, origin);
   } catch (err) {
     error('Guardian v2 request failed: ' + String(err && err.message || 'unknown error'));
-    const status = Number.isInteger(err.statusCode) ? err.statusCode : err.code === 'GUARDIAN_AI_NOT_CONFIGURED' ? 503 : 502;
+    const status = Number.isInteger(err.statusCode) ? err.statusCode : ['GUARDIAN_AI_NOT_CONFIGURED', 'GUARDIAN_CHALLENGE_NOT_CONFIGURED', 'GUARDIAN_VOICE_NOT_CONFIGURED'].includes(err.code) ? 503 : 502;
     return reply(res, status, {
       ok: false,
       code: err.code || (status === 400 ? 'INVALID_REQUEST' : status === 503 ? 'GUARDIAN_NOT_CONFIGURED' : 'GUARDIAN_TEMPORARILY_UNAVAILABLE'),
