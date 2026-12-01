@@ -12,7 +12,7 @@ const MODEL = process.env.FUNDB_GUARDIAN_MODEL || 'gpt-6.2-astra';
 const CHALLENGE_SECRET = process.env.FUNDB_GUARDIAN_CHALLENGE_SECRET || '';
 const ALLOWED_ORIGINS = new Set([
   'https://fundb-production-hardening.fundb-mining-website.pages.dev',
-  'https://fundb-guardian-v2-clean-rebuild.fundb-mining-website.pages.dev'
+  'https://fundb-guardian-v2-clean-rebu.fundb-mining-website.pages.dev'
 ]);
 const WORDS = ['community', 'honesty', 'curiosity', 'respect', 'progress', 'resilience', 'discovery', 'kindness', 'responsibility', 'innovation', 'courage', 'patience', 'teamwork', 'integrity', 'opportunity', 'knowledge'];
 
