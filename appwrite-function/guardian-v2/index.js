@@ -132,7 +132,7 @@ function parseJsonText(text) {
 }
 function validCountry(value) { return typeof value === 'string' && /^[A-Z]{2}$/.test(value); }
 
-async function createCurrentAffairsTask(body) {
+async function createCurrentAffairsTask(body, userId) {
   const country = String(body.country || '').toUpperCase();
   const taskIndex = Number(body.taskIndex);
   if (!validCountry(country) || !Number.isInteger(taskIndex) || taskIndex < 1 || taskIndex > 300) {
@@ -161,6 +161,7 @@ async function createCurrentAffairsTask(body) {
   }
   const challenge = {
     id: crypto.randomUUID(),
+    userId,
     country,
     taskIndex,
     question: data.question,
@@ -183,8 +184,9 @@ async function createCurrentAffairsTask(body) {
     expiresAt: challenge.expiresAt
   };
 }
-async function checkCurrentAffairs(body) {
+async function checkCurrentAffairs(body, userId) {
   const challenge = openChallenge(body.challengeToken);
+  if (challenge.userId !== userId) { const e = new Error('This challenge belongs to a different signed-in FundB account.'); e.statusCode = 403; throw e; }
   const answer = typeof body.answer === 'string' ? body.answer.trim().slice(0, 1200) : '';
   if (answer.length < 1) { const e = new Error('Enter or speak your answer before submitting.'); e.statusCode = 400; throw e; }
   const prompt = [
@@ -204,11 +206,12 @@ async function checkCurrentAffairs(body) {
   const sources = extractSources(response);
   const allowed = new Set(['supported', 'partially_correct', 'incorrect', 'unverified']);
   const verdict = allowed.has(result.verdict) ? result.verdict : 'unverified';
-  const verified = verdict === 'supported' && sources.length > 0;
+  const finalVerdict = verdict === 'supported' && sources.length === 0 ? 'unverified' : verdict;
+  const verified = finalVerdict === 'supported';
   return {
     ok: true,
     verified,
-    verdict: verified ? 'supported' : verdict,
+    verdict: finalVerdict,
     findings: String(result.findings || 'The answer could not be fully verified.').slice(0, 1600),
     correction: String(result.correction || '').slice(0, 900),
     limitations: String(result.limitations || '').slice(0, 900),
@@ -251,7 +254,7 @@ async function createVoiceToken(userId) {
       type: 'realtime',
       model: 'gpt-realtime-2.1-mini',
       instructions: 'You are FundB Guardian, a careful current-affairs verification assistant. Be transparent about uncertainty. Do not claim to verify an answer without sources. Never promise rewards or make account decisions.',
-      audio: { output: { voice: 'marin' } }
+      audio: { input: { turn_detection: { type: 'server_vad' } }, output: { voice: 'marin' } }
     }
   }, 25000);
   const value = response.value || response.client_secret && response.client_secret.value;
@@ -276,8 +279,8 @@ module.exports = async context => {
     if (!account || typeof account.$id !== 'string') return reply(res, 401, { ok: false, code: 'AUTH_REQUIRED' }, origin);
     const body = readBody(req);
     let result;
-    if (body.action === 'guardianQuestion') result = await createCurrentAffairsTask(body);
-    else if (body.action === 'guardianAnswer') result = await checkCurrentAffairs(body);
+    if (body.action === 'guardianQuestion') result = await createCurrentAffairsTask(body, account.$id);
+    else if (body.action === 'guardianAnswer') result = await checkCurrentAffairs(body, account.$id);
     else if (body.action === 'guardianSentenceCheck') result = await checkSentence(body);
     else if (body.action === 'guardianSentenceWord') {
       const word = WORDS[crypto.randomInt(0, WORDS.length)];
