@@ -272,7 +272,8 @@ async function startCurrentAffairs() {
       $('guardianCurrentAnswer').disabled = true;
       $('guardianCurrentSubmit').disabled = true;
       $('guardianCurrentSpeak').disabled = true;
-      status('Time is up. This answer was not submitted or verified.', true);
+      status('Time is up. This answer was not submitted or verified. Try another current-affairs question.', true);
+      $('guardianCurrentContinue').textContent = 'Try another current-affairs question';
       $('guardianCurrentContinue').hidden = false;
     }));
   } catch (error) {
@@ -420,8 +421,13 @@ $('guardianFinishBtn').addEventListener('click', finish);
 $('guardianSentenceRetryBtn').addEventListener('click', startSentenceTask);
 $('guardianVoiceStart').addEventListener('click', () => startRealtimeVoice().catch(error => status(error.message || 'Guardian voice could not start.', true)));
 $('guardianVoiceStop').addEventListener('click', () => { stopRealtimeVoice(); status('Guardian voice stopped.'); });
-$('guardianRestartBtn').addEventListener('click', () => {
+$('guardianRestartBtn').addEventListener('click', async () => {
   stopTimer();
+  window.fundbGuardianPassed = false;
+  try {
+    const user = await account.get();
+    sessionStorage.removeItem('fundb_guardian_passed_' + user.$id);
+  } catch (_) {}
   countryConfirmed = false;
   currentAffairsVerified = false;
   sentenceVerified = false;
