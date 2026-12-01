@@ -59,6 +59,8 @@ function requestJson(url, method, requestHeaders, body, timeout = 25000) {
         if (res.statusCode < 200 || res.statusCode >= 300) {
           const err = new Error('A connected service rejected the request.');
           err.statusCode = res.statusCode;
+          err.serviceStatus = res.statusCode;
+          err.code = 'CONNECTED_SERVICE_REJECTED';
           return reject(err);
         }
         resolve(parsed);
@@ -394,7 +396,8 @@ module.exports = async context => {
     return reply(res, status, {
       ok: false,
       code: err.code || (status === 400 ? 'INVALID_REQUEST' : status === 409 ? 'CHALLENGE_ALREADY_USED' : status === 503 ? 'GUARDIAN_NOT_CONFIGURED' : 'GUARDIAN_TEMPORARILY_UNAVAILABLE'),
-      message: status === 400 ? err.message : status === 503 ? 'Guardian is not fully configured yet.' : 'Guardian could not complete this request. Please try again.'
+      message: status === 400 ? err.message : status === 503 ? 'Guardian is not fully configured yet.' : 'Guardian could not complete this request. Please try again.',
+      ...(Number.isInteger(err.serviceStatus) ? { serviceStatus: err.serviceStatus } : {})
     }, origin);
   }
 };
