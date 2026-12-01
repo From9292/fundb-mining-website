@@ -383,7 +383,7 @@ module.exports = async context => {
       const word = WORDS[crypto.randomInt(0, WORDS.length)];
       const sentenceChallenge = { kind: 'sentence', id: crypto.randomUUID(), userId: account.$id, word, expiresAt: Date.now() + 90 * 1000 };
       const sentenceChallengeToken = sealChallenge(sentenceChallenge);
-      await saveGuardianChallenge(sentenceChallenge, sentenceChallengeToken, 'sentence', req.headers['x-appwrite-key']);
+      await saveGuardianChallenge(sentenceChallenge, sentenceChallengeToken, 'sentence', functionApiKey);
       result = { ok: true, word, sentenceChallengeToken };
     } else if (body.action === 'guardianVoiceToken') result = await createVoiceToken(account.$id);
     else return reply(res, 400, { ok: false, code: 'UNSUPPORTED_GUARDIAN_ACTION' }, origin);
