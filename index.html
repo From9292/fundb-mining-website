@@ -210,6 +210,9 @@ input,textarea,select{border-radius:14px!important}
   <h2>Guardian · Three-task verification</h2>
   <p class="muted">Guardian uses your existing FundB sign-in. It does not create another account, change your profile, award FUNDB, or unlock mining. Country is self-selected question context only.</p>
   <p id="guardianStatus" class="muted" role="status" aria-live="polite">Sign in to your existing FundB account, then choose your country to begin.</p>
+  <div class="row" style="margin-top:10px"><button class="secondary" id="guardianVoiceStart">Start live Guardian voice</button><button class="ghost" id="guardianVoiceStop" hidden>Stop voice</button></div>
+  <p id="guardianVoiceTranscript" class="muted" aria-live="polite"></p>
+  <p class="muted">Live voice requires microphone permission. You can still use typed answers if voice is unavailable.</p>
 </div>
 <div id="guardianCountryStep" class="card">
   <h3>Task 1 of 3 · Confirm your country</h3>
@@ -244,7 +247,7 @@ input,textarea,select{border-radius:14px!important}
   <h3>Task 3 of 3 · Make a sentence</h3>
   <p class="muted">Use this random word in a meaningful sentence before the 15-second timer ends.</p>
   <p id="guardianRequiredWord" style="font-size:26px;font-weight:900;color:var(--gold2)"></p>
-  <div class="progress"><div class="bar" id="guardianSentenceTimerBar" style="width:100%"></div></div>
+  <div class="progress"><div class="bar" id="guardianSentenceTimerBar" style="width:100%"></div></div><p class="muted" id="guardianSentenceTimer">15 seconds</p>
   <label for="guardianSentenceInput">Your sentence</label>
   <textarea id="guardianSentenceInput" maxlength="700" rows="3" placeholder="Write a meaningful sentence..."></textarea>
   <div class="row"><button class="secondary" id="guardianSentenceSpeak">Speak sentence</button><button class="primary" id="guardianSentenceSubmit">Check sentence</button></div>
