@@ -30,9 +30,9 @@ Never put these secrets in the browser, website source, Android assets, GitHub r
 - `guardianAnswer`: checks a submitted answer against the encrypted challenge and current web evidence. A pass requires verdict `supported` and at least one HTTPS citation. Partial, incorrect, or inconclusive answers never pass.
 - `guardianSentenceWord`: returns a cryptographically selected word from the challenge vocabulary.
 - `guardianSentenceCheck`: checks whether a submitted sentence includes the exact word and asks the model to assess meaning and intelligibility.
-- `guardianVoiceToken`: creates a short-lived Realtime client secret. The permanent API key stays on the server.
+- `guardianVoiceToken`: creates a short-lived Realtime client secret. The permanent API key stays on the server. The browser connects by WebRTC with microphone permission, and the frontend closes the peer connection and microphone tracks when voice is stopped.
 
-The frontend must present three tasks in order: (1) user selects and confirms a country; (2) user answers the live current-affairs challenge within 15 seconds; (3) user writes or speaks a meaningful sentence using Guardian's random word within 15 seconds.
+The frontend presents three tasks in order: (1) user selects and confirms a country; (2) user answers one live current-affairs question within 15 seconds; (3) user writes or speaks a meaningful sentence using Guardian's random word within 15 seconds. A separate optional Realtime voice session supports natural speech conversation. The question and sentence tasks remain the authoritative scored interactions; the general voice conversation does not verify facts.
 
 ## Important 300-task behavior
 
