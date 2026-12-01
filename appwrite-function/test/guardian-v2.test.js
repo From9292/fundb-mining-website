@@ -263,6 +263,45 @@ test('only marks a current-affairs answer supported when live HTTPS citations ar
   assert.equal(answer.payload.sources[0].url, 'https://news.example.org/confirm');
   assert.equal(calls.filter(call => call.url === 'https://api.openai.com/v1/responses').length, 2);
 });
+test('persists a challenge and rejects a second redemption', async () => {
+  process.env.OPENAI_API_KEY = 'test-only-placeholder';
+  mockProvider([
+    {
+      output: [{
+        type: 'message',
+        content: [{
+          type: 'output_text',
+          text: JSON.stringify({
+            question: 'Which agency announced the new national programme this month?',
+            referenceAnswer: 'The National Planning Commission',
+            explanation: 'The announcement was reported in current coverage.',
+            topic: 'Public policy',
+            publishedDate: '2026-12-01'
+          }),
+          annotations: [{ type: 'url_citation', title: 'Recent report', url: 'https://news.example.org/report' }]
+        }]
+      }]
+    },
+    {
+      output: [{
+        type: 'message',
+        content: [{
+          type: 'output_text',
+          text: JSON.stringify({ verdict: 'supported', findings: 'Matches reporting.', correction: '', limitations: '' }),
+          annotations: [{ type: 'url_citation', title: 'Current source', url: 'https://news.example.org/confirm' }]
+        }]
+      }]
+    }
+  ]);
+  const question = await invoke({ action: 'guardianQuestion', country: 'NG', taskIndex: 9 });
+  assert.equal(question.statusCode, 200);
+  const first = await invoke({ action: 'guardianAnswer', challengeToken: question.payload.challengeToken, answer: 'The National Planning Commission' });
+  assert.equal(first.statusCode, 200);
+  const replay = await invoke({ action: 'guardianAnswer', challengeToken: question.payload.challengeToken, answer: 'The National Planning Commission' });
+  assert.equal(replay.statusCode, 409);
+  assert.equal(replay.payload.code, 'CHALLENGE_ALREADY_USED');
+});
+
 test('rejects expired or tampered encrypted challenge tokens', async () => {
   process.env.OPENAI_API_KEY = 'test-only-placeholder';
   mockAccountRequest();
