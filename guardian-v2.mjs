@@ -145,16 +145,28 @@ function renderSources(container, sources) {
   }
 }
 async function callGuardian(action, data = {}) {
-  const user = await account.get();
+  let user;
+  try {
+    user = await account.get();
+  } catch (error) {
+    const detail = error?.message ? ': ' + error.message : '';
+    throw new Error('Guardian could not reach Appwrite during the FundB sign-in check (account.get). Check the registered Web platform, project ID, endpoint, and browser connection' + detail);
+  }
   if (!user || !user.$id) throw new Error('Sign in to your existing FundB account before using Guardian.');
   activeUserId = user.$id;
-  const execution = await functions.createExecution(
-    GUARDIAN_FUNCTION_ID,
-    JSON.stringify({ action, ...data }),
-    false,
-    '/',
-    'POST'
-  );
+  let execution;
+  try {
+    execution = await functions.createExecution(
+      GUARDIAN_FUNCTION_ID,
+      JSON.stringify({ action, ...data }),
+      false,
+      '/',
+      'POST'
+    );
+  } catch (error) {
+    const detail = error?.message ? ': ' + error.message : '';
+    throw new Error('FundB sign-in succeeded, but the browser could not reach the Guardian Function (functions.createExecution). Check the Guardian Function deployment and Appwrite platform CORS settings' + detail);
+  }
   let result = {};
   try { result = execution.responseBody ? JSON.parse(execution.responseBody) : {}; }
   catch (_) { throw new Error('Guardian returned an unreadable response.'); }
