@@ -4,10 +4,11 @@ This is a separate Appwrite Function source folder. It is intentionally independ
 
 ## Intended deployment
 
-Create or configure a separate Appwrite Function named **FundB Guardian v2 Staging** only after reviewing this source. Do not replace the existing FundB Rewards API or delete the previous Guardian staging function until v2 is tested.
+Use the already separate Appwrite Function **FundBGuardianStagingAPI** for staging only after confirming its Appwrite Git integration uses source directory `appwrite-function` and entrypoint `guardian-entry.js`. Do not change the existing FundB Rewards API entrypoint (`index.js`), and do not delete the previous Guardian staging function until v2 is tested.
 
-- Source directory: `appwrite-function/guardian-v2`
-- Entrypoint: `index.js`
+- Function source directory: `appwrite-function`
+- Entrypoint: `guardian-entry.js` (this wrapper loads `guardian-v2/index.js`)
+- Keep the existing FundB Rewards API entrypoint as `index.js`.
 - Runtime: Node.js 20 or newer
 - Build command: none (Node built-ins only)
 - Execute access: authenticated users only
