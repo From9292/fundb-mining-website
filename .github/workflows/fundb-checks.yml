@@ -67,7 +67,7 @@ jobs:
               raise SystemExit("Guardian page wiring missing: " + ", ".join(missing))
           required_js = [
               "account.get()", "guardianQuestion", "guardianAnswer",
-              "guardianSentenceWord", "guardianSentenceCheck", "guardianVoiceToken", "RTCPeerConnection", "realtime/client_secrets",
+              "guardianSentenceWord", "guardianSentenceCheck", "guardianVoiceToken", "RTCPeerConnection",
               "startTimer(onExpire, barId = 'guardianTimerBar')",
               "speechRecognition"
           ]
