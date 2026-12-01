@@ -10,15 +10,23 @@ const $ = id => document.getElementById(id);
 const COUNTRY_CODES = 'AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GI GL GM GN GP GQ GR GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW XK'.split(' ');
 function populateCountries() {
   const select = $('guardianCountry');
-  if (!select || !('DisplayNames' in Intl)) return;
-  const displayNames = new Intl.DisplayNames([navigator.language || 'en'], { type: 'region' });
+  if (!select) return;
+  let displayNames = null;
+  try {
+    if (typeof Intl !== 'undefined' && typeof Intl.DisplayNames === 'function') {
+      displayNames = new Intl.DisplayNames([navigator.language || 'en'], { type: 'region' });
+    }
+  } catch (_) {}
   const options = COUNTRY_CODES.map(code => {
     const option = document.createElement('option');
     option.value = code;
-    option.textContent = displayNames.of(code) || code;
+    let label = code;
+    try { label = displayNames?.of(code) || code; } catch (_) {}
+    option.textContent = label;
     return option;
   }).sort((a, b) => a.textContent.localeCompare(b.textContent));
-  select.replaceChildren(select.options[0], ...options);
+  const placeholder = select.options[0] || new Option('Select country', '');
+  select.replaceChildren(placeholder, ...options);
 }
 populateCountries();
 const HISTORY_KEY = 'fundb_guardian_v2_history';
@@ -35,6 +43,9 @@ let realtimeChannel = null;
 let countryConfirmed = false;
 let currentAffairsVerified = false;
 let sentenceVerified = false;
+let activeUserId = '';
+const historyKey = () => HISTORY_KEY + ':' + activeUserId;
+const indexKey = () => INDEX_KEY + ':' + activeUserId;
 
 function status(message, bad = false) {
   const el = $('guardianStatus');
@@ -45,13 +56,13 @@ function status(message, bad = false) {
 function setText(id, value) { const el = $(id); if (el) el.textContent = value; }
 function getHistory() {
   try {
-    const value = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+    const value = JSON.parse(localStorage.getItem(historyKey()) || '[]');
     return Array.isArray(value) ? value.filter(x => typeof x === 'string').slice(-30) : [];
   } catch (_) { return []; }
 }
 function getTaskIndex() {
   try {
-    const n = Number(localStorage.getItem(INDEX_KEY) || '1');
+    const n = Number(localStorage.getItem(indexKey()) || '1');
     return Number.isInteger(n) && n >= 1 && n <= 301 ? n : 1;
   } catch (_) { return 1; }
 }
@@ -59,13 +70,30 @@ function saveQuestion(question) {
   const list = getHistory();
   list.push(question);
   try {
-    localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(-30)));
-    localStorage.setItem(INDEX_KEY, String(Math.min(301, getTaskIndex() + 1)));
+    localStorage.setItem(historyKey(), JSON.stringify(list.slice(-30)));
+  } catch (_) {}
+}
+function advanceTaskIndex() {
+  try {
+    const next = getTaskIndex() >= 300 ? 1 : getTaskIndex() + 1;
+    localStorage.setItem(indexKey(), String(next));
   } catch (_) {}
 }
 function stopTimer() {
   if (timerId) clearInterval(timerId);
   timerId = null;
+}
+function speakThenStartTimer(text, onExpire, barId = 'guardianTimerBar') {
+  let started = false;
+  let watchdog = null;
+  const begin = () => {
+    if (started) return;
+    started = true;
+    if (watchdog) clearTimeout(watchdog);
+    startTimer(onExpire, barId);
+  };
+  watchdog = setTimeout(begin, 8000);
+  speak(text, begin);
 }
 function startTimer(onExpire, barId = 'guardianTimerBar') {
   stopTimer();
@@ -118,6 +146,7 @@ function renderSources(container, sources) {
 async function callGuardian(action, data = {}) {
   const user = await account.get();
   if (!user || !user.$id) throw new Error('Sign in to your existing FundB account before using Guardian.');
+  activeUserId = user.$id;
   const execution = await functions.createExecution(
     GUARDIAN_FUNCTION_ID,
     JSON.stringify({ action, ...data }),
@@ -243,14 +272,17 @@ function showStep(step) {
 async function startCurrentAffairs() {
   currentAffairsVerified = false;
   stopRealtimeVoice();
-  const taskIndex = getTaskIndex();
-  if (taskIndex > 300) {
-    status('You have reached the end of the 300-question sequence on this device. A fresh sequence requires a new authorised cycle.', true);
-    return;
-  }
+  stopTimer();
+  $('guardianCurrentResult').hidden = true;
+  $('guardianCurrentContinue').hidden = true;
+  $('guardianCurrentContinue').disabled = true;
   status('Checking your existing FundB sign-in and researching a current question…');
   $('guardianStartBtn').disabled = true;
   try {
+    const user = await account.get();
+    if (!user?.$id) throw new Error('Your FundB session expired. Please sign in again.');
+    activeUserId = user.$id;
+    const taskIndex = getTaskIndex();
     const result = await callGuardian('guardianQuestion', {
       country: currentCountry,
       taskIndex,
@@ -268,14 +300,14 @@ async function startCurrentAffairs() {
     $('guardianCurrentSpeak').disabled = false;
     showStep('guardianCurrentStep');
     status('Question ready. You have 15 seconds to answer. This is an educational check, not an account or rewards decision.');
-    speak(result.question, () => startTimer(() => {
+    speakThenStartTimer(result.question, () => {
       $('guardianCurrentAnswer').disabled = true;
       $('guardianCurrentSubmit').disabled = true;
       $('guardianCurrentSpeak').disabled = true;
       status('Time is up. This answer was not submitted or verified. Try another current-affairs question.', true);
       $('guardianCurrentContinue').textContent = 'Try another current-affairs question';
       $('guardianCurrentContinue').hidden = false;
-    }));
+    });
   } catch (error) {
     status(error.message || 'Guardian could not prepare a sourced question.', true);
   } finally {
@@ -296,6 +328,7 @@ async function submitCurrentAffairs() {
       answer
     });
     currentAffairsVerified = result.verified === true;
+    if (currentAffairsVerified) advanceTaskIndex();
     const label = result.verified ? 'SUPPORTED BY SOURCES' : String(result.verdict || 'UNVERIFIED').replaceAll('_', ' ').toUpperCase();
     setText('guardianCurrentVerdict', label);
     setText('guardianCurrentFindings', result.findings || 'No further findings were returned.');
@@ -331,14 +364,14 @@ async function startSentenceTask() {
     $('guardianFinishBtn').hidden = true;
     showStep('guardianSentenceStep');
     status('Use the exact word in a meaningful sentence. You have 15 seconds.');
-    speak('Your word is ' + currentWord + '. Make a meaningful sentence using this word.', () => startTimer(() => {
+    speakThenStartTimer('Your word is ' + currentWord + '. Make a meaningful sentence using this word.', () => {
       $('guardianSentenceInput').disabled = true;
       $('guardianSentenceSubmit').disabled = true;
       $('guardianSentenceSpeak').disabled = true;
       status('Time is up. This attempt was not checked. Try a fresh word and sentence.', true);
       $('guardianFinishBtn').hidden = true;
       $('guardianSentenceRetryBtn').hidden = false;
-    }, 'guardianSentenceTimerBar'));
+    }, 'guardianSentenceTimerBar');
   } catch (error) {
     status(error.message || 'Guardian could not prepare the sentence task.', true);
   } finally {
@@ -363,7 +396,17 @@ async function submitSentence() {
     $('guardianSentenceSubmit').disabled = sentenceVerified;
     $('guardianSentenceSpeak').disabled = sentenceVerified;
     status(result.meaningful ? 'Your sentence is meaningful and uses the required word.' : 'Please improve your sentence and submit again to complete Guardian.', !result.meaningful);
-    speak(result.feedback || result.reason || 'Sentence check complete.');
+    if (result.meaningful) {
+      speak(result.feedback || result.reason || 'Sentence check complete.');
+    } else {
+      speakThenStartTimer(result.feedback || result.reason || 'Please try again with a meaningful sentence.', () => {
+        $('guardianSentenceInput').disabled = true;
+        $('guardianSentenceSubmit').disabled = true;
+        $('guardianSentenceSpeak').disabled = true;
+        $('guardianSentenceRetryBtn').hidden = false;
+        status('Time is up. Try a fresh word and sentence.', true);
+      }, 'guardianSentenceTimerBar');
+    }
   } catch (error) {
     $('guardianSentenceSubmit').disabled = false;
     $('guardianSentenceInput').disabled = false;
@@ -387,7 +430,9 @@ async function finish() {
     return;
   }
   status('All three Guardian tasks passed. You can now continue to your FundB dashboard.');
+  $('guardianCompleteStep').querySelector('[data-guardian-continue]')?.remove();
   const continueButton = document.createElement('button');
+  continueButton.dataset.guardianContinue = 'true';
   continueButton.className = 'primary';
   continueButton.textContent = 'Continue to FundB dashboard';
   continueButton.addEventListener('click', () => {
@@ -421,6 +466,20 @@ $('guardianFinishBtn').addEventListener('click', finish);
 $('guardianSentenceRetryBtn').addEventListener('click', startSentenceTask);
 $('guardianVoiceStart').addEventListener('click', () => startRealtimeVoice().catch(error => status(error.message || 'Guardian voice could not start.', true)));
 $('guardianVoiceStop').addEventListener('click', () => { stopRealtimeVoice(); status('Guardian voice stopped.'); });
+$('guardianSignOutBtn').addEventListener('click', async () => {
+  stopTimer();
+  stopRealtimeVoice();
+  try {
+    const user = await account.get();
+    if (user?.$id) {
+      try { sessionStorage.removeItem('fundb_guardian_passed_' + user.$id); } catch (_) {}
+    }
+    await account.deleteSession('current');
+    window.location.reload();
+  } catch (_) {
+    status('FundB could not sign you out because the connection is unavailable. Check your connection and try again.', true);
+  }
+});
 $('guardianRestartBtn').addEventListener('click', async () => {
   stopTimer();
   window.fundbGuardianPassed = false;
@@ -441,14 +500,4 @@ $('guardianRestartBtn').addEventListener('click', async () => {
   $('guardianSentenceResult').hidden = true;
   showStep('guardianCountryStep');
   status('Start a new three-task practice cycle. The current-affairs sequence continues on this device.');
-});
-document.querySelectorAll('[data-tab="guardian"]').forEach(button => {
-  button.addEventListener('click', async () => {
-    try {
-      const user = await account.get();
-      if (!user?.$id) throw new Error('Sign in to your existing FundB account to use Guardian.');
-    } catch (_) {
-      status('Please sign in to your existing FundB account first. Guardian does not create a separate account.', true);
-    }
-  });
 });
