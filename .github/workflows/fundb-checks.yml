@@ -60,14 +60,14 @@ jobs:
           required_html = [
               'data-tab="guardian"', 'id="guardianCountryStep"',
               'id="guardianCurrentStep"', 'id="guardianSentenceStep"',
-              'id="guardianCompleteStep"', 'src="./guardian-v2.mjs"'
+              'id="guardianCompleteStep"', 'id="guardianVoiceStart"', 'id="guardianSentenceTimer"', 'src="./guardian-v2.mjs"'
           ]
           missing = [item for item in required_html if item not in html]
           if missing:
               raise SystemExit("Guardian page wiring missing: " + ", ".join(missing))
           required_js = [
               "account.get()", "guardianQuestion", "guardianAnswer",
-              "guardianSentenceWord", "guardianSentenceCheck",
+              "guardianSentenceWord", "guardianSentenceCheck", "guardianVoiceToken", "RTCPeerConnection", "realtime/client_secrets",
               "startTimer(onExpire, barId = 'guardianTimerBar')",
               "speechRecognition"
           ]
