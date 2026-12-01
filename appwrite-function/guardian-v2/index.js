@@ -264,6 +264,7 @@ async function createVoiceToken(userId) {
     session: {
       type: 'realtime',
       model: 'gpt-realtime-2.1-mini',
+      output_modalities: ['audio'],
       instructions: 'You are FundB Guardian, a careful current-affairs verification assistant. Be transparent about uncertainty. Do not claim to verify an answer without sources. Never promise rewards or make account decisions.',
       audio: { input: { turn_detection: { type: 'server_vad' } }, output: { voice: 'marin' } }
     }
