@@ -81,15 +81,23 @@ function startTimer(onExpire, barId = 'guardianTimerBar') {
     }
   }, 1000);
 }
-function speak(text) {
-  if (!('speechSynthesis' in window)) return;
+function speak(text, onEnd) {
+  let completed = false;
+  const finish = () => {
+    if (completed) return;
+    completed = true;
+    if (typeof onEnd === 'function') onEnd();
+  };
+  if (!('speechSynthesis' in window)) { finish(); return; }
   try {
     speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.rate = 0.96;
     utterance.pitch = 1;
+    utterance.onend = finish;
+    utterance.onerror = finish;
     speechSynthesis.speak(utterance);
-  } catch (_) {}
+  } catch (_) { finish(); }
 }
 function renderSources(container, sources) {
   container.replaceChildren();
@@ -255,14 +263,13 @@ async function startCurrentAffairs() {
     $('guardianCurrentSpeak').disabled = false;
     showStep('guardianCurrentStep');
     status('Question ready. You have 15 seconds to answer. This is an educational check, not an account or rewards decision.');
-    speak(result.question);
-    startTimer(() => {
+    speak(result.question, () => startTimer(() => {
       $('guardianCurrentAnswer').disabled = true;
       $('guardianCurrentSubmit').disabled = true;
       $('guardianCurrentSpeak').disabled = true;
       status('Time is up. This answer was not submitted or verified.', true);
       $('guardianCurrentContinue').hidden = false;
-    });
+    }));
   } catch (error) {
     status(error.message || 'Guardian could not prepare a sourced question.', true);
   } finally {
@@ -311,14 +318,13 @@ async function startSentenceTask() {
     $('guardianSentenceResult').hidden = true;
     showStep('guardianSentenceStep');
     status('Use the exact word in a meaningful sentence. You have 15 seconds.');
-    speak('Your word is ' + currentWord + '. Make a meaningful sentence using this word.');
-    startTimer(() => {
+    speak('Your word is ' + currentWord + '. Make a meaningful sentence using this word.', () => startTimer(() => {
       $('guardianSentenceInput').disabled = true;
       $('guardianSentenceSubmit').disabled = true;
       $('guardianSentenceSpeak').disabled = true;
       status('Time is up. The sentence was not submitted or checked.', true);
       $('guardianFinishBtn').hidden = false;
-    }, 'guardianSentenceTimerBar');
+    }, 'guardianSentenceTimerBar'));
   } catch (error) {
     status(error.message || 'Guardian could not prepare the sentence task.', true);
   } finally {
