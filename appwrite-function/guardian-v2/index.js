@@ -1,0 +1,295 @@
+'use strict';
+
+// Isolated Guardian v2 API. This function never imports or writes to FundB Rewards API.
+const https = require('https');
+const crypto = require('crypto');
+const { URL } = require('url');
+
+const PROJECT_ID = process.env.APPWRITE_FUNCTION_PROJECT_ID || '';
+const API_ENDPOINT = (process.env.APPWRITE_FUNCTION_API_ENDPOINT || 'https://nyc.cloud.appwrite.io/v1').replace(/\/+$/, '');
+const OPENAI_API_KEY = process.env.OPENAI_API_KEY || '';
+const MODEL = process.env.FUNDB_GUARDIAN_MODEL || 'gpt-6.2-astra';
+const CHALLENGE_SECRET = process.env.FUNDB_GUARDIAN_CHALLENGE_SECRET || '';
+const ALLOWED_ORIGINS = new Set([
+  'https://fundb-production-hardening.fundb-mining-website.pages.dev',
+  'https://fundb-guardian-v2-clean-rebuild.fundb-mining-website.pages.dev'
+]);
+const WORDS = ['community', 'honesty', 'curiosity', 'respect', 'progress', 'resilience', 'discovery', 'kindness', 'responsibility', 'innovation', 'courage', 'patience', 'teamwork', 'integrity', 'opportunity', 'knowledge'];
+
+function headers(origin) {
+  const h = {
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, X-Appwrite-User-JWT',
+    'Cache-Control': 'no-store, private',
+    'Pragma': 'no-cache',
+    'X-Content-Type-Options': 'nosniff',
+    'Vary': 'Origin'
+  };
+  if (ALLOWED_ORIGINS.has(origin)) h['Access-Control-Allow-Origin'] = origin;
+  return h;
+}
+function reply(res, status, body, origin) { return res.json(body, status, headers(origin)); }
+function readBody(req) {
+  if (req.bodyJson && typeof req.bodyJson === 'object' && !Array.isArray(req.bodyJson)) return req.bodyJson;
+  if (req.body && typeof req.body === 'object' && !Array.isArray(req.body)) return req.body;
+  for (const raw of [req.body, req.bodyRaw]) {
+    if (typeof raw === 'string' && raw.trim()) {
+      try { const v = JSON.parse(raw); if (v && typeof v === 'object' && !Array.isArray(v)) return v; } catch (_) {}
+    }
+  }
+  return {};
+}
+function requestJson(url, method, requestHeaders, body, timeout = 25000) {
+  return new Promise((resolve, reject) => {
+    const payload = body === undefined ? null : Buffer.from(JSON.stringify(body));
+    const req = https.request(new URL(url), {
+      method, headers: {
+        ...requestHeaders,
+        ...(payload ? { 'Content-Type': 'application/json', 'Content-Length': String(payload.length) } : {})
+      }, timeout
+    }, res => {
+      let raw = '';
+      res.setEncoding('utf8');
+      res.on('data', chunk => { raw += chunk; });
+      res.on('end', () => {
+        let parsed = {};
+        try { parsed = raw ? JSON.parse(raw) : {}; } catch (_) { return reject(new Error('Invalid response from a connected service.')); }
+        if (res.statusCode < 200 || res.statusCode >= 300) {
+          const err = new Error('A connected service rejected the request.');
+          err.statusCode = res.statusCode;
+          return reject(err);
+        }
+        resolve(parsed);
+      });
+    });
+    req.on('timeout', () => req.destroy(new Error('Connected service timed out.')));
+    req.on('error', reject);
+    if (payload) req.write(payload);
+    req.end();
+  });
+}
+function secretKey() {
+  if (Buffer.byteLength(CHALLENGE_SECRET, 'utf8') < 32) throw new Error('Guardian challenge signing is not configured.');
+  return crypto.createHash('sha256').update(CHALLENGE_SECRET, 'utf8').digest();
+}
+function sealChallenge(value) {
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', secretKey(), iv);
+  const encrypted = Buffer.concat([cipher.update(JSON.stringify(value), 'utf8'), cipher.final()]);
+  return [iv, cipher.getAuthTag(), encrypted].map(part => part.toString('base64url')).join('.');
+}
+function openChallenge(token) {
+  if (typeof token !== 'string' || token.length > 12000) throw new Error('Invalid challenge token.');
+  const parts = token.split('.');
+  if (parts.length !== 3) throw new Error('Invalid challenge token.');
+  const decipher = crypto.createDecipheriv('aes-256-gcm', secretKey(), Buffer.from(parts[0], 'base64url'));
+  decipher.setAuthTag(Buffer.from(parts[1], 'base64url'));
+  const plain = Buffer.concat([decipher.update(Buffer.from(parts[2], 'base64url')), decipher.final()]);
+  const value = JSON.parse(plain.toString('utf8'));
+  if (!value || !Number.isFinite(value.expiresAt) || value.expiresAt < Date.now()) throw new Error('This Guardian challenge has expired. Request a new question.');
+  return value;
+}
+function extractOutputText(response) {
+  for (const item of response.output || []) {
+    if (item.type !== 'message') continue;
+    for (const part of item.content || []) if (part.type === 'output_text' && typeof part.text === 'string') return part.text;
+  }
+  return '';
+}
+function extractSources(response) {
+  const found = new Map();
+  for (const item of response.output || []) for (const part of item.content || []) {
+    for (const a of part.annotations || []) {
+      if (a.type === 'url_citation' && typeof a.url === 'string' && /^https:\/\//i.test(a.url)) {
+        found.set(a.url, { title: String(a.title || 'Source').slice(0, 180), url: a.url });
+      }
+    }
+  }
+  return [...found.values()].slice(0, 8);
+}
+async function openAi(input, useSearch) {
+  if (!OPENAI_API_KEY) {
+    const e = new Error('Guardian AI is not configured on its server.');
+    e.code = 'GUARDIAN_AI_NOT_CONFIGURED';
+    throw e;
+  }
+  const body = {
+    model: MODEL,
+    store: false,
+    input,
+    ...(useSearch ? { tools: [{ type: 'web_search' }], tool_choice: 'required' } : {})
+  };
+  return requestJson('https://api.openai.com/v1/responses', 'POST', {
+    Authorization: 'Bearer ' + OPENAI_API_KEY
+  }, body, 60000);
+}
+function parseJsonText(text) {
+  const cleaned = String(text || '').trim().replace(/^\x60{3}(?:json)?\s*/i, '').replace(/\s*\x60{3}$/i, '');
+  const start = cleaned.indexOf('{');
+  const end = cleaned.lastIndexOf('}');
+  if (start < 0 || end <= start) throw new Error('Guardian could not prepare a valid task.');
+  return JSON.parse(cleaned.slice(start, end + 1));
+}
+function validCountry(value) { return typeof value === 'string' && /^[A-Z]{2}$/.test(value); }
+
+async function createCurrentAffairsTask(body) {
+  const country = String(body.country || '').toUpperCase();
+  const taskIndex = Number(body.taskIndex);
+  if (!validCountry(country) || !Number.isInteger(taskIndex) || taskIndex < 1 || taskIndex > 300) {
+    const e = new Error('Select a country and a valid task number from 1 to 300.');
+    e.statusCode = 400; throw e;
+  }
+  const exclusions = Array.isArray(body.recentQuestions)
+    ? body.recentQuestions.filter(x => typeof x === 'string').slice(-30).map(x => x.slice(0, 180))
+    : [];
+  const prompt = [
+    'Create exactly one challenging but fair current-affairs verification question for a user-selected country.',
+    'You MUST use live web search and base the question on a recent, verifiable event or development from the last 30 days.',
+    'Use reputable, independent sources. Do not invent events, dates, names, figures, or citations.',
+    'Return only JSON with keys: question, referenceAnswer, explanation, topic, publishedDate.',
+    'The question must have one objectively checkable answer, be answerable in a short phrase or sentence, and must not reveal the answer.',
+    'Country ISO-3166-1 alpha-2 code: ' + country + '. Task number in this 300-task sequence: ' + taskIndex + '.',
+    'Avoid questions too similar to these recently used question texts: ' + JSON.stringify(exclusions)
+  ].join('\n');
+  const response = await openAi(prompt, true);
+  const data = parseJsonText(extractOutputText(response));
+  const sources = extractSources(response);
+  if (typeof data.question !== 'string' || data.question.length < 18 || data.question.length > 500 ||
+      typeof data.referenceAnswer !== 'string' || data.referenceAnswer.length < 2 ||
+      typeof data.explanation !== 'string' || sources.length < 1) {
+    throw new Error('Guardian could not find enough recent evidence to prepare a safe question.');
+  }
+  const challenge = {
+    id: crypto.randomUUID(),
+    country,
+    taskIndex,
+    question: data.question,
+    referenceAnswer: data.referenceAnswer.slice(0, 700),
+    explanation: data.explanation.slice(0, 1200),
+    topic: String(data.topic || 'Current affairs').slice(0, 80),
+    publishedDate: String(data.publishedDate || '').slice(0, 40),
+    sources,
+    expiresAt: Date.now() + 15 * 60 * 1000
+  };
+  return {
+    challengeToken: sealChallenge(challenge),
+    challengeId: challenge.id,
+    taskIndex,
+    question: challenge.question,
+    topic: challenge.topic,
+    country,
+    publishedDate: challenge.publishedDate,
+    sources,
+    expiresAt: challenge.expiresAt
+  };
+}
+async function checkCurrentAffairs(body) {
+  const challenge = openChallenge(body.challengeToken);
+  const answer = typeof body.answer === 'string' ? body.answer.trim().slice(0, 1200) : '';
+  if (answer.length < 1) { const e = new Error('Enter or speak your answer before submitting.'); e.statusCode = 400; throw e; }
+  const prompt = [
+    'Evaluate a user answer to a current-affairs question using live web search.',
+    'Compare it with the hidden reference answer, but independently verify important facts with current reliable sources.',
+    'Return only JSON keys verdict, findings, correction, limitations.',
+    'verdict must be exactly supported, partially_correct, incorrect, or unverified.',
+    'Only use supported when the answer materially matches the reference and current evidence supports it.',
+    'If evidence is insufficient or sources conflict, use unverified. Never guess.',
+    'Question: ' + challenge.question,
+    'Reference answer: ' + challenge.referenceAnswer,
+    'User answer: ' + answer,
+    'Country context: ' + challenge.country
+  ].join('\n');
+  const response = await openAi(prompt, true);
+  const result = parseJsonText(extractOutputText(response));
+  const sources = extractSources(response);
+  const allowed = new Set(['supported', 'partially_correct', 'incorrect', 'unverified']);
+  const verdict = allowed.has(result.verdict) ? result.verdict : 'unverified';
+  const verified = verdict === 'supported' && sources.length > 0;
+  return {
+    ok: true,
+    verified,
+    verdict: verified ? 'supported' : verdict,
+    findings: String(result.findings || 'The answer could not be fully verified.').slice(0, 1600),
+    correction: String(result.correction || '').slice(0, 900),
+    limitations: String(result.limitations || '').slice(0, 900),
+    sources,
+    taskIndex: challenge.taskIndex,
+    challengeId: challenge.id
+  };
+}
+async function checkSentence(body) {
+  const word = typeof body.word === 'string' ? body.word.trim().toLowerCase() : '';
+  const sentence = typeof body.sentence === 'string' ? body.sentence.trim().slice(0, 700) : '';
+  if (!WORDS.includes(word) || sentence.length < 8 || sentence.length > 700 || !new RegExp('(^|[^a-z])' + word + '([^a-z]|$)', 'i').test(sentence)) {
+    const e = new Error('Write a meaningful sentence that includes the exact challenge word.'); e.statusCode = 400; throw e;
+  }
+  const response = await openAi([
+    'Assess whether this sentence is meaningful, grammatical enough to understand, and uses the required word naturally.',
+    'Return only JSON with keys: meaningful (boolean), feedback (string), reason (string).',
+    'Do not judge the user identity, intelligence, education, or eligibility.',
+    'Required word: ' + word,
+    'Sentence: ' + sentence
+  ].join('\n'), false);
+  const result = parseJsonText(extractOutputText(response));
+  return {
+    ok: true,
+    meaningful: result.meaningful === true,
+    feedback: String(result.feedback || '').slice(0, 600),
+    reason: String(result.reason || '').slice(0, 600),
+    word
+  };
+}
+async function createVoiceToken(userId) {
+  if (!OPENAI_API_KEY) { const e = new Error('Guardian voice is not configured.'); e.code = 'GUARDIAN_VOICE_NOT_CONFIGURED'; throw e; }
+  const response = await requestJson('https://api.openai.com/v1/realtime/client_secrets', 'POST', {
+    Authorization: 'Bearer ' + OPENAI_API_KEY
+  }, {
+    expires_after: { anchor: 'created_at', seconds: 60 },
+    session: {
+      type: 'realtime',
+      model: 'gpt-realtime-2.1-mini',
+      instructions: 'You are FundB Guardian, a careful current-affairs verification assistant. Be transparent about uncertainty. Do not claim to verify an answer without sources. Never promise rewards or make account decisions.',
+      audio: { output: { voice: 'marin' } }
+    }
+  }, 25000);
+  const value = response.value || response.client_secret && response.client_secret.value;
+  if (typeof value !== 'string' || !value.startsWith('ek_')) throw new Error('Guardian voice provider did not return a valid short-lived session token.');
+  return { ok: true, clientSecret: value, expiresAt: response.expires_at || null, model: 'gpt-realtime-2.1-mini', voice: 'marin' };
+}
+
+module.exports = async context => {
+  const { req, res, log = () => {}, error = () => {} } = context;
+  const origin = req.headers.origin || '';
+  if (origin && !ALLOWED_ORIGINS.has(origin)) return reply(res, 403, { ok: false, code: 'ORIGIN_NOT_ALLOWED', message: 'This website is not allowed to access Guardian.' }, origin);
+  if (req.method === 'OPTIONS') return res.text('', 204, headers(origin));
+  if (req.method !== 'POST') return reply(res, 405, { ok: false, code: 'METHOD_NOT_ALLOWED' }, origin);
+  if (!PROJECT_ID || !req.headers['x-appwrite-user-jwt'] || !req.headers['x-appwrite-key']) {
+    return reply(res, 401, { ok: false, code: 'AUTH_REQUIRED', message: 'Sign in to your existing FundB account before opening Guardian.' }, origin);
+  }
+  try {
+    const account = await requestJson(API_ENDPOINT + '/account', 'GET', {
+      'X-Appwrite-Project': PROJECT_ID,
+      'X-Appwrite-JWT': req.headers['x-appwrite-user-jwt']
+    });
+    if (!account || typeof account.$id !== 'string') return reply(res, 401, { ok: false, code: 'AUTH_REQUIRED' }, origin);
+    const body = readBody(req);
+    let result;
+    if (body.action === 'guardianQuestion') result = await createCurrentAffairsTask(body);
+    else if (body.action === 'guardianAnswer') result = await checkCurrentAffairs(body);
+    else if (body.action === 'guardianSentenceCheck') result = await checkSentence(body);
+    else if (body.action === 'guardianSentenceWord') {
+      const word = WORDS[crypto.randomInt(0, WORDS.length)];
+      result = { ok: true, word };
+    } else if (body.action === 'guardianVoiceToken') result = await createVoiceToken(account.$id);
+    else return reply(res, 400, { ok: false, code: 'UNSUPPORTED_GUARDIAN_ACTION' }, origin);
+    return reply(res, 200, result, origin);
+  } catch (err) {
+    error('Guardian v2 request failed: ' + String(err && err.message || 'unknown error'));
+    const status = Number.isInteger(err.statusCode) ? err.statusCode : err.code === 'GUARDIAN_AI_NOT_CONFIGURED' ? 503 : 502;
+    return reply(res, status, {
+      ok: false,
+      code: err.code || (status === 400 ? 'INVALID_REQUEST' : status === 503 ? 'GUARDIAN_NOT_CONFIGURED' : 'GUARDIAN_TEMPORARILY_UNAVAILABLE'),
+      message: status === 400 ? err.message : status === 503 ? 'Guardian is not fully configured yet.' : 'Guardian could not complete this request. Please try again.'
+    }, origin);
+  }
+};
