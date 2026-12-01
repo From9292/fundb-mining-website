@@ -70,7 +70,8 @@ function mockProvider(responses, calls = []) {
   };
   return calls;
 }
-\nfunction handler() {
+
+function handler() {
   delete require.cache[require.resolve('../guardian-v2/index.js')];
   return require('../guardian-v2/index.js');
 }
@@ -257,7 +258,8 @@ test('downgrades a model pass to unverified when no live HTTPS source citation e
   assert.equal(answer.payload.verdict, 'unverified');
   assert.deepEqual(answer.payload.sources, []);
 });
-\ntest.after(() => {
+
+test.after(() => {
   https.request = originalRequest;
   for (const name of envNames) {
     if (originalEnv[name] === undefined) delete process.env[name];
