@@ -409,7 +409,7 @@ $('guardianConfirmCountry').addEventListener('click', async () => {
   $('guardianConfirmCountry').disabled = true;
   $('guardianCountry').disabled = true;
   status('Country selected. Guardian will use it only as question context, not as proof of your location.');
-  await startCurrentAffairs();
+  speak('Thank you. You selected ' + $('guardianCountry').selectedOptions[0].textContent + '. I will use this choice to prepare country-related current-affairs questions. This selection is not proof of your physical location. Let us begin the current-affairs task.', () => startCurrentAffairs());
 });
 $('guardianStartBtn').addEventListener('click', startCurrentAffairs);
 $('guardianCurrentSubmit').addEventListener('click', submitCurrentAffairs);
