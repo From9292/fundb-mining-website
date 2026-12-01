@@ -24,6 +24,32 @@ jobs:
         run: node -e "require('./appwrite-function/index.js')"
       - name: Run mocked Appwrite safety tests
         run: node --test appwrite-function/test/*.test.js
+      - name: Verify isolated Guardian v2 API and challenge safety
+        run: |
+          node --check appwrite-function/guardian-v2/index.js
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path("appwrite-function/guardian-v2/index.js").read_text(encoding="utf-8")
+          docs = Path("appwrite-function/guardian-v2/README.md").read_text(encoding="utf-8")
+          required = [
+              "guardianQuestion", "guardianAnswer", "guardianSentenceWord",
+              "guardianSentenceCheck", "guardianVoiceToken",
+              "crypto.createCipheriv('aes-256-gcm'",
+              "tool_choice: 'required'",
+              "Access-Control-Allow-Origin",
+              "x-appwrite-user-jwt",
+              "OpenAI-Safety-Identifier"
+          ]
+          missing = [item for item in required if item not in source]
+          if missing:
+              raise SystemExit("Guardian v2 safety/integration requirements missing: " + ", ".join(missing))
+          for forbidden in ["require('../index.js')", "fundB_database", "total_referrals", "points:" ]:
+              if forbidden in source:
+                  raise SystemExit("Guardian v2 must not access the FundB rewards/profile backend: " + forbidden)
+          if "taskIndex 1–300" not in docs or "does **not** claim to contain a pre-written database of 300" not in docs:
+              raise SystemExit("Guardian 300-task scope and limitations must be documented accurately.")
+          print("Guardian v2 is isolated from FundB rewards/profile writes; challenge encryption and live-source checks are present.")
+          PY
       - name: Check embedded website JavaScript
         run: |
           python3 - <<'PY'
