@@ -13,7 +13,7 @@ let timerId = null;
 let remaining = 15;
 let activeQuestion = null;
 let currentCountry = '';
-let currentWord = '';
+let currentWord = '';\nlet realtimePeer = null;\nlet realtimeStream = null;\nlet realtimeAudio = null;\nlet realtimeChannel = null;
 
 function status(message, bad = false) {
   const el = $('guardianStatus');
@@ -49,11 +49,11 @@ function stopTimer() {
 function startTimer(onExpire, barId = 'guardianTimerBar') {
   stopTimer();
   remaining = 15;
-  setText('guardianTimer', '15 seconds');
+  setText('guardianTimer', '15 seconds');\n  setText('guardianSentenceTimer', '15 seconds');
   $(barId).style.width = '100%';
   timerId = setInterval(() => {
     remaining -= 1;
-    setText('guardianTimer', remaining + (remaining === 1 ? ' second' : ' seconds'));
+    setText('guardianTimer', remaining + (remaining === 1 ? ' second' : ' seconds'));\n    setText('guardianSentenceTimer', remaining + (remaining === 1 ? ' second' : ' seconds'));
     $(barId).style.width = Math.max(0, remaining / 15 * 100) + '%';
     if (remaining <= 0) {
       stopTimer();
@@ -124,7 +124,88 @@ function speechInput(targetId, buttonId) {
   recognition.onend = () => { button.disabled = false; };
   try { recognition.start(); } catch (_) { button.disabled = false; status('Could not start microphone input. Check browser permission.', true); }
 }
-function showStep(step) {
+
+async function startRealtimeVoice() {
+  if (!navigator.mediaDevices?.getUserMedia || !window.RTCPeerConnection) {
+    throw new Error('Live voice is not supported by this browser. You can still type or use device speech input.');
+  }
+  $('guardianVoiceStart').disabled = true;
+  status('Requesting a secure short-lived Guardian voice session…');
+  try {
+    const token = await callGuardian('guardianVoiceToken');
+    realtimePeer = new RTCPeerConnection();
+    realtimeAudio = new Audio();
+    realtimeAudio.autoplay = true;
+    realtimePeer.ontrack = event => {
+      realtimeAudio.srcObject = event.streams[0];
+      realtimeAudio.play().catch(() => status('Voice connected. Tap the page once if your browser blocks audio playback.'));
+    };
+    realtimeStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    realtimeStream.getAudioTracks().forEach(track => realtimePeer.addTrack(track, realtimeStream));
+    realtimeChannel = realtimePeer.createDataChannel('oai-events');
+    realtimeChannel.onmessage = event => {
+      try {
+        const message = JSON.parse(event.data);
+        if (message.type === 'response.output_audio_transcript.delta' && message.delta) {
+          const transcript = $('guardianVoiceTranscript');
+          transcript.textContent = (transcript.textContent + message.delta).slice(-1400);
+        } else if (message.type === 'conversation.item.input_audio_transcription.completed' && message.transcript) {
+          status('Guardian heard: ' + message.transcript.slice(0, 180));
+        } else if (message.type === 'error') {
+          status('Guardian voice reported a session error. You can continue with typed answers.', true);
+        }
+      } catch (_) {}
+    };
+    const offer = await realtimePeer.createOffer();
+    await realtimePeer.setLocalDescription(offer);
+    const response = await fetch('https://api.openai.com/v1/realtime/calls', {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer ' + token.clientSecret,
+        'Content-Type': 'application/sdp'
+      },
+      body: offer.sdp
+    });
+    if (!response.ok) throw new Error('The live voice service rejected the session setup.');
+    const answerSdp = await response.text();
+    await realtimePeer.setRemoteDescription({ type: 'answer', sdp: answerSdp });
+    realtimeChannel.onopen = () => {
+      $('guardianVoiceStart').hidden = true;
+      $('guardianVoiceStop').hidden = false;
+      status('Guardian voice is connected. You can speak naturally; use Stop when finished.');
+      try {
+        realtimeChannel.send(JSON.stringify({
+          type: 'response.create',
+          response: { instructions: 'Greet the user as FundB Guardian. Explain briefly that you can discuss their three verification tasks, but only the dedicated current-affairs task produces source-backed verification. Do not claim to verify facts in this voice conversation.' }
+        }));
+      } catch (_) {}
+    };
+    realtimePeer.onconnectionstatechange = () => {
+      if (['failed', 'disconnected', 'closed'].includes(realtimePeer?.connectionState)) {
+        stopRealtimeVoice();
+        status('Guardian voice disconnected. You can reconnect or continue by typing.', true);
+      }
+    };
+  } catch (error) {
+    stopRealtimeVoice();
+    throw error;
+  } finally {
+    $('guardianVoiceStart').disabled = false;
+  }
+}
+function stopRealtimeVoice() {
+  if (realtimeChannel) { try { realtimeChannel.close(); } catch (_) {} }
+  if (realtimePeer) { try { realtimePeer.close(); } catch (_) {} }
+  if (realtimeStream) realtimeStream.getTracks().forEach(track => track.stop());
+  if (realtimeAudio) { realtimeAudio.pause(); realtimeAudio.srcObject = null; }
+  realtimeChannel = null;
+  realtimePeer = null;
+  realtimeStream = null;
+  realtimeAudio = null;
+  if ($('guardianVoiceStart')) $('guardianVoiceStart').hidden = false;
+  if ($('guardianVoiceStop')) $('guardianVoiceStop').hidden = true;
+}
+\nfunction showStep(step) {
   ['guardianCountryStep', 'guardianCurrentStep', 'guardianSentenceStep', 'guardianCompleteStep'].forEach(id => { $(id).hidden = id !== step; });
 }
 async function startCurrentAffairs() {
@@ -264,7 +345,7 @@ $('guardianCurrentSpeak').addEventListener('click', () => speechInput('guardianC
 $('guardianCurrentContinue').addEventListener('click', startSentenceTask);
 $('guardianSentenceSubmit').addEventListener('click', submitSentence);
 $('guardianSentenceSpeak').addEventListener('click', () => speechInput('guardianSentenceInput', 'guardianSentenceSpeak'));
-$('guardianFinishBtn').addEventListener('click', finish);
+$('guardianFinishBtn').addEventListener('click', finish);\n$('guardianVoiceStart').addEventListener('click', () => startRealtimeVoice().catch(error => status(error.message || 'Guardian voice could not start.', true)));\n$('guardianVoiceStop').addEventListener('click', () => { stopRealtimeVoice(); status('Guardian voice stopped.'); });
 $('guardianRestartBtn').addEventListener('click', () => {
   stopTimer();
   activeQuestion = null;
