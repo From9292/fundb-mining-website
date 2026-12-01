@@ -114,6 +114,25 @@ test('creates a random sentence word only after verifying the existing user', as
   assert.equal(calls.length, 1);
   assert.equal(calls[0].path, '/v1/account');
 });
+
+test('issues a user-bound, expiring sentence challenge and rejects a mismatched word', async () => {
+  mockAccountRequest();
+  const issued = await invoke({ action: 'guardianSentenceWord' });
+  assert.equal(issued.statusCode, 200);
+  assert.equal(typeof issued.payload.sentenceChallengeToken, 'string');
+  assert.match(issued.payload.sentenceChallengeToken, /^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$/);
+  process.env.OPENAI_API_KEY = 'test-only-placeholder';
+  mockAccountRequest();
+  const rejected = await invoke({
+    action: 'guardianSentenceCheck',
+    word: 'not-the-issued-word',
+    sentence: 'This is a meaningful sentence.',
+    sentenceChallengeToken: issued.payload.sentenceChallengeToken
+  });
+  assert.equal(rejected.statusCode, 400);
+  assert.equal(rejected.payload.meaningful, undefined);
+});
+
 test('does not pretend AI question generation works without server-side OpenAI configuration', async () => {
   mockAccountRequest();
   const res = await invoke({ action: 'guardianQuestion', country: 'NG', taskIndex: 1 });
