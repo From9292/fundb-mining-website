@@ -17,6 +17,7 @@ const envNames = [
 const originalEnv = Object.fromEntries(envNames.map(k => [k, process.env[k]]));
 process.env.APPWRITE_FUNCTION_PROJECT_ID = 'guardian-v2-test-project';
 process.env.APPWRITE_FUNCTION_API_ENDPOINT = 'https://nyc.cloud.appwrite.io/v1';
+process.env.APPWRITE_FUNCTION_API_KEY = 'test-function-key';
 process.env.FUNDB_GUARDIAN_CHALLENGE_SECRET = 'guardian-test-secret-at-least-32-characters-long';
 process.env.FUNDB_GUARDIAN_DATABASE_ID = 'guardian-test-db';
 process.env.FUNDB_GUARDIAN_TABLE_ID = 'guardian-test-table';
