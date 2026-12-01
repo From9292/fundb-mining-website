@@ -31,7 +31,7 @@ function getHistory() {
 function getTaskIndex() {
   try {
     const n = Number(localStorage.getItem(INDEX_KEY) || '1');
-    return Number.isInteger(n) && n >= 1 && n <= 300 ? n : 1;
+    return Number.isInteger(n) && n >= 1 && n <= 301 ? n : 1;
   } catch (_) { return 1; }
 }
 function saveQuestion(question) {
@@ -46,15 +46,15 @@ function stopTimer() {
   if (timerId) clearInterval(timerId);
   timerId = null;
 }
-function startTimer(onExpire) {
+function startTimer(onExpire, barId = 'guardianTimerBar') {
   stopTimer();
   remaining = 15;
   setText('guardianTimer', '15 seconds');
-  $('guardianTimerBar').style.width = '100%';
+  $(barId).style.width = '100%';
   timerId = setInterval(() => {
     remaining -= 1;
     setText('guardianTimer', remaining + (remaining === 1 ? ' second' : ' seconds'));
-    $('guardianTimerBar').style.width = Math.max(0, remaining / 15 * 100) + '%';
+    $(barId).style.width = Math.max(0, remaining / 15 * 100) + '%';
     if (remaining <= 0) {
       stopTimer();
       onExpire();
@@ -196,6 +196,7 @@ async function submitCurrentAffairs() {
 }
 async function startSentenceTask() {
   status('Preparing your random word challenge…');
+  $('guardianCurrentContinue').hidden = true;
   $('guardianCurrentContinue').disabled = true;
   try {
     const result = await callGuardian('guardianSentenceWord');
@@ -215,7 +216,7 @@ async function startSentenceTask() {
       $('guardianSentenceSpeak').disabled = true;
       status('Time is up. The sentence was not submitted or checked.', true);
       $('guardianFinishBtn').hidden = false;
-    });
+    }, 'guardianSentenceTimerBar');
   } catch (error) {
     status(error.message || 'Guardian could not prepare the sentence task.', true);
   } finally {
