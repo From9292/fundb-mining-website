@@ -143,6 +143,17 @@ async function startRealtimeVoice() {
     realtimeStream = await navigator.mediaDevices.getUserMedia({ audio: true });
     realtimeStream.getAudioTracks().forEach(track => realtimePeer.addTrack(track, realtimeStream));
     realtimeChannel = realtimePeer.createDataChannel('oai-events');
+    realtimeChannel.onopen = () => {
+      $('guardianVoiceStart').hidden = true;
+      $('guardianVoiceStop').hidden = false;
+      status('Guardian voice is connected. You can speak naturally; use Stop when finished.');
+      try {
+        realtimeChannel.send(JSON.stringify({
+          type: 'response.create',
+          response: { instructions: 'Greet the user as FundB Guardian. Explain briefly that you can discuss their three verification tasks, but only the dedicated current-affairs task produces source-backed verification. Do not claim to verify facts in this voice conversation.' }
+        }));
+      } catch (_) {}
+    };
     realtimeChannel.onmessage = event => {
       try {
         const message = JSON.parse(event.data);
@@ -169,17 +180,6 @@ async function startRealtimeVoice() {
     if (!response.ok) throw new Error('The live voice service rejected the session setup.');
     const answerSdp = await response.text();
     await realtimePeer.setRemoteDescription({ type: 'answer', sdp: answerSdp });
-    realtimeChannel.onopen = () => {
-      $('guardianVoiceStart').hidden = true;
-      $('guardianVoiceStop').hidden = false;
-      status('Guardian voice is connected. You can speak naturally; use Stop when finished.');
-      try {
-        realtimeChannel.send(JSON.stringify({
-          type: 'response.create',
-          response: { instructions: 'Greet the user as FundB Guardian. Explain briefly that you can discuss their three verification tasks, but only the dedicated current-affairs task produces source-backed verification. Do not claim to verify facts in this voice conversation.' }
-        }));
-      } catch (_) {}
-    };
     realtimePeer.onconnectionstatechange = () => {
       if (['failed', 'disconnected', 'closed'].includes(realtimePeer?.connectionState)) {
         stopRealtimeVoice();
