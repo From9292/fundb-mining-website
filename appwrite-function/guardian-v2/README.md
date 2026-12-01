@@ -19,7 +19,7 @@ Use the already separate Appwrite Function **FundBGuardianStagingAPI** for stagi
 - `APPWRITE_FUNCTION_PROJECT_ID`: supplied automatically by Appwrite
 - `APPWRITE_FUNCTION_API_ENDPOINT`: supplied automatically by Appwrite, expected to end in `/v1`
 - `OPENAI_API_KEY`: permanent OpenAI API key stored only as an Appwrite Function secret
-- `FUNDB_GUARDIAN_CHALLENGE_SECRET`: random secret of at least 32 UTF-8 bytes, stored only as an Appwrite Function secret
+- `FUNDB_GUARDIAN_CHALLENGE_SECRET`: recommended random secret of at least 32 UTF-8 bytes, stored only as an Appwrite Function secret. If omitted, Guardian derives a domain-separated challenge-encryption key from the server-only `OPENAI_API_KEY`; no extra browser secret or new user account is required.
 - `FUNDB_GUARDIAN_MODEL`: optional; defaults to `gpt-6.2-astra`
 
 Never put these secrets in the browser, website source, Android assets, GitHub repository, or local storage.
