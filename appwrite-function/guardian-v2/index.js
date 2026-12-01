@@ -139,7 +139,8 @@ async function createCurrentAffairsTask(body, userId) {
     const e = new Error('Select a country and a valid task number from 1 to 300.');
     e.statusCode = 400; throw e;
   }
-  secretKey(); // Fail before spending an AI request if encrypted challenge storage is not configured.\n  const exclusions = Array.isArray(body.recentQuestions)
+  secretKey(); // Fail before spending an AI request if encrypted challenge storage is not configured.
+  const exclusions = Array.isArray(body.recentQuestions)
     ? body.recentQuestions.filter(x => typeof x === 'string').slice(-30).map(x => x.slice(0, 180))
     : [];
   const prompt = [
@@ -173,7 +174,8 @@ async function createCurrentAffairsTask(body, userId) {
     expiresAt: Date.now() + 15 * 60 * 1000
   };
   return {
-    ok: true,\n    challengeToken: sealChallenge(challenge),
+    ok: true,
+    challengeToken: sealChallenge(challenge),
     challengeId: challenge.id,
     taskIndex,
     question: challenge.question,
