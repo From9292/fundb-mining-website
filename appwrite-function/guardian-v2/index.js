@@ -69,8 +69,17 @@ function requestJson(url, method, requestHeaders, body, timeout = 25000) {
   });
 }
 function secretKey() {
-  if (Buffer.byteLength(CHALLENGE_SECRET, 'utf8') < 32) { const e = new Error('Guardian challenge signing is not configured.'); e.code = 'GUARDIAN_CHALLENGE_NOT_CONFIGURED'; throw e; }
-  return crypto.createHash('sha256').update(CHALLENGE_SECRET, 'utf8').digest();
+  // Prefer a dedicated challenge secret. If it is not supplied, derive a
+  // separate domain-specific key from the server-only OpenAI secret.
+  const rootSecret = Buffer.byteLength(CHALLENGE_SECRET, 'utf8') >= 32 ? CHALLENGE_SECRET : OPENAI_API_KEY;
+  if (Buffer.byteLength(rootSecret, 'utf8') < 32) {
+    const e = new Error('Guardian challenge encryption is not configured.');
+    e.code = 'GUARDIAN_CHALLENGE_NOT_CONFIGURED';
+    throw e;
+  }
+  return crypto.createHmac('sha256', rootSecret)
+    .update('FundB Guardian v2 challenge-token encryption key', 'utf8')
+    .digest();
 }
 function sealChallenge(value) {
   const iv = crypto.randomBytes(12);
