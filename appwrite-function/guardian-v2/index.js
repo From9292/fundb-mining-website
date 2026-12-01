@@ -178,12 +178,12 @@ function extractSources(response) {
   const found = new Map();
   for (const item of response.output || []) for (const part of item.content || []) {
     for (const a of part.annotations || []) {
-      if (a.type === 'url_citation' && typeof a.url === 'string' && /^https:\/\//i.test(a.url)) {
+      if (a.type === 'url_citation' && typeof a.url === 'string' && a.url.length <= 1000 && /^https:\/\//i.test(a.url)) {
         found.set(a.url, { title: String(a.title || 'Source').slice(0, 180), url: a.url });
       }
     }
   }
-  return [...found.values()].slice(0, 8);
+  return [...found.values()].slice(0, 5);
 }
 async function openAi(input, useSearch) {
   if (!OPENAI_API_KEY) {
