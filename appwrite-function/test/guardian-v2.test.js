@@ -9,12 +9,17 @@ const envNames = [
   'APPWRITE_FUNCTION_PROJECT_ID',
   'APPWRITE_FUNCTION_API_ENDPOINT',
   'OPENAI_API_KEY',
-  'FUNDB_GUARDIAN_CHALLENGE_SECRET'
+  'FUNDB_GUARDIAN_CHALLENGE_SECRET',
+  'FUNDB_GUARDIAN_DATABASE_ID',
+  'FUNDB_GUARDIAN_TABLE_ID'
 ];
 const originalEnv = Object.fromEntries(envNames.map(k => [k, process.env[k]]));
 process.env.APPWRITE_FUNCTION_PROJECT_ID = 'guardian-v2-test-project';
 process.env.APPWRITE_FUNCTION_API_ENDPOINT = 'https://nyc.cloud.appwrite.io/v1';
 process.env.FUNDB_GUARDIAN_CHALLENGE_SECRET = 'guardian-test-secret-at-least-32-characters-long';
+process.env.FUNDB_GUARDIAN_DATABASE_ID = 'guardian-test-db';
+process.env.FUNDB_GUARDIAN_TABLE_ID = 'guardian-test-table';
+let mockRows = new Map();
 delete process.env.OPENAI_API_KEY;
 
 function makeResponse() {
@@ -25,19 +30,35 @@ function makeResponse() {
   };
 }
 function mockAccountRequest(calls = []) {
+  mockRows = new Map();
   https.request = (url, options, callback) => {
     const req = new EventEmitter();
-    req.write = () => {};
+    let raw = '';
+    req.write = chunk => { raw += chunk.toString(); };
     req.destroy = err => req.emit('error', err);
     req.end = () => {
       const target = new URL(url);
       calls.push({ path: target.pathname, method: options.method });
+      let payload = { $id: 'existing-fundb-user' };
+      let statusCode = 200;
+      if (target.pathname.includes('/tablesdb/')) {
+        const id = target.pathname.split('/').pop();
+        if (options.method === 'POST') {
+          const body = JSON.parse(raw);
+          payload = { ...body.data, $id: body.rowId };
+          if (mockRows.has(body.rowId)) statusCode = 409;
+          else mockRows.set(body.rowId, payload);
+        } else {
+          payload = mockRows.get(id) || {};
+          if (!mockRows.has(id)) statusCode = 404;
+        }
+      }
       const response = new EventEmitter();
-      response.statusCode = 200;
+      response.statusCode = statusCode;
       response.setEncoding = () => {};
       queueMicrotask(() => {
         callback(response);
-        response.emit('data', JSON.stringify({ $id: 'existing-fundb-user' }));
+        response.emit('data', JSON.stringify(payload));
         response.emit('end');
       });
     };
@@ -47,6 +68,7 @@ function mockAccountRequest(calls = []) {
 }
 
 function mockProvider(responses, calls = []) {
+  mockRows = new Map();
   https.request = (url, options, callback) => {
     const req = new EventEmitter();
     let raw = '';
@@ -54,11 +76,27 @@ function mockProvider(responses, calls = []) {
     req.destroy = err => req.emit('error', err);
     req.end = () => {
       const target = new URL(url);
-      const isAccount = target.pathname === '/v1/account';
-      const payload = isAccount ? { $id: 'existing-fundb-user' } : responses.shift();
+      let payload;
+      let statusCode = 200;
+      if (target.pathname === '/v1/account') {
+        payload = { $id: 'existing-fundb-user' };
+      } else if (target.pathname.includes('/tablesdb/')) {
+        const id = target.pathname.split('/').pop();
+        if (options.method === 'POST') {
+          const body = JSON.parse(raw);
+          payload = { ...body.data, $id: body.rowId };
+          if (mockRows.has(body.rowId)) statusCode = 409;
+          else mockRows.set(body.rowId, payload);
+        } else {
+          payload = mockRows.get(id) || {};
+          if (!mockRows.has(id)) statusCode = 404;
+        }
+      } else {
+        payload = responses.shift();
+      }
       calls.push({ url: target.toString(), body: raw ? JSON.parse(raw) : null });
       const response = new EventEmitter();
-      response.statusCode = 200;
+      response.statusCode = statusCode;
       response.setEncoding = () => {};
       queueMicrotask(() => {
         callback(response);
@@ -111,8 +149,8 @@ test('creates a random sentence word only after verifying the existing user', as
   assert.equal(res.statusCode, 200);
   assert.equal(res.payload.ok, true);
   assert.equal(typeof res.payload.word, 'string');
-  assert.equal(calls.length, 1);
-  assert.equal(calls[0].path, '/v1/account');
+  assert.equal(calls.filter(call => call.path === '/v1/account').length, 1);
+  assert.equal(calls.filter(call => call.path.includes('/tablesdb/')).length, 1);
 });
 
 test('issues a user-bound, expiring sentence challenge and rejects a mismatched word', async () => {
