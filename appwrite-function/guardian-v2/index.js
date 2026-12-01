@@ -10,6 +10,8 @@ const API_ENDPOINT = (process.env.APPWRITE_FUNCTION_API_ENDPOINT || 'https://nyc
 const OPENAI_API_KEY = process.env.OPENAI_API_KEY || '';
 const MODEL = process.env.FUNDB_GUARDIAN_MODEL || 'gpt-6.2-astra';
 const CHALLENGE_SECRET = process.env.FUNDB_GUARDIAN_CHALLENGE_SECRET || '';
+const GUARDIAN_DATABASE_ID = process.env.FUNDB_GUARDIAN_DATABASE_ID || '';
+const GUARDIAN_TABLE_ID = process.env.FUNDB_GUARDIAN_TABLE_ID || '';
 const ALLOWED_ORIGINS = new Set([
   'https://fundb-production-hardening.fundb-mining-website.pages.dev',
   'https://fundb-guardian-v2-clean-rebu.fundb-mining-website.pages.dev'
@@ -98,6 +100,73 @@ function openChallenge(token) {
   if (!value || !Number.isFinite(value.expiresAt) || value.expiresAt < Date.now()) throw new Error('This Guardian challenge has expired. Request a new question.');
   return value;
 }
+
+function guardianDatabaseConfig(apiKey) {
+  if (!GUARDIAN_DATABASE_ID || !GUARDIAN_TABLE_ID || !apiKey) {
+    const e = new Error('Guardian challenge database is not configured.');
+    e.code = 'GUARDIAN_DATABASE_NOT_CONFIGURED';
+    throw e;
+  }
+  return {
+    url: API_ENDPOINT + '/tablesdb/' + encodeURIComponent(GUARDIAN_DATABASE_ID) +
+      '/tables/' + encodeURIComponent(GUARDIAN_TABLE_ID) + '/rows',
+    headers: { 'X-Appwrite-Project': PROJECT_ID, 'X-Appwrite-Key': apiKey }
+  };
+}
+async function saveGuardianChallenge(challenge, token, challengeType, apiKey) {
+  const db = guardianDatabaseConfig(apiKey);
+  await requestJson(db.url, 'POST', db.headers, {
+    rowId: challenge.id,
+    data: {
+      recordType: 'challenge',
+      userId: challenge.userId,
+      challengeId: challenge.id,
+      challengeType,
+      payload: token,
+      expiresAt: new Date(challenge.expiresAt).toISOString(),
+      createdAt: new Date().toISOString()
+    }
+  });
+}
+async function claimGuardianChallenge(challenge, token, challengeType, userId, apiKey) {
+  const db = guardianDatabaseConfig(apiKey);
+  const row = await requestJson(db.url + '/' + encodeURIComponent(challenge.id), 'GET', db.headers);
+  if (!row || row.recordType !== 'challenge' || row.userId !== userId ||
+      row.challengeId !== challenge.id || row.challengeType !== challengeType ||
+      row.payload !== token || Date.parse(row.expiresAt) <= Date.now() || row.usedAt) {
+    const e = new Error('This Guardian challenge is expired, invalid, or already used.');
+    e.statusCode = 409;
+    throw e;
+  }
+  // Deterministic marker ID prevents concurrent/replayed redemptions. The unique
+  // challengeId column receives a separate UUID so it cannot collide with the
+  // challenge row's unique challengeId value.
+  const markerId = crypto.createHash('sha256')
+    .update('fundb-guardian-redemption:' + challenge.id, 'utf8')
+    .digest('hex').slice(0, 36);
+  try {
+    await requestJson(db.url, 'POST', db.headers, {
+      rowId: markerId,
+      data: {
+        recordType: 'redemption',
+        userId,
+        challengeId: crypto.randomUUID(),
+        challengeType,
+        payload: sealChallenge({ kind: 'redemption', challengeId: challenge.id, userId, expiresAt: challenge.expiresAt }),
+        expiresAt: new Date(challenge.expiresAt).toISOString(),
+        createdAt: new Date().toISOString()
+      }
+    });
+  } catch (err) {
+    if (err.statusCode === 409) {
+      const e = new Error('This Guardian challenge has already been used. Request a new challenge.');
+      e.statusCode = 409;
+      throw e;
+    }
+    throw err;
+  }
+}
+
 function extractOutputText(response) {
   for (const item of response.output || []) {
     if (item.type !== 'message') continue;
@@ -182,9 +251,11 @@ async function createCurrentAffairsTask(body, userId) {
     sources,
     expiresAt: Date.now() + 90 * 1000
   };
+  const challengeToken = sealChallenge(challenge);
+  await saveGuardianChallenge(challenge, challengeToken, 'current-affairs', body.__guardianApiKey);
   return {
     ok: true,
-    challengeToken: sealChallenge(challenge),
+    challengeToken,
     challengeId: challenge.id,
     taskIndex,
     question: challenge.question,
@@ -198,8 +269,10 @@ async function createCurrentAffairsTask(body, userId) {
 async function checkCurrentAffairs(body, userId) {
   const challenge = openChallenge(body.challengeToken);
   if (challenge.userId !== userId) { const e = new Error('This challenge belongs to a different signed-in FundB account.'); e.statusCode = 403; throw e; }
+  if (challenge.kind !== 'current-affairs') { const e = new Error('Invalid current-affairs challenge.'); e.statusCode = 400; throw e; }
   const answer = typeof body.answer === 'string' ? body.answer.trim().slice(0, 1200) : '';
   if (answer.length < 1) { const e = new Error('Enter or speak your answer before submitting.'); e.statusCode = 400; throw e; }
+  await claimGuardianChallenge(challenge, body.challengeToken, 'current-affairs', userId, body.__guardianApiKey);
   const prompt = [
     'Evaluate a user answer to a current-affairs question using live web search.',
     'Compare it with the hidden reference answer, but independently verify important facts with current reliable sources.',
@@ -240,6 +313,7 @@ async function checkSentence(body, userId) {
   if (!WORDS.includes(word) || sentence.length < 8 || sentence.length > 700 || !new RegExp('(^|[^a-z])' + word + '([^a-z]|$)', 'i').test(sentence)) {
     const e = new Error('Write a meaningful sentence that includes the exact challenge word.'); e.statusCode = 400; throw e;
   }
+  await claimGuardianChallenge(challenge, body.sentenceChallengeToken, 'sentence', userId, body.__guardianApiKey);
   const response = await openAi([
     'Assess whether this sentence is meaningful, grammatical enough to understand, and uses the required word naturally.',
     'Return only JSON with keys: meaningful (boolean), feedback (string), reason (string).',
@@ -293,23 +367,26 @@ module.exports = async context => {
     });
     if (!account || typeof account.$id !== 'string') return reply(res, 401, { ok: false, code: 'AUTH_REQUIRED' }, origin);
     const body = readBody(req);
+    body.__guardianApiKey = req.headers['x-appwrite-key'];
     let result;
     if (body.action === 'guardianQuestion') result = await createCurrentAffairsTask(body, account.$id);
     else if (body.action === 'guardianAnswer') result = await checkCurrentAffairs(body, account.$id);
     else if (body.action === 'guardianSentenceCheck') result = await checkSentence(body, account.$id);
     else if (body.action === 'guardianSentenceWord') {
       const word = WORDS[crypto.randomInt(0, WORDS.length)];
-      const sentenceChallengeToken = sealChallenge({ kind: 'sentence', id: crypto.randomUUID(), userId: account.$id, word, expiresAt: Date.now() + 90 * 1000 });
+      const sentenceChallenge = { kind: 'sentence', id: crypto.randomUUID(), userId: account.$id, word, expiresAt: Date.now() + 90 * 1000 };
+      const sentenceChallengeToken = sealChallenge(sentenceChallenge);
+      await saveGuardianChallenge(sentenceChallenge, sentenceChallengeToken, 'sentence', req.headers['x-appwrite-key']);
       result = { ok: true, word, sentenceChallengeToken };
     } else if (body.action === 'guardianVoiceToken') result = await createVoiceToken(account.$id);
     else return reply(res, 400, { ok: false, code: 'UNSUPPORTED_GUARDIAN_ACTION' }, origin);
     return reply(res, 200, result, origin);
   } catch (err) {
     error('Guardian v2 request failed: ' + String(err && err.message || 'unknown error'));
-    const status = Number.isInteger(err.statusCode) ? err.statusCode : ['GUARDIAN_AI_NOT_CONFIGURED', 'GUARDIAN_CHALLENGE_NOT_CONFIGURED', 'GUARDIAN_VOICE_NOT_CONFIGURED'].includes(err.code) ? 503 : 502;
+    const status = Number.isInteger(err.statusCode) ? err.statusCode : ['GUARDIAN_AI_NOT_CONFIGURED', 'GUARDIAN_CHALLENGE_NOT_CONFIGURED', 'GUARDIAN_DATABASE_NOT_CONFIGURED', 'GUARDIAN_VOICE_NOT_CONFIGURED'].includes(err.code) ? 503 : 502;
     return reply(res, status, {
       ok: false,
-      code: err.code || (status === 400 ? 'INVALID_REQUEST' : status === 503 ? 'GUARDIAN_NOT_CONFIGURED' : 'GUARDIAN_TEMPORARILY_UNAVAILABLE'),
+      code: err.code || (status === 400 ? 'INVALID_REQUEST' : status === 409 ? 'CHALLENGE_ALREADY_USED' : status === 503 ? 'GUARDIAN_NOT_CONFIGURED' : 'GUARDIAN_TEMPORARILY_UNAVAILABLE'),
       message: status === 400 ? err.message : status === 503 ? 'Guardian is not fully configured yet.' : 'Guardian could not complete this request. Please try again.'
     }, origin);
   }
