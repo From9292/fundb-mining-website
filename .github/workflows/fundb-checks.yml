@@ -58,13 +58,18 @@ jobs:
           html = Path("index.html").read_text(encoding="utf-8")
           js = Path("guardian-v2.mjs").read_text(encoding="utf-8")
           required_html = [
-              'data-tab="guardian"', 'id="guardianCountryStep"',
+              'id="guardianGate"', 'id="guardianCountryStep"',
               'id="guardianCurrentStep"', 'id="guardianSentenceStep"',
-              'id="guardianCompleteStep"', 'id="guardianVoiceStart"', 'id="guardianSentenceTimer"', 'src="./guardian-v2.mjs"'
+              'id="guardianCompleteStep"', 'id="guardianVoiceStart"', 'id="guardianSentenceTimer"',
+              'id="guardianSentenceRetryBtn"', 'src="./guardian-v2.mjs"'
           ]
           missing = [item for item in required_html if item not in html]
           if missing:
               raise SystemExit("Guardian page wiring missing: " + ", ".join(missing))
+          if 'data-tab="guardian"' in html:
+              raise SystemExit("Guardian must not be a tab inside the FundB dashboard.")
+          if html.index('id="guardianGate"') > html.index('id="appShell"'):
+              raise SystemExit("Guardian gate must be a separate page outside the dashboard shell.")
           required_js = [
               "account.get()", "guardianQuestion", "guardianAnswer",
               "guardianSentenceWord", "guardianSentenceCheck", "guardianVoiceToken", "RTCPeerConnection",
