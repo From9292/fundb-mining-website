@@ -1,6 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
 const https = require('node:https');
 const { EventEmitter } = require('node:events');
 
@@ -223,6 +224,38 @@ function aiTextResponse(text, url = 'https://statehouse.gov.ng/people/') {
   return { output: [{ type: 'message', content: [{ type: 'output_text', text,
     annotations: [{ type: 'url_citation', url, title: 'Official country source' }] }] }] };
 }
+test('uses server-persisted per-user history to avoid repeats across browsers', async () => {
+  process.env.OPENAI_API_KEY = 'test-only-placeholder';
+  const oldQuestion = 'When did Nigeria gain independence?';
+  const normalized = oldQuestion.toLowerCase().normalize('NFKD')
+    .replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').replace(/\\s+/g, ' ').trim();
+  const historyId = crypto.createHash('sha256')
+    .update('fundb-guardian-question:existing-fundb-user:NG:' + normalized, 'utf8')
+    .digest('hex').slice(0, 36);
+  const oldRow = {
+    recordType: 'question-history', userId: 'existing-fundb-user',
+    challengeId: crypto.randomUUID(), challengeType: 'current-affairs-history',
+    payload: 'previously-recorded', expiresAt: new Date(Date.now() + 86400000).toISOString(),
+    createdAt: new Date().toISOString()
+  };
+  const fresh = JSON.stringify({
+    question: 'Which Nigerian institution conducts federal elections?',
+    answer: 'Independent National Electoral Commission (INEC)',
+    explanation: 'INEC is responsible for organising federal elections in Nigeria.',
+    topic: 'National institutions'
+  });
+  const calls = mockProvider([aiTextResponse(JSON.stringify({
+    question: oldQuestion, answer: '1 October 1960',
+    explanation: 'Nigeria became independent on 1 October 1960.', topic: 'National history'
+  })), aiTextResponse(fresh)]);
+  mockRows.set(historyId, oldRow);
+  const res = await invoke({ action: 'guardianQuestion', country: 'NG', taskIndex: 6, recentQuestions: [] });
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.payload.question, 'Which Nigerian institution conducts federal elections?');
+  assert.equal(calls.filter(call => call.url === 'https://api.openai.com/v1/responses').length, 2);
+  assert.equal([...mockRows.values()].filter(row => row.recordType === 'question-history').length, 2);
+  delete process.env.OPENAI_API_KEY;
+});
 test('rejects a repeated country question and requests a different sourced question', async () => {
   process.env.OPENAI_API_KEY = 'test-only-placeholder';
   const repeated = JSON.stringify({
