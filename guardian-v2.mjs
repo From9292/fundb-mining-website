@@ -84,29 +84,29 @@ function stopTimer() {
   if (timerId) clearInterval(timerId);
   timerId = null;
 }
-function speakThenStartTimer(text, onExpire, barId = 'guardianTimerBar') {
+function speakThenStartTimer(text, onExpire, barId = 'guardianTimerBar', duration = 15) {
   let started = false;
   let watchdog = null;
   const begin = () => {
     if (started) return;
     started = true;
     if (watchdog) clearTimeout(watchdog);
-    startTimer(onExpire, barId);
+    startTimer(onExpire, barId, duration);
   };
   watchdog = setTimeout(begin, 8000);
   speak(text, begin);
 }
-function startTimer(onExpire, barId = 'guardianTimerBar') {
+function startTimer(onExpire, barId = 'guardianTimerBar', duration = 15) {
   stopTimer();
-  remaining = 15;
-  setText('guardianTimer', '15 seconds');
-  setText('guardianSentenceTimer', '15 seconds');
+  remaining = duration;
+  setText('guardianTimer', duration + ' seconds');
+  setText('guardianSentenceTimer', duration + ' seconds');
   $(barId).style.width = '100%';
   timerId = setInterval(() => {
     remaining -= 1;
     setText('guardianTimer', remaining + (remaining === 1 ? ' second' : ' seconds'));
     setText('guardianSentenceTimer', remaining + (remaining === 1 ? ' second' : ' seconds'));
-    $(barId).style.width = Math.max(0, remaining / 15 * 100) + '%';
+    $(barId).style.width = Math.max(0, remaining / duration * 100) + '%';
     if (remaining <= 0) {
       stopTimer();
       onExpire();
@@ -386,7 +386,7 @@ async function startSentenceTask() {
       status('Time is up. This attempt was not checked. Try a fresh word and sentence.', true);
       $('guardianFinishBtn').hidden = true;
       $('guardianSentenceRetryBtn').hidden = false;
-    }, 'guardianSentenceTimerBar');
+    }, 'guardianSentenceTimerBar', 30);
   } catch (error) {
     status(error.message || 'Guardian could not prepare the sentence task.', true);
   } finally {
