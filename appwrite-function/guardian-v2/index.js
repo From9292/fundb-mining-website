@@ -259,16 +259,16 @@ function significantWords(value) {
 async function createFreeCurrentAffairsTask(body, userId, country, taskIndex) {
   const feedUrl = 'https://news.google.com/rss?hl=en&gl=' + encodeURIComponent(country) + '&ceid=' + encodeURIComponent(country + ':en');
   const xml = await fetchNewsFeed(feedUrl);
-  const items = [...xml.matchAll(/<item(?:\\s[^>]*)?>([\\s\\S]*?)<\\/item>/gi)].map(match => {
+  const items = [...xml.matchAll(/<item(?:\\s[^>]*)?>([\\s\\S]*?)<\/item>/gi)].map(match => {
     const item = match[1];
     const title = rssField(item, 'title');
-    const linkMatch = item.match(/<link(?:\\s[^>]*)?>([\\s\\S]*?)<\\/link>/i);
+    const linkMatch = item.match(/<link(?:\\s[^>]*)?>([\\s\\S]*?)<\/link>/i);
     const link = linkMatch ? xmlText(linkMatch[1]) : '';
     const published = rssField(item, 'pubDate');
     const source = rssField(item, 'source') || 'Google News';
     const date = Date.parse(published);
     return { title, link, published, source, date };
-  }).filter(item => item.title.length >= 20 && /^https:\\/\\//i.test(item.link));
+  }).filter(item => item.title.length >= 20 && /^https:\/\//i.test(item.link));
   const cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
   const recent = items.filter(item => Number.isFinite(item.date) && item.date >= cutoff && item.date <= Date.now() + 86400000);
   const candidates = recent.length ? recent : items.slice(0, 10);
@@ -380,23 +380,7 @@ async function checkSentence(body, userId) {
 }
 async function createVoiceToken(userId) {
   const e = new Error('Live AI voice is unavailable in the free Guardian mode. Use the browser speech-input buttons or type your answer.'); e.code = 'GUARDIAN_VOICE_FREE_FALLBACK'; e.statusCode = 503; throw e;
-  const safetyId = crypto.createHash('sha256').update(String(userId), 'utf8').digest('hex').slice(0, 64);
-  const response = await requestJson('https://api.openai.com/v1/realtime/client_secrets', 'POST', {
-    Authorization: 'Bearer ' + OPENAI_API_KEY,
-    'OpenAI-Safety-Identifier': safetyId
-  }, {
-    expires_after: { anchor: 'created_at', seconds: 60 },
-    session: {
-      type: 'realtime',
-      model: 'gpt-realtime-2.1-mini',
-      output_modalities: ['audio'],
-      instructions: 'You are FundB Guardian, a careful current-affairs verification assistant. Be transparent about uncertainty. Do not claim to verify an answer without sources. Never promise rewards or make account decisions.',
-      audio: { input: { turn_detection: { type: 'server_vad' } }, output: { voice: 'marin' } }
-    }
-  }, 25000);
-  const value = response.value || response.client_secret && response.client_secret.value;
-  if (typeof value !== 'string' || !value.startsWith('ek_')) throw new Error('Guardian voice provider did not return a valid short-lived session token.');
-  return { ok: true, clientSecret: value, expiresAt: response.expires_at || null, model: 'gpt-realtime-2.1-mini', voice: 'marin' };
+
 }
 
 module.exports = async context => {
