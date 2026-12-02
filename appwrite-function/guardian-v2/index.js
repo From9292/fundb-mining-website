@@ -42,6 +42,8 @@ function readBody(req) {
   return {};
 }
 function requestJson(url, method, requestHeaders, body, timeout = 25000) {
+  const targetHost = new URL(url).hostname;
+  const serviceName = targetHost === 'api.openai.com' ? 'OpenAI API' : targetHost === new URL(API_ENDPOINT).hostname ? 'Appwrite API' : 'connected service';
   return new Promise((resolve, reject) => {
     const payload = body === undefined ? null : Buffer.from(JSON.stringify(body));
     const req = https.request(new URL(url), {
@@ -61,6 +63,7 @@ function requestJson(url, method, requestHeaders, body, timeout = 25000) {
           err.statusCode = res.statusCode;
           err.serviceStatus = res.statusCode;
           err.code = 'CONNECTED_SERVICE_REJECTED';
+          err.serviceName = serviceName;
           return reject(err);
         }
         resolve(parsed);
@@ -393,14 +396,15 @@ module.exports = async context => {
     else return reply(res, 400, { ok: false, code: 'UNSUPPORTED_GUARDIAN_ACTION' }, origin);
     return reply(res, 200, result, origin);
   } catch (err) {
-    error('Guardian v2 request failed: ' + String(err && err.message || 'unknown error'));
+    error('Guardian v2 request failed at ' + stage + ' via ' + String(err && err.serviceName || 'internal validation') + ': ' + String(err && err.message || 'unknown error'));
     const status = Number.isInteger(err.statusCode) ? err.statusCode : ['GUARDIAN_AI_NOT_CONFIGURED', 'GUARDIAN_CHALLENGE_NOT_CONFIGURED', 'GUARDIAN_DATABASE_NOT_CONFIGURED', 'GUARDIAN_VOICE_NOT_CONFIGURED'].includes(err.code) ? 503 : 502;
     return reply(res, status, {
       ok: false,
       code: err.code || (status === 400 ? 'INVALID_REQUEST' : status === 409 ? 'CHALLENGE_ALREADY_USED' : status === 503 ? 'GUARDIAN_NOT_CONFIGURED' : 'GUARDIAN_' + stage.toUpperCase() + '_FAILED'),
       stage,
       message: status === 400 ? err.message : status === 503 ? 'Guardian is not fully configured yet.' : 'Guardian could not complete this request. Please try again.',
-      ...(Number.isInteger(err.serviceStatus) ? { serviceStatus: err.serviceStatus } : {})
+      ...(Number.isInteger(err.serviceStatus) ? { serviceStatus: err.serviceStatus } : {}),
+      ...(typeof err.serviceName === 'string' ? { service: err.serviceName } : {})
     }, origin);
   }
 };
