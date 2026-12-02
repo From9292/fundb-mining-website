@@ -96,6 +96,7 @@ function mockProvider(responses, calls = []) {
         }
       } else {
         payload = responses.shift();
+        if (payload && Number.isInteger(payload.__httpStatus)) { statusCode = payload.__httpStatus; delete payload.__httpStatus; }
       }
       calls.push({ url: target.toString(), body: raw ? JSON.parse(raw) : null });
       const response = new EventEmitter();
@@ -237,6 +238,34 @@ test('creates a country-specific AI question with a reliable cited source', asyn
   assert.equal(res.payload.sources[0].url, 'https://statehouse.gov.ng/people/');
   assert.equal(res.payload.referenceAnswer, undefined);
   assert.equal([...mockRows.values()].filter(row => row.recordType === 'challenge').length, 1);
+  delete process.env.OPENAI_API_KEY;
+});
+test('falls back safely to a country-specific history question when OpenAI quota is exhausted', async () => {
+  process.env.OPENAI_API_KEY = 'test-only-placeholder';
+  mockProvider([{ __httpStatus: 429, error: { code: 'insufficient_quota', type: 'insufficient_quota' } }]);
+  const question = await invoke({ action: 'guardianQuestion', country: 'NG', taskIndex: 12 });
+  assert.equal(question.statusCode, 200);
+  assert.equal(question.payload.mode, 'country-history-fallback');
+  assert.match(question.payload.question, /Nigeria/);
+  assert.match(question.payload.question, /what year/i);
+  assert.match(question.payload.notice, /not a live current-affairs question/i);
+  const answer = await invoke({
+    action: 'guardianAnswer',
+    challengeToken: question.payload.challengeToken,
+    answer: 'Nigeria gained independence in 1960.'
+  });
+  assert.equal(answer.statusCode, 200);
+  assert.equal(answer.payload.verified, true);
+  assert.equal(answer.payload.mode, 'country-history-fallback');
+  delete process.env.OPENAI_API_KEY;
+});
+test('does not sign out or pretend to have an offline current-affairs answer for unsupported countries when quota is exhausted', async () => {
+  process.env.OPENAI_API_KEY = 'test-only-placeholder';
+  mockProvider([{ __httpStatus: 429, error: { code: 'insufficient_quota', type: 'insufficient_quota' } }]);
+  const question = await invoke({ action: 'guardianQuestion', country: 'NO', taskIndex: 12 });
+  assert.equal(question.statusCode, 503);
+  assert.equal(question.payload.code, 'GUARDIAN_AI_QUOTA_EXHAUSTED');
+  assert.match(question.payload.message, /sign-in is still active/i);
   delete process.env.OPENAI_API_KEY;
 });
 test('AI answer checking accepts a correct equivalent answer and redeems the challenge once', async () => {
