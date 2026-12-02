@@ -220,12 +220,22 @@ function parseJsonText(text) {
 }
 function validCountry(value) { return typeof value === 'string' && /^[A-Z]{2}$/.test(value); }
 
-function fetchNewsFeed(url) {
+function fetchNewsFeed(url, redirects = 0) {
   return new Promise((resolve, reject) => {
     const req = https.get(url, {
-      headers: { 'User-Agent': 'FundB-Guardian-Staging/1.0 (+https://fundb-mining-website.pages.dev)', Accept: 'application/rss+xml, application/xml, text/xml' },
+      headers: { 'User-Agent': 'Mozilla/5.0 FundB-Guardian-Staging/1.0', Accept: 'application/rss+xml, application/xml, text/xml, */*' },
       timeout: 12000
     }, response => {
+      const status = Number(response.statusCode || 0);
+      if ([301, 302, 303, 307, 308].includes(status)) {
+        const location = response.headers && response.headers.location;
+        response.resume();
+        if (!location || redirects >= 4) return reject(new Error('News feed redirect could not be followed.'));
+        let next;
+        try { next = new URL(location, url); } catch (_) { return reject(new Error('News feed returned an invalid redirect.')); }
+        if (next.protocol !== 'https:') return reject(new Error('News feed redirect was not HTTPS.'));
+        return resolve(fetchNewsFeed(next.toString(), redirects + 1));
+      }
       let raw = '';
       response.setEncoding('utf8');
       response.on('data', chunk => {
@@ -233,11 +243,12 @@ function fetchNewsFeed(url) {
         if (raw.length > 1200000) req.destroy(new Error('News feed response was too large.'));
       });
       response.on('end', () => {
-        if (response.statusCode < 200 || response.statusCode >= 300) return reject(new Error('The public news feed is temporarily unavailable.'));
+        if (status < 200 || status >= 300) return reject(new Error('News feed returned HTTP ' + status + '.'));
+        if (!/<item(?:\\s[^>]*)?>/i.test(raw)) return reject(new Error('News feed response contained no RSS items.'));
         resolve(raw);
       });
     });
-    req.on('timeout', () => req.destroy(new Error('The public news feed timed out.')));
+    req.on('timeout', () => req.destroy(new Error('News feed request timed out.')));
     req.on('error', reject);
   });
 }
@@ -259,11 +270,21 @@ function significantWords(value) {
 async function createFreeCurrentAffairsTask(body, userId, country, taskIndex) {
   const feedUrl = 'https://news.google.com/rss?hl=en&gl=' + encodeURIComponent(country) + '&ceid=' + encodeURIComponent(country + ':en');
   let xml;
-  try {
-    xml = await fetchNewsFeed(feedUrl);
-  } catch (err) {
-    if (!err.code) err.code = 'GUARDIAN_NEWS_FEED_FETCH_FAILED';
-    throw err;
+  const fallbackUrl = 'https://www.bing.com/news/search?q=' + encodeURIComponent('latest news') +
+    '&format=rss&cc=' + encodeURIComponent(country) + '&setlang=en';
+  let feedError;
+  for (const candidateUrl of [feedUrl, fallbackUrl]) {
+    try {
+      xml = await fetchNewsFeed(candidateUrl);
+      break;
+    } catch (err) {
+      feedError = err;
+    }
+  }
+  if (!xml) {
+    const e = new Error('Both live news sources failed: ' + String(feedError && feedError.message || 'unknown network error').slice(0, 120));
+    e.code = 'GUARDIAN_NEWS_FEED_FETCH_FAILED';
+    throw e;
   }
   const items = [...xml.matchAll(/<item(?:\s[^>]*)?>([\s\S]*?)<\/item>/gi)].map(match => {
     const item = match[1];
@@ -459,7 +480,7 @@ module.exports = async context => {
       ok: false,
       code: err.code || (status === 400 ? 'INVALID_REQUEST' : status === 409 ? 'CHALLENGE_ALREADY_USED' : status === 503 ? 'GUARDIAN_NOT_CONFIGURED' : 'GUARDIAN_' + stage.toUpperCase() + '_FAILED'),
       stage,
-      message: status === 400 ? err.message : status === 503 ? (err.code === 'GUARDIAN_FREE_NEWS_UNAVAILABLE' || err.code === 'GUARDIAN_VOICE_FREE_FALLBACK' ? err.message : 'Guardian is not fully configured yet.') : 'Guardian could not complete this request. Please try again.',
+      message: status === 400 ? err.message : status === 503 ? (err.code === 'GUARDIAN_FREE_NEWS_UNAVAILABLE' || err.code === 'GUARDIAN_VOICE_FREE_FALLBACK' ? err.message : 'Guardian is not fully configured yet.') : err.code === 'GUARDIAN_NEWS_FEED_FETCH_FAILED' ? err.message : 'Guardian could not complete this request. Please try again.',
       ...(Number.isInteger(err.serviceStatus) ? { serviceStatus: err.serviceStatus } : {}),
       ...(typeof err.serviceName === 'string' ? { service: err.serviceName } : {}),
       ...(typeof err.providerCode === 'string' && err.providerCode ? { providerCode: err.providerCode } : {}),
