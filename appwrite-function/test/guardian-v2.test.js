@@ -223,6 +223,30 @@ function aiTextResponse(text, url = 'https://statehouse.gov.ng/people/') {
   return { output: [{ type: 'message', content: [{ type: 'output_text', text,
     annotations: [{ type: 'url_citation', url, title: 'Official country source' }] }] }] };
 }
+test('rejects a repeated country question and requests a different sourced question', async () => {
+  process.env.OPENAI_API_KEY = 'test-only-placeholder';
+  const repeated = JSON.stringify({
+    question: 'When did Nigeria gain independence?',
+    answer: '1 October 1960',
+    explanation: 'Nigeria became independent on 1 October 1960.',
+    topic: 'National history'
+  });
+  const fresh = JSON.stringify({
+    question: 'Which Nigerian institution conducts federal elections?',
+    answer: 'Independent National Electoral Commission (INEC)',
+    explanation: 'INEC is responsible for organising federal elections in Nigeria.',
+    topic: 'National institutions'
+  });
+  const calls = mockProvider([aiTextResponse(repeated), aiTextResponse(fresh)]);
+  const res = await invoke({
+    action: 'guardianQuestion', country: 'NG', taskIndex: 5,
+    recentQuestions: ['When did Nigeria gain independence?']
+  });
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.payload.question, 'Which Nigerian institution conducts federal elections?');
+  assert.equal(calls.filter(call => call.url === 'https://api.openai.com/v1/responses').length, 2);
+  delete process.env.OPENAI_API_KEY;
+});
 test('creates a country-specific AI question with a reliable cited source', async () => {
   process.env.OPENAI_API_KEY = 'test-only-placeholder';
   const response = aiTextResponse(JSON.stringify({
