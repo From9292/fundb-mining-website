@@ -242,7 +242,10 @@ test('creates a country-specific AI question with a reliable cited source', asyn
 });
 test('falls back safely to a country-specific history question when OpenAI quota is exhausted', async () => {
   process.env.OPENAI_API_KEY = 'test-only-placeholder';
-  mockProvider([{ __httpStatus: 429, error: { code: 'insufficient_quota', type: 'insufficient_quota' } }]);
+  mockProvider([
+    { __httpStatus: 429, error: { code: 'insufficient_quota', type: 'insufficient_quota' } },
+    { __httpStatus: 429, error: { code: 'insufficient_quota', type: 'insufficient_quota' } }
+  ]);
   const question = await invoke({ action: 'guardianQuestion', country: 'NG', taskIndex: 11 });
   assert.equal(question.statusCode, 200);
   assert.equal(question.payload.mode, 'country-history-fallback');
