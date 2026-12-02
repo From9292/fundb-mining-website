@@ -64,6 +64,11 @@ function requestJson(url, method, requestHeaders, body, timeout = 25000) {
           err.serviceStatus = res.statusCode;
           err.code = 'CONNECTED_SERVICE_REJECTED';
           err.serviceName = serviceName;
+          // Preserve only non-secret provider diagnostics; never return raw provider bodies.
+          const providerError = parsed && parsed.error && typeof parsed.error === 'object' ? parsed.error : {};
+          err.providerCode = typeof providerError.code === 'string' ? providerError.code.slice(0, 120) : '';
+          err.providerType = typeof providerError.type === 'string' ? providerError.type.slice(0, 120) : '';
+          err.requestId = typeof res.headers['x-request-id'] === 'string' ? res.headers['x-request-id'].slice(0, 120) : '';
           return reject(err);
         }
         resolve(parsed);
@@ -396,7 +401,11 @@ module.exports = async context => {
     else return reply(res, 400, { ok: false, code: 'UNSUPPORTED_GUARDIAN_ACTION' }, origin);
     return reply(res, 200, result, origin);
   } catch (err) {
-    error('Guardian v2 request failed at ' + stage + ' via ' + String(err && err.serviceName || 'internal validation') + ': ' + String(err && err.message || 'unknown error'));
+    error('Guardian v2 request failed at ' + stage + ' via ' + String(err && err.serviceName || 'internal validation') +
+      '; status=' + String(err && err.serviceStatus || '') +
+      '; providerCode=' + String(err && err.providerCode || '') +
+      '; providerType=' + String(err && err.providerType || '') +
+      '; requestId=' + String(err && err.requestId || ''));
     const status = Number.isInteger(err.statusCode) ? err.statusCode : ['GUARDIAN_AI_NOT_CONFIGURED', 'GUARDIAN_CHALLENGE_NOT_CONFIGURED', 'GUARDIAN_DATABASE_NOT_CONFIGURED', 'GUARDIAN_VOICE_NOT_CONFIGURED'].includes(err.code) ? 503 : 502;
     return reply(res, status, {
       ok: false,
@@ -404,7 +413,10 @@ module.exports = async context => {
       stage,
       message: status === 400 ? err.message : status === 503 ? 'Guardian is not fully configured yet.' : 'Guardian could not complete this request. Please try again.',
       ...(Number.isInteger(err.serviceStatus) ? { serviceStatus: err.serviceStatus } : {}),
-      ...(typeof err.serviceName === 'string' ? { service: err.serviceName } : {})
+      ...(typeof err.serviceName === 'string' ? { service: err.serviceName } : {}),
+      ...(typeof err.providerCode === 'string' && err.providerCode ? { providerCode: err.providerCode } : {}),
+      ...(typeof err.providerType === 'string' && err.providerType ? { providerType: err.providerType } : {}),
+      ...(typeof err.requestId === 'string' && err.requestId ? { requestId: err.requestId } : {})
     }, origin);
   }
 };
