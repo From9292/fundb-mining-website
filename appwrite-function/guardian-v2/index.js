@@ -297,8 +297,10 @@ async function createCountryFactsFallback(body, userId, country, taskIndex) {
   const challenge = {
     kind: 'current-affairs', mode: 'country-history-fallback', id: crypto.randomUUID(),
     userId, country, taskIndex,
-    question: 'Country knowledge · What year did ' + name + ' ' + (fact.milestone || 'gain independence') + '?',
-    referenceAnswer: fact.year,
+    question: taskIndex % 2 === 0
+      ? 'Country knowledge · On what date did ' + name + ' ' + (fact.milestone || 'gain independence') + '?'
+      : 'Country knowledge · What year did ' + name + ' ' + (fact.milestone || 'gain independence') + '?',
+    referenceAnswer: taskIndex % 2 === 0 ? fact.date : fact.year,
     explanation: name + ' — ' + fact.date + (fact.note ? '. ' + fact.note : '.'),
     topic: 'National history (offline backup)',
     sources: [],
