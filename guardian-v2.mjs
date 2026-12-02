@@ -279,7 +279,9 @@ async function startCurrentAffairs() {
     $('guardianCurrentSubmit').disabled = false;
     $('guardianCurrentSpeak').disabled = false;
     showStep('guardianCurrentStep');
-    status('Task ' + (currentAffairsPasses + 1) + ' of 3 is ready. Read the question on screen or listen to it, then answer when ready. Guardian AI prepares a question about your selected country and checks your answer against the verified answer and linked sources. This task does not affect balances or rewards.');
+    status(result.mode === 'country-history-fallback'
+      ? 'AI is temporarily unavailable because the provider has reached its usage limit. This is a reviewed national-history backup question, not a live current-affairs or AI question. Your sign-in remains active.'
+      : 'Task ' + (currentAffairsPasses + 1) + ' of 3 is ready. Read the question on screen or listen to it, then answer when ready. Guardian AI prepares a question about your selected country and checks your answer against the verified answer and linked sources. This task does not affect balances or rewards.');
     speak(result.question);
   } catch (error) {
     status(error.message || 'Guardian could not prepare a sourced question.', true);
@@ -294,7 +296,7 @@ async function submitCurrentAffairs() {
   $('guardianCurrentSubmit').disabled = true;
   $('guardianCurrentSpeak').disabled = true;
   $('guardianCurrentContinue').hidden = true;
-  status('Guardian AI is checking your answer against the verified country fact…');
+  status(activeQuestion.mode === 'country-history-fallback' ? 'Checking your answer against the reviewed national-history fact…' : 'Guardian AI is checking your answer against the verified country fact…');
   try {
     const result = await callGuardian('guardianAnswer', {
       challengeToken: activeQuestion.challengeToken,
@@ -306,9 +308,11 @@ async function submitCurrentAffairs() {
       advanceTaskIndex();
     }
     currentAffairsVerified = currentAffairsPasses >= 2;
-    const label = result.mode === 'ai-country-quiz'
-      ? (passed ? 'AI COUNTRY ANSWER · VERIFIED' : 'NOT CORRECT YET · NEW QUESTION')
-      : (result.mode === 'free-headline-check' ? (passed ? 'HEADLINE KEYWORD MATCH · VERIFIED' : 'NOT VERIFIED · NEW QUESTION') : (passed ? 'SUPPORTED BY SOURCES · VERIFIED' : String(result.verdict || 'UNVERIFIED').replaceAll('_', ' ').toUpperCase()));
+    const label = result.mode === 'country-history-fallback'
+      ? (passed ? 'COUNTRY HISTORY BACKUP · CORRECT' : 'COUNTRY HISTORY BACKUP · TRY AGAIN')
+      : (result.mode === 'ai-country-quiz'
+        ? (passed ? 'AI COUNTRY ANSWER · VERIFIED' : 'NOT CORRECT YET · NEW QUESTION')
+        : (result.mode === 'free-headline-check' ? (passed ? 'HEADLINE KEYWORD MATCH · VERIFIED' : 'NOT VERIFIED · NEW QUESTION') : (passed ? 'SUPPORTED BY SOURCES · VERIFIED' : String(result.verdict || 'UNVERIFIED').replaceAll('_', ' ').toUpperCase())));
     setText('guardianCurrentVerdict', label);
     setText('guardianCurrentFindings', result.findings || 'No further findings were returned.');
     setText('guardianCurrentCorrection', result.correction || '');
@@ -319,7 +323,7 @@ async function submitCurrentAffairs() {
       const next = currentAffairsPasses < 2
         ? 'The answer is verified. Moving automatically to current-affairs task 2 of 2.'
         : 'The second answer is verified. Both current-affairs tasks are complete. Moving to task 3.';
-      status(next + (result.mode === 'free-headline-check' ? ' Legacy headline keyword mode; not AI fact verification.' : ''));
+      status(next + (result.mode === 'country-history-fallback' ? ' This was a national-history backup question; AI is still unavailable.' : result.mode === 'free-headline-check' ? ' Legacy headline keyword mode; not AI fact verification.' : ''));
       speak(result.findings || 'Answer verified. Moving to the next task.');
       setTimeout(() => {
         if (currentAffairsPasses < 2) startCurrentAffairs();
