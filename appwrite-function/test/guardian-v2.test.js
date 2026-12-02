@@ -201,16 +201,13 @@ test('issues a user-bound, expiring sentence challenge and rejects a mismatched 
   delete process.env.OPENAI_API_KEY;
 });
 
-test('uses the free country news-feed fallback without requiring OpenAI API credits', async () => {
+test('requires the configured AI service instead of silently falling back to headline keyword checks', async () => {
   delete process.env.OPENAI_API_KEY;
   mockAccountRequest();
-  mockNewsFeed();
   const res = await invoke({ action: 'guardianQuestion', country: 'NG', taskIndex: 1 });
-  assert.equal(res.statusCode, 200);
-  assert.equal(res.payload.ok, true);
-  assert.equal(res.payload.mode, 'free-headline-check');
-  assert.equal(res.payload.sources[0].url, 'https://news.example.org/report');
-  assert.equal(res.payload.referenceAnswer, undefined);
+  assert.equal(res.statusCode, 503);
+  assert.equal(res.payload.code, 'GUARDIAN_AI_NOT_CONFIGURED');
+  assert.equal(res.payload.ok, false);
 });
 test('rejects unsupported Guardian actions after authentication', async () => {
   mockAccountRequest();
@@ -220,49 +217,60 @@ test('rejects unsupported Guardian actions after authentication', async () => {
 });
 
 
-test('creates a country news challenge and keeps its reference headline encrypted', async () => {
-  delete process.env.OPENAI_API_KEY;
-  mockAccountRequest();
-  mockNewsFeed();
+function aiTextResponse(text, url = 'https://statehouse.gov.ng/people/') {
+  return { output: [{ type: 'message', content: [{ type: 'output_text', text,
+    annotations: [{ type: 'url_citation', url, title: 'Official country source' }] }] }] };
+}
+test('creates a country-specific AI question with a reliable cited source', async () => {
+  process.env.OPENAI_API_KEY = 'test-only-placeholder';
+  const response = aiTextResponse(JSON.stringify({
+    question: 'When did Nigeria gain independence?',
+    answer: '1 October 1960',
+    explanation: 'Nigeria became independent on 1 October 1960.',
+    topic: 'National history'
+  }));
+  mockProvider([response]);
   const res = await invoke({ action: 'guardianQuestion', country: 'NG', taskIndex: 4, recentQuestions: [] });
   assert.equal(res.statusCode, 200);
-  assert.equal(res.payload.ok, true);
-  assert.equal(res.payload.taskIndex, 4);
-  assert.equal(res.payload.mode, 'free-headline-check');
-  assert.match(res.payload.challengeToken, /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/);
+  assert.equal(res.payload.mode, 'ai-country-quiz');
+  assert.match(res.payload.question, /Nigeria/);
+  assert.equal(res.payload.sources[0].url, 'https://statehouse.gov.ng/people/');
   assert.equal(res.payload.referenceAnswer, undefined);
   assert.equal([...mockRows.values()].filter(row => row.recordType === 'challenge').length, 1);
-});
-test('headline comparison clearly reports a keyword match, not AI fact verification', async () => {
   delete process.env.OPENAI_API_KEY;
-  mockAccountRequest();
-  mockNewsFeed();
-  const question = await invoke({ action: 'guardianQuestion', country: 'NG', taskIndex: 7 });
+});
+test('AI answer checking accepts a correct equivalent answer and redeems the challenge once', async () => {
+  process.env.OPENAI_API_KEY = 'test-only-placeholder';
+  mockProvider([
+    aiTextResponse(JSON.stringify({
+      question: 'When did Nigeria gain independence?',
+      answer: '1 October 1960',
+      explanation: 'Nigeria became independent on 1 October 1960.',
+      topic: 'National history'
+    })),
+    aiTextResponse(JSON.stringify({
+      verified: true,
+      findings: 'Correct. Your answer gives the right independence date.',
+      correction: 'Nigeria gained independence on 1 October 1960.'
+    }))
+  ]);
+  const question = await invoke({ action: 'guardianQuestion', country: 'NG', taskIndex: 9 });
+  assert.equal(question.statusCode, 200);
   const answer = await invoke({
     action: 'guardianAnswer',
     challengeToken: question.payload.challengeToken,
-    answer: 'The National Planning Commission announced the new national programme.'
+    answer: 'Nigeria became independent on October 1st, 1960.'
   });
-  assert.equal(question.statusCode, 200);
   assert.equal(answer.statusCode, 200);
   assert.equal(answer.payload.verified, true);
-  assert.equal(answer.payload.verdict, 'headline_match');
-  assert.equal(answer.payload.mode, 'free-headline-check');
-  assert.match(answer.payload.findings, /not independent fact verification/i);
-  assert.equal(answer.payload.sources[0].url, 'https://news.example.org/report');
-});
-test('persists and redeems a current-affairs challenge only once', async () => {
-  delete process.env.OPENAI_API_KEY;
-  mockAccountRequest();
-  mockNewsFeed();
-  const question = await invoke({ action: 'guardianQuestion', country: 'NG', taskIndex: 9 });
-  assert.equal(question.statusCode, 200);
-  const answer = 'The National Planning Commission announced the new national programme.';
-  const first = await invoke({ action: 'guardianAnswer', challengeToken: question.payload.challengeToken, answer });
-  assert.equal(first.statusCode, 200);
-  const replay = await invoke({ action: 'guardianAnswer', challengeToken: question.payload.challengeToken, answer });
+  assert.equal(answer.payload.mode, 'ai-country-quiz');
+  assert.equal(answer.payload.sources[0].url, 'https://statehouse.gov.ng/people/');
+  const replay = await invoke({
+    action: 'guardianAnswer',
+    challengeToken: question.payload.challengeToken,
+    answer: 'Nigeria became independent on October 1st, 1960.'
+  });
   assert.equal(replay.statusCode, 409);
-  assert.equal(replay.payload.code, 'CHALLENGE_ALREADY_USED');
 });
 test('a failed sentence attempt can be corrected before the challenge is consumed', async () => {
   mockAccountRequest();
