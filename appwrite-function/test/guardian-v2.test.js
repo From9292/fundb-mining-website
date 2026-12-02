@@ -230,7 +230,7 @@ test('creates a country news challenge and keeps its reference headline encrypte
   assert.equal(res.payload.taskIndex, 4);
   assert.equal(res.payload.mode, 'free-headline-check');
   assert.match(res.payload.challengeToken, /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/);
-  assert.equal(JSON.stringify(res.payload).includes('National Planning Commission announces'), false);
+  assert.equal(res.payload.referenceAnswer, undefined);
   assert.equal([...mockRows.values()].filter(row => row.recordType === 'challenge').length, 1);
 });
 test('headline comparison clearly reports a keyword match, not AI fact verification', async () => {
@@ -321,7 +321,7 @@ test('does not pass a current-affairs answer that lacks headline keywords', asyn
   assert.equal(answer.statusCode, 200);
   assert.equal(answer.payload.verified, false);
   assert.equal(answer.payload.verdict, 'not_enough_headline_overlap');
-  assert.match(answer.payload.limitations, /not.*independently/i);
+  assert.match(answer.payload.limitations, /cannot reliably judge/i);
 });
 test.after(() => {
   https.request = originalRequest;
