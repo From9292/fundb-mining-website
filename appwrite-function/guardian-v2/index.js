@@ -236,6 +236,43 @@ function isRecentQuestion(question, recentQuestions) {
     .filter(value => typeof value === 'string').slice(-30)
     .some(value => normaliseQuestion(value) === candidate);
 }
+async function reserveQuestionHistory(userId, country, question, apiKey) {
+  const fingerprint = normaliseQuestion(question);
+  const rowId = crypto.createHash('sha256')
+    .update('fundb-guardian-question:' + userId + ':' + country + ':' + fingerprint, 'utf8')
+    .digest('hex').slice(0, 36);
+  const db = guardianDatabaseConfig(apiKey);
+  try {
+    await requestJson(db.url + '/' + encodeURIComponent(rowId), 'GET', db.headers);
+    return true;
+  } catch (err) {
+    if (err.statusCode !== 404) throw err;
+  }
+  try {
+    await requestJson(db.url, 'POST', db.headers, {
+      rowId,
+      data: {
+        recordType: 'question-history',
+        userId,
+        challengeId: crypto.randomUUID(),
+        challengeType: 'current-affairs-history',
+        payload: sealChallenge({
+          kind: 'question-history',
+          userId,
+          country,
+          questionHash: crypto.createHash('sha256').update(fingerprint, 'utf8').digest('hex'),
+          expiresAt: Date.now() + 3650 * 24 * 60 * 60 * 1000
+        }),
+        expiresAt: new Date(Date.now() + 3650 * 24 * 60 * 60 * 1000).toISOString(),
+        createdAt: new Date().toISOString()
+      }
+    });
+    return false;
+  } catch (err) {
+    if (err.statusCode === 409) return true;
+    throw err;
+  }
+}
 function countryQuizPrompt(countryName, recentQuestions) {
   const recent = (Array.isArray(recentQuestions) ? recentQuestions : []).filter(x => typeof x === 'string').slice(-20).join('\n- ');
   return [
@@ -371,7 +408,11 @@ async function createAiCountryQuestion(body, userId, country, taskIndex) {
       const e = new Error('Guardian could not prepare a source-backed question for this country. Please try again.');
       e.code = 'GUARDIAN_AI_QUESTION_INVALID'; e.statusCode = 503; throw e;
     }
-    if (!isRecentQuestion(question, recentQuestions)) break;
+    const seenInBrowser = isRecentQuestion(question, recentQuestions);
+    const seenOnServer = seenInBrowser
+      ? true
+      : await reserveQuestionHistory(userId, country, question, body.__guardianApiKey);
+    if (!seenOnServer) break;
     recentQuestions.push(question);
     question = '';
   }
