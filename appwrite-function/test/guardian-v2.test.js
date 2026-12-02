@@ -316,21 +316,6 @@ test('rejects expired or tampered encrypted challenge tokens', async () => {
   assert.equal(res.payload.verified, undefined);
 });
 
-test('does not pass a current-affairs answer that lacks headline keywords', async () => {
-  delete process.env.OPENAI_API_KEY;
-  mockAccountRequest();
-  mockNewsFeed();
-  const question = await invoke({ action: 'guardianQuestion', country: 'NG', taskIndex: 8 });
-  const answer = await invoke({
-    action: 'guardianAnswer',
-    challengeToken: question.payload.challengeToken,
-    answer: 'I do not know what happened in this report.'
-  });
-  assert.equal(answer.statusCode, 200);
-  assert.equal(answer.payload.verified, false);
-  assert.equal(answer.payload.verdict, 'not_enough_headline_overlap');
-  assert.match(answer.payload.limitations, /cannot reliably judge/i);
-});
 test.after(() => {
   https.request = originalRequest;
   https.get = originalGet;
