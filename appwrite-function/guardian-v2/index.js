@@ -220,6 +220,132 @@ function parseJsonText(text) {
 }
 function validCountry(value) { return typeof value === 'string' && /^[A-Z]{2}$/.test(value); }
 
+function fetchNewsFeed(url) {
+  return new Promise((resolve, reject) => {
+    const req = https.get(url, {
+      headers: { 'User-Agent': 'FundB-Guardian-Staging/1.0 (+https://fundb-mining-website.pages.dev)', Accept: 'application/rss+xml, application/xml, text/xml' },
+      timeout: 12000
+    }, response => {
+      let raw = '';
+      response.setEncoding('utf8');
+      response.on('data', chunk => {
+        raw += chunk;
+        if (raw.length > 1200000) req.destroy(new Error('News feed response was too large.'));
+      });
+      response.on('end', () => {
+        if (response.statusCode < 200 || response.statusCode >= 300) return reject(new Error('The public news feed is temporarily unavailable.'));
+        resolve(raw);
+      });
+    });
+    req.on('timeout', () => req.destroy(new Error('The public news feed timed out.')));
+    req.on('error', reject);
+  });
+}
+function xmlText(value) {
+  return String(value || '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+    .replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'")
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+}
+function rssField(item, name) {
+  const match = item.match(new RegExp('<' + name + '(?:\\s+[^>]*)?>([\\s\\S]*?)</' + name + '>', 'i'));
+  return match ? xmlText(match[1]) : '';
+}
+function significantWords(value) {
+  const ignored = new Set(['about','after','again','against','among','because','before','being','between','could','does','during','from','have','into','more','most','other','over','said','some','than','that','their','there','these','they','this','through','under','very','what','when','where','which','while','with','would','your','will','were','been','also','were','the','and','for','are','was','has','had','but','not','you','its','his','her','our','out','who','how','why']);
+  return [...new Set(String(value || '').toLowerCase().match(/[a-z0-9]{3,}/g) || [])].filter(word => !ignored.has(word));
+}
+async function createFreeCurrentAffairsTask(body, userId, country, taskIndex) {
+  const feedUrl = 'https://news.google.com/rss?hl=en&gl=' + encodeURIComponent(country) + '&ceid=' + encodeURIComponent(country + ':en');
+  const xml = await fetchNewsFeed(feedUrl);
+  const items = [...xml.matchAll(/<item(?:\\s[^>]*)?>([\\s\\S]*?)<\\/item>/gi)].map(match => {
+    const item = match[1];
+    const title = rssField(item, 'title');
+    const linkMatch = item.match(/<link(?:\\s[^>]*)?>([\\s\\S]*?)<\\/link>/i);
+    const link = linkMatch ? xmlText(linkMatch[1]) : '';
+    const published = rssField(item, 'pubDate');
+    const source = rssField(item, 'source') || 'Google News';
+    const date = Date.parse(published);
+    return { title, link, published, source, date };
+  }).filter(item => item.title.length >= 20 && /^https:\\/\\//i.test(item.link));
+  const cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
+  const recent = items.filter(item => Number.isFinite(item.date) && item.date >= cutoff && item.date <= Date.now() + 86400000);
+  const candidates = recent.length ? recent : items.slice(0, 10);
+  if (!candidates.length) {
+    const e = new Error('No suitable recent headlines were returned for this country. Please try again later.');
+    e.code = 'GUARDIAN_FREE_NEWS_UNAVAILABLE';
+    e.statusCode = 503;
+    throw e;
+  }
+  const exclusions = Array.isArray(body.recentQuestions) ? body.recentQuestions.filter(x => typeof x === 'string').slice(-30) : [];
+  const unused = candidates.filter(item => !exclusions.some(old => old.toLowerCase().includes(item.title.toLowerCase().slice(0, 45))));
+  const selected = (unused.length ? unused : candidates)[(taskIndex - 1) % (unused.length || candidates.length)];
+  const challenge = {
+    kind: 'current-affairs',
+    mode: 'free-headline-check',
+    id: crypto.randomUUID(),
+    userId,
+    country,
+    taskIndex,
+    question: 'Read the linked news report. In your own words, briefly describe the main event reported.',
+    referenceAnswer: selected.title.slice(0, 700),
+    explanation: 'This free version compares important words in your response with the published headline. It does not independently verify the full article or determine whether every claim is true.',
+    topic: selected.source.slice(0, 80),
+    publishedDate: selected.published.slice(0, 40),
+    sources: [{ title: selected.title.slice(0, 180), url: selected.link }],
+    expiresAt: Date.now() + 5 * 60 * 1000
+  };
+  const challengeToken = sealChallenge(challenge);
+  await saveGuardianChallenge(challenge, challengeToken, 'current-affairs', body.__guardianApiKey);
+  return {
+    ok: true, challengeToken, challengeId: challenge.id, taskIndex,
+    question: challenge.question, topic: challenge.topic, country,
+    publishedDate: challenge.publishedDate, sources: challenge.sources,
+    mode: 'free-headline-check', expiresAt: challenge.expiresAt
+  };
+}
+function checkFreeHeadlineAnswer(challenge, answer) {
+  const expected = significantWords(challenge.referenceAnswer);
+  const supplied = new Set(significantWords(answer));
+  const matched = expected.filter(word => supplied.has(word));
+  const required = Math.min(2, expected.length);
+  const passed = matched.length >= required && matched.length > 0;
+  return {
+    ok: true,
+    verified: passed,
+    passed,
+    verdict: passed ? 'headline_match' : 'not_enough_headline_overlap',
+    findings: passed
+      ? 'Your response shares key terms with the published headline. This is a basic keyword check, not independent fact verification.'
+      : 'Your response did not include enough key terms from the published headline. Re-read the linked report and describe its main event. This is not an assessment of your identity or intelligence.',
+    correction: '',
+    limitations: 'Free fallback: headline keyword matching only; it cannot reliably judge meaning, context, or factual accuracy.',
+    sources: challenge.sources || [],
+    taskIndex: challenge.taskIndex,
+    challengeId: challenge.id,
+    mode: 'free-headline-check'
+  };
+}
+function checkFreeSentence(word, sentence) {
+  const words = String(sentence || '').trim().split(/\s+/).filter(Boolean);
+  const normalized = String(sentence || '').toLowerCase();
+  const containsWord = new RegExp('(^|[^a-z])' + word + '([^a-z]|$)', 'i').test(normalized);
+  const hasSentenceShape = words.length >= 5 && /[.!?]$/.test(sentence.trim());
+  const commonVerbs = /\b(am|are|is|was|were|be|been|being|have|has|had|do|does|did|make|makes|made|build|builds|built|help|helps|helped|learn|learns|learned|share|shares|shared|respect|respects|respected|show|shows|showed|grow|grows|grew|work|works|worked|support|supports|supported|improve|improves|improved|create|creates|created|keep|keeps|kept|give|gives|gave|use|uses|used|become|becomes|became|feel|feels|felt|find|finds|found|bring|brings|brought|care|cares|cared|matter|matters|means|mean|means|can|will|should|must)\b/i.test(sentence);
+  const meaningful = containsWord && hasSentenceShape && commonVerbs.test(sentence);
+  return {
+    ok: true,
+    meaningful,
+    feedback: meaningful
+      ? 'Your sentence includes the required word and passes basic length, punctuation, and verb checks.'
+      : 'Write at least five words, use the required word naturally, include a clear action or linking verb, and end with punctuation.',
+    reason: 'This is a simple English-language structure check, not an AI assessment of meaning or grammar.',
+    mode: 'free-rule-check'
+  };
+}
+
+
 async function createCurrentAffairsTask(body, userId) {
   const country = String(body.country || '').toUpperCase();
   const taskIndex = Number(body.taskIndex);
@@ -227,55 +353,8 @@ async function createCurrentAffairsTask(body, userId) {
     const e = new Error('Select a country and a valid task number from 1 to 300.');
     e.statusCode = 400; throw e;
   }
-  secretKey(); // Fail before spending an AI request if encrypted challenge storage is not configured.
-  const exclusions = Array.isArray(body.recentQuestions)
-    ? body.recentQuestions.filter(x => typeof x === 'string').slice(-30).map(x => x.slice(0, 180))
-    : [];
-  const prompt = [
-    'Create exactly one challenging but fair current-affairs verification question for a user-selected country.',
-    'You MUST use live web search and base the question on a recent, verifiable event or development from the last 30 days.',
-    'Use reputable, independent sources. Do not invent events, dates, names, figures, or citations.',
-    'Return only JSON with keys: question, referenceAnswer, explanation, topic, publishedDate.',
-    'The question must have one objectively checkable answer, be answerable in a short phrase or sentence, and must not reveal the answer.',
-    'Country ISO-3166-1 alpha-2 code: ' + country + '. Task number in this 300-task sequence: ' + taskIndex + '.',
-    'Avoid questions too similar to these recently used question texts: ' + JSON.stringify(exclusions)
-  ].join('\n');
-  const response = await openAi(prompt, true);
-  const data = parseJsonText(extractOutputText(response));
-  const sources = extractSources(response);
-  if (typeof data.question !== 'string' || data.question.length < 18 || data.question.length > 500 ||
-      typeof data.referenceAnswer !== 'string' || data.referenceAnswer.length < 2 ||
-      typeof data.explanation !== 'string' || sources.length < 1) {
-    throw new Error('Guardian could not find enough recent evidence to prepare a safe question.');
-  }
-  const challenge = {
-    kind: 'current-affairs',
-    id: crypto.randomUUID(),
-    userId,
-    country,
-    taskIndex,
-    question: data.question,
-    referenceAnswer: data.referenceAnswer.slice(0, 700),
-    explanation: data.explanation.slice(0, 1200),
-    topic: String(data.topic || 'Current affairs').slice(0, 80),
-    publishedDate: String(data.publishedDate || '').slice(0, 40),
-    sources,
-    expiresAt: Date.now() + 90 * 1000
-  };
-  const challengeToken = sealChallenge(challenge);
-  await saveGuardianChallenge(challenge, challengeToken, 'current-affairs', body.__guardianApiKey);
-  return {
-    ok: true,
-    challengeToken,
-    challengeId: challenge.id,
-    taskIndex,
-    question: challenge.question,
-    topic: challenge.topic,
-    country,
-    publishedDate: challenge.publishedDate,
-    sources,
-    expiresAt: challenge.expiresAt
-  };
+  secretKey(); // Challenge encryption and storage remain required in the free fallback.
+  return createFreeCurrentAffairsTask(body, userId, country, taskIndex);
 }
 async function checkCurrentAffairs(body, userId) {
   const challenge = openChallenge(body.challengeToken);
@@ -284,36 +363,8 @@ async function checkCurrentAffairs(body, userId) {
   const answer = typeof body.answer === 'string' ? body.answer.trim().slice(0, 1200) : '';
   if (answer.length < 1) { const e = new Error('Enter or speak your answer before submitting.'); e.statusCode = 400; throw e; }
   await claimGuardianChallenge(challenge, body.challengeToken, 'current-affairs', userId, body.__guardianApiKey);
-  const prompt = [
-    'Evaluate a user answer to a current-affairs question using live web search.',
-    'Compare it with the hidden reference answer, but independently verify important facts with current reliable sources.',
-    'Return only JSON keys verdict, findings, correction, limitations.',
-    'verdict must be exactly supported, partially_correct, incorrect, or unverified.',
-    'Only use supported when the answer materially matches the reference and current evidence supports it.',
-    'If evidence is insufficient or sources conflict, use unverified. Never guess.',
-    'Question: ' + challenge.question,
-    'Reference answer: ' + challenge.referenceAnswer,
-    'User answer: ' + answer,
-    'Country context: ' + challenge.country
-  ].join('\n');
-  const response = await openAi(prompt, true);
-  const result = parseJsonText(extractOutputText(response));
-  const sources = extractSources(response);
-  const allowed = new Set(['supported', 'partially_correct', 'incorrect', 'unverified']);
-  const verdict = allowed.has(result.verdict) ? result.verdict : 'unverified';
-  const finalVerdict = verdict === 'supported' && sources.length === 0 ? 'unverified' : verdict;
-  const verified = finalVerdict === 'supported';
-  return {
-    ok: true,
-    verified,
-    verdict: finalVerdict,
-    findings: String(result.findings || 'The answer could not be fully verified.').slice(0, 1600),
-    correction: String(result.correction || '').slice(0, 900),
-    limitations: String(result.limitations || '').slice(0, 900),
-    sources,
-    taskIndex: challenge.taskIndex,
-    challengeId: challenge.id
-  };
+  if (challenge.mode === 'free-headline-check') return checkFreeHeadlineAnswer(challenge, answer);
+  throw new Error('Unsupported Guardian challenge mode. Request a new question.');
 }
 async function checkSentence(body, userId) {
   const challenge = openChallenge(body.sentenceChallengeToken);
@@ -325,24 +376,10 @@ async function checkSentence(body, userId) {
     const e = new Error('Write a meaningful sentence that includes the exact challenge word.'); e.statusCode = 400; throw e;
   }
   await claimGuardianChallenge(challenge, body.sentenceChallengeToken, 'sentence', userId, body.__guardianApiKey);
-  const response = await openAi([
-    'Assess whether this sentence is meaningful, grammatical enough to understand, and uses the required word naturally.',
-    'Return only JSON with keys: meaningful (boolean), feedback (string), reason (string).',
-    'Do not judge the user identity, intelligence, education, or eligibility.',
-    'Required word: ' + word,
-    'Sentence: ' + sentence
-  ].join('\n'), false);
-  const result = parseJsonText(extractOutputText(response));
-  return {
-    ok: true,
-    meaningful: result.meaningful === true,
-    feedback: String(result.feedback || '').slice(0, 600),
-    reason: String(result.reason || '').slice(0, 600),
-    word
-  };
+  return checkFreeSentence(word, sentence);
 }
 async function createVoiceToken(userId) {
-  if (!OPENAI_API_KEY) { const e = new Error('Guardian voice is not configured.'); e.code = 'GUARDIAN_VOICE_NOT_CONFIGURED'; throw e; }
+  const e = new Error('Live AI voice is unavailable in the free Guardian mode. Use the browser speech-input buttons or type your answer.'); e.code = 'GUARDIAN_VOICE_FREE_FALLBACK'; e.statusCode = 503; throw e;
   const safetyId = crypto.createHash('sha256').update(String(userId), 'utf8').digest('hex').slice(0, 64);
   const response = await requestJson('https://api.openai.com/v1/realtime/client_secrets', 'POST', {
     Authorization: 'Bearer ' + OPENAI_API_KEY,
@@ -406,12 +443,12 @@ module.exports = async context => {
       '; providerCode=' + String(err && err.providerCode || '') +
       '; providerType=' + String(err && err.providerType || '') +
       '; requestId=' + String(err && err.requestId || ''));
-    const status = Number.isInteger(err.statusCode) ? err.statusCode : ['GUARDIAN_AI_NOT_CONFIGURED', 'GUARDIAN_CHALLENGE_NOT_CONFIGURED', 'GUARDIAN_DATABASE_NOT_CONFIGURED', 'GUARDIAN_VOICE_NOT_CONFIGURED'].includes(err.code) ? 503 : 502;
+    const status = Number.isInteger(err.statusCode) ? err.statusCode : ['GUARDIAN_AI_NOT_CONFIGURED', 'GUARDIAN_CHALLENGE_NOT_CONFIGURED', 'GUARDIAN_DATABASE_NOT_CONFIGURED', 'GUARDIAN_VOICE_NOT_CONFIGURED', 'GUARDIAN_VOICE_FREE_FALLBACK', 'GUARDIAN_FREE_NEWS_UNAVAILABLE'].includes(err.code) ? 503 : 502;
     return reply(res, status, {
       ok: false,
       code: err.code || (status === 400 ? 'INVALID_REQUEST' : status === 409 ? 'CHALLENGE_ALREADY_USED' : status === 503 ? 'GUARDIAN_NOT_CONFIGURED' : 'GUARDIAN_' + stage.toUpperCase() + '_FAILED'),
       stage,
-      message: status === 400 ? err.message : status === 503 ? 'Guardian is not fully configured yet.' : 'Guardian could not complete this request. Please try again.',
+      message: status === 400 ? err.message : status === 503 ? (err.code === 'GUARDIAN_FREE_NEWS_UNAVAILABLE' || err.code === 'GUARDIAN_VOICE_FREE_FALLBACK' ? err.message : 'Guardian is not fully configured yet.') : 'Guardian could not complete this request. Please try again.',
       ...(Number.isInteger(err.serviceStatus) ? { serviceStatus: err.serviceStatus } : {}),
       ...(typeof err.serviceName === 'string' ? { service: err.serviceName } : {}),
       ...(typeof err.providerCode === 'string' && err.providerCode ? { providerCode: err.providerCode } : {}),
