@@ -73,7 +73,7 @@ jobs:
           required_js = [
               "account.get()", "guardianQuestion", "guardianAnswer",
               "guardianSentenceWord", "guardianSentenceCheck", "guardianVoiceToken", "RTCPeerConnection",
-              "startTimer(onExpire, barId = 'guardianTimerBar', duration = 15')",
+              "startTimer(onExpire, barId = 'guardianTimerBar', duration = 15)",
               "speechRecognition"
           ]
           missing = [item for item in required_js if item.lower() not in js.lower()]
