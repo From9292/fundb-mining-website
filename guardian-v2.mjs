@@ -43,6 +43,7 @@ let realtimeAudio = null;
 let realtimeChannel = null;
 let countryConfirmed = false;
 let currentAffairsVerified = false;
+let currentAffairsPasses = 0;
 let sentenceVerified = false;
 let activeUserId = '';
 const historyKey = () => HISTORY_KEY + ':' + activeUserId;
@@ -84,7 +85,7 @@ function stopTimer() {
   if (timerId) clearInterval(timerId);
   timerId = null;
 }
-function speakThenStartTimer(text, onExpire, barId = 'guardianTimerBar', duration = 15) {
+function speakThenStartTimer(text, onExpire, barId = 'guardianTimerBar', duration = 60) {
   let started = false;
   let watchdog = null;
   const begin = () => {
@@ -284,7 +285,7 @@ function showStep(step) {
   ['guardianCountryStep', 'guardianCurrentStep', 'guardianSentenceStep', 'guardianCompleteStep'].forEach(id => { $(id).hidden = id !== step; });
 }
 async function startCurrentAffairs() {
-  currentAffairsVerified = false;
+  currentAffairsVerified = currentAffairsPasses >= 2;
   stopRealtimeVoice();
   stopTimer();
   $('guardianCurrentResult').hidden = true;
@@ -304,7 +305,7 @@ async function startCurrentAffairs() {
     });
     activeQuestion = result;
     saveQuestion(result.question);
-    setText('guardianTaskNumber', 'Current-affairs task ' + result.taskIndex + ' of 300');
+    setText('guardianTaskNumber', 'Verification task ' + (currentAffairsPasses + 1) + ' of 3 · News question ' + result.taskIndex);
     setText('guardianQuestionText', result.question);
     setText('guardianQuestionTopic', (result.topic || 'Current affairs') + (result.publishedDate ? ' · ' + result.publishedDate : ''));
     renderSources($('guardianQuestionSources'), result.sources);
@@ -313,15 +314,15 @@ async function startCurrentAffairs() {
     $('guardianCurrentSubmit').disabled = false;
     $('guardianCurrentSpeak').disabled = false;
     showStep('guardianCurrentStep');
-    status('Question ready. You have 15 seconds to answer. Free mode uses headline keyword matching only; it does not independently verify facts or affect balances or rewards.');
+    status('Task ' + (currentAffairsPasses + 1) + ' of 3 is ready. You have 60 seconds. Free mode uses headline keyword matching only; it does not independently verify facts or affect balances or rewards.');
     speakThenStartTimer(result.question, () => {
       $('guardianCurrentAnswer').disabled = true;
       $('guardianCurrentSubmit').disabled = true;
       $('guardianCurrentSpeak').disabled = true;
-      status('Time is up. This answer was not submitted or verified. Try another current-affairs question.', true);
-      $('guardianCurrentContinue').textContent = 'Try another current-affairs question';
-      $('guardianCurrentContinue').hidden = false;
-    });
+      $('guardianCurrentContinue').hidden = true;
+      status('Time is up. Guardian is preparing another question for this task. You can try again until you pass.', true);
+      setTimeout(() => { if (currentAffairsPasses < 2) startCurrentAffairs(); }, 1200);
+    }, 'guardianTimerBar', 60);
   } catch (error) {
     status(error.message || 'Guardian could not prepare a sourced question.', true);
   } finally {
@@ -341,22 +342,28 @@ async function submitCurrentAffairs() {
       challengeToken: activeQuestion.challengeToken,
       answer
     });
-    currentAffairsVerified = result.verified === true;
-    if (currentAffairsVerified) advanceTaskIndex();
+    if (result.verified === true) {
+      currentAffairsPasses = Math.min(2, currentAffairsPasses + 1);
+      advanceTaskIndex();
+    }
+    currentAffairsVerified = currentAffairsPasses >= 2;
     const label = result.mode === 'free-headline-check' ? (result.verified ? 'HEADLINE KEYWORD MATCH' : 'NOT ENOUGH HEADLINE MATCH') : (result.verified ? 'SUPPORTED BY SOURCES' : String(result.verdict || 'UNVERIFIED').replaceAll('_', ' ').toUpperCase());
     setText('guardianCurrentVerdict', label);
     setText('guardianCurrentFindings', result.findings || 'No further findings were returned.');
     setText('guardianCurrentCorrection', result.correction || '');
     renderSources($('guardianAnswerSources'), result.sources);
     $('guardianCurrentResult').hidden = false;
-    $('guardianCurrentContinue').hidden = false;
-    $('guardianCurrentContinue').textContent = result.verified ? 'Continue to sentence task' : 'Try another current-affairs question';
-    status(result.mode === 'free-headline-check' ? (result.verified ? 'Your answer matches key words in the linked headline. This is a basic check, not independent fact verification.' : 'Your answer did not match enough headline key words. Re-read the source and try again.') : (result.verified ? 'Your answer is supported by the cited sources.' : 'Guardian could not confirm this answer. Try another question to complete this task.'), !result.verified);
+    $('guardianCurrentContinue').hidden = !result.verified;
+    $('guardianCurrentContinue').textContent = result.verified
+      ? (currentAffairsPasses < 2 ? 'Continue to current-affairs task 2 of 3' : 'Continue to sentence task 3 of 3')
+      : 'Another question is being prepared';
+    status(result.mode === 'free-headline-check' ? (result.verified ? 'Task ' + currentAffairsPasses + ' of 3 passed. ' + (currentAffairsPasses < 2 ? 'One more current-affairs task remains.' : 'Current-affairs tasks complete. Continue to the sentence task.') + ' This is a basic check, not independent fact verification.' : 'That answer did not match enough headline key words. Guardian will prepare another question for the same task.') : (result.verified ? 'Your answer is supported by the cited sources.' : 'Guardian will prepare another question for the same task.'), !result.verified);
+    if (!result.verified) setTimeout(() => { if (currentAffairsPasses < 2) startCurrentAffairs(); }, 3500);
     speak(result.findings || label);
   } catch (error) {
     status(error.message || 'Guardian could not verify this answer.', true);
-    $('guardianCurrentContinue').hidden = false;
-    $('guardianCurrentContinue').textContent = 'Try another current-affairs question';
+    $('guardianCurrentContinue').hidden = true;
+    setTimeout(() => { if (currentAffairsPasses < 2) startCurrentAffairs(); }, 1800);
   }
 }
 async function startSentenceTask() {
@@ -378,15 +385,16 @@ async function startSentenceTask() {
     $('guardianSentenceRetryBtn').hidden = true;
     $('guardianFinishBtn').hidden = true;
     showStep('guardianSentenceStep');
-    status('Use the exact word in a meaningful sentence. You have 15 seconds.');
+    status('Task 3 of 3 is ready. You have 60 seconds to write or speak a sentence using the exact word.');
     speakThenStartTimer('Your word is ' + currentWord + '. Make a meaningful sentence using this word.', () => {
       $('guardianSentenceInput').disabled = true;
       $('guardianSentenceSubmit').disabled = true;
       $('guardianSentenceSpeak').disabled = true;
-      status('Time is up. This attempt was not checked. Try a fresh word and sentence.', true);
+      status('Time is up. Guardian is preparing a fresh word for task 3. Keep trying until you pass.', true);
       $('guardianFinishBtn').hidden = true;
-      $('guardianSentenceRetryBtn').hidden = false;
-    }, 'guardianSentenceTimerBar', 30);
+      $('guardianSentenceRetryBtn').hidden = true;
+      setTimeout(() => { if (!sentenceVerified) startSentenceTask(); }, 1200);
+    }, 'guardianSentenceTimerBar', 60);
   } catch (error) {
     status(error.message || 'Guardian could not prepare the sentence task.', true);
   } finally {
@@ -414,13 +422,15 @@ async function submitSentence() {
     if (result.meaningful) {
       speak(result.feedback || result.reason || 'Sentence check complete.');
     } else {
+      setTimeout(() => { if (!sentenceVerified) startSentenceTask(); }, 3500);
       speakThenStartTimer(result.feedback || result.reason || 'Please try again with a meaningful sentence.', () => {
         $('guardianSentenceInput').disabled = true;
         $('guardianSentenceSubmit').disabled = true;
         $('guardianSentenceSpeak').disabled = true;
-        $('guardianSentenceRetryBtn').hidden = false;
-        status('Time is up. Try a fresh word and sentence.', true);
-      }, 'guardianSentenceTimerBar');
+        $('guardianSentenceRetryBtn').hidden = true;
+        status('Time is up. Guardian is preparing a fresh word for task 3.', true);
+        setTimeout(() => { if (!sentenceVerified) startSentenceTask(); }, 1200);
+      }, 'guardianSentenceTimerBar', 60);
     }
   } catch (error) {
     $('guardianSentenceSubmit').disabled = false;
@@ -429,7 +439,7 @@ async function submitSentence() {
   }
 }
 async function finish() {
-  if (!countryConfirmed || !currentAffairsVerified || !sentenceVerified) {
+  if (!countryConfirmed || currentAffairsPasses < 2 || !sentenceVerified) {
     status('Complete the country, source-supported current-affairs, and meaningful-sentence tasks before continuing.', true);
     return;
   }
@@ -505,6 +515,7 @@ $('guardianRestartBtn').addEventListener('click', async () => {
   } catch (_) {}
   countryConfirmed = false;
   currentAffairsVerified = false;
+  currentAffairsPasses = 0;
   sentenceVerified = false;
   activeQuestion = null;
   currentSentenceChallengeToken = '';
