@@ -841,10 +841,13 @@ const getError = e => {
   }
   return e?.message || 'Something went wrong. Please try again.';
 };
-try {
+const googleFailed=new URLSearchParams(location.search).get('fundb_google_error')==='1';
+if(googleFailed){
  const callbackUrl=new URL(location.href);
- const googleFailed=callbackUrl.searchParams.get('fundb_google_error')==='1';
- if(googleFailed){callbackUrl.searchParams.delete('fundb_google_error');history.replaceState({},'',callbackUrl.pathname+callbackUrl.hash);}
+ callbackUrl.searchParams.delete('fundb_google_error');
+ history.replaceState({},'',callbackUrl.pathname+callbackUrl.search+callbackUrl.hash);
+}
+try {
  const user=await account.get(); await showSignedIn(user);
 } catch(e){
  showSignedOut();
@@ -852,7 +855,7 @@ try {
  const hostname=location.hostname;
  const message=networkBlocked
   ? 'FundB cannot reach Appwrite from '+hostname+'. Add this exact hostname as a Web platform in Appwrite Console. Your account and password have not been changed.'
-  : (new URLSearchParams(location.search).get('fundb_google_error')==='1'
+  : (googleFailed
     ? 'Google sign-in did not complete. Check that Google is enabled in Appwrite Auth settings and that its authorized redirect URI matches the URI shown by Appwrite.'
     : 'No active FundB session was found. You can sign in with your existing account.');
  status(message,networkBlocked);
