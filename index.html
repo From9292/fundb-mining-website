@@ -61,11 +61,14 @@ input,textarea,select{border-radius:14px!important}
 .auth-wrap{width:min(100%,980px);margin:auto}.auth-card{width:min(100%,470px);margin:0 auto}.public-info{width:min(100%,820px);margin:28px auto 36px!important;padding:0 4px 32px!important;color:#eee;line-height:1.7}.public-info section{display:block!important;margin:16px 0;padding:22px 24px;border:1px solid #554326;border-radius:20px;background:linear-gradient(145deg,#1b1c21,#101217);box-shadow:0 12px 28px #0005}.public-info h2{color:#ffe39a;font-size:20px;margin:0 0 12px}.public-info h3{color:#f2d58d;font-size:15px;margin:0 0 8px}.public-info p,.public-info li{color:#d5d5d5;font-size:14px;line-height:1.75}.public-info a{color:#ffdc79;text-underline-offset:3px}.public-info .learn-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.public-info .learn-card{padding:16px;border:1px solid #413723;border-radius:16px;background:#111319}.public-info .learn-card p{font-size:13px}.public-info .public-cta{display:inline-block;margin:6px 8px 0 0;padding:10px 16px;border-radius:999px;background:linear-gradient(135deg,#ffe49a,#c18a27);color:#211807;text-decoration:none;font-weight:850}@media(max-width:640px){.public-info section{padding:18px 16px}.public-info .learn-grid{grid-template-columns:1fr}}
 .auth-brand{display:flex;align-items:center;justify-content:center;gap:13px;margin:0 auto 20px}
 .auth-brand img{width:58px;height:58px;border-radius:50%;object-fit:cover;border:2px solid var(--gold);box-shadow:0 0 0 6px #edbd4b18}
-.auth-card{padding:25px 22px;border:1px solid #80612d;border-radius:25px;background:linear-gradient(150deg,#222126,#101217 78%);box-shadow:0 20px 55px #0009}
-.auth-card h1{font-size:25px;line-height:1.15;margin:14px 0 8px;color:#ffe39a;letter-spacing:-.5px}
-.auth-card label{display:block;margin-top:10px}.auth-card input{margin:7px 0 8px}
-.auth-card button{width:100%;margin-top:10px;min-height:50px}
-.auth-card .notice{margin:14px 0 0}.auth-footnote{text-align:center;margin:12px 0 0}
+.auth-card{padding:25px 22px;border:1px solid #80612d;border-radius:25px;background:linear-gradient(150deg,#222126,#101217 78%);box-shadow:0 20px 55px #0009;font-weight:800}
+.auth-card h1{font-size:27px;line-height:1.2;margin:4px 0 18px;color:#ffe39a;letter-spacing:-.5px;font-weight:950;text-align:center}
+.auth-card label{display:block;margin-top:12px;font-size:14px;font-weight:900;color:#ffe39a}.auth-card input{margin:7px 0 8px;font-weight:750;font-size:16px}
+.auth-card button{width:100%;margin-top:10px;min-height:54px;font-size:15px;font-weight:950}
+.auth-card .notice{margin:14px 0 0;font-weight:800;font-size:14px}.auth-footnote{text-align:center;margin:12px 0 0}
+.auth-divider{display:flex;align-items:center;gap:12px;margin:14px 0;color:#ffe39a;font-weight:950;font-size:13px}
+.auth-divider:before,.auth-divider:after{content:"";height:1px;background:#66502a;flex:1}
+.auth-brand .brand{font-size:27px;font-weight:950}
 .nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));justify-items:center;align-items:center;gap:12px;overflow:visible;padding:10px 0 18px}
 .nav button{width:min(100%,112px);aspect-ratio:1;min-height:92px;padding:10px;border-radius:50%;white-space:normal;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.25;font-size:12px;font-weight:900;border:1px solid #6f592e;background:radial-gradient(circle at 30% 20%,#2b2c31,#111318 72%);color:#f1d58c;box-shadow:0 8px 20px #0005}
 .nav button.active{background:linear-gradient(145deg,#ffe39a,#c18a27);color:#201707;border-color:#ffe39a;box-shadow:0 8px 22px #d6a33b44}
@@ -94,21 +97,20 @@ input,textarea,select{border-radius:14px!important}
 </section>
 <section id="authGate" aria-labelledby="gateTitle" hidden>
 <div class="auth-wrap">
-<div class="auth-brand"><img src="assets/fundb-logo.png" alt="FundB logo"><div><div class="brand">FundB Mining</div><div class="sub">MINE • PARTICIPATE • GROW</div></div></div>
+<div class="auth-brand"><img src="assets/fundb-logo.png" alt="FundB logo"><div><div class="brand">FundB Mining</div></div></div>
 <div class="auth-card">
-<span class="pill">WELCOME TO FUNDB</span><h1 id="gateTitle">Your FundB journey starts here</h1>
-<p class="muted">Join a growing global community built around free participation, learning, missions and community growth. Create your account to explore FundB Mining and follow our journey toward the targeted December 2028 FundB Token launch.</p><div class="grid" style="margin:14px 0"><div class="stat"><span class="eyebrow">Join the community</span><strong>Free to join</strong></div><div class="stat"><span class="eyebrow">Community vision</span><strong>December 2028</strong></div></div><p class="muted">Explore the platform, learn, participate and grow with FundB. Future reward programmes will have published eligibility rules before they begin.</p>
+<h1 id="gateTitle">Welcome to FundB</h1>
+<button class="secondary" id="gateGoogleBtn" type="button">Continue with Google</button>
+<div class="auth-divider" aria-hidden="true">OR</div>
 <label for="gateAuthName">Display name</label><input id="gateAuthName" maxlength="40" autocomplete="name" placeholder="Your display name">
 <label for="gateAuthEmail">Email address</label><input id="gateAuthEmail" type="email" autocomplete="email" placeholder="you@example.com">
 <label for="gateAuthPassword">Password</label><input id="gateAuthPassword" type="password" autocomplete="current-password" minlength="8" placeholder="At least 8 characters">
-<button class="primary" id="gateRegisterBtn" type="button">Create my account</button>
-<button class="secondary" id="gateLoginBtn" type="button">Sign in to FundB</button>
+<button class="primary" id="gateRegisterBtn" type="button">Create account with email</button>
+<button class="secondary" id="gateLoginBtn" type="button">Sign in with email</button>
 <button class="ghost" id="gateResetBtn" type="button">Forgot password?</button>
-<p id="gateAuthStatus" class="notice" role="status" aria-live="polite">Checking your secure FundB connection…</p>
-<p class="muted auth-footnote">Use an email address you can access. Never share your password or verification code.</p>
-
+<p id="gateAuthStatus" class="notice" role="status" aria-live="polite">Checking secure connection…</p>
 </div>
-<div class="public-info">
+<div class="public-info" hidden>
   <section aria-labelledby="aboutFundB"><h2 id="aboutFundB">About FundB Mining</h2>
     <p>FundB Mining is a free-to-join community project focused on digital learning, participation and responsible exploration of blockchain technology. Members can create an account to access the FundB community interface, review project updates and follow the development roadmap. FundB is a developing project; features are introduced only when their supporting services and safeguards are ready.</p>
     <p>The project is working toward a proposed FUNDB token launch target in December 2028. This is a development target, not a promise that a token will launch on that date, have a market price, or provide a financial return. Testnet assets and preview balances are not cash, deposits or withdrawable cryptocurrency.</p>
@@ -850,10 +852,17 @@ catch(e){
   byId('gateAuthStatus').textContent = message;
 }
 const gateStatus=(message,bad=false)=>{const el=byId('gateAuthStatus');el.textContent=message;el.style.borderColor=bad?'#9b4545':'#6b5423';};
-const gateBusy=busy=>['gateRegisterBtn','gateLoginBtn','gateResetBtn'].forEach(id=>byId(id).disabled=busy);
+const gateBusy=busy=>['gateGoogleBtn','gateRegisterBtn','gateLoginBtn','gateResetBtn'].forEach(id=>byId(id).disabled=busy);
+byId('gateGoogleBtn').addEventListener('click',()=>{
+ try{
+  gateBusy(true);gateStatus('Connecting securely to Google…');
+  const returnUrl=location.origin+location.pathname+location.search;
+  account.createOAuth2Session('google',returnUrl,returnUrl);
+ }catch(e){gateStatus(getError(e),true);gateBusy(false);}
+});
 byId('gateRegisterBtn').addEventListener('click',async()=>{
  const name=byId('gateAuthName').value.trim(),email=byId('gateAuthEmail').value.trim(),password=byId('gateAuthPassword').value;
- if(!name||!email||password.length<8){gateStatus('Enter your display name, a valid email and a password of at least 8 characters.',true);return;}
+ if(!name||!email||password.length<8){gateStatus('Enter your display name, valid email and password of at least 8 characters.',true);return;}
  try{gateBusy(true);gateStatus('Creating your secure FundB account…');const referralCode=getPendingReferralCode();await account.create(ID.unique(),email,password,name);await account.createEmailPasswordSession(email,password);const user=await account.get();await showSignedIn(user,referralCode);byId('gateAuthPassword').value='';}
  catch(e){gateStatus(getError(e),true);}finally{gateBusy(false);}
 });
