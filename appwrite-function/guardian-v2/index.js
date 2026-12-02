@@ -259,10 +259,10 @@ function significantWords(value) {
 async function createFreeCurrentAffairsTask(body, userId, country, taskIndex) {
   const feedUrl = 'https://news.google.com/rss?hl=en&gl=' + encodeURIComponent(country) + '&ceid=' + encodeURIComponent(country + ':en');
   const xml = await fetchNewsFeed(feedUrl);
-  const items = [...xml.matchAll(/<item(?:\\s[^>]*)?>([\\s\\S]*?)<\/item>/gi)].map(match => {
+  const items = [...xml.matchAll(/<item(?:\s[^>]*)?>([\s\S]*?)<\/item>/gi)].map(match => {
     const item = match[1];
     const title = rssField(item, 'title');
-    const linkMatch = item.match(/<link(?:\\s[^>]*)?>([\\s\\S]*?)<\/link>/i);
+    const linkMatch = item.match(/<link(?:\s[^>]*)?>([\s\S]*?)<\/link>/i);
     const link = linkMatch ? xmlText(linkMatch[1]) : '';
     const published = rssField(item, 'pubDate');
     const source = rssField(item, 'source') || 'Google News';
