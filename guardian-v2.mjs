@@ -343,7 +343,7 @@ async function submitCurrentAffairs() {
     });
     currentAffairsVerified = result.verified === true;
     if (currentAffairsVerified) advanceTaskIndex();
-    const label = result.verified ? 'SUPPORTED BY SOURCES' : String(result.verdict || 'UNVERIFIED').replaceAll('_', ' ').toUpperCase();
+    const label = result.mode === 'free-headline-check' ? (result.verified ? 'HEADLINE KEYWORD MATCH' : 'NOT ENOUGH HEADLINE MATCH') : (result.verified ? 'SUPPORTED BY SOURCES' : String(result.verdict || 'UNVERIFIED').replaceAll('_', ' ').toUpperCase());
     setText('guardianCurrentVerdict', label);
     setText('guardianCurrentFindings', result.findings || 'No further findings were returned.');
     setText('guardianCurrentCorrection', result.correction || '');
@@ -351,7 +351,7 @@ async function submitCurrentAffairs() {
     $('guardianCurrentResult').hidden = false;
     $('guardianCurrentContinue').hidden = false;
     $('guardianCurrentContinue').textContent = result.verified ? 'Continue to sentence task' : 'Try another current-affairs question';
-    status(result.verified ? 'Your answer is supported by the cited sources.' : 'Guardian could not confirm this answer. Try another question to complete this task.', !result.verified);
+    status(result.mode === 'free-headline-check' ? (result.verified ? 'Your answer matches key words in the linked headline. This is a basic check, not independent fact verification.' : 'Your answer did not match enough headline key words. Re-read the source and try again.') : (result.verified ? 'Your answer is supported by the cited sources.' : 'Guardian could not confirm this answer. Try another question to complete this task.'), !result.verified);
     speak(result.findings || label);
   } catch (error) {
     status(error.message || 'Guardian could not verify this answer.', true);
@@ -399,10 +399,10 @@ async function submitSentence() {
   stopTimer();
   $('guardianSentenceSubmit').disabled = true;
   $('guardianSentenceSpeak').disabled = true;
-  status('Checking whether your sentence is meaningful and uses the word correctly…');
+  status('Running the free basic English sentence-structure check…');
   try {
     const result = await callGuardian('guardianSentenceCheck', { word: currentWord, sentence, sentenceChallengeToken: currentSentenceChallengeToken });
-    setText('guardianSentenceVerdict', result.meaningful ? 'MEANINGFUL SENTENCE' : 'NEEDS IMPROVEMENT');
+    setText('guardianSentenceVerdict', result.mode === 'free-rule-check' ? (result.meaningful ? 'BASIC STRUCTURE CHECK PASSED' : 'NEEDS IMPROVEMENT') : (result.meaningful ? 'MEANINGFUL SENTENCE' : 'NEEDS IMPROVEMENT'));
     setText('guardianSentenceFeedback', result.feedback || result.reason || '');
     $('guardianSentenceResult').hidden = false;
     sentenceVerified = result.meaningful === true;
@@ -410,7 +410,7 @@ async function submitSentence() {
     $('guardianSentenceInput').disabled = sentenceVerified;
     $('guardianSentenceSubmit').disabled = sentenceVerified;
     $('guardianSentenceSpeak').disabled = sentenceVerified;
-    status(result.meaningful ? 'Your sentence is meaningful and uses the required word.' : 'Please improve your sentence and submit again to complete Guardian.', !result.meaningful);
+    status(result.mode === 'free-rule-check' ? (result.meaningful ? 'Your sentence passed basic English structure checks. This is not an AI meaning assessment.' : 'Please improve the sentence using the guidance shown.') : (result.meaningful ? 'Your sentence is meaningful and uses the required word.' : 'Please improve your sentence and submit again to complete Guardian.'), !result.meaningful);
     if (result.meaningful) {
       speak(result.feedback || result.reason || 'Sentence check complete.');
     } else {
@@ -480,7 +480,7 @@ $('guardianSentenceSubmit').addEventListener('click', submitSentence);
 $('guardianSentenceSpeak').addEventListener('click', () => speechInput('guardianSentenceInput', 'guardianSentenceSpeak'));
 $('guardianFinishBtn').addEventListener('click', finish);
 $('guardianSentenceRetryBtn').addEventListener('click', startSentenceTask);
-$('guardianVoiceStart').addEventListener('click', () => startRealtimeVoice().catch(error => status(error.message || 'Guardian voice could not start.', true)));
+if ($('guardianVoiceStart')) { $('guardianVoiceStart').hidden = true; status('Free Guardian mode: live AI voice is paused. Use the browser speech-input buttons or type your answer.'); }
 $('guardianVoiceStop').addEventListener('click', () => { stopRealtimeVoice(); status('Guardian voice stopped.'); });
 $('guardianSignOutBtn').addEventListener('click', async () => {
   stopTimer();
