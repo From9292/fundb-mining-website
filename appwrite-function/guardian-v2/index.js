@@ -332,7 +332,7 @@ function checkFreeSentence(word, sentence) {
   const normalized = String(sentence || '').toLowerCase();
   const containsWord = new RegExp('(^|[^a-z])' + word + '([^a-z]|$)', 'i').test(normalized);
   const hasSentenceShape = words.length >= 5 && /[.!?]$/.test(sentence.trim());
-  const commonVerbs = /\b(am|are|is|was|were|be|been|being|have|has|had|do|does|did|make|makes|made|build|builds|built|help|helps|helped|learn|learns|learned|share|shares|shared|respect|respects|respected|show|shows|showed|grow|grows|grew|work|works|worked|support|supports|supported|improve|improves|improved|create|creates|created|keep|keeps|kept|give|gives|gave|use|uses|used|become|becomes|became|feel|feels|felt|find|finds|found|bring|brings|brought|care|cares|cared|matter|matters|means|mean|means|can|will|should|must)\b/i.test(sentence);
+  const commonVerbs = /\b(am|are|is|was|were|be|been|being|have|has|had|do|does|did|make|makes|made|build|builds|built|help|helps|helped|learn|learns|learned|share|shares|shared|respect|respects|respected|show|shows|showed|grow|grows|grew|work|works|worked|support|supports|supported|improve|improves|improved|create|creates|created|keep|keeps|kept|give|gives|gave|use|uses|used|become|becomes|became|feel|feels|felt|find|finds|found|bring|brings|brought|care|cares|cared|matter|matters|means|mean|means|can|will|should|must)\b/i;
   const meaningful = containsWord && hasSentenceShape && commonVerbs.test(sentence);
   return {
     ok: true,
