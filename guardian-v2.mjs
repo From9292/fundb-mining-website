@@ -308,11 +308,13 @@ async function submitCurrentAffairs() {
       advanceTaskIndex();
     }
     currentAffairsVerified = currentAffairsPasses >= 2;
-    const label = result.mode === 'country-history-fallback'
-      ? (passed ? 'COUNTRY HISTORY BACKUP · CORRECT' : 'COUNTRY HISTORY BACKUP · TRY AGAIN')
-      : (result.mode === 'ai-country-quiz'
+    const label = result.mode === 'country-answer-basic-fallback'
+      ? (passed ? 'BASIC ANSWER MATCH · AI UNAVAILABLE' : 'BASIC ANSWER NOT MATCHED · AI UNAVAILABLE')
+      : (result.mode === 'country-history-fallback'
+        ? (passed ? 'COUNTRY HISTORY BACKUP · CORRECT' : 'COUNTRY HISTORY BACKUP · TRY AGAIN')
+        : (result.mode === 'ai-country-quiz'
         ? (passed ? 'AI COUNTRY ANSWER · VERIFIED' : 'NOT CORRECT YET · NEW QUESTION')
-        : (result.mode === 'free-headline-check' ? (passed ? 'HEADLINE KEYWORD MATCH · VERIFIED' : 'NOT VERIFIED · NEW QUESTION') : (passed ? 'SUPPORTED BY SOURCES · VERIFIED' : String(result.verdict || 'UNVERIFIED').replaceAll('_', ' ').toUpperCase())));
+        : (result.mode === 'free-headline-check' ? (passed ? 'HEADLINE KEYWORD MATCH · VERIFIED' : 'NOT VERIFIED · NEW QUESTION') : (passed ? 'SUPPORTED BY SOURCES · VERIFIED' : String(result.verdict || 'UNVERIFIED').replaceAll('_', ' ').toUpperCase()))));
     setText('guardianCurrentVerdict', label);
     setText('guardianCurrentFindings', result.findings || 'No further findings were returned.');
     setText('guardianCurrentCorrection', result.correction || '');
@@ -323,7 +325,7 @@ async function submitCurrentAffairs() {
       const next = currentAffairsPasses < 2
         ? 'The answer is verified. Moving automatically to current-affairs task 2 of 2.'
         : 'The second answer is verified. Both current-affairs tasks are complete. Moving to task 3.';
-      status(next + (result.mode === 'country-history-fallback' ? ' This was a national-history backup question; AI is still unavailable.' : result.mode === 'free-headline-check' ? ' Legacy headline keyword mode; not AI fact verification.' : ''));
+      status(next + (result.mode === 'country-history-fallback' ? ' This was a national-history backup question; AI is still unavailable.' : result.mode === 'country-answer-basic-fallback' ? ' AI grading was unavailable; a basic text match was used.' : result.mode === 'free-headline-check' ? ' Legacy headline keyword mode; not AI fact verification.' : ''));
       speak(result.findings || 'Answer verified. Moving to the next task.');
       setTimeout(() => {
         if (currentAffairsPasses < 2) startCurrentAffairs();
