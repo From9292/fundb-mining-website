@@ -170,11 +170,11 @@ input,textarea,select{border-radius:14px!important}
   <button class="secondary" id="guardianStartBtn" hidden>Generate current-affairs question</button>
 </div>
 <div id="guardianCurrentStep" class="card" hidden>
-  <div class="row"><h3>Task 2 of 3 · Current affairs</h3><span class="pill" id="guardianTaskNumber">Task 1 of 300</span></div>
+  <div class="row"><h3>Tasks 1 &amp; 2 of 3 · Current affairs</h3><span class="pill" id="guardianTaskNumber">Task 1 of 300</span></div>
   <p class="muted" id="guardianQuestionTopic"></p>
   <p id="guardianQuestionText" style="font-size:17px;font-weight:800;line-height:1.55"></p>
   <div class="progress"><div class="bar" id="guardianTimerBar"></div></div>
-  <p class="muted" id="guardianTimer" aria-live="off">15 seconds</p>
+  <p class="muted" id="guardianTimer" aria-live="off">60 seconds</p>
   <div id="guardianQuestionSources" class="muted"></div>
   <label for="guardianCurrentAnswer">Your answer (type or use speech input)</label>
   <textarea id="guardianCurrentAnswer" maxlength="1200" rows="3" placeholder="Enter your answer..." ></textarea>
@@ -189,9 +189,9 @@ input,textarea,select{border-radius:14px!important}
 </div>
 <div id="guardianSentenceStep" class="card" hidden>
   <h3>Task 3 of 3 · Make a sentence</h3>
-  <p class="muted">Use this random word in a meaningful sentence before the 15-second timer ends.</p>
+  <p class="muted">Use this random word in a meaningful sentence before the 60-second timer ends. Guardian will offer a fresh word if you need another attempt.</p>
   <p id="guardianRequiredWord" style="font-size:26px;font-weight:900;color:var(--gold2)"></p>
-  <div class="progress"><div class="bar" id="guardianSentenceTimerBar" style="width:100%"></div></div><p class="muted" id="guardianSentenceTimer">15 seconds</p>
+  <div class="progress"><div class="bar" id="guardianSentenceTimerBar" style="width:100%"></div></div><p class="muted" id="guardianSentenceTimer">60 seconds</p>
   <label for="guardianSentenceInput">Your sentence</label>
   <textarea id="guardianSentenceInput" maxlength="700" rows="3" placeholder="Write a meaningful sentence..."></textarea>
   <div class="row"><button class="secondary" id="guardianSentenceSpeak">Speak sentence</button><button class="primary" id="guardianSentenceSubmit">Check sentence</button></div>
@@ -201,7 +201,7 @@ input,textarea,select{border-radius:14px!important}
 </div>
 <div id="guardianCompleteStep" class="card" hidden>
   <h3>Guardian practice complete</h3>
-  <p class="muted">Your three tasks have ended. This educational practice does not change your FundB profile, balance, mining eligibility, or rewards.</p>
+  <p class="muted">All three tasks have been passed. This educational practice does not change your FundB profile, balance, mining eligibility, or rewards.</p>
   <button class="primary" id="guardianRestartBtn">Start another practice cycle</button>
 </div>
 <div class="card"><p class="muted">Current-affairs tasks are generated from live sources. The 300-task sequence is a local practice counter in this preview; persistent cross-device no-repeat tracking and rewards eligibility are not enabled.</p></div>
