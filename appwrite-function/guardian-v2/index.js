@@ -332,7 +332,8 @@ function checkCountryHistoryFallback(challenge, answer) {
   };
 }
 async function createAiCountryQuestion(body, userId, country, taskIndex) {
-  let response;\n  try { response = await openAi(countryQuizPrompt(countryDisplayName(country), body.recentQuestions), true); }\n  catch (err) { if (isOpenAiQuotaError(err)) return createCountryFactsFallback(body, userId, country, taskIndex); throw err; }
+  let response;
+  try { response = await openAi(countryQuizPrompt(countryDisplayName(country), body.recentQuestions), true); }\n  catch (err) { if (isOpenAiQuotaError(err)) return createCountryFactsFallback(body, userId, country, taskIndex); throw err; }
   const quiz = parseJsonText(extractOutputText(response));
   const question = String(quiz.question || '').trim().slice(0, 500);
   const answer = String(quiz.answer || '').trim().slice(0, 300);
