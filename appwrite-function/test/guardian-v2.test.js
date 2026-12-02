@@ -202,13 +202,14 @@ test('issues a user-bound, expiring sentence challenge and rejects a mismatched 
   delete process.env.OPENAI_API_KEY;
 });
 
-test('requires the configured AI service instead of silently falling back to headline keyword checks', async () => {
+test('uses the reviewed country-history backup when the AI key is not configured', async () => {
   delete process.env.OPENAI_API_KEY;
   mockAccountRequest();
   const res = await invoke({ action: 'guardianQuestion', country: 'NG', taskIndex: 1 });
-  assert.equal(res.statusCode, 503);
-  assert.equal(res.payload.code, 'GUARDIAN_AI_NOT_CONFIGURED');
-  assert.equal(res.payload.ok, false);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.payload.mode, 'country-history-fallback');
+  assert.equal(res.payload.ok, true);
+  assert.match(res.payload.notice, /not a live current-affairs question/i);
 });
 test('rejects unsupported Guardian actions after authentication', async () => {
   mockAccountRequest();
