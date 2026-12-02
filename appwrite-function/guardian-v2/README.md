@@ -18,22 +18,23 @@ Use the already separate Appwrite Function **FundBGuardianStagingAPI** for stagi
 
 - `APPWRITE_FUNCTION_PROJECT_ID`: supplied automatically by Appwrite
 - `APPWRITE_FUNCTION_API_ENDPOINT`: supplied automatically by Appwrite, expected to end in `/v1`
-- `FUNDB_GUARDIAN_CHALLENGE_SECRET`: random secret of at least 32 UTF-8 bytes, stored only as an Appwrite Function secret. Required for the free staging configuration; it derives the AES-256-GCM challenge-token key. Do not rely on an OpenAI key as a fallback.
+- `FUNDB_GUARDIAN_CHALLENGE_SECRET`: random secret of at least 32 UTF-8 bytes, stored only as an Appwrite Function secret. Required for AES-256-GCM challenge-token encryption.
 - `FUNDB_GUARDIAN_DATABASE_ID`: the dedicated Appwrite database ID for Guardian challenge persistence.
 - `FUNDB_GUARDIAN_TABLE_ID`: the dedicated `guardian_challenges` table ID.
-- `OPENAI_API_KEY` and `FUNDB_GUARDIAN_MODEL`: not required by the free fallback. No OpenAI Responses or Realtime requests are made by the free current-affairs or sentence task paths.
+- `OPENAI_API_KEY`: required server-side for AI-generated country questions and AI answer grading. Never expose it to the browser.
+- `FUNDB_GUARDIAN_MODEL`: optional model override; defaults to `gpt-6.2-astra`, which supports Responses API web search.
 
 Never put these secrets in the browser, website source, Android assets, GitHub repository, or local storage.
 
 ## Actions
 
-- `guardianQuestion`: requires a two-letter ISO country code and taskIndex 1–300. Fetches a country-scoped public Google News RSS feed, selects a recent headline, and provides its HTTPS article link. The question asks the user to summarize the reported event. The headline reference is encrypted in an AES-256-GCM challenge token and persisted only as an encrypted payload. The challenge expires after five minutes.
-- `guardianAnswer`: compares significant words in the submitted answer with the hidden headline. A match is labelled `headline_match`; it is **not** independent verification of the full article, the user's understanding, or the truth of every claim. An insufficient keyword match does not pass.
-- `guardianSentenceWord`: returns a cryptographically selected word and an encrypted, user-bound sentence challenge token that expires after 90 seconds.
+- `guardianQuestion`: requires a two-letter ISO country code and taskIndex 1–300. Uses the OpenAI Responses API with required web search to generate one simple factual question about the selected country. Questions may cover national history (for example, independence dates), national institutions, current officeholders, or recent national developments. The model must verify the fact with web sources; at least one cited HTTPS source is required. The correct answer and explanation are kept inside the encrypted, user-bound challenge; they are not sent to the browser.
+- `guardianAnswer`: uses the AI model to judge the user's answer against the hidden verified answer and explanation. It accepts reasonable equivalent wording, spelling variations, and abbreviations rather than requiring exact headline keywords. The challenge is redeemed once, including replay protection.
+- `guardianSentenceWord`: returns a cryptographically selected word and an encrypted, user-bound sentence challenge token that expires after seven days.
 - `guardianSentenceCheck`: uses a basic English-language rule check for required-word presence, minimum length, terminal punctuation, and a common verb. Failed attempts do not consume the challenge; a successful attempt is redeemed once. This is not an AI assessment of meaning, grammar, identity, or intelligence.
 - `guardianVoiceToken`: intentionally returns `GUARDIAN_VOICE_FREE_FALLBACK`. The UI hides live AI voice while the no-cost version is active. Device speech synthesis and browser speech recognition may be used where supported; typed answers remain available.
 
-The frontend presents three tasks in order: (1) user selects a country; (2) user summarizes a linked country-scoped news headline within 60 seconds; (3) user writes or speaks a sentence using Guardian's random word within 30 seconds. The current-affairs task is a headline keyword exercise, not a fact-check or identity verification. Country selection is user-supplied context only.
+The frontend presents three tasks in order: (1) the user selects a country; (2) Guardian AI asks two simple source-backed factual questions about that selected country, including national history and current affairs; (3) the user writes or speaks a sentence using Guardian's random word. There are no countdown timers. Current-affairs questions are generated and graded by AI using web-verified source context. Country selection is user-supplied context only.
 
 ## Important 300-task behavior
 
@@ -45,9 +46,9 @@ The API supports task sequence numbers 1–300 and accepts recent question texts
 - Every action requires an authenticated Appwrite user JWT, verified against the same existing FundB Appwrite project.
 - No user-supplied user ID is trusted.
 - No profile, reward, mining, referral, ledger, device registry, or wallet writes occur.
-- Guardian's current-affairs result is a headline keyword comparison only. It is not independent fact verification, KYC, proof of location, fraud detection, account eligibility, or grounds to award FUNDB.
+- AI current-affairs answers are judged against source-backed question context, but this is an educational verification task, not KYC, proof of location, fraud detection, account eligibility, or grounds to award FUNDB.
 - The free sentence result is a basic English structure check, not an AI assessment.
-- OpenAI-powered current-affairs, sentence assessment, and Realtime voice are disabled in free mode; no paid API credits are required for the fallback task paths.
+- OpenAI-powered country question generation and answer grading require a valid server-side API key and incur API usage costs. Sentence checks remain basic English structure checks, not AI grammar or meaning assessments. Realtime voice remains separate from the two country-knowledge questions.
 - The country is self-selected context, not proof of the user's physical location.
 
 ## Local tests
@@ -58,4 +59,4 @@ Run from `appwrite-function`:
 node --test test/guardian-v2.test.js
 ```
 
-These tests use mocked Appwrite rows, account responses, and public news feed responses. They do not prove that the live Appwrite table permissions, function API-key scopes, public RSS feed availability, browser login, or Android browser speech support are configured. Those require staging integration tests.
+These tests use mocked Appwrite rows, account responses, and OpenAI Responses API results. They do not prove that the live Appwrite table permissions, function API-key scopes, OpenAI billing/key configuration, browser login, or Android browser speech support are configured. Those require staging integration tests.
