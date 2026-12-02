@@ -5,6 +5,7 @@ const https = require('node:https');
 const { EventEmitter } = require('node:events');
 
 const originalRequest = https.request;
+const originalGet = https.get;
 const envNames = [
   'APPWRITE_FUNCTION_PROJECT_ID',
   'APPWRITE_FUNCTION_API_ENDPOINT',
@@ -111,6 +112,23 @@ function mockProvider(responses, calls = []) {
   return calls;
 }
 
+
+function mockNewsFeed(xml = '<rss><channel><item><title>National Planning Commission announces new national programme</title><link>https://news.example.org/report</link><pubDate>Tue, 01 Dec 2026 10:00:00 GMT</pubDate><source>BBC News</source></item></channel></rss>') {
+  https.get = (url, options, callback) => {
+    const req = new EventEmitter();
+    req.destroy = err => req.emit('error', err);
+    const response = new EventEmitter();
+    response.statusCode = 200;
+    response.setEncoding = () => {};
+    queueMicrotask(() => {
+      callback(response);
+      response.emit('data', xml);
+      response.emit('end');
+    });
+    return req;
+  };
+}
+
 function handler() {
   delete require.cache[require.resolve('../guardian-v2/index.js')];
   return require('../guardian-v2/index.js');
@@ -183,12 +201,16 @@ test('issues a user-bound, expiring sentence challenge and rejects a mismatched 
   delete process.env.OPENAI_API_KEY;
 });
 
-test('does not pretend AI question generation works without server-side OpenAI configuration', async () => {
+test('uses the free country news-feed fallback without requiring OpenAI API credits', async () => {
+  delete process.env.OPENAI_API_KEY;
   mockAccountRequest();
+  mockNewsFeed();
   const res = await invoke({ action: 'guardianQuestion', country: 'NG', taskIndex: 1 });
-  assert.equal(res.statusCode, 503);
-  assert.equal(res.payload.code, 'GUARDIAN_AI_NOT_CONFIGURED');
-  assert.equal(res.payload.question, undefined);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.payload.ok, true);
+  assert.equal(res.payload.mode, 'free-headline-check');
+  assert.equal(res.payload.sources[0].url, 'https://news.example.org/report');
+  assert.equal(JSON.stringify(res.payload).includes('National Planning Commission announces'), false);
 });
 test('rejects unsupported Guardian actions after authentication', async () => {
   mockAccountRequest();
@@ -198,121 +220,86 @@ test('rejects unsupported Guardian actions after authentication', async () => {
 });
 
 
-test('generates a live-sourced question with an encrypted hidden answer', async () => {
-  process.env.OPENAI_API_KEY = 'test-only-placeholder';
-  const calls = mockProvider([{
-    output: [{
-      type: 'message',
-      content: [{
-        type: 'output_text',
-        text: JSON.stringify({
-          question: 'Which agency announced the new national programme this month?',
-          referenceAnswer: 'The National Planning Commission',
-          explanation: 'The announcement was reported in current coverage.',
-          topic: 'Public policy',
-          publishedDate: '2026-12-01'
-        }),
-        annotations: [{ type: 'url_citation', title: 'Recent report', url: 'https://news.example.org/report' }]
-      }]
-    }]
-  }]);
-  const res = await invoke({ action: 'guardianQuestion', country: 'NG', taskIndex: 1, recentQuestions: [] });
+test('creates a country news challenge and keeps its reference headline encrypted', async () => {
+  delete process.env.OPENAI_API_KEY;
+  mockAccountRequest();
+  mockNewsFeed();
+  const res = await invoke({ action: 'guardianQuestion', country: 'NG', taskIndex: 4, recentQuestions: [] });
   assert.equal(res.statusCode, 200);
   assert.equal(res.payload.ok, true);
-  assert.equal(res.payload.taskIndex, 1);
-  assert.match(res.payload.challengeToken, /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/);
-  assert.equal(JSON.stringify(res.payload).includes('The National Planning Commission'), false);
-  const providerCall = calls.find(call => call.url === 'https://api.openai.com/v1/responses');
-  assert.equal(providerCall.body.tool_choice, 'required');
-  assert.equal(providerCall.body.tools[0].type, 'web_search');
+  assert.equal(res.payload.taskIndex, 4);
+  assert.equal(res.payload.mode, 'free-headline-check');
+  assert.match(res.payload.challengeToken, /^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$/);
+  assert.equal(JSON.stringify(res.payload).includes('National Planning Commission announces'), false);
+  assert.equal([...mockRows.values()].filter(row => row.recordType === 'challenge').length, 1);
 });
-test('only marks a current-affairs answer supported when live HTTPS citations are returned', async () => {
-  process.env.OPENAI_API_KEY = 'test-only-placeholder';
-  const calls = mockProvider([
-    {
-      output: [{
-        type: 'message',
-        content: [{
-          type: 'output_text',
-          text: JSON.stringify({
-            question: 'Which agency announced the new national programme this month?',
-            referenceAnswer: 'The National Planning Commission',
-            explanation: 'The announcement was reported in current coverage.',
-            topic: 'Public policy',
-            publishedDate: '2026-12-01'
-          }),
-          annotations: [{ type: 'url_citation', title: 'Recent report', url: 'https://news.example.org/report' }]
-        }]
-      }]
-    },
-    {
-      output: [{
-        type: 'message',
-        content: [{
-          type: 'output_text',
-          text: JSON.stringify({
-            verdict: 'supported',
-            findings: 'The answer matches current reporting.',
-            correction: '',
-            limitations: 'Sources may update.'
-          }),
-          annotations: [{ type: 'url_citation', title: 'Current source', url: 'https://news.example.org/confirm' }]
-        }]
-      }]
-    }
-  ]);
+test('headline comparison clearly reports a keyword match, not AI fact verification', async () => {
+  delete process.env.OPENAI_API_KEY;
+  mockAccountRequest();
+  mockNewsFeed();
   const question = await invoke({ action: 'guardianQuestion', country: 'NG', taskIndex: 7 });
   const answer = await invoke({
     action: 'guardianAnswer',
     challengeToken: question.payload.challengeToken,
-    answer: 'The National Planning Commission'
+    answer: 'The National Planning Commission announced the new national programme.'
   });
   assert.equal(question.statusCode, 200);
   assert.equal(answer.statusCode, 200);
   assert.equal(answer.payload.verified, true);
-  assert.equal(answer.payload.verdict, 'supported');
-  assert.equal(answer.payload.sources[0].url, 'https://news.example.org/confirm');
-  assert.equal(calls.filter(call => call.url === 'https://api.openai.com/v1/responses').length, 2);
+  assert.equal(answer.payload.verdict, 'headline_match');
+  assert.equal(answer.payload.mode, 'free-headline-check');
+  assert.match(answer.payload.findings, /not independent fact verification/i);
+  assert.equal(answer.payload.sources[0].url, 'https://news.example.org/report');
 });
-test('persists a challenge and rejects a second redemption', async () => {
-  process.env.OPENAI_API_KEY = 'test-only-placeholder';
-  mockProvider([
-    {
-      output: [{
-        type: 'message',
-        content: [{
-          type: 'output_text',
-          text: JSON.stringify({
-            question: 'Which agency announced the new national programme this month?',
-            referenceAnswer: 'The National Planning Commission',
-            explanation: 'The announcement was reported in current coverage.',
-            topic: 'Public policy',
-            publishedDate: '2026-12-01'
-          }),
-          annotations: [{ type: 'url_citation', title: 'Recent report', url: 'https://news.example.org/report' }]
-        }]
-      }]
-    },
-    {
-      output: [{
-        type: 'message',
-        content: [{
-          type: 'output_text',
-          text: JSON.stringify({ verdict: 'supported', findings: 'Matches reporting.', correction: '', limitations: '' }),
-          annotations: [{ type: 'url_citation', title: 'Current source', url: 'https://news.example.org/confirm' }]
-        }]
-      }]
-    }
-  ]);
+test('persists and redeems a current-affairs challenge only once', async () => {
+  delete process.env.OPENAI_API_KEY;
+  mockAccountRequest();
+  mockNewsFeed();
   const question = await invoke({ action: 'guardianQuestion', country: 'NG', taskIndex: 9 });
   assert.equal(question.statusCode, 200);
-  const first = await invoke({ action: 'guardianAnswer', challengeToken: question.payload.challengeToken, answer: 'The National Planning Commission' });
+  const answer = 'The National Planning Commission announced the new national programme.';
+  const first = await invoke({ action: 'guardianAnswer', challengeToken: question.payload.challengeToken, answer });
   assert.equal(first.statusCode, 200);
-  const replay = await invoke({ action: 'guardianAnswer', challengeToken: question.payload.challengeToken, answer: 'The National Planning Commission' });
+  const replay = await invoke({ action: 'guardianAnswer', challengeToken: question.payload.challengeToken, answer });
   assert.equal(replay.statusCode, 409);
   assert.equal(replay.payload.code, 'CHALLENGE_ALREADY_USED');
 });
-
+test('a failed sentence attempt can be corrected before the challenge is consumed', async () => {
+  mockAccountRequest();
+  const issued = await invoke({ action: 'guardianSentenceWord' });
+  assert.equal(issued.statusCode, 200);
+  const word = issued.payload.word;
+  const first = await invoke({
+    action: 'guardianSentenceCheck',
+    word,
+    sentence: word + ' people things.',
+    sentenceChallengeToken: issued.payload.sentenceChallengeToken
+  });
+  assert.equal(first.statusCode, 200);
+  assert.equal(first.payload.meaningful, false);
+  const corrected = await invoke({
+    action: 'guardianSentenceCheck',
+    word,
+    sentence: 'Our ' + word + ' works together to build trust.',
+    sentenceChallengeToken: issued.payload.sentenceChallengeToken
+  });
+  assert.equal(corrected.statusCode, 200);
+  assert.equal(corrected.payload.meaningful, true);
+  const replay = await invoke({
+    action: 'guardianSentenceCheck',
+    word,
+    sentence: 'Our ' + word + ' works together to build trust.',
+    sentenceChallengeToken: issued.payload.sentenceChallengeToken
+  });
+  assert.equal(replay.statusCode, 409);
+});
+test('free mode reports live AI voice as unavailable without contacting OpenAI', async () => {
+  delete process.env.OPENAI_API_KEY;
+  mockAccountRequest();
+  const res = await invoke({ action: 'guardianVoiceToken' });
+  assert.equal(res.statusCode, 503);
+  assert.equal(res.payload.code, 'GUARDIAN_VOICE_FREE_FALLBACK');
+});
 test('rejects expired or tampered encrypted challenge tokens', async () => {
   process.env.OPENAI_API_KEY = 'test-only-placeholder';
   mockAccountRequest();
@@ -369,6 +356,7 @@ test('downgrades a model pass to unverified when no live HTTPS source citation e
 
 test.after(() => {
   https.request = originalRequest;
+  https.get = originalGet;
   for (const name of envNames) {
     if (originalEnv[name] === undefined) delete process.env[name];
     else process.env[name] = originalEnv[name];
