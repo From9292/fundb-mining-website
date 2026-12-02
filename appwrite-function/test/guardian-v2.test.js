@@ -243,7 +243,7 @@ test('creates a country-specific AI question with a reliable cited source', asyn
 test('falls back safely to a country-specific history question when OpenAI quota is exhausted', async () => {
   process.env.OPENAI_API_KEY = 'test-only-placeholder';
   mockProvider([{ __httpStatus: 429, error: { code: 'insufficient_quota', type: 'insufficient_quota' } }]);
-  const question = await invoke({ action: 'guardianQuestion', country: 'NG', taskIndex: 12 });
+  const question = await invoke({ action: 'guardianQuestion', country: 'NG', taskIndex: 11 });
   assert.equal(question.statusCode, 200);
   assert.equal(question.payload.mode, 'country-history-fallback');
   assert.match(question.payload.question, /Nigeria/);
@@ -257,6 +257,16 @@ test('falls back safely to a country-specific history question when OpenAI quota
   assert.equal(answer.statusCode, 200);
   assert.equal(answer.payload.verified, true);
   assert.equal(answer.payload.mode, 'country-history-fallback');
+  const secondQuestion = await invoke({ action: 'guardianQuestion', country: 'NG', taskIndex: 12 });
+  assert.equal(secondQuestion.statusCode, 200);
+  assert.match(secondQuestion.payload.question, /on what date/i);
+  const secondAnswer = await invoke({
+    action: 'guardianAnswer',
+    challengeToken: secondQuestion.payload.challengeToken,
+    answer: '1 October 1960'
+  });
+  assert.equal(secondAnswer.statusCode, 200);
+  assert.equal(secondAnswer.payload.verified, true);
   delete process.env.OPENAI_API_KEY;
 });
 test('does not sign out or pretend to have an offline current-affairs answer for unsupported countries when quota is exhausted', async () => {
