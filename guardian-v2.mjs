@@ -31,8 +31,6 @@ function populateCountries() {
 populateCountries();
 const HISTORY_KEY = 'fundb_guardian_v2_history';
 const INDEX_KEY = 'fundb_guardian_v2_task_index';
-let timerId = null;
-let remaining = 60;
 let activeQuestion = null;
 let currentCountry = '';
 let currentWord = '';
@@ -81,44 +79,7 @@ function advanceTaskIndex() {
     localStorage.setItem(indexKey(), String(next));
   } catch (_) {}
 }
-function stopTimer() {
-  if (timerId) clearInterval(timerId);
-  timerId = null;
-}
-function speakThenStartTimer(text, onExpire, barId = 'guardianTimerBar', duration = 60) {
-  let started = false;
-  let watchdog = null;
-  const begin = () => {
-    if (started) return;
-    started = true;
-    if (watchdog) clearTimeout(watchdog);
-    startTimer(onExpire, barId, duration);
-  };
-  watchdog = setTimeout(begin, 8000);
-  speak(text, begin);
-}
-function formatCountdown(seconds) {
-  const minutes = Math.floor(Math.max(0, seconds) / 60);
-  const secs = Math.max(0, seconds) % 60;
-  return minutes + ':' + String(secs).padStart(2, '0');
-}
-function startTimer(onExpire, barId = 'guardianTimerBar', duration = 60) {
-  stopTimer();
-  remaining = duration;
-  setText('guardianTimer', formatCountdown(duration));
-  setText('guardianSentenceTimer', formatCountdown(duration));
-  $(barId).style.width = '100%';
-  timerId = setInterval(() => {
-    remaining -= 1;
-    setText('guardianTimer', formatCountdown(remaining));
-    setText('guardianSentenceTimer', formatCountdown(remaining));
-    $(barId).style.width = Math.max(0, remaining / duration * 100) + '%';
-    if (remaining <= 0) {
-      stopTimer();
-      onExpire();
-    }
-  }, 1000);
-}
+function stopTimer() {}
 function speak(text, onEnd) {
   let completed = false;
   const finish = () => {
@@ -198,7 +159,7 @@ function speechInput(targetId, buttonId) {
   recognition.onresult = event => {
     const text = event.results?.[0]?.[0]?.transcript || '';
     $(targetId).value = text;
-    status('Your spoken answer was captured. Review it and submit before the timer ends.');
+    status('Your spoken answer was captured. Review it and submit when ready.');
   };
   recognition.onerror = () => status('Microphone input did not complete. You can type your answer instead.', true);
   recognition.onend = () => { button.disabled = false; };
@@ -292,7 +253,6 @@ function showStep(step) {
 async function startCurrentAffairs() {
   currentAffairsVerified = currentAffairsPasses >= 2;
   stopRealtimeVoice();
-  stopTimer();
   $('guardianCurrentResult').hidden = true;
   $('guardianCurrentContinue').hidden = true;
   $('guardianCurrentContinue').disabled = true;
@@ -319,15 +279,8 @@ async function startCurrentAffairs() {
     $('guardianCurrentSubmit').disabled = false;
     $('guardianCurrentSpeak').disabled = false;
     showStep('guardianCurrentStep');
-    status('Task ' + (currentAffairsPasses + 1) + ' of 3 is ready. You have 1 minute. Free mode uses headline keyword matching only; it does not independently verify facts or affect balances or rewards.');
-    speakThenStartTimer(result.question, () => {
-      $('guardianCurrentAnswer').disabled = true;
-      $('guardianCurrentSubmit').disabled = true;
-      $('guardianCurrentSpeak').disabled = true;
-      $('guardianCurrentContinue').hidden = true;
-      status('Time is up. Guardian is preparing another question for this task. You can try again until you pass.', true);
-      setTimeout(() => { if (currentAffairsPasses < 2) startCurrentAffairs(); }, 1200);
-    }, 'guardianTimerBar', 60);
+    status('Task ' + (currentAffairsPasses + 1) + ' of 3 is ready. Read the question on screen or listen to it, then answer when ready. Free mode uses headline keyword matching only; it does not independently verify facts or affect balances or rewards.');
+    speak(result.question);
   } catch (error) {
     status(error.message || 'Guardian could not prepare a sourced question.', true);
   } finally {
@@ -338,7 +291,6 @@ async function submitCurrentAffairs() {
   if (!activeQuestion || $('guardianCurrentSubmit').disabled) return;
   const answer = $('guardianCurrentAnswer').value.trim();
   if (!answer) { status('Type or speak your answer first.', true); return; }
-  stopTimer();
   $('guardianCurrentSubmit').disabled = true;
   $('guardianCurrentSpeak').disabled = true;
   $('guardianCurrentContinue').hidden = true;
@@ -405,16 +357,8 @@ async function startSentenceTask() {
     $('guardianSentenceRetryBtn').hidden = true;
     $('guardianFinishBtn').hidden = true;
     showStep('guardianSentenceStep');
-    status('Task 3 of 3 is ready. You have 1 minute to write or speak a sentence using the exact word.');
-    speakThenStartTimer('Your word is ' + currentWord + '. Make a meaningful sentence using this word.', () => {
-      $('guardianSentenceInput').disabled = true;
-      $('guardianSentenceSubmit').disabled = true;
-      $('guardianSentenceSpeak').disabled = true;
-      status('Time is up. Guardian is preparing a fresh word for task 3. Keep trying until you pass.', true);
-      $('guardianFinishBtn').hidden = true;
-      $('guardianSentenceRetryBtn').hidden = true;
-      setTimeout(() => { if (!sentenceVerified) startSentenceTask(); }, 1200);
-    }, 'guardianSentenceTimerBar', 60);
+    status('Task 3 of 3 is ready. Read the green instructions and required word below, or listen to the spoken prompt. Take the time you need, then submit your sentence.');
+    speak('Your word is ' + currentWord + '. Make a meaningful sentence using this word.');
   } catch (error) {
     status(error.message || 'Guardian could not prepare the sentence task.', true);
   } finally {
@@ -424,7 +368,6 @@ async function startSentenceTask() {
 async function submitSentence() {
   const sentence = $('guardianSentenceInput').value.trim();
   if (!sentence) { status('Write or speak your sentence first.', true); return; }
-  stopTimer();
   $('guardianSentenceSubmit').disabled = true;
   $('guardianSentenceSpeak').disabled = true;
   status('Running the free basic English sentence-structure check…');
@@ -442,14 +385,7 @@ async function submitSentence() {
     if (result.meaningful) {
       speak(result.feedback || result.reason || 'Sentence check complete.');
     } else {
-      speakThenStartTimer(result.feedback || result.reason || 'Please try again with a meaningful sentence.', () => {
-        $('guardianSentenceInput').disabled = true;
-        $('guardianSentenceSubmit').disabled = true;
-        $('guardianSentenceSpeak').disabled = true;
-        $('guardianSentenceRetryBtn').hidden = true;
-        status('Time is up. Guardian is preparing a fresh word for task 3.', true);
-        setTimeout(() => { if (!sentenceVerified) startSentenceTask(); }, 1200);
-      }, 'guardianSentenceTimerBar', 60);
+      speak(result.feedback || result.reason || 'Please try again with a meaningful sentence.');
     }
   } catch (error) {
     $('guardianSentenceSubmit').disabled = false;
@@ -462,7 +398,6 @@ async function finish() {
     status('Complete the country, source-supported current-affairs, and meaningful-sentence tasks before continuing.', true);
     return;
   }
-  stopTimer();
   activeQuestion = null;
   currentSentenceChallengeToken = '';
   showStep('guardianCompleteStep');
