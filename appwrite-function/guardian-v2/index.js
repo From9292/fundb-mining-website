@@ -556,7 +556,8 @@ async function checkCurrentAffairs(body, userId) {
   const answer = typeof body.answer === 'string' ? body.answer.trim().slice(0, 1200) : '';
   if (answer.length < 1) { const e = new Error('Enter or speak your answer before submitting.'); e.statusCode = 400; throw e; }
   await claimGuardianChallenge(challenge, body.challengeToken, 'current-affairs', userId, body.__guardianApiKey);
-  if (challenge.mode === 'ai-country-quiz') return checkAiCountryAnswer(challenge, answer);\n  if (challenge.mode === 'country-history-fallback') return checkCountryHistoryFallback(challenge, answer);
+  if (challenge.mode === 'ai-country-quiz') return checkAiCountryAnswer(challenge, answer);
+  if (challenge.mode === 'country-history-fallback') return checkCountryHistoryFallback(challenge, answer);
   if (challenge.mode === 'free-headline-check') return checkFreeHeadlineAnswer(challenge, answer);
   throw new Error('Unsupported Guardian challenge mode. Request a new question.');
 }
