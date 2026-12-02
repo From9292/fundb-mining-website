@@ -18,27 +18,26 @@ Use the already separate Appwrite Function **FundBGuardianStagingAPI** for stagi
 
 - `APPWRITE_FUNCTION_PROJECT_ID`: supplied automatically by Appwrite
 - `APPWRITE_FUNCTION_API_ENDPOINT`: supplied automatically by Appwrite, expected to end in `/v1`
-- `OPENAI_API_KEY`: permanent OpenAI API key stored only as an Appwrite Function secret
-- `FUNDB_GUARDIAN_CHALLENGE_SECRET`: random secret of at least 32 UTF-8 bytes, stored only as an Appwrite Function secret. Required for the dedicated staging configuration; it is used to derive the AES-256-GCM challenge-token key.
+- `FUNDB_GUARDIAN_CHALLENGE_SECRET`: random secret of at least 32 UTF-8 bytes, stored only as an Appwrite Function secret. Required for the free staging configuration; it derives the AES-256-GCM challenge-token key. Do not rely on an OpenAI key as a fallback.
 - `FUNDB_GUARDIAN_DATABASE_ID`: the dedicated Appwrite database ID for Guardian challenge persistence.
 - `FUNDB_GUARDIAN_TABLE_ID`: the dedicated `guardian_challenges` table ID.
-- `FUNDB_GUARDIAN_MODEL`: optional; defaults to `gpt-6.2-astra`
+- `OPENAI_API_KEY` and `FUNDB_GUARDIAN_MODEL`: not required by the free fallback. No OpenAI Responses or Realtime requests are made by the free current-affairs or sentence task paths.
 
 Never put these secrets in the browser, website source, Android assets, GitHub repository, or local storage.
 
 ## Actions
 
-- `guardianQuestion`: requires a two-letter ISO country code and taskIndex 1–300. Generates one current-affairs question using required live web search, extracts HTTPS citations, and encrypts the hidden reference answer in an AES-256-GCM challenge token. The encrypted challenge token expires after 90 seconds, bounding how long a generated question can be submitted. The encrypted token is persisted in the dedicated Guardian table; plaintext reference answers are never stored.
-- `guardianAnswer`: checks a submitted answer against the encrypted challenge and current web evidence. A pass requires verdict `supported` and at least one HTTPS citation. Partial, incorrect, or inconclusive answers never pass.
+- `guardianQuestion`: requires a two-letter ISO country code and taskIndex 1–300. Fetches a country-scoped public Google News RSS feed, selects a recent headline, and provides its HTTPS article link. The question asks the user to summarize the reported event. The headline reference is encrypted in an AES-256-GCM challenge token and persisted only as an encrypted payload. The challenge expires after five minutes.
+- `guardianAnswer`: compares significant words in the submitted answer with the hidden headline. A match is labelled `headline_match`; it is **not** independent verification of the full article, the user's understanding, or the truth of every claim. An insufficient keyword match does not pass.
 - `guardianSentenceWord`: returns a cryptographically selected word and an encrypted, user-bound sentence challenge token that expires after 90 seconds.
-- `guardianSentenceCheck`: requires the matching unexpired, user-bound sentence token and exact word before asking the model to assess meaning and intelligibility.
-- `guardianVoiceToken`: creates a short-lived Realtime client secret. The permanent API key stays on the server. The browser connects by WebRTC with microphone permission, and the frontend closes the peer connection and microphone tracks when voice is stopped.
+- `guardianSentenceCheck`: uses a basic English-language rule check for required-word presence, minimum length, terminal punctuation, and a common verb. Failed attempts do not consume the challenge; a successful attempt is redeemed once. This is not an AI assessment of meaning, grammar, identity, or intelligence.
+- `guardianVoiceToken`: intentionally returns `GUARDIAN_VOICE_FREE_FALLBACK`. The UI hides live AI voice while the no-cost version is active. Device speech synthesis and browser speech recognition may be used where supported; typed answers remain available.
 
-The frontend presents three tasks in order: (1) user selects and confirms a country; (2) user answers one live current-affairs question within 15 seconds; (3) user writes or speaks a meaningful sentence using Guardian's random word within 15 seconds. A separate optional Realtime voice session supports natural speech conversation. The question and sentence tasks remain the authoritative scored interactions; the general voice conversation does not verify facts.
+The frontend presents three tasks in order: (1) user selects a country; (2) user summarizes a linked country-scoped news headline within 60 seconds; (3) user writes or speaks a sentence using Guardian's random word within 30 seconds. The current-affairs task is a headline keyword exercise, not a fact-check or identity verification. Country selection is user-supplied context only.
 
 ## Important 300-task behavior
 
-The API supports task sequence numbers 1–300 and accepts recent question texts to reduce repeats when generating subsequent questions. It generates each question on demand from live sources; it does **not** claim to contain a pre-written database of 300 verified questions. Challenge and sentence tokens are saved as encrypted payloads in the dedicated Guardian table. Redemption uses a deterministic server-side marker row so a challenge can be consumed only once, including concurrent replay attempts. This is challenge replay protection, not a full distributed rate limiter or a rewards/security authorization control.
+The API supports task sequence numbers 1–300 and accepts recent question texts to reduce repeats when generating subsequent questions. It generates each question on demand from live sources; it does **not** claim to contain a pre-written database of 300 verified questions. Challenge and sentence tokens are saved as encrypted payloads in the dedicated Guardian table. Successful redemption uses a deterministic server-side marker row so a challenge can be consumed only once, including concurrent replay attempts. Failed sentence attempts remain available until expiry so the user can correct the sentence. This is challenge replay protection, not a full distributed rate limiter or a rewards/security authorization control.
 
 ## Security and limitations
 
@@ -46,8 +45,9 @@ The API supports task sequence numbers 1–300 and accepts recent question texts
 - Every action requires an authenticated Appwrite user JWT, verified against the same existing FundB Appwrite project.
 - No user-supplied user ID is trusted.
 - No profile, reward, mining, referral, ledger, device registry, or wallet writes occur.
-- Guardian's current-affairs verdict is educational verification only. It is not KYC, proof of location, fraud detection, account eligibility, or grounds to award FUNDB.
-- Live AI features return unavailable when secrets are missing; they never simulate success.
+- Guardian's current-affairs result is a headline keyword comparison only. It is not independent fact verification, KYC, proof of location, fraud detection, account eligibility, or grounds to award FUNDB.
+- The free sentence result is a basic English structure check, not an AI assessment.
+- OpenAI-powered current-affairs, sentence assessment, and Realtime voice are disabled in free mode; no paid API credits are required for the fallback task paths.
 - The country is self-selected context, not proof of the user's physical location.
 
 ## Local tests
@@ -58,4 +58,4 @@ Run from `appwrite-function`:
 node --test test/guardian-v2.test.js
 ```
 
-These tests use mocked Appwrite row and account responses and do not prove that the live Appwrite table permissions, function API-key scopes, OpenAI secret, browser login, microphone, or Realtime audio are configured. Those require staging integration tests.
+These tests use mocked Appwrite rows, account responses, and public news feed responses. They do not prove that the live Appwrite table permissions, function API-key scopes, public RSS feed availability, browser login, or Android browser speech support are configured. Those require staging integration tests.
