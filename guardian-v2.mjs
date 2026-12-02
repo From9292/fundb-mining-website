@@ -32,7 +32,7 @@ populateCountries();
 const HISTORY_KEY = 'fundb_guardian_v2_history';
 const INDEX_KEY = 'fundb_guardian_v2_task_index';
 let timerId = null;
-let remaining = 15;
+let remaining = 60;
 let activeQuestion = null;
 let currentCountry = '';
 let currentWord = '';
@@ -97,16 +97,21 @@ function speakThenStartTimer(text, onExpire, barId = 'guardianTimerBar', duratio
   watchdog = setTimeout(begin, 8000);
   speak(text, begin);
 }
-function startTimer(onExpire, barId = 'guardianTimerBar', duration = 15) {
+function formatCountdown(seconds) {
+  const minutes = Math.floor(Math.max(0, seconds) / 60);
+  const secs = Math.max(0, seconds) % 60;
+  return minutes + ':' + String(secs).padStart(2, '0');
+}
+function startTimer(onExpire, barId = 'guardianTimerBar', duration = 60) {
   stopTimer();
   remaining = duration;
-  setText('guardianTimer', duration + ' seconds');
-  setText('guardianSentenceTimer', duration + ' seconds');
+  setText('guardianTimer', formatCountdown(duration));
+  setText('guardianSentenceTimer', formatCountdown(duration));
   $(barId).style.width = '100%';
   timerId = setInterval(() => {
     remaining -= 1;
-    setText('guardianTimer', remaining + (remaining === 1 ? ' second' : ' seconds'));
-    setText('guardianSentenceTimer', remaining + (remaining === 1 ? ' second' : ' seconds'));
+    setText('guardianTimer', formatCountdown(remaining));
+    setText('guardianSentenceTimer', formatCountdown(remaining));
     $(barId).style.width = Math.max(0, remaining / duration * 100) + '%';
     if (remaining <= 0) {
       stopTimer();
@@ -314,7 +319,7 @@ async function startCurrentAffairs() {
     $('guardianCurrentSubmit').disabled = false;
     $('guardianCurrentSpeak').disabled = false;
     showStep('guardianCurrentStep');
-    status('Task ' + (currentAffairsPasses + 1) + ' of 3 is ready. You have 60 seconds. Free mode uses headline keyword matching only; it does not independently verify facts or affect balances or rewards.');
+    status('Task ' + (currentAffairsPasses + 1) + ' of 3 is ready. You have 1 minute. Free mode uses headline keyword matching only; it does not independently verify facts or affect balances or rewards.');
     speakThenStartTimer(result.question, () => {
       $('guardianCurrentAnswer').disabled = true;
       $('guardianCurrentSubmit').disabled = true;
@@ -400,7 +405,7 @@ async function startSentenceTask() {
     $('guardianSentenceRetryBtn').hidden = true;
     $('guardianFinishBtn').hidden = true;
     showStep('guardianSentenceStep');
-    status('Task 3 of 3 is ready. You have 60 seconds to write or speak a sentence using the exact word.');
+    status('Task 3 of 3 is ready. You have 1 minute to write or speak a sentence using the exact word.');
     speakThenStartTimer('Your word is ' + currentWord + '. Make a meaningful sentence using this word.', () => {
       $('guardianSentenceInput').disabled = true;
       $('guardianSentenceSubmit').disabled = true;
