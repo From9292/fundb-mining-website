@@ -423,7 +423,16 @@ module.exports = async context => {
     else return reply(res, 400, { ok: false, code: 'UNSUPPORTED_GUARDIAN_ACTION' }, origin);
     return reply(res, 200, result, origin);
   } catch (err) {
+    // Staging diagnostics: record only a short, sanitized error class/detail.
+    // Never log request bodies, headers, tokens, API keys, or raw provider responses.
+    const safeDetail = String(err && err.message || 'Unknown internal error')
+      .replace(/https?:\/\/\S+/gi, '[url]')
+      .replace(/Bearer\s+\S+/gi, 'Bearer [redacted]')
+      .replace(/[\r\n\t]+/g, ' ')
+      .slice(0, 180);
     error('Guardian v2 request failed at ' + stage + ' via ' + String(err && err.serviceName || 'internal validation') +
+      '; errorCode=' + String(err && err.code || err && err.name || 'Error') +
+      '; detail=' + safeDetail +
       '; status=' + String(err && err.serviceStatus || '') +
       '; providerCode=' + String(err && err.providerCode || '') +
       '; providerType=' + String(err && err.providerType || '') +
