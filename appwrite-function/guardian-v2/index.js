@@ -224,6 +224,18 @@ function countryDisplayName(country) {
   try { return new Intl.DisplayNames(['en'], { type: 'region' }).of(country) || country; }
   catch (_) { return country; }
 }
+function normaliseQuestion(value) {
+  return String(value || '').toLowerCase().normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
+}
+function isRecentQuestion(question, recentQuestions) {
+  const candidate = normaliseQuestion(question);
+  if (!candidate) return true;
+  return (Array.isArray(recentQuestions) ? recentQuestions : [])
+    .filter(value => typeof value === 'string').slice(-30)
+    .some(value => normaliseQuestion(value) === candidate);
+}
 function countryQuizPrompt(countryName, recentQuestions) {
   const recent = (Array.isArray(recentQuestions) ? recentQuestions : []).filter(x => typeof x === 'string').slice(-20).join('\n- ');
   return [
@@ -341,18 +353,31 @@ function checkCountryHistoryFallback(challenge, answer) {
   };
 }
 async function createAiCountryQuestion(body, userId, country, taskIndex) {
-  let response;
-  try { response = await openAi(countryQuizPrompt(countryDisplayName(country), body.recentQuestions), true); }
-  catch (err) { if (isOpenAiQuotaError(err)) return createCountryFactsFallback(body, userId, country, taskIndex); throw err; }
-  const quiz = parseJsonText(extractOutputText(response));
-  const question = String(quiz.question || '').trim().slice(0, 500);
-  const answer = String(quiz.answer || '').trim().slice(0, 300);
-  const explanation = String(quiz.explanation || '').trim().slice(0, 900);
-  const topic = String(quiz.topic || 'Country knowledge').trim().slice(0, 80);
-  const sources = extractSources(response);
-  if (question.length < 12 || !answer || explanation.length < 15 || !sources.length) {
-    const e = new Error('Guardian could not prepare a source-backed question for this country. Please try again.');
-    e.code = 'GUARDIAN_AI_QUESTION_INVALID'; e.statusCode = 503; throw e;
+  const recentQuestions = Array.isArray(body.recentQuestions)
+    ? body.recentQuestions.filter(value => typeof value === 'string').slice(-30)
+    : [];
+  let question = '', answer = '', explanation = '', topic = 'Country knowledge', sources = [];
+  for (let attempt = 0; attempt < 3; attempt++) {
+    let response;
+    try { response = await openAi(countryQuizPrompt(countryDisplayName(country), recentQuestions), true); }
+    catch (err) { if (isOpenAiQuotaError(err)) return createCountryFactsFallback(body, userId, country, taskIndex); throw err; }
+    const quiz = parseJsonText(extractOutputText(response));
+    question = String(quiz.question || '').trim().slice(0, 500);
+    answer = String(quiz.answer || '').trim().slice(0, 300);
+    explanation = String(quiz.explanation || '').trim().slice(0, 900);
+    topic = String(quiz.topic || 'Country knowledge').trim().slice(0, 80);
+    sources = extractSources(response);
+    if (question.length < 12 || !answer || explanation.length < 15 || !sources.length) {
+      const e = new Error('Guardian could not prepare a source-backed question for this country. Please try again.');
+      e.code = 'GUARDIAN_AI_QUESTION_INVALID'; e.statusCode = 503; throw e;
+    }
+    if (!isRecentQuestion(question, recentQuestions)) break;
+    recentQuestions.push(question);
+    question = '';
+  }
+  if (!question) {
+    const e = new Error('Guardian blocked a repeated question but could not prepare a different source-backed question. Please try again.');
+    e.code = 'GUARDIAN_DUPLICATE_QUESTION'; e.statusCode = 503; throw e;
   }
   const challenge = {
     kind: 'current-affairs', mode: 'ai-country-quiz', id: crypto.randomUUID(),
