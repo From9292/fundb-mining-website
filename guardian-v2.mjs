@@ -361,9 +361,9 @@ async function submitCurrentAffairs() {
     if (!result.verified) setTimeout(() => { if (currentAffairsPasses < 2) startCurrentAffairs(); }, 3500);
     speak(result.findings || label);
   } catch (error) {
-    status(error.message || 'Guardian could not verify this answer.', true);
-    $('guardianCurrentContinue').hidden = true;
-    setTimeout(() => { if (currentAffairsPasses < 2) startCurrentAffairs(); }, 1800);
+    status((error.message || 'Guardian could not verify this answer.') + ' Tap Try again when the connection is ready.', true);
+    $('guardianCurrentContinue').textContent = 'Try this task again';
+    $('guardianCurrentContinue').hidden = false;
   }
 }
 async function startSentenceTask() {
