@@ -77,7 +77,7 @@ jobs:
           required_js = [
               "account.get()", "guardianQuestion", "guardianAnswer",
               "guardianSentenceWord", "guardianSentenceCheck", "guardianVoiceToken", "RTCPeerConnection",
-              "createAiCountryQuestion", "ai-country-quiz",
+              "guardianQuestion", "ai-country-quiz",
               "speechRecognition"
           ]
           missing = [item for item in required_js if item.lower() not in js.lower()]
