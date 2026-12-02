@@ -313,7 +313,7 @@ async function startCurrentAffairs() {
     $('guardianCurrentSubmit').disabled = false;
     $('guardianCurrentSpeak').disabled = false;
     showStep('guardianCurrentStep');
-    status('Question ready. You have 15 seconds to answer. This is an educational check, not an account or rewards decision.');
+    status('Question ready. You have 15 seconds to answer. Free mode uses headline keyword matching only; it does not independently verify facts or affect balances or rewards.');
     speakThenStartTimer(result.question, () => {
       $('guardianCurrentAnswer').disabled = true;
       $('guardianCurrentSubmit').disabled = true;
@@ -335,7 +335,7 @@ async function submitCurrentAffairs() {
   stopTimer();
   $('guardianCurrentSubmit').disabled = true;
   $('guardianCurrentSpeak').disabled = true;
-  status('Checking your answer against current sources…');
+  status('Comparing your answer with key words in the linked news headline…');
   try {
     const result = await callGuardian('guardianAnswer', {
       challengeToken: activeQuestion.challengeToken,
