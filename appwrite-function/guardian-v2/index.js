@@ -238,8 +238,101 @@ function countryQuizPrompt(countryName, recentQuestions) {
     'Do not reveal the answer in the question. Avoid repeating these recent questions: ' + (recent || 'None supplied.')
   ].join('\n');
 }
+
+const COUNTRY_INDEPENDENCE_FACTS = {
+  NG: { date: '1 October 1960', year: '1960' },
+  GH: { date: '6 March 1957', year: '1957' },
+  KE: { date: '12 December 1963', year: '1963' },
+  ZA: { date: '27 April 1994', year: '1994', note: 'South Africa celebrates Freedom Day on 27 April, marking its first democratic elections; it became a republic in 1961.' },
+  IN: { date: '15 August 1947', year: '1947' },
+  PK: { date: '14 August 1947', year: '1947' },
+  BD: { date: '26 March 1971', year: '1971' },
+  US: { date: '4 July 1776', year: '1776' },
+  CA: { date: '1 July 1867', year: '1867', note: 'Canada became a self-governing federation in 1867; full constitutional independence developed later.' },
+  AU: { date: '1 January 1901', year: '1901', note: 'Australia federated in 1901; this was not a conventional independence day.' },
+  NZ: { date: '26 September 1907', year: '1907', note: 'New Zealand became a dominion in 1907; full legal independence developed later.' },
+  IE: { date: '6 December 1922', year: '1922' },
+  JM: { date: '6 August 1962', year: '1962' },
+  TT: { date: '31 August 1962', year: '1962' },
+  UG: { date: '9 October 1962', year: '1962' },
+  TZ: { date: '9 December 1961', year: '1961' },
+  ZM: { date: '24 October 1964', year: '1964' },
+  ZW: { date: '18 April 1980', year: '1980' },
+  BW: { date: '30 September 1966', year: '1966' },
+  MW: { date: '6 July 1964', year: '1964' },
+  SL: { date: '27 April 1961', year: '1961' },
+  CY: { date: '16 August 1960', year: '1960' },
+  MY: { date: '31 August 1957', year: '1957' },
+  SG: { date: '9 August 1965', year: '1965' },
+  PH: { date: '12 June 1898', year: '1898', note: 'The Philippines declared independence in 1898; the United States recognised it in 1946.' },
+  ID: { date: '17 August 1945', year: '1945' },
+  VN: { date: '2 September 1945', year: '1945' },
+  FR: { date: '14 July 1789', year: '1789', note: '14 July commemorates the French Revolution, not a modern independence day.' },
+  DE: { date: '3 October 1990', year: '1990', note: 'German Unity Day marks reunification.' },
+  BR: { date: '7 September 1822', year: '1822' },
+  MX: { date: '16 September 1810', year: '1810', note: '16 September marks the start of Mexico’s independence struggle; independence was achieved in 1821.' },
+  AR: { date: '9 July 1816', year: '1816' },
+  CL: { date: '18 September 1810', year: '1810', note: '18 September marks the start of Chile’s independence process; formal independence came in 1818.' },
+  EG: { date: '28 February 1922', year: '1922' },
+  MA: { date: '2 March 1956', year: '1956' },
+  DZ: { date: '5 July 1962', year: '1962' },
+  AO: { date: '11 November 1975', year: '1975' },
+  MZ: { date: '25 June 1975', year: '1975' },
+  ET: { date: 'Not applicable', year: '', note: 'Ethiopia is an ancient sovereign state and does not have a conventional modern independence date.' }
+};
+function isOpenAiQuotaError(err) {
+  return err && err.serviceName === 'OpenAI API' &&
+    (err.serviceStatus === 429 || err.statusCode === 429) &&
+    (err.providerCode === 'insufficient_quota' || err.providerType === 'insufficient_quota');
+}
+async function createCountryFactsFallback(body, userId, country, taskIndex) {
+  const fact = COUNTRY_INDEPENDENCE_FACTS[country];
+  if (!fact || !fact.year) {
+    const e = new Error('AI questions are temporarily unavailable because the AI provider has reached its usage limit. This country does not yet have a reviewed offline question. Please try again later; your FundB sign-in is still active.');
+    e.code = 'GUARDIAN_AI_QUOTA_EXHAUSTED';
+    e.statusCode = 503;
+    throw e;
+  }
+  const name = countryDisplayName(country);
+  const challenge = {
+    kind: 'current-affairs', mode: 'country-history-fallback', id: crypto.randomUUID(),
+    userId, country, taskIndex,
+    question: 'Country knowledge · What year did ' + name + ' become independent (or reach the national milestone listed in its history)?',
+    referenceAnswer: fact.year,
+    explanation: name + ' — ' + fact.date + (fact.note ? '. ' + fact.note : '.'),
+    topic: 'National history (offline backup)',
+    sources: [],
+    expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000
+  };
+  const challengeToken = sealChallenge(challenge);
+  await saveGuardianChallenge(challenge, challengeToken, 'current-affairs', body.__guardianApiKey);
+  return {
+    ok: true, challengeToken, challengeId: challenge.id, taskIndex,
+    question: challenge.question, topic: challenge.topic, country,
+    publishedDate: new Date().toISOString().slice(0, 10),
+    sources: [], mode: 'country-history-fallback', expiresAt: challenge.expiresAt,
+    notice: 'AI is temporarily unavailable. This is a reviewed national-history backup question, not a live current-affairs question.'
+  };
+}
+function checkCountryHistoryFallback(challenge, answer) {
+  const normalise = value => String(value || '').toLowerCase()
+    .normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')
+    .replace(/\\b(?:the|year|in|on|of|country|became|gained|independence)\\b/g, ' ')
+    .replace(/[^a-z0-9]/g, ' ').replace(/\\s+/g, ' ').trim();
+  const supplied = normalise(answer);
+  const expected = normalise(challenge.referenceAnswer);
+  const passed = supplied === expected || new RegExp('(^| )' + expected + '( |$)').test(supplied);
+  return {
+    ok: true, verified: passed, passed,
+    verdict: passed ? 'country_history_correct' : 'country_history_retry',
+    findings: passed ? 'Correct. You identified the right year.' : 'Not quite. Try the year again. You can also include the full date.',
+    correction: challenge.explanation,
+    sources: [], taskIndex: challenge.taskIndex,
+    challengeId: challenge.id, mode: 'country-history-fallback'
+  };
+}
 async function createAiCountryQuestion(body, userId, country, taskIndex) {
-  const response = await openAi(countryQuizPrompt(countryDisplayName(country), body.recentQuestions), true);
+  let response;\n  try { response = await openAi(countryQuizPrompt(countryDisplayName(country), body.recentQuestions), true); }\n  catch (err) { if (isOpenAiQuotaError(err)) return createCountryFactsFallback(body, userId, country, taskIndex); throw err; }
   const quiz = parseJsonText(extractOutputText(response));
   const question = String(quiz.question || '').trim().slice(0, 500);
   const answer = String(quiz.answer || '').trim().slice(0, 300);
@@ -461,7 +554,7 @@ async function checkCurrentAffairs(body, userId) {
   const answer = typeof body.answer === 'string' ? body.answer.trim().slice(0, 1200) : '';
   if (answer.length < 1) { const e = new Error('Enter or speak your answer before submitting.'); e.statusCode = 400; throw e; }
   await claimGuardianChallenge(challenge, body.challengeToken, 'current-affairs', userId, body.__guardianApiKey);
-  if (challenge.mode === 'ai-country-quiz') return checkAiCountryAnswer(challenge, answer);
+  if (challenge.mode === 'ai-country-quiz') return checkAiCountryAnswer(challenge, answer);\n  if (challenge.mode === 'country-history-fallback') return checkCountryHistoryFallback(challenge, answer);
   if (challenge.mode === 'free-headline-check') return checkFreeHeadlineAnswer(challenge, answer);
   throw new Error('Unsupported Guardian challenge mode. Request a new question.');
 }
