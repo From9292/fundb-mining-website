@@ -68,7 +68,7 @@ function requestJson(url, method, requestHeaders, body, timeout = 25000) {
           const providerError = parsed && parsed.error && typeof parsed.error === 'object' ? parsed.error : {};
           err.providerCode = typeof providerError.code === 'string' ? providerError.code.slice(0, 120) : '';
           err.providerType = typeof providerError.type === 'string' ? providerError.type.slice(0, 120) : '';
-          err.requestId = typeof res.headers['x-request-id'] === 'string' ? res.headers['x-request-id'].slice(0, 120) : '';
+          err.requestId = typeof (res.headers && res.headers['x-request-id']) === 'string' ? res.headers['x-request-id'].slice(0, 120) : '';
           return reject(err);
         }
         resolve(parsed);
