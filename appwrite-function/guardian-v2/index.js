@@ -316,9 +316,9 @@ async function createCountryFactsFallback(body, userId, country, taskIndex) {
 }
 function checkCountryHistoryFallback(challenge, answer) {
   const normalise = value => String(value || '').toLowerCase()
-    .normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')
-    .replace(/\\b(?:the|year|in|on|of|country|became|gained|independence)\\b/g, ' ')
-    .replace(/[^a-z0-9]/g, ' ').replace(/\\s+/g, ' ').trim();
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/\b(?:the|year|in|on|of|country|became|gained|independence)\b/g, ' ')
+    .replace(/[^a-z0-9]/g, ' ').replace(/\s+/g, ' ').trim();
   const supplied = normalise(answer);
   const expected = normalise(challenge.referenceAnswer);
   const passed = supplied === expected || new RegExp('(^| )' + expected + '( |$)').test(supplied);
@@ -333,7 +333,8 @@ function checkCountryHistoryFallback(challenge, answer) {
 }
 async function createAiCountryQuestion(body, userId, country, taskIndex) {
   let response;
-  try { response = await openAi(countryQuizPrompt(countryDisplayName(country), body.recentQuestions), true); }\n  catch (err) { if (isOpenAiQuotaError(err)) return createCountryFactsFallback(body, userId, country, taskIndex); throw err; }
+  try { response = await openAi(countryQuizPrompt(countryDisplayName(country), body.recentQuestions), true); }
+  catch (err) { if (isOpenAiQuotaError(err)) return createCountryFactsFallback(body, userId, country, taskIndex); throw err; }
   const quiz = parseJsonText(extractOutputText(response));
   const question = String(quiz.question || '').trim().slice(0, 500);
   const answer = String(quiz.answer || '').trim().slice(0, 300);
