@@ -375,8 +375,9 @@ async function checkSentence(body, userId) {
   if (!WORDS.includes(word) || sentence.length < 8 || sentence.length > 700 || !new RegExp('(^|[^a-z])' + word + '([^a-z]|$)', 'i').test(sentence)) {
     const e = new Error('Write a meaningful sentence that includes the exact challenge word.'); e.statusCode = 400; throw e;
   }
-  await claimGuardianChallenge(challenge, body.sentenceChallengeToken, 'sentence', userId, body.__guardianApiKey);
-  return checkFreeSentence(word, sentence);
+  const result = checkFreeSentence(word, sentence);
+  if (result.meaningful) await claimGuardianChallenge(challenge, body.sentenceChallengeToken, 'sentence', userId, body.__guardianApiKey);
+  return result;
 }
 async function createVoiceToken(userId) {
   const e = new Error('Live AI voice is unavailable in the free Guardian mode. Use the browser speech-input buttons or type your answer.'); e.code = 'GUARDIAN_VOICE_FREE_FALLBACK'; e.statusCode = 503; throw e;
