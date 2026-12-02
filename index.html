@@ -172,9 +172,9 @@ input,textarea,select{border-radius:14px!important}
 <div id="guardianCurrentStep" class="card" hidden>
   <div class="row"><h3>Tasks 1 &amp; 2 of 3 · Current affairs</h3><span class="pill" id="guardianTaskNumber">Task 1 of 300</span></div>
   <p class="muted" id="guardianQuestionTopic"></p>
-  <p id="guardianQuestionText" style="font-size:17px;font-weight:800;line-height:1.55"></p>
+  <p id="guardianQuestionText" role="heading" aria-level="4" aria-live="polite" style="font-size:18px;font-weight:900;line-height:1.6;color:#78e6a2;background:#10251a;border:1px solid #34794d;border-radius:12px;padding:14px;margin:12px 0;white-space:normal;overflow-wrap:anywhere"></p>
   <div class="progress"><div class="bar" id="guardianTimerBar"></div></div>
-  <p class="muted" id="guardianTimer" aria-live="off">60 seconds</p>
+  <p class="muted" id="guardianTimer" aria-live="off">1:00</p>
   <div id="guardianQuestionSources" class="muted"></div>
   <label for="guardianCurrentAnswer">Your answer (type or use speech input)</label>
   <textarea id="guardianCurrentAnswer" maxlength="1200" rows="3" placeholder="Enter your answer..." ></textarea>
@@ -189,9 +189,9 @@ input,textarea,select{border-radius:14px!important}
 </div>
 <div id="guardianSentenceStep" class="card" hidden>
   <h3>Task 3 of 3 · Make a sentence</h3>
-  <p class="muted">Use this random word in a meaningful sentence before the 60-second timer ends. Guardian will offer a fresh word if you need another attempt.</p>
-  <p id="guardianRequiredWord" style="font-size:26px;font-weight:900;color:var(--gold2)"></p>
-  <div class="progress"><div class="bar" id="guardianSentenceTimerBar" style="width:100%"></div></div><p class="muted" id="guardianSentenceTimer">60 seconds</p>
+  <p class="muted">Read the task below or listen to the spoken prompt. Use this random word in a meaningful sentence before the 1-minute timer ends. Guardian will offer a fresh word if you need another attempt.</p>
+  <p id="guardianRequiredWord" role="heading" aria-level="4" aria-live="polite" style="font-size:26px;font-weight:900;color:#78e6a2;background:#10251a;border:1px solid #34794d;border-radius:12px;padding:14px;margin:12px 0;overflow-wrap:anywhere"></p>
+  <div class="progress"><div class="bar" id="guardianSentenceTimerBar" style="width:100%"></div></div><p class="muted" id="guardianSentenceTimer">1:00</p>
   <label for="guardianSentenceInput">Your sentence</label>
   <textarea id="guardianSentenceInput" maxlength="700" rows="3" placeholder="Write a meaningful sentence..."></textarea>
   <div class="row"><button class="secondary" id="guardianSentenceSpeak">Speak sentence</button><button class="primary" id="guardianSentenceSubmit">Check sentence</button></div>
