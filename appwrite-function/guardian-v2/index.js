@@ -258,7 +258,13 @@ function significantWords(value) {
 }
 async function createFreeCurrentAffairsTask(body, userId, country, taskIndex) {
   const feedUrl = 'https://news.google.com/rss?hl=en&gl=' + encodeURIComponent(country) + '&ceid=' + encodeURIComponent(country + ':en');
-  const xml = await fetchNewsFeed(feedUrl);
+  let xml;
+  try {
+    xml = await fetchNewsFeed(feedUrl);
+  } catch (err) {
+    if (!err.code) err.code = 'GUARDIAN_NEWS_FEED_FETCH_FAILED';
+    throw err;
+  }
   const items = [...xml.matchAll(/<item(?:\s[^>]*)?>([\s\S]*?)<\/item>/gi)].map(match => {
     const item = match[1];
     const title = rssField(item, 'title');
@@ -296,8 +302,19 @@ async function createFreeCurrentAffairsTask(body, userId, country, taskIndex) {
     sources: [{ title: selected.title.slice(0, 180), url: selected.link }],
     expiresAt: Date.now() + 5 * 60 * 1000
   };
-  const challengeToken = sealChallenge(challenge);
-  await saveGuardianChallenge(challenge, challengeToken, 'current-affairs', body.__guardianApiKey);
+  let challengeToken;
+  try {
+    challengeToken = sealChallenge(challenge);
+  } catch (err) {
+    if (!err.code) err.code = 'GUARDIAN_CHALLENGE_ENCRYPTION_FAILED';
+    throw err;
+  }
+  try {
+    await saveGuardianChallenge(challenge, challengeToken, 'current-affairs', body.__guardianApiKey);
+  } catch (err) {
+    if (!err.code && !err.statusCode) err.code = 'GUARDIAN_CHALLENGE_SAVE_FAILED';
+    throw err;
+  }
   return {
     ok: true, challengeToken, challengeId: challenge.id, taskIndex,
     question: challenge.question, topic: challenge.topic, country,
