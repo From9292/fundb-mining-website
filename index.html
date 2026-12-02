@@ -149,14 +149,14 @@ input,textarea,select{border-radius:14px!important}
 <section id="guardianGate" hidden>
 <div class="guardian-shell">
 <div class="card">
-  <div class="eyebrow">FundB AI verification</div>
+  <div class="eyebrow">FundB Guardian · free verification mode</div>
   <h2>Guardian · Three-task verification</h2>
   <p class="muted">Guardian uses your existing FundB sign-in. It does not create another account, change your profile, award FUNDB, or unlock mining. Country is self-selected question context only.</p>
   <p id="guardianStatus" class="muted" role="status" aria-live="polite">Sign in to your existing FundB account, then choose your country to begin.</p>
-  <div class="row" style="margin-top:10px"><button class="secondary" id="guardianVoiceStart">Start live Guardian voice</button><button class="ghost" id="guardianVoiceStop" hidden>Stop voice</button></div>
+  <div class="row" style="margin-top:10px"><button class="secondary" id="guardianVoiceStart" hidden>Live AI voice unavailable in free mode</button><button class="ghost" id="guardianVoiceStop" hidden>Stop voice</button></div>
   <button class="ghost" id="guardianSignOutBtn" type="button">Sign out of FundB</button>
   <p id="guardianVoiceTranscript" class="muted" aria-live="polite"></p>
-  <p class="muted">Guardian voice is AI-generated and requires microphone permission. The separate current-affairs task is the source-backed fact check; general voice chat does not itself verify claims. You can still type answers if voice is unavailable.</p>
+  <p class="muted">Free mode uses your device browser for spoken prompts and optional speech input where supported. Use the Speak buttons beside answer fields, or type your answers. Current-affairs answers receive a basic headline keyword comparison, not independent AI fact-checking.</p>
 </div>
 <div id="guardianCountryStep" class="card">
   <h3>Task 1 of 3 · Confirm your country</h3>
