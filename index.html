@@ -841,24 +841,37 @@ const getError = e => {
   }
   return e?.message || 'Something went wrong. Please try again.';
 };
-try { const user=await account.get(); await showSignedIn(user); }
-catch(e){
-  showSignedOut();
-  const networkBlocked = e?.message === 'Failed to fetch' || e?.name === 'TypeError';
-  const message = networkBlocked
-    ? 'FundB could not reach Appwrite. The preview hostname may not be registered as a Web platform in Appwrite Console. Check the exact hostname shown below; your account and password have not been changed.'
-    : 'No active FundB session was found. You can sign in with your existing account.';
-  status(message, networkBlocked);
-  byId('gateAuthStatus').textContent = message;
+try {
+ const callbackUrl=new URL(location.href);
+ const googleFailed=callbackUrl.searchParams.get('fundb_google_error')==='1';
+ if(googleFailed){callbackUrl.searchParams.delete('fundb_google_error');history.replaceState({},'',callbackUrl.pathname+callbackUrl.hash);}
+ const user=await account.get(); await showSignedIn(user);
+} catch(e){
+ showSignedOut();
+ const networkBlocked=e?.message==='Failed to fetch'||e?.name==='TypeError';
+ const hostname=location.hostname;
+ const message=networkBlocked
+  ? 'FundB cannot reach Appwrite from '+hostname+'. Add this exact hostname as a Web platform in Appwrite Console. Your account and password have not been changed.'
+  : (new URLSearchParams(location.search).get('fundb_google_error')==='1'
+    ? 'Google sign-in did not complete. Check that Google is enabled in Appwrite Auth settings and that its authorized redirect URI matches the URI shown by Appwrite.'
+    : 'No active FundB session was found. You can sign in with your existing account.');
+ status(message,networkBlocked);
+ byId('gateAuthStatus').textContent=message;
 }
 const gateStatus=(message,bad=false)=>{const el=byId('gateAuthStatus');el.textContent=message;el.style.borderColor=bad?'#9b4545':'#6b5423';};
 const gateBusy=busy=>['gateGoogleBtn','gateRegisterBtn','gateLoginBtn','gateResetBtn'].forEach(id=>byId(id).disabled=busy);
-byId('gateGoogleBtn').addEventListener('click',()=>{
+byId('gateGoogleBtn').addEventListener('click',async()=>{
+ gateBusy(true);gateStatus('Connecting securely to Google…');
  try{
-  gateBusy(true);gateStatus('Connecting securely to Google…');
-  const returnUrl=location.origin+location.pathname+location.search;
-  account.createOAuth2Session('google',returnUrl,returnUrl);
- }catch(e){gateStatus(getError(e),true);gateBusy(false);}
+  // Appwrite SDK 17 uses positional provider/success/failure arguments.
+  // Keep callback URLs on the exact registered FundB Web platform hostname.
+  const successUrl=location.origin+location.pathname;
+  const failureUrl=location.origin+location.pathname+'?fundb_google_error=1';
+  await account.createOAuth2Session('google',successUrl,failureUrl);
+ }catch(e){
+  gateStatus(getError(e),true);
+  gateBusy(false);
+ }
 });
 byId('gateRegisterBtn').addEventListener('click',async()=>{
  const name=byId('gateAuthName').value.trim(),email=byId('gateAuthEmail').value.trim(),password=byId('gateAuthPassword').value;
