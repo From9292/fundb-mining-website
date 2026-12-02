@@ -281,9 +281,11 @@ const COUNTRY_INDEPENDENCE_FACTS = {
   ET: { date: 'Not applicable', year: '', note: 'Ethiopia is an ancient sovereign state and does not have a conventional modern independence date.' }
 };
 function isOpenAiQuotaError(err) {
-  return err && err.serviceName === 'OpenAI API' &&
+  if (!err) return false;
+  if (err.code === 'GUARDIAN_AI_NOT_CONFIGURED') return true;
+  return err.serviceName === 'OpenAI API' &&
     (err.serviceStatus === 429 || err.statusCode === 429) &&
-    (err.providerCode === 'insufficient_quota' || err.providerType === 'insufficient_quota');
+    (err.providerCode === 'insufficient_quota' || err.providerType === 'insufficient_quota' || err.providerCode === 'rate_limit_exceeded');
 }
 async function createCountryFactsFallback(body, userId, country, taskIndex) {
   const fact = COUNTRY_INDEPENDENCE_FACTS[country];
@@ -316,14 +318,19 @@ async function createCountryFactsFallback(body, userId, country, taskIndex) {
     notice: 'AI is temporarily unavailable. This is a reviewed national-history backup question, not a live current-affairs question.'
   };
 }
-function checkCountryHistoryFallback(challenge, answer) {
-  const normalise = value => String(value || '').toLowerCase()
-    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-    .replace(/\b(?:the|year|in|on|of|country|became|gained|independence)\b/g, ' ')
+function normaliseCountryAnswer(value) {
+  return String(value || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/(\d+)(?:st|nd|rd|th)\b/g, '$1')
+    .replace(/\b(?:the|year|in|on|of|country|became|gained|independence|did|when|what|date)\b/g, ' ')
     .replace(/[^a-z0-9]/g, ' ').replace(/\s+/g, ' ').trim();
-  const supplied = normalise(answer);
-  const expected = normalise(challenge.referenceAnswer);
-  const passed = supplied === expected || new RegExp('(^| )' + expected + '( |$)').test(supplied);
+}
+function basicCountryAnswerMatch(expectedAnswer, suppliedAnswer) {
+  const expected = normaliseCountryAnswer(expectedAnswer).split(' ').filter(Boolean);
+  const supplied = new Set(normaliseCountryAnswer(suppliedAnswer).split(' ').filter(Boolean));
+  return expected.length > 0 && expected.every(token => supplied.has(token));
+}
+function checkCountryHistoryFallback(challenge, answer) {
+  const passed = basicCountryAnswerMatch(challenge.referenceAnswer, answer);
   return {
     ok: true, verified: passed, passed,
     verdict: passed ? 'country_history_correct' : 'country_history_retry',
@@ -368,7 +375,16 @@ async function checkAiCountryAnswer(challenge, answer) {
     'Judge meaning, not exact wording. Accept reasonable spelling variations, abbreviations, transliterations, and concise equivalent answers.',
     'Mark correct only when the factual meaning matches. Return ONLY JSON: verified (boolean), findings (short supportive feedback), correction (short correct answer/explanation).'
   ].join('\n');
-  const response = await openAi(prompt, false);
+  let response;
+  try { response = await openAi(prompt, false); }
+  catch (err) {
+    if (!isOpenAiQuotaError(err)) throw err;
+    const passed = basicCountryAnswerMatch(challenge.referenceAnswer, answer);
+    return { ok: true, verified: passed, passed, verdict: passed ? 'basic_answer_match' : 'basic_answer_not_matched',
+      findings: passed ? 'Your answer matches the verified answer. AI grading is temporarily unavailable, so a basic answer match was used.' : 'AI grading is temporarily unavailable. Your answer did not match the key facts closely enough; please retry with the main name, date, or fact.',
+      correction: challenge.explanation, sources: challenge.sources || [], taskIndex: challenge.taskIndex,
+      challengeId: challenge.id, mode: 'country-answer-basic-fallback', notice: 'AI answer grading was unavailable; this was a basic text match, not AI grading.' };
+  }
   const grade = parseJsonText(extractOutputText(response));
   const verified = grade.verified === true;
   return { ok: true, verified, passed: verified, verdict: verified ? 'correct' : 'incorrect',
