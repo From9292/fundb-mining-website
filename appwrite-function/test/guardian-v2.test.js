@@ -314,6 +314,30 @@ test('AI answer checking accepts a correct equivalent answer and redeems the cha
   });
   assert.equal(replay.statusCode, 409);
 });
+test('preserves an AI-issued country challenge when answer-grading quota is exhausted', async () => {
+  process.env.OPENAI_API_KEY = 'test-only-placeholder';
+  mockProvider([
+    aiTextResponse(JSON.stringify({
+      question: 'When did Nigeria gain independence?',
+      answer: '1 October 1960',
+      explanation: 'Nigeria became independent on 1 October 1960.',
+      topic: 'National history'
+    })),
+    { __httpStatus: 429, error: { code: 'insufficient_quota', type: 'insufficient_quota' } }
+  ]);
+  const question = await invoke({ action: 'guardianQuestion', country: 'NG', taskIndex: 21 });
+  assert.equal(question.statusCode, 200);
+  const answer = await invoke({
+    action: 'guardianAnswer',
+    challengeToken: question.payload.challengeToken,
+    answer: 'Nigeria became independent on October 1st, 1960.'
+  });
+  assert.equal(answer.statusCode, 200);
+  assert.equal(answer.payload.mode, 'country-answer-basic-fallback');
+  assert.equal(answer.payload.verified, true);
+  assert.match(answer.payload.notice, /not AI grading/i);
+  delete process.env.OPENAI_API_KEY;
+});
 test('a failed sentence attempt can be corrected before the challenge is consumed', async () => {
   mockAccountRequest();
   const issued = await invoke({ action: 'guardianSentenceWord' });
