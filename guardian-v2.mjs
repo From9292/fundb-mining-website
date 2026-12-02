@@ -171,7 +171,7 @@ async function callGuardian(action, data = {}) {
   try { result = execution.responseBody ? JSON.parse(execution.responseBody) : {}; }
   catch (_) { throw new Error('Guardian returned an unreadable response.'); }
   if (execution.responseStatusCode < 200 || execution.responseStatusCode >= 300 || !result.ok) {
-    const diagnostic = result.code ? ' (' + result.code + (result.stage ? ' · ' + result.stage : '') + (result.serviceStatus ? ' / HTTP ' + result.serviceStatus : '') + ')' : '';
+    const diagnostic = result.code ? ' (' + result.code + (result.stage ? ' · ' + result.stage : '') + (result.serviceStatus ? ' / HTTP ' + result.serviceStatus : '') + (result.service ? ' · ' + result.service : '') + ')' : '';
     throw new Error((result.message || 'Guardian could not complete this request.') + diagnostic);
   }
   return result;
