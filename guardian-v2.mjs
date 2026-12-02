@@ -270,7 +270,7 @@ async function startCurrentAffairs() {
     });
     activeQuestion = result;
     saveQuestion(result.question);
-    setText('guardianTaskNumber', 'Verification task ' + (currentAffairsPasses + 1) + ' of 3 · News question ' + result.taskIndex);
+    setText('guardianTaskNumber', 'Verification task ' + (currentAffairsPasses + 1) + ' of 3 · Country question ' + result.taskIndex);
     setText('guardianQuestionText', result.question);
     setText('guardianQuestionTopic', (result.topic || 'Current affairs') + (result.publishedDate ? ' · ' + result.publishedDate : ''));
     renderSources($('guardianQuestionSources'), result.sources);
@@ -279,7 +279,7 @@ async function startCurrentAffairs() {
     $('guardianCurrentSubmit').disabled = false;
     $('guardianCurrentSpeak').disabled = false;
     showStep('guardianCurrentStep');
-    status('Task ' + (currentAffairsPasses + 1) + ' of 3 is ready. Read the question on screen or listen to it, then answer when ready. Free mode uses headline keyword matching only; it does not independently verify facts or affect balances or rewards.');
+    status('Task ' + (currentAffairsPasses + 1) + ' of 3 is ready. Read the question on screen or listen to it, then answer when ready. Guardian AI prepares a question about your selected country and checks your answer against the verified answer and linked sources. This task does not affect balances or rewards.');
     speak(result.question);
   } catch (error) {
     status(error.message || 'Guardian could not prepare a sourced question.', true);
@@ -294,7 +294,7 @@ async function submitCurrentAffairs() {
   $('guardianCurrentSubmit').disabled = true;
   $('guardianCurrentSpeak').disabled = true;
   $('guardianCurrentContinue').hidden = true;
-  status('Checking your answer against the linked current-affairs source…');
+  status('Guardian AI is checking your answer against the verified country fact…');
   try {
     const result = await callGuardian('guardianAnswer', {
       challengeToken: activeQuestion.challengeToken,
@@ -306,9 +306,9 @@ async function submitCurrentAffairs() {
       advanceTaskIndex();
     }
     currentAffairsVerified = currentAffairsPasses >= 2;
-    const label = result.mode === 'free-headline-check'
-      ? (passed ? 'HEADLINE KEYWORD MATCH · VERIFIED' : 'NOT VERIFIED · NEW QUESTION')
-      : (passed ? 'SUPPORTED BY SOURCES · VERIFIED' : String(result.verdict || 'UNVERIFIED').replaceAll('_', ' ').toUpperCase());
+    const label = result.mode === 'ai-country-quiz'
+      ? (passed ? 'AI COUNTRY ANSWER · VERIFIED' : 'NOT CORRECT YET · NEW QUESTION')
+      : (result.mode === 'free-headline-check' ? (passed ? 'HEADLINE KEYWORD MATCH · VERIFIED' : 'NOT VERIFIED · NEW QUESTION') : (passed ? 'SUPPORTED BY SOURCES · VERIFIED' : String(result.verdict || 'UNVERIFIED').replaceAll('_', ' ').toUpperCase()));
     setText('guardianCurrentVerdict', label);
     setText('guardianCurrentFindings', result.findings || 'No further findings were returned.');
     setText('guardianCurrentCorrection', result.correction || '');
@@ -319,7 +319,7 @@ async function submitCurrentAffairs() {
       const next = currentAffairsPasses < 2
         ? 'The answer is verified. Moving automatically to current-affairs task 2 of 2.'
         : 'The second answer is verified. Both current-affairs tasks are complete. Moving to task 3.';
-      status(next + (result.mode === 'free-headline-check' ? ' Free mode checks headline keywords; it is not independent fact verification.' : ''));
+      status(next + (result.mode === 'free-headline-check' ? ' Legacy headline keyword mode; not AI fact verification.' : ''));
       speak(result.findings || 'Answer verified. Moving to the next task.');
       setTimeout(() => {
         if (currentAffairsPasses < 2) startCurrentAffairs();
