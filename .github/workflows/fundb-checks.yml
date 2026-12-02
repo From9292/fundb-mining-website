@@ -37,7 +37,7 @@ jobs:
               "crypto.createCipheriv('aes-256-gcm'",
               "Access-Control-Allow-Origin",
               "x-appwrite-user-jwt",
-              "fetchNewsFeed", "free-headline-check", "checkFreeSentence",
+              "createAiCountryQuestion", "checkAiCountryAnswer", "ai-country-quiz", "web_search", "checkFreeSentence",
               "GUARDIAN_VOICE_FREE_FALLBACK"
           ]
           missing = [item for item in required if item not in source]
@@ -60,12 +60,16 @@ jobs:
           required_html = [
               'id="guardianGate"', 'id="guardianCountryStep"',
               'id="guardianCurrentStep"', 'id="guardianSentenceStep"',
-              'id="guardianCompleteStep"', 'id="guardianVoiceStart"', 'id="guardianSentenceTimer"',
+              'id="guardianCompleteStep"', 'id="guardianVoiceStart"',
               'id="guardianSentenceRetryBtn"', 'src="./guardian-v2.mjs"'
           ]
           missing = [item for item in required_html if item not in html]
           if missing:
               raise SystemExit("Guardian page wiring missing: " + ", ".join(missing))
+          if "startTimer(" in js or "formatCountdown(" in js or "Time is up" in js:
+              raise SystemExit("Guardian must not contain countdown or task-expiry timer UI logic.")
+          if "Country question " not in js or "Guardian AI prepares a question about your selected country" not in js:
+              raise SystemExit("Guardian must identify and explain country-specific AI current-affairs tasks.")
           if 'data-tab="guardian"' in html:
               raise SystemExit("Guardian must not be a tab inside the FundB dashboard.")
           if html.index('id="guardianGate"') > html.index('id="appShell"'):
@@ -73,7 +77,7 @@ jobs:
           required_js = [
               "account.get()", "guardianQuestion", "guardianAnswer",
               "guardianSentenceWord", "guardianSentenceCheck", "guardianVoiceToken", "RTCPeerConnection",
-              "startTimer(onExpire, barId = 'guardianTimerBar', duration = 15)",
+              "createAiCountryQuestion", "ai-country-quiz",
               "speechRecognition"
           ]
           missing = [item for item in required_js if item.lower() not in js.lower()]
