@@ -514,7 +514,7 @@ module.exports = async context => {
     else if (body.action === 'guardianSentenceWord') {
       stage = 'sentence_word';
       const word = WORDS[crypto.randomInt(0, WORDS.length)];
-      const sentenceChallenge = { kind: 'sentence', id: crypto.randomUUID(), userId: account.$id, word, expiresAt: Date.now() + 90 * 1000 };
+      const sentenceChallenge = { kind: 'sentence', id: crypto.randomUUID(), userId: account.$id, word, expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000 };
       const sentenceChallengeToken = sealChallenge(sentenceChallenge);
       await saveGuardianChallenge(sentenceChallenge, sentenceChallengeToken, 'sentence', functionApiKey);
       result = { ok: true, word, sentenceChallengeToken };
