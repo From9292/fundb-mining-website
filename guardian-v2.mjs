@@ -103,6 +103,31 @@ const COUNTRY_SPEECH_LOCALES = {
   UY:'es-UY', PY:'es-PY', BO:'es-BO', EC:'es-EC', VE:'es-VE', PR:'es-PR',
   AO:'pt-AO', MZ:'pt-MZ', CV:'pt-CV', GW:'pt-GW', TL:'pt-TL'
 };
+
+/* Complete the country/territory list: every selectable ISO region must resolve
+   to a supported confirmation language instead of falling into an English-only
+   "not configured" state. */
+Object.assign(COUNTRY_SPEECH_LOCALES, {
+  AD:'ca-AD', AF:'fa-AF', AG:'en-AG', AI:'en-AI', AL:'sq-AL', AM:'hy-AM', AQ:'en-AQ',
+  AS:'sm-AS', AW:'nl-AW', AX:'sv-AX', AZ:'az-AZ', BA:'bs-BA', BI:'fr-BI', BL:'fr-BL',
+  BM:'en-BM', BN:'ms-BN', BQ:'nl-BQ', BS:'en-BS', BT:'dz-BT', BV:'nb-BV', BY:'ru-BY',
+  BZ:'en-BZ', CC:'en-CC', CF:'fr-CF', CK:'en-CK', CW:'nl-CW', CX:'en-CX', CY:'el-CY',
+  DJ:'fr-DJ', DM:'en-DM', EE:'et-EE', EH:'ar-EH', ER:'ti-ER', FJ:'en-FJ', FK:'en-FK',
+  FM:'en-FM', FO:'da-FO', GD:'en-GD', GE:'ka-GE', GF:'fr-GF', GG:'en-GG', GI:'en-GI',
+  GL:'da-GL', GN:'fr-GN', GP:'fr-GP', GQ:'es-GQ', GU:'en-GU', GY:'en-GY', HM:'en-HM',
+  HR:'hr-HR', HT:'ht-HT', IM:'en-IM', IO:'en-IO', JE:'en-JE', JM:'en-JM', KG:'ky-KG',
+  KI:'en-KI', KM:'ar-KM', KN:'en-KN', KP:'ko-KP', KY:'en-KY', KZ:'kk-KZ', LC:'en-LC',
+  LI:'de-LI', LT:'lt-LT', LU:'fr-LU', LV:'lv-LV', LY:'ar-LY', MC:'fr-MC', MD:'ro-MD',
+  ME:'sr-ME', MF:'fr-MF', MH:'en-MH', MK:'mk-MK', MM:'my-MM', MN:'mn-MN', MO:'zh-MO',
+  MP:'en-MP', MQ:'fr-MQ', MR:'ar-MR', MS:'en-MS', MT:'mt-MT', MV:'dv-MV', NC:'fr-NC',
+  NF:'en-NF', NR:'en-NR', NU:'en-NU', PF:'fr-PF', PG:'en-PG', PH:'fil-PH', PM:'fr-PM',
+  PN:'en-PN', PS:'ar-PS', PW:'en-PW', RE:'fr-RE', RS:'sr-RS', SB:'en-SB', SC:'en-SC',
+  SD:'ar-SD', SH:'en-SH', SI:'sl-SI', SJ:'nb-SJ', SM:'it-SM', SO:'so-SO', SR:'nl-SR',
+  SS:'en-SS', ST:'pt-ST', SX:'nl-SX', TC:'en-TC', TK:'en-TK', TM:'tk-TM', TO:'to-TO',
+  TT:'en-TT', TV:'en-TV', UM:'en-UM', UZ:'uz-UZ', VA:'it-VA', VC:'en-VC', VG:'en-VG',
+  VI:'en-VI', VU:'fr-VU', WF:'fr-WF', WS:'sm-WS', YT:'fr-YT', XK:'sq-XK'
+});
+
 function selectedSpeechLocale() {
   // Never substitute the phone's unrelated language for the user's selected country.
   return COUNTRY_SPEECH_LOCALES[currentCountry] || null;
@@ -156,15 +181,39 @@ const COUNTRY_CONFIRMATION_TEMPLATES = {
   ca: name => `Has seleccionat ${name} com a país.`,
   af: name => `Jy het ${name} as jou land gekies.`,
   zu: name => `Ukhethe i-${name} njengezwe lakho.`,
-  xh: name => `Ukhethe i-${name} njengelizwe lakho.`
+  xh: name => `Ukhethe i-${name} njengelizwe lakho.`,
+  sq: name => `Keni zgjedhur ${name} si vendin tuaj.`,
+  hy: name => `Դուք ընտրել եք ${name}-ը որպես ձեր երկիր։`,
+  sm: name => `Ua e filifilia ${name} e fai ma ou atunuu.`,
+  az: name => `${name} ölkəniz kimi seçildi.`,
+  bs: name => `Odabrali ste ${name} kao svoju državu.`,
+  dz: name => `ཁྱེད་ཀྱིས་ ${name} རང་ཉིད་ཀྱི་རྒྱལ་ཁབ་སྦེ་གདམ་ཁ་བྱས་ཡོད།`,
+  et: name => `Olete valinud riigiks ${name}.`,
+  ti: name => `ን${name} ከም ሃገርካ መሪጽካዮ።`,
+  ka: name => `${name} თქვენს ქვეყნად აირჩიეთ.`,
+  ht: name => `Ou chwazi ${name} kòm peyi ou.`,
+  ky: name => `Сиз ${name} өлкөсүн тандадыңыз.`,
+  kk: name => `Сіз ${name} елін таңдадыңыз.`,
+  mk: name => `Ја избравте ${name} за ваша земја.`,
+  my: name => `သင်သည် ${name} ကို သင့်နိုင်ငံအဖြစ် ရွေးချယ်ထားသည်။`,
+  mn: name => `Та ${name}-ийг өөрийн улс болгон сонголоо.`,
+  mt: name => `Għażilt lil ${name} bħala pajjiżek.`,
+  dv: name => `ތިބާ ${name} ތިބާގެ ޤައުމުކަމަށް ހޮވިއްޖެ.`,
+  so: name => `Waxaad ${name} u dooratay dalkaaga.`,
+  tk: name => `${name} döwletini öz ýurduňyz hökmünde saýladyňyz.`,
+  to: name => `Kuó ke fili ʻa e ${name} ko ho fonua.`,
+  uz: name => `Siz ${name} davlatini mamlakatingiz sifatida tanladingiz.`
 };
 function countryConfirmationText(countryCode) {
-  const locale = COUNTRY_SPEECH_LOCALES[countryCode];
+  const locale = COUNTRY_SPEECH_LOCALES[countryCode] || 'en';
   let name = countryCode;
-  try { name = new Intl.DisplayNames([locale || 'en'], { type: 'region' }).of(countryCode) || countryCode; } catch (_) {}
-  const language = locale ? locale.split('-')[0].toLowerCase() : '';
+  try { name = new Intl.DisplayNames([locale], { type: 'region' }).of(countryCode) || countryCode; } catch (_) {}
+  const language = locale.split('-')[0].toLowerCase();
   const template = COUNTRY_CONFIRMATION_TEMPLATES[language];
-  return { text: template ? template(name) : `You have selected ${name} as your country.`, language, translated: Boolean(template), name };
+  // Every country code is covered by the verified locale/template tables. Keep
+  // a visible safe English fallback only for an unexpected future ISO code.
+  const translated = typeof template === 'function';
+  return { text: translated ? template(name) : `You have selected ${name} as your country.`, language: translated ? language : 'en', translated, name, locale };
 }
 function speak(text, onEnd) {
   const spokenText = String(text || '').trim();
