@@ -70,7 +70,7 @@ jobs:
               raise SystemExit("Guardian page wiring missing: " + ", ".join(missing))
           if "startTimer(" in js or "formatCountdown(" in js or "Time is up" in js:
               raise SystemExit("Guardian must not contain countdown or task-expiry timer UI logic.")
-          if "Country question " not in js or "Guardian AI prepares a question about your selected country" not in js:
+          if "Country question " not in js or "Guardian prepares a country task locally" not in js:
               raise SystemExit("Guardian must identify and explain country-specific AI current-affairs tasks.")
           guardian_api = Path("appwrite-function/guardian-v2/index.js").read_text(encoding="utf-8")
           if "topic: 'National History backup'" not in guardian_api or "National history (offline backup)" in guardian_api:
