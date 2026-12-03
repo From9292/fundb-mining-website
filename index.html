@@ -962,7 +962,7 @@ byId('resetPasswordBtn').addEventListener('click', async()=>{
     if (finished || !window.fundbAuthResolutionComplete) return;
     finished = true;
     intro.hidden = true;
-    if (shell.hidden) gate.hidden = false;
+    if (shell.hidden && !window.fundbGuardianGateActive) gate.hidden = false;
   };
   const timer = setInterval(() => {
     value = Math.max(0, value - 1);
