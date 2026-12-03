@@ -580,7 +580,7 @@ $('guardianConfirmCountry').addEventListener('click', async () => {
   }
   speak(confirmation.text);
 });
-$('guardianCountryReplay').addEventListener('click', () => { const confirmation = countryConfirmationText(currentCountry); speak(confirmation.text); });
+$('guardianCountryReplay').addEventListener('click', () => { const confirmation = countryConfirmationText(currentCountry); if (confirmation.translated) speak(confirmation.text); else status('A reviewed voice phrase is not yet available for this country language. The confirmation remains visible above.', true); });
 $('guardianQuestionReplay').addEventListener('click', () => speak($('guardianQuestionText').textContent));
 $('guardianSentenceReplay').addEventListener('click', () => speak('Task three of three. Your required word is ' + currentWord + '. Write one clear, meaningful sentence using this exact word. You can type your sentence or use the speak sentence button.'));
 $('guardianStartBtn').addEventListener('click', startCurrentAffairs);
@@ -591,7 +591,7 @@ $('guardianSentenceSubmit').addEventListener('click', submitSentence);
 $('guardianSentenceSpeak').addEventListener('click', () => speechInput('guardianSentenceInput', 'guardianSentenceSpeak'));
 $('guardianFinishBtn').addEventListener('click', finish);
 $('guardianSentenceRetryBtn').addEventListener('click', startSentenceTask);
-if ($('guardianVoiceStart')) { $('guardianVoiceStart').hidden = true; status('Free Guardian mode: live AI voice is paused. Use the browser speech-input buttons or type your answer.'); }
+if ($('guardianVoiceStart')) { $('guardianVoiceStart').hidden = true; status('Guardian instructions can be read aloud with the Play buttons using a supported voice on your device. Live conversational AI voice is not active in this preview; you can type answers or use microphone speech input.'); }
 $('guardianVoiceStop').addEventListener('click', () => { stopRealtimeVoice(); status('Guardian voice stopped.'); });
 $('guardianSignOutBtn').addEventListener('click', async () => {
   stopTimer();
