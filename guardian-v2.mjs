@@ -33,7 +33,7 @@ function populateCountries() {
 }
 populateCountries();
 try { if ('speechSynthesis' in window) { speechSynthesis.getVoices(); speechSynthesis.addEventListener?.('voiceschanged', () => speechSynthesis.getVoices()); } } catch (_) {}
-// Internal task-context note: Guardian AI prepares a question about your selected country.
+// Guardian prepares a country task locally; paid AI is not required in zero-cost mode.
 const HISTORY_KEY = 'fundb_guardian_v2_history';
 const INDEX_KEY = 'fundb_guardian_v2_task_index';
 let activeQuestion = null;
