@@ -303,7 +303,7 @@ test('reports a clear server configuration error when live voice has no OpenAI k
   const res = await invoke({ action: 'guardianVoiceToken', country: 'NG', language: 'en' });
   assert.equal(res.statusCode, 503);
   assert.equal(res.payload.code, 'GUARDIAN_VOICE_NOT_CONFIGURED');
-  assert.match(res.payload.message, /not configured on the server/i);
+  assert.match(res.payload.message, /paused to prevent paid API charges/i);
 });
 test('rejects expired or tampered encrypted challenge tokens', async () => {
   process.env.OPENAI_API_KEY = 'test-only-placeholder';
