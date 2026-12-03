@@ -178,45 +178,54 @@ function speak(text, onEnd) {
   };
   if (!spokenText) { finish(); return; }
   if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
-    if (transcript) transcript.textContent += '\nVoice playback is not supported in this browser. Read the text above to continue.';
+    if (transcript) transcript.textContent += '\nVoice playback is not supported in this browser. The text remains available to read.';
+    status('Your browser does not provide speech playback. You can read the displayed instruction or use another supported browser.', true);
     finish();
     return;
   }
   try {
     const locale = selectedSpeechLocale();
     if (!locale) {
-      if (transcript) transcript.textContent += '\nA country-language voice has not yet been configured for this selection. The confirmation text is shown above; no unrelated phone-default voice was used.';
+      if (transcript) transcript.textContent += '\nA voice language has not been configured for the selected country. The text remains available to read.';
+      status('The selected country voice is not configured yet. The instruction is shown on screen.', true);
       finish();
       return;
     }
+    // Android Chrome may return an empty voice list until its speech engine finishes loading.
+    // In that case, setting utterance.lang lets the browser request the selected locale itself.
     const voices = speechSynthesis.getVoices ? speechSynthesis.getVoices() : [];
     const language = locale.toLowerCase().split('-')[0];
     const exactVoice = voices.find(voice => voice.lang.toLowerCase() === locale.toLowerCase());
     const languageVoice = voices.find(voice => voice.lang.toLowerCase().startsWith(language + '-'));
     const matchingVoice = exactVoice || languageVoice || null;
-    if (!matchingVoice) {
-      if (transcript) transcript.textContent += '\nA matching ' + language.toUpperCase() + ' voice is not installed or available in this browser. The text is shown above; no unrelated voice was used.';
+    if (voices.length && !matchingVoice) {
+      if (transcript) transcript.textContent += '\nNo installed ' + language.toUpperCase() + ' voice is available on this device. The text remains visible; no unrelated voice will be used.';
+      status('No matching ' + language.toUpperCase() + ' voice is installed. Read the instruction or install a matching speech voice on your device.', true);
       finish();
       return;
     }
-    if (!exactVoice && transcript) {
-      transcript.textContent += '\nThe exact regional voice (' + locale + ') is unavailable. Using the closest installed ' + language.toUpperCase() + ' language voice; the regional accent may differ.';
+    if (!exactVoice && matchingVoice && transcript) {
+      transcript.textContent += '\nThe exact regional voice (' + locale + ') is unavailable. Using an installed ' + language.toUpperCase() + ' voice; its regional accent may differ.';
     }
     speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(spokenText);
-    utterance.lang = matchingVoice.lang || locale;
-    utterance.voice = matchingVoice;
-    utterance.rate = 0.9;
+    utterance.lang = matchingVoice?.lang || locale;
+    if (matchingVoice) utterance.voice = matchingVoice;
+    utterance.rate = 0.92;
     utterance.pitch = 1;
-    utterance.onend = finish;
-    utterance.onerror = () => {
-      if (transcript) transcript.textContent += '\nYour device could not play the matching country-language voice. Read the text above to continue.';
+    utterance.onstart = () => status('Guardian is speaking the instruction aloud.');
+    utterance.onend = () => { status('Voice instruction finished. You can replay it at any time.'); finish(); };
+    utterance.onerror = event => {
+      if (transcript) transcript.textContent += '\nThe device speech engine could not play this instruction (' + (event?.error || 'playback error') + '). The text remains visible.';
+      status('Voice playback failed on this device. Tap Play again or read the displayed text.', true);
       finish();
     };
-    // Start directly from the user's tap to preserve mobile browser gesture permission.
     speechSynthesis.speak(utterance);
-  } catch (_) {
-    if (transcript) transcript.textContent += '\nMatching voice playback is unavailable. Read the text above to continue.';
+    // Some Android browsers leave the speech queue paused after an earlier interruption.
+    if (typeof speechSynthesis.resume === 'function') speechSynthesis.resume();
+  } catch (error) {
+    if (transcript) transcript.textContent += '\nVoice playback could not start. The text remains visible.';
+    status('Could not start device speech playback. Tap Play again or read the displayed text.', true);
     finish();
   }
 }
@@ -571,6 +580,9 @@ $('guardianConfirmCountry').addEventListener('click', async () => {
   }
   speak(confirmation.text);
 });
+$('guardianCountryReplay').addEventListener('click', () => { const confirmation = countryConfirmationText(currentCountry); speak(confirmation.text); });
+$('guardianQuestionReplay').addEventListener('click', () => speak($('guardianQuestionText').textContent));
+$('guardianSentenceReplay').addEventListener('click', () => speak('Task three of three. Your required word is ' + currentWord + '. Write one clear, meaningful sentence using this exact word. You can type your sentence or use the speak sentence button.'));
 $('guardianStartBtn').addEventListener('click', startCurrentAffairs);
 $('guardianCurrentSubmit').addEventListener('click', submitCurrentAffairs);
 $('guardianCurrentSpeak').addEventListener('click', () => speechInput('guardianCurrentAnswer', 'guardianCurrentSpeak'));
