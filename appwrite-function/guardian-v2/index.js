@@ -687,7 +687,20 @@ async function checkCurrentAffairs(body, userId) {
   const answer = typeof body.answer === 'string' ? body.answer.trim().slice(0, 1200) : '';
   if (answer.length < 1) { const e = new Error('Enter or speak your answer before submitting.'); e.statusCode = 400; throw e; }
   await claimGuardianChallenge(challenge, body.challengeToken, 'current-affairs', userId, body.__guardianApiKey);
-  if (challenge.mode === 'ai-country-quiz') return checkAiCountryAnswer(challenge, answer);
+  if (challenge.mode === 'ai-country-quiz') {
+    // Older unexpired AI challenges may still exist after an upgrade. Grade
+    // them with the local exact-fact matcher so old sessions cannot trigger a bill.
+    const passed = basicCountryAnswerMatch(challenge.referenceAnswer, answer);
+    return {
+      ok: true, verified: passed, passed,
+      verdict: passed ? 'legacy_country_answer_matched' : 'legacy_country_answer_not_matched',
+      findings: passed ? 'Your answer matches the saved reference fact. Free offline checking was used.' : 'Your answer did not match the saved reference fact. Try the key name, date, or term.',
+      correction: challenge.explanation,
+      sources: challenge.sources || [], taskIndex: challenge.taskIndex,
+      challengeId: challenge.id, mode: 'legacy-country-basic-fallback',
+      notice: 'This older challenge was checked offline; no AI grading was used.'
+    };
+  }
   if (challenge.mode === 'country-history-fallback') return checkCountryHistoryFallback(challenge, answer);
   if (challenge.mode === 'country-selection-fallback') return checkCountrySelectionFallback(challenge, answer);
   if (challenge.mode === 'free-headline-check') return checkFreeHeadlineAnswer(challenge, answer);
