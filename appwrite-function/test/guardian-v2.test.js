@@ -212,6 +212,34 @@ test('uses the reviewed country-history backup when the AI key is not configured
   assert.equal(res.payload.ok, true);
   assert.match(res.payload.notice, /not a live current-affairs question/i);
 });
+test('creates an authenticated short-lived Realtime voice token without exposing the server API key', async () => {
+  process.env.OPENAI_API_KEY = 'test-only-placeholder';
+  const calls = mockProvider([{ value: 'ek_guardian_test_secret', expires_at: 1900000000, session: { type: 'realtime' } }]);
+  const res = await invoke({ action: 'guardianVoiceToken', country: 'NG', language: 'en' });
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.payload.ok, true);
+  assert.equal(res.payload.clientSecret, 'ek_guardian_test_secret');
+  assert.equal(res.payload.expiresAt, 1900000000);
+  assert.equal(res.payload.apiKey, undefined);
+  const voiceCall = calls.find(call => call.url === 'https://api.openai.com/v1/realtime/client_secrets');
+  assert.ok(voiceCall);
+  assert.equal(voiceCall.body.expires_after.seconds, 600);
+  assert.equal(voiceCall.body.session.type, 'realtime');
+  assert.equal(voiceCall.body.session.model, 'gpt-realtime-2.1');
+  assert.equal(voiceCall.body.session.audio.output.voice, 'marin');
+  assert.equal(voiceCall.body.session.audio.input.transcription.language, 'en');
+  delete process.env.OPENAI_API_KEY;
+});
+test('requires a selected country before issuing a Realtime voice token', async () => {
+  process.env.OPENAI_API_KEY = 'test-only-placeholder';
+  const calls = mockAccountRequest();
+  const res = await invoke({ action: 'guardianVoiceToken' });
+  assert.equal(res.statusCode, 400);
+  assert.equal(res.payload.code, 'GUARDIAN_VOICE_COUNTRY_REQUIRED');
+  assert.equal(calls.filter(call => call.path === '/v1/account').length, 1);
+  delete process.env.OPENAI_API_KEY;
+});
+
 test('rejects unsupported Guardian actions after authentication', async () => {
   mockAccountRequest();
   const res = await invoke({ action: 'profileSync', userId: 'other-user' });
