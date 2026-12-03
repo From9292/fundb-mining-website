@@ -304,7 +304,7 @@ async function startRealtimeVoice() {
   $('guardianVoiceStart').disabled = true;
   status('Requesting a secure short-lived Guardian voice session…');
   try {
-    const token = await callGuardian('guardianVoiceToken');
+    const token = await callGuardian('guardianVoiceToken', { country: currentCountry, language: (selectedSpeechLocale() || 'en').split('-')[0] });
     realtimePeer = new RTCPeerConnection();
     realtimeAudio = new Audio();
     realtimeAudio.autoplay = true;
@@ -320,10 +320,7 @@ async function startRealtimeVoice() {
       $('guardianVoiceStop').hidden = false;
       status('Guardian voice is connected. You can speak naturally; use Stop when finished.');
       try {
-        realtimeChannel.send(JSON.stringify({
-          type: 'response.create',
-          response: { instructions: 'Greet the user as FundB Guardian. Explain briefly that you can discuss their three verification tasks, but only the dedicated current-affairs task produces source-backed verification. Do not claim to verify facts in this voice conversation.' }
-        }));
+        realtimeChannel.send(JSON.stringify({ type: 'response.create' }));
       } catch (_) {}
     };
     realtimeChannel.onmessage = event => {
@@ -331,6 +328,7 @@ async function startRealtimeVoice() {
         const message = JSON.parse(event.data);
         if (message.type === 'response.output_audio_transcript.delta' && message.delta) {
           const transcript = $('guardianVoiceTranscript');
+          transcript.hidden = false;
           transcript.textContent = (transcript.textContent + message.delta).slice(-1400);
         } else if (message.type === 'conversation.item.input_audio_transcription.completed' && message.transcript) {
           status('Guardian heard: ' + message.transcript.slice(0, 180));
@@ -571,6 +569,7 @@ $('guardianConfirmCountry').addEventListener('click', async () => {
   $('guardianStartBtn').hidden = false;
   $('guardianConfirmCountry').disabled = true;
   $('guardianCountry').disabled = true;
+  $('guardianVoiceStart').disabled = false;
   status('Country selected. Preparing your first task…');
   const confirmation = countryConfirmationText(currentCountry);
   if (!confirmation.translated) {
@@ -580,7 +579,20 @@ $('guardianConfirmCountry').addEventListener('click', async () => {
   }
   speak(confirmation.text);
 });
-$('guardianCountryReplay').addEventListener('click', () => { const confirmation = countryConfirmationText(currentCountry); if (confirmation.translated) speak(confirmation.text); else status('A reviewed voice phrase is not yet available for this country language. The confirmation remains visible above.', true); });
+$('guardianCountryReplay').addEventListener('click', () => {
+  if (!currentCountry) { status('Choose your country first.', true); return; }
+  const confirmation = countryConfirmationText(currentCountry);
+  if (confirmation.translated) speak(confirmation.text);
+  else status('A translated confirmation is not yet configured for this country language. The confirmation remains visible above.', true);
+});
+$('guardianVoiceStart').addEventListener('click', async () => {
+  if (!currentCountry || !countryConfirmed) {
+    status('Select and confirm your country before starting live AI voice.', true);
+    return;
+  }
+  try { await startRealtimeVoice(); }
+  catch (error) { status(error?.message || 'Guardian live voice could not start. You can still use the replay buttons or type your answers.', true); }
+});
 $('guardianQuestionReplay').addEventListener('click', () => speak($('guardianQuestionText').textContent));
 $('guardianSentenceReplay').addEventListener('click', () => speak('Task three of three. Your required word is ' + currentWord + '. Write one clear, meaningful sentence using this exact word. You can type your sentence or use the speak sentence button.'));
 $('guardianStartBtn').addEventListener('click', startCurrentAffairs);
@@ -591,7 +603,11 @@ $('guardianSentenceSubmit').addEventListener('click', submitSentence);
 $('guardianSentenceSpeak').addEventListener('click', () => speechInput('guardianSentenceInput', 'guardianSentenceSpeak'));
 $('guardianFinishBtn').addEventListener('click', finish);
 $('guardianSentenceRetryBtn').addEventListener('click', startSentenceTask);
-if ($('guardianVoiceStart')) { $('guardianVoiceStart').hidden = true; status('Guardian instructions can be read aloud with the Play buttons using a supported voice on your device. Live conversational AI voice is not active in this preview; you can type answers or use microphone speech input.'); }
+if ($('guardianVoiceStart')) {
+  $('guardianVoiceStart').hidden = false;
+  $('guardianVoiceStart').disabled = true;
+  status('Choose and confirm your country. You can then start optional live AI voice, replay spoken instructions, or type your answers.');
+}
 $('guardianVoiceStop').addEventListener('click', () => { stopRealtimeVoice(); status('Guardian voice stopped.'); });
 $('guardianSignOutBtn').addEventListener('click', async () => {
   stopTimer();
