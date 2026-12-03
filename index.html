@@ -57,6 +57,7 @@ input,textarea,select{border-radius:14px!important}
 
 /* FundB auth-first entry and accessible circular page navigation */
 #authGate[hidden],#appShell[hidden]{display:none!important}
+#dashboardProfilePanels[hidden]{display:none!important}
 #authGate{min-height:100svh;display:grid;place-items:start center;padding:24px 14px 40px;background:radial-gradient(ellipse at 50% 0%,#4a3516 0,#17130d 34%,#090a0e 78%)}
 .auth-wrap{width:min(100%,980px);margin:auto}.auth-card{width:min(100%,470px);margin:0 auto}.public-info{width:min(100%,820px);margin:28px auto 36px!important;padding:0 4px 32px!important;color:#eee;line-height:1.7}.public-info section{display:block!important;margin:16px 0;padding:22px 24px;border:1px solid #554326;border-radius:20px;background:linear-gradient(145deg,#1b1c21,#101217);box-shadow:0 12px 28px #0005}.public-info h2{color:#ffe39a;font-size:20px;margin:0 0 12px}.public-info h3{color:#f2d58d;font-size:15px;margin:0 0 8px}.public-info p,.public-info li{color:#d5d5d5;font-size:14px;line-height:1.75}.public-info a{color:#ffdc79;text-underline-offset:3px}.public-info .learn-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.public-info .learn-card{padding:16px;border:1px solid #413723;border-radius:16px;background:#111319}.public-info .learn-card p{font-size:13px}.public-info .public-cta{display:inline-block;margin:6px 8px 0 0;padding:10px 16px;border-radius:999px;background:linear-gradient(135deg,#ffe49a,#c18a27);color:#211807;text-decoration:none;font-weight:850}@media(max-width:640px){.public-info section{padding:18px 16px}.public-info .learn-grid{grid-template-columns:1fr}}
 .auth-brand{display:flex;align-items:center;justify-content:center;gap:13px;margin:0 auto 20px}
@@ -220,7 +221,7 @@ input,textarea,select{border-radius:14px!important}
 <div class="grid"><div class="stat"><span class="eyebrow">Today's FUNDB</span><strong id="today">0.00</strong></div><div class="stat"><span class="eyebrow">Daily check-ins</span><strong id="streak">0</strong></div><div class="stat"><span class="eyebrow">Ad progress</span><strong id="adCount">0 / 10</strong></div></div>
 <div class="card"><div class="eyebrow">Quick access</div><div class="two" style="margin-top:12px"><button class="primary" onclick="showTab('tasks')">✦ Explore missions</button><button class="secondary" onclick="showTab('media')">◎ Open FundB Media</button><button class="secondary" onclick="showTab('referral')">↗ Invite friends</button><button class="secondary" onclick="showTab('account')">♙ My account</button></div></div>
 <div class="card"><h2>Welcome to FundB Mining</h2><p class="muted">Welcome to FundB Mining — a global community built around learning, useful activities, community learning and the proposed FundB ecosystem. Explore missions, mining information, games and FundB Media to connect with members worldwide. Our goal is to make participation accessible and easy to understand.</p></div>
-<div class="card"><h2>Saved FundB cloud profile</h2><p class="muted">This information is loaded from your existing Appwrite profile after sign-in. Your private participation records remain stored securely and are not displayed here.</p><div class="eyebrow">FUNDB Balance</div><div class="balance" id="cloudPoints">—</div><div class="grid"><div class="stat"><span class="eyebrow">Referral code</span><strong id="cloudReferral">—</strong></div><div class="stat"><span class="eyebrow">Total referrals</span><strong id="cloudReferrals">—</strong></div></div><p class="muted" id="cloudReferralStatus" role="status">Referral status: —</p><p class="muted" id="cloudProfileStatus" role="status">Sign in to load your saved profile.</p><button class="secondary" id="refreshCloudProfileBtn" type="button" style="width:100%">Refresh saved profile</button></div></div><div class="card"><h2>My FundB profile</h2><label for="username">Display name</label><input id="username" maxlength="30" placeholder="Display name"><button class="secondary" id="saveName">Save display name</button><p class="muted" id="profileStatus" role="status">Sign in to load your saved FundB account name.</p></div>
+<div id="dashboardProfilePanels" hidden><div class="card"><h2>Saved FundB cloud profile</h2><p class="muted">This information is loaded from your existing Appwrite profile after sign-in. Your private participation records remain stored securely and are not displayed here.</p><div class="eyebrow">FUNDB Balance</div><div class="balance" id="cloudPoints">—</div><div class="grid"><div class="stat"><span class="eyebrow">Referral code</span><strong id="cloudReferral">—</strong></div><div class="stat"><span class="eyebrow">Total referrals</span><strong id="cloudReferrals">—</strong></div></div><p class="muted" id="cloudReferralStatus" role="status">Referral status: —</p><p class="muted" id="cloudProfileStatus" role="status">Sign in to load your saved profile.</p><button class="secondary" id="refreshCloudProfileBtn" type="button" style="width:100%">Refresh saved profile</button></div></div><div class="card"><h2>My FundB profile</h2><label for="username">Display name</label><input id="username" maxlength="30" placeholder="Display name"><button class="secondary" id="saveName">Save display name</button><p class="muted" id="profileStatus" role="status">Sign in to load your saved FundB account name.</p></div></div>
 </section>
 
 <section id="media" hidden>
@@ -793,6 +794,7 @@ window.submitMissionLive = async number => {
   }
 };
 const showSignedIn = async (user, referralCode = '') => {
+  byId('dashboardProfilePanels').hidden = false;
   window.fundbGuardianGateActive = true;
   try { window.fundbGuardianPassed = sessionStorage.getItem('fundb_guardian_passed_' + user.$id) === '1'; } catch (_) { window.fundbGuardianPassed = false; }
   byId('authGate').hidden=true;
@@ -834,6 +836,7 @@ const showSignedIn = async (user, referralCode = '') => {
   Promise.resolve().then(() => loadAdminMissionQueue()).catch(e => console.warn('Admin queue unavailable:', e?.message || 'unknown error'));
 };
 const showSignedOut = () => {
+  byId('dashboardProfilePanels').hidden = true;
   window.fundbGuardianGateActive = false;
   window.fundbGuardianPassed = false;
   byId('guardianGate').hidden=true;
