@@ -710,8 +710,14 @@ async function createCurrentAffairsTask(body, userId) {
     const e = new Error('Select a country and a valid task number from 1 to 300.');
     e.statusCode = 400; throw e;
   }
-  secretKey(); // Challenge encryption and storage remain required for every country quiz.
-  return createAiCountryQuestion(body, userId, country, taskIndex);
+  secretKey(); // Challenge encryption and storage remain required for every country.
+  // Zero-cost mode: never call a paid AI provider to create a Guardian gate.
+  // Use a reviewed local national-history fact when available; otherwise use
+  // the clearly disclosed country-selection check so no country is stranded.
+  if (COUNTRY_INDEPENDENCE_FACTS[country] && COUNTRY_INDEPENDENCE_FACTS[country].year) {
+    return createCountryFactsFallback(body, userId, country, taskIndex);
+  }
+  return createCountrySelectionFallback(body, userId, country, taskIndex);
 }
 async function checkCurrentAffairs(body, userId) {
   const challenge = openChallenge(body.challengeToken);
