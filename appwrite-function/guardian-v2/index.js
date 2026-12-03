@@ -747,9 +747,15 @@ async function checkSentence(body, userId) {
 }
 // Live voice uses a short-lived Realtime client secret; the long-lived OpenAI API key stays server-side.
 async function createVoiceToken(userId, body = {}) {
+  const country = typeof body.country === 'string' && /^[A-Z]{2}$/.test(body.country) ? body.country : '';
+  if (!country) {
+    const e = new Error('Select and confirm your country before starting Guardian live voice.');
+    e.statusCode = 400;
+    e.code = 'GUARDIAN_VOICE_COUNTRY_REQUIRED';
+    throw e;
+  }
   // Live conversational AI voice requires metered provider usage. Keep it
-  // disabled in zero-cost mode; the browser's built-in speech and microphone
-  // controls remain available without an OpenAI API request.
+  // disabled in zero-cost mode; browser speech and microphone controls remain.
   const disabled = new Error('Live AI voice is paused to prevent paid API charges. Use Guardian’s free on-device speech playback and available microphone input instead.');
   disabled.statusCode = 503;
   disabled.code = 'GUARDIAN_VOICE_NOT_CONFIGURED';
