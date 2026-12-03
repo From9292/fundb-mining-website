@@ -665,6 +665,7 @@ async function checkSentence(body, userId) {
   if (result.meaningful) await claimGuardianChallenge(challenge, body.sentenceChallengeToken, 'sentence', userId, body.__guardianApiKey);
   return result;
 }
+// Live voice uses a short-lived Realtime client secret; the long-lived OpenAI API key stays server-side.
 async function createVoiceToken(userId, body = {}) {
   const country = typeof body.country === 'string' && /^[A-Z]{2}$/.test(body.country) ? body.country : '';
   if (!country) {
