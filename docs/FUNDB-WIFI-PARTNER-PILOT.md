@@ -24,8 +24,9 @@ Launch with a small Nigeria pilot, prove unit economics and session enforcement,
 - Never grant a pass because a user tapped a button, watched only part of an ad, or triggered a client-only callback.
 - Use a server-issued one-time session nonce and Google's signed server-side verification callback; verify signature, ad unit, reward values, timestamp, and unique transaction ID; reject replayed callbacks.
 - Do not claim Google endorses FundB's reward. FundB is responsible for fulfillment.
-- Obtain policy review before using AdMob rewarded ads specifically to unlock third-party connectivity. AdMob rewarded policies require rewards to be non-transferable and redeemable within the publisher's app/platform, with clear opt-in and disclosure.
-- Evaluate Google Ad Manager rewarded web inventory for the captive-portal Wi-Fi splash page. Google's own rewarded-web guidance explicitly includes airport Wi-Fi as an example. Eligibility, policy compliance, and account approval must be confirmed before launch.
+- Do not assume the existing AdMob rewarded unit can unlock a partner's external hotspot. Google's AdMob reward policy says rewarded items/services must be redeemable within the publisher's own platform, website, or app; therefore AdMob must remain excluded from Wi-Fi passes unless Google confirms this exact third-party-connectivity reward in writing.
+- Preferred Google route to investigate: Google Ad Manager rewarded ads for web on the provider's Wi-Fi connection splash page. Google's official setup guidance explicitly names airport Wi-Fi access as an example reward and describes server-side verification. This is a separate product/account and is not automatically enabled by an AdMob account. Confirm account eligibility, inventory access, policy compliance, serving availability, and provider captive-portal integration before any implementation or promise.
+- If Google Ad Manager is unavailable or does not approve the proposed setup, use a separately contracted ad/reward provider whose written terms permit connectivity rewards; do not substitute AdSense display ads or ordinary AdMob ads.
 - Keep ordinary in-app AdMob inventory separate from Wi-Fi pass rewards. Do not force ads, mislead users, or block normal app use when a user declines.
 - Do not use production ad traffic or fake/test completions to estimate earnings.
 
@@ -121,3 +122,12 @@ The NCC's published 2.4 GHz commercial Wi-Fi guidance states that commercial hot
 ### Selection rule
 
 Do not select a partner based only on advertised speed, a directory listing, or a verbal promise. Require current licence evidence, site authorization evidence, written coverage/pricing, technical proof of session control, and a successful test of authorization, expiry, and revocation before any FundB Wi-Fi pass is enabled.
+
+
+## First provider contact — DISC Media & Telecoms Ltd (Asaba)
+
+Research verified on 3 December 2026: the NCC individual-category licensee listing identifies DISC Media & Telecoms Limited as an ISP at No. 1 Barr & Mrs C. I. Okonye Street, off Okpanam Road, Asaba, Delta State, with a listed licence period of 1 September 2025 to 31 August 2030. This establishes an ISP listing, not public hotspot availability, a site authorization, or controller/API capability.
+
+Public enquiry contact: support@dmtelecoms.com (also enquiries@dmtelecoms.com); telephone 02056340003, 02056340004, 02056340005. Confirm the correct contact route on the company's official contact page before sending. Do not send passwords, API keys, signing keys, wallet keys, or private revenue account information.
+
+The first enquiry must request a technical discovery call and a no-commitment pilot discussion. Ask for current hotspot locations, site-specific NCC hotspot authorization, controller/RADIUS/captive portal product and documentation, secure test environment, session create/suspend/expire/disconnect API, exact 3-hour/6-hour session controls, wholesale price and fair-use limits, SLA/support, data processing terms, and written confirmation that the operator can support an external rewards platform. No integration, exclusivity, upfront payment, revenue share, or production access is authorized by this research note.
