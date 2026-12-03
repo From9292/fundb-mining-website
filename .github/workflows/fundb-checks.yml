@@ -78,12 +78,18 @@ jobs:
               "account.get()", "guardianQuestion", "guardianAnswer",
               "guardianSentenceWord", "guardianSentenceCheck", "guardianVoiceToken", "RTCPeerConnection",
               "guardianQuestion", "ai-country-quiz",
-              "speechRecognition"
+              "speechRecognition", "countryConfirmationText(currentCountry)",
+              "COUNTRY_CONFIRMATION_TEMPLATES", "return COUNTRY_SPEECH_LOCALES[currentCountry] || null",
+              "if (!matchingVoice)"
           ]
           missing = [item for item in required_js if item.lower() not in js.lower()]
           if missing:
               raise SystemExit("Guardian browser workflow missing: " + ", ".join(missing))
-          print("Guardian three-task UI is wired to the existing authenticated FundB account.")
+          if "voices.find(voice => voice.default)" in js or "voices[0]" in js:
+              raise SystemExit("Guardian must not silently use an unrelated device-default voice.")
+          if "A matching " not in js or 'id="guardianSpeechText"' not in html:
+              raise SystemExit("Guardian must show a readable transcript when the matching voice is unavailable.")
+          print("Guardian three-task UI is wired to the existing authenticated FundB account; country voice fallback is constrained.")
           PY
       - name: Check embedded website JavaScript
         run: |
