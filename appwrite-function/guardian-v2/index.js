@@ -360,7 +360,7 @@ async function createCountryFactsFallback(body, userId, country, taskIndex) {
     question: selected.question,
     referenceAnswer: selected.answer,
     explanation: name + ' — ' + fact.date + (fact.note ? '. ' + fact.note : '.'),
-    topic: 'National history (offline backup)',
+    topic: 'National History backup',
     sources: [],
     expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000
   };
