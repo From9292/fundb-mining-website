@@ -223,24 +223,14 @@ function countryConfirmationText(countryCode) {
   return { text: translated ? template(name) : `You have selected ${name} as your country.`, language: translated ? language : 'en', translated, name, locale };
 }
 
-async function resolveCountryConfirmation(countryCode) {
+function resolveCountryConfirmation(countryCode) {
+  // Use the bundled, reviewed locale/template table first. This path is fully
+  // offline and must never depend on OpenAI API credits or network access.
   const local = countryConfirmationText(countryCode);
-  if (local.translated) return local;
-  const cacheKey = 'fundb_guardian_country_confirmation_v1:' + countryCode;
-  try {
-    const cached = JSON.parse(localStorage.getItem(cacheKey) || 'null');
-    if (cached && cached.country === countryCode && cached.translated === true &&
-        typeof cached.text === 'string' && typeof cached.locale === 'string') return cached;
-  } catch (_) {}
-  try {
-    const translated = await callGuardian('guardianCountryConfirmation', { country: countryCode });
-    if (!translated || translated.country !== countryCode || translated.translated !== true ||
-        typeof translated.text !== 'string' || typeof translated.locale !== 'string') throw new Error('The translated confirmation response was incomplete.');
-    try { localStorage.setItem(cacheKey, JSON.stringify(translated)); } catch (_) {}
-    return translated;
-  } catch (error) {
-    return { ...local, translationError: error?.message || 'Translation service is unavailable.' };
-  }
+  return {
+    ...local,
+    translationError: local.translated ? null : 'A local translation is not available for this country yet.'
+  };
 }
 function speak(text, onEnd, localeOverride) {
   const spokenText = String(text || '').trim();
