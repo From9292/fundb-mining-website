@@ -159,9 +159,9 @@ const COUNTRY_CONFIRMATION_TEMPLATES = {
   xh: name => `Ukhethe i-${name} njengelizwe lakho.`
 };
 function countryConfirmationText(countryCode) {
-  let name = countryCode;
-  try { name = new Intl.DisplayNames(['en'], { type: 'region' }).of(countryCode) || countryCode; } catch (_) {}
   const locale = COUNTRY_SPEECH_LOCALES[countryCode];
+  let name = countryCode;
+  try { name = new Intl.DisplayNames([locale || 'en'], { type: 'region' }).of(countryCode) || countryCode; } catch (_) {}
   const language = locale ? locale.split('-')[0].toLowerCase() : '';
   const template = COUNTRY_CONFIRMATION_TEMPLATES[language];
   return { text: template ? template(name) : `You have selected ${name} as your country.`, language, translated: Boolean(template), name };
@@ -198,6 +198,9 @@ function speak(text, onEnd) {
       if (transcript) transcript.textContent += '\nA matching ' + language.toUpperCase() + ' voice is not installed or available in this browser. The text is shown above; no unrelated voice was used.';
       finish();
       return;
+    }
+    if (!exactVoice && transcript) {
+      transcript.textContent += '\nThe exact regional voice (' + locale + ') is unavailable. Using the closest installed ' + language.toUpperCase() + ' language voice; the regional accent may differ.';
     }
     speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(spokenText);
