@@ -358,13 +358,22 @@ test('falls back safely to a country-specific history question when OpenAI quota
   assert.equal(secondAnswer.payload.verified, true);
   delete process.env.OPENAI_API_KEY;
 });
-test('does not sign out or pretend to have an offline current-affairs answer for unsupported countries when quota is exhausted', async () => {
+test('keeps every country usable with a disclosed free offline country-selection check when quota is exhausted', async () => {
   process.env.OPENAI_API_KEY = 'test-only-placeholder';
   mockProvider([{ __httpStatus: 429, error: { code: 'insufficient_quota', type: 'insufficient_quota' } }]);
   const question = await invoke({ action: 'guardianQuestion', country: 'NO', taskIndex: 12 });
-  assert.equal(question.statusCode, 503);
-  assert.equal(question.payload.code, 'GUARDIAN_AI_QUOTA_EXHAUSTED');
-  assert.match(question.payload.message, /sign-in is still active/i);
+  assert.equal(question.statusCode, 200);
+  assert.equal(question.payload.mode, 'country-selection-fallback');
+  assert.equal(question.payload.topic, 'Country selection backup');
+  assert.match(question.payload.notice, /not a current-affairs or identity check/i);
+  const answer = await invoke({
+    action: 'guardianAnswer',
+    challengeToken: question.payload.challengeToken,
+    answer: 'Norway'
+  });
+  assert.equal(answer.statusCode, 200);
+  assert.equal(answer.payload.verified, true);
+  assert.equal(answer.payload.mode, 'country-selection-fallback');
   delete process.env.OPENAI_API_KEY;
 });
 test('AI answer checking accepts a correct equivalent answer and redeems the challenge once', async () => {
