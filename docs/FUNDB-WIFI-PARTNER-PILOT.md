@@ -84,3 +84,40 @@ Only enable locations that have passed all gates. Show coverage accurately and p
 - No claim of worldwide coverage before partner deployment.
 - No production Wi-Fi pass issuance until a real provider controller is connected and tested.
 - No changes to existing FundB mining, rewards, wallet, referrals, or Guardian functionality as part of this design phase.
+
+
+## Nigeria pilot partner shortlist — research only (3 December 2026)
+
+These are prospects to contact, not confirmed partners. No outreach has been sent and no technical capability is assumed.
+
+### Priority 1: DISC Media & Telecoms Ltd (Asaba, Delta)
+
+- The NCC's published individual licensee listing shows DISC Media & Telecoms Ltd as an ISP in Asaba, Delta, with the listed ISP licence period 1 September 2025 to 31 August 2030.
+- The company publicly describes fibre broadband, data networking, and tailored ISP packages.
+- Public contact details: 02056340003 / 02056340004 / 02056340005; support@dmtelecoms.com; 1 Barr and Mrs C. I. Okonye Street, Asaba, Delta State.
+- First prospect to approach because its current NCC listing and published business contact details are independently discoverable. This does not establish that it offers public hotspots or supports RADIUS/captive portal APIs.
+
+### Priority 2: Skysenx Wireless Networks Ltd (Warri/Effurun, Delta)
+
+- The company publicly advertises wireless ISP services and an Enterprise offering, and lists Warri/Uvwie/Okpe/Udu coverage.
+- Public sales contact: +234 903 0000 525; sales@skysenxwireless.com. Its website lists Skysenx Hub, No. 1 Airport Road, Effurun, Delta State.
+- Important licence check: an NCC listing surfaced for Skysenx with a licence period ending 30 September 2026. Since this research is dated 3 December 2026, obtain written confirmation of renewal/current authorization directly from the NCC before treating it as an eligible commercial hotspot partner.
+- Public marketing does not prove captive portal, RADIUS, API, or session revocation capability.
+
+### Required technical and commercial questions for both prospects
+
+1. Do you operate public/commercial Wi-Fi hotspots in Delta State, and which exact locations can be used for a controlled pilot?
+2. Are the relevant ISP and hotspot authorizations current, and are each proposed hotspot site and deployed devices properly registered/approved as required?
+3. Which controller/platform is used (for example MikroTik, RADIUS, or a managed captive portal)? Is there documented API or RADIUS support to create, suspend, expire, and disconnect a single user/device session?
+4. Can you provide a sandbox or test SSID and technical documentation, including authentication flow, webhook/API security, rate limits, and support contacts?
+5. Can a session be limited to exactly 3 or 6 hours from first successful authorization, with logout/expiry revocation and one active device session?
+6. What are the wholesale costs, bandwidth/fair-use limits, concurrent-user limits, coverage map, installation costs, support hours, and outage SLA?
+7. Will you agree to a small, no-upfront-commitment technical pilot, with no exclusivity and no revenue-share promise until actual ad economics are measured?
+
+### Compliance gate
+
+The NCC's published 2.4 GHz commercial Wi-Fi guidance states that commercial hotspot sites require registration/authorization, commercial hotspot operators must hold an ISP licence, tariffs must be displayed and registered, equipment must be type-approved, and operational logs must be maintained. Before any pilot, the selected operator must confirm the applicable current NCC requirements for the proposed site, band, equipment, and contractual structure. FundB should not independently operate an unlicensed hotspot or represent itself as the ISP.
+
+### Selection rule
+
+Do not select a partner based only on advertised speed, a directory listing, or a verbal promise. Require current licence evidence, site authorization evidence, written coverage/pricing, technical proof of session control, and a successful test of authorization, expiry, and revocation before any FundB Wi-Fi pass is enabled.
