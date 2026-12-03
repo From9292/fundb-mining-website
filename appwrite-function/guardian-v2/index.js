@@ -369,7 +369,7 @@ async function createCountryFactsFallback(body, userId, country, taskIndex) {
     notice: 'AI is temporarily unavailable. This is a reviewed national-history backup question, not a live current-affairs question.'
   };
 }
-function createCountrySelectionFallback(body, userId, country, taskIndex) {
+async function createCountrySelectionFallback(body, userId, country, taskIndex) {
   const name = countryDisplayName(country);
   const challenge = {
     kind: 'current-affairs', mode: 'country-selection-fallback', id: crypto.randomUUID(),
