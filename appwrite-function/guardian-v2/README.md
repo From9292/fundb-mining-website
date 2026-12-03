@@ -37,7 +37,7 @@ The frontend presents three tasks in order: (1) the user selects a country; (2) 
 
 ## Important 300-task behavior
 
-The API supports task sequence numbers 1–300 and accepts recent question texts to reduce repeats when generating subsequent questions. It generates each question on demand from live sources; it does **not** claim to contain a pre-written database of 300 verified questions. Challenge and sentence tokens are saved as encrypted payloads in the dedicated Guardian table. Successful redemption uses a deterministic server-side marker row so a challenge can be consumed only once, including concurrent replay attempts. Failed sentence attempts remain available until expiry so the user can correct the sentence. This is challenge replay protection, not a full distributed rate limiter or a rewards/security authorization control.
+The API accepts task sequence numbers 1–300 for session progression. In zero-cost mode, this does **not** mean 300 unique questions: national-history prompts rotate a small set of wording variants for a stored fact, while country-selection fallback repeats the selected-country check. Do not describe this as a 300-question knowledge bank or as live current affairs. Challenge and sentence tokens are saved as encrypted payloads in the dedicated Guardian table. Successful redemption uses a deterministic server-side marker row so a challenge can be consumed only once, including concurrent replay attempts. Failed sentence attempts remain available until expiry so the user can correct the sentence. This is challenge replay protection, not a full distributed rate limiter or a rewards/security authorization control.
 
 ## Security and limitations
 
