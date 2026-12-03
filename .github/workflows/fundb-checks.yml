@@ -110,6 +110,34 @@ jobs:
               raise SystemExit("Guardian completion must reveal dashboard navigation.")
           print("Guardian three-task UI is wired to the existing authenticated FundB account; speech fallback and dashboard navigation are gated on sign-in.")
           PY
+      - name: Verify every selectable country has a translated confirmation
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          source = Path("guardian-v2.mjs").read_text(encoding="utf-8")
+          country_match = re.search(r"const COUNTRY_CODES = '([^']+)'", source)
+          if not country_match:
+              raise SystemExit("Guardian country list is missing")
+          countries = country_match.group(1).split()
+          locale_entries = re.findall(r"([A-Z]{2}):'([a-z]{2})-[A-Z]{2}'", source)
+          locales = dict(locale_entries)
+          missing_countries = sorted(set(countries) - set(locales))
+          template_block = source.split("const COUNTRY_CONFIRMATION_TEMPLATES = {", 1)[1].split("\n};", 1)[0]
+          templates = set(re.findall(r"^\\s{2}([a-z]{2}): name =>", template_block, re.M))
+          missing_languages = sorted({locales[code] for code in countries if code in locales} - templates)
+          if missing_countries or missing_languages:
+              raise SystemExit(
+                  "Country confirmation coverage incomplete; missing country locales: "
+                  + ", ".join(missing_countries)
+                  + "; missing translated templates: "
+                  + ", ".join(missing_languages)
+              )
+          if "translated: Boolean(template)" in source:
+              raise SystemExit("Country confirmations must use the complete locale/template coverage path.")
+          print(f"Translated confirmation configured for all {len(countries)} selectable country/region codes.")
+          PY
+
       - name: Check embedded website JavaScript
         run: |
           python3 - <<'PY'
