@@ -116,31 +116,58 @@ function speak(text, onEnd) {
     if (typeof onEnd === 'function') onEnd();
   };
   if (!spokenText || !('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
-    if (transcript && spokenText) transcript.textContent += '\\nVoice playback is not supported in this browser. Read the text above to continue.';
+    if (transcript && spokenText) transcript.textContent += '\nVoice playback is not supported in this browser. Read the text above to continue.';
     finish();
     return;
   }
+  const locale = selectedSpeechLocale();
+  const play = () => {
+    if (completed) return;
+    try {
+      const voices = speechSynthesis.getVoices ? speechSynthesis.getVoices() : [];
+      const language = locale.toLowerCase().split('-')[0];
+      const preferred = voices.find(voice => voice.lang.toLowerCase() === locale.toLowerCase())
+        || voices.find(voice => voice.lang.toLowerCase().startsWith(language + '-'));
+      const fallback = preferred || voices.find(voice => voice.default) || voices[0] || null;
+      const utterance = new SpeechSynthesisUtterance(spokenText);
+      utterance.lang = fallback ? fallback.lang : locale;
+      utterance.rate = 0.9;
+      utterance.pitch = 1;
+      if (fallback) utterance.voice = fallback;
+      utterance.onend = finish;
+      utterance.onerror = () => {
+        if (transcript) transcript.textContent += '\nYour device could not play this voice. Read the text above to continue.';
+        finish();
+      };
+      speechSynthesis.speak(utterance);
+    } catch (_) {
+      if (transcript) transcript.textContent += '\nVoice playback is unavailable. Read the text above to continue.';
+      finish();
+    }
+  };
   try {
     speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(spokenText);
-    const locale = selectedSpeechLocale();
-    utterance.lang = locale;
-    utterance.rate = 0.92;
-    utterance.pitch = 1;
     const voices = speechSynthesis.getVoices ? speechSynthesis.getVoices() : [];
-    const language = locale.toLowerCase().split('-')[0];
-    const preferred = voices.find(voice => voice.lang.toLowerCase() === locale.toLowerCase())
-      || voices.find(voice => voice.lang.toLowerCase().startsWith(language + '-'));
-    if (preferred) utterance.voice = preferred;
-    utterance.onend = finish;
-    utterance.onerror = () => {
-      if (transcript) transcript.textContent += '\\nYour device could not play this voice. Read the text above to continue.';
-      finish();
-    };
-    speechSynthesis.speak(utterance);
+    if (voices.length) {
+      play();
+    } else {
+      let queued = false;
+      const onVoicesChanged = () => {
+        if (queued) return;
+        queued = true;
+        speechSynthesis.removeEventListener?.('voiceschanged', onVoicesChanged);
+        play();
+      };
+      speechSynthesis.addEventListener?.('voiceschanged', onVoicesChanged, { once: true });
+      setTimeout(() => {
+        if (queued) return;
+        queued = true;
+        speechSynthesis.removeEventListener?.('voiceschanged', onVoicesChanged);
+        play();
+      }, 1200);
+    }
   } catch (_) {
-    if (transcript) transcript.textContent += '\\nVoice playback is unavailable. Read the text above to continue.';
-    finish();
+    play();
   }
 }
 function renderSources(container, sources) {
@@ -486,7 +513,8 @@ $('guardianConfirmCountry').addEventListener('click', async () => {
   $('guardianConfirmCountry').disabled = true;
   $('guardianCountry').disabled = true;
   status('Country selected. Preparing your first task…');
-  speak('Welcome to FundB AI three-task verification. You have selected ' + $('guardianCountry').selectedOptions[0].textContent + ' as your country. Your country questions will use the best matching voice available on this device.');
+  const selectedCountryName = $('guardianCountry').selectedOptions[0].textContent.replace(/^\\S+\\s+/, '').trim();
+  speak('You have selected ' + selectedCountryName + ' as your country.');
 });
 $('guardianStartBtn').addEventListener('click', startCurrentAffairs);
 $('guardianCurrentSubmit').addEventListener('click', submitCurrentAffairs);
