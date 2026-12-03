@@ -513,7 +513,7 @@ $('guardianConfirmCountry').addEventListener('click', async () => {
   $('guardianConfirmCountry').disabled = true;
   $('guardianCountry').disabled = true;
   status('Country selected. Preparing your first task…');
-  const selectedCountryName = $('guardianCountry').selectedOptions[0].textContent.replace(/^\\S+\\s+/, '').trim();
+  const selectedCountryName = $('guardianCountry').selectedOptions[0].textContent.trim().split(' ').slice(1).join(' ');
   speak('You have selected ' + selectedCountryName + ' as your country.');
 });
 $('guardianStartBtn').addEventListener('click', startCurrentAffairs);
