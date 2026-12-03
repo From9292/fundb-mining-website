@@ -77,6 +77,10 @@ jobs:
               raise SystemExit("Offline country-history questions must use the concise National History backup label.")
           if "result.topic || 'Current affairs'" not in js or "result.publishedDate ? ' · ' + result.publishedDate" not in js:
               raise SystemExit("Guardian must show the concise topic label followed by its exact publication date.")
+          if "async function createCountryConfirmation(body)" not in guardian_api or "guardianCountryConfirmation" not in guardian_api:
+              raise SystemExit("Guardian must provide authenticated server-side translation for any future unsupported country language.")
+          if "guardianCountryConfirmation" not in js or "fundb_guardian_country_confirmation_v1:" not in js:
+              raise SystemExit("Guardian must request and cache a server-side translation when a local confirmation template is unavailable.")
           if 'data-tab="guardian"' in html:
               raise SystemExit("Guardian must not be a tab inside the FundB dashboard.")
           app_shell = html.index('id="appShell"')
@@ -93,7 +97,7 @@ jobs:
               "account.get()", "guardianQuestion", "guardianAnswer",
               "guardianSentenceWord", "guardianSentenceCheck", "guardianVoiceToken", "RTCPeerConnection",
               "startRealtimeVoice", "guardianVoiceStart').addEventListener", "guardianQuestion", "ai-country-quiz",
-              "speechRecognition", "countryConfirmationText(currentCountry)",
+              "speechRecognition", "resolveCountryConfirmation(currentCountry)", "guardianCountryConfirmation",
               "COUNTRY_CONFIRMATION_TEMPLATES", "return COUNTRY_SPEECH_LOCALES[currentCountry] || null",
               "if (voices.length && !matchingVoice)", "speechSynthesis.speak(utterance)", "speechSynthesis.resume()"
           ]
