@@ -338,12 +338,7 @@ function isOpenAiQuotaError(err) {
 }
 async function createCountryFactsFallback(body, userId, country, taskIndex) {
   const fact = COUNTRY_INDEPENDENCE_FACTS[country];
-  if (!fact || !fact.year) {
-    const e = new Error('AI questions are temporarily unavailable because the AI provider has reached its usage limit. This country does not yet have a reviewed offline question. Please try again later; your FundB sign-in is still active.');
-    e.code = 'GUARDIAN_AI_QUOTA_EXHAUSTED';
-    e.statusCode = 503;
-    throw e;
-  }
+  if (!fact || !fact.year) return createCountrySelectionFallback(body, userId, country, taskIndex);
   const name = countryDisplayName(country);
   const milestone = fact.milestone || 'gain independence';
   const variants = [
@@ -372,6 +367,45 @@ async function createCountryFactsFallback(body, userId, country, taskIndex) {
     publishedDate: new Date().toISOString().slice(0, 10),
     sources: [], mode: 'country-history-fallback', expiresAt: challenge.expiresAt,
     notice: 'AI is temporarily unavailable. This is a reviewed national-history backup question, not a live current-affairs question.'
+  };
+}
+function createCountrySelectionFallback(body, userId, country, taskIndex) {
+  const name = countryDisplayName(country);
+  const challenge = {
+    kind: 'current-affairs', mode: 'country-selection-fallback', id: crypto.randomUUID(),
+    userId, country, taskIndex,
+    question: 'Offline country check · Which country did you select in Guardian?',
+    referenceAnswer: name,
+    explanation: 'You selected ' + name + ' (' + country + '). This free offline check confirms the country choice only; it is not a current-affairs or identity check.',
+    topic: 'Country selection backup',
+    sources: [],
+    expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000
+  };
+  const challengeToken = sealChallenge(challenge);
+  await saveGuardianChallenge(challenge, challengeToken, 'current-affairs', body.__guardianApiKey);
+  return {
+    ok: true, challengeToken, challengeId: challenge.id, taskIndex,
+    question: challenge.question, topic: challenge.topic, country,
+    publishedDate: new Date().toISOString().slice(0, 10),
+    sources: [], mode: 'country-selection-fallback', expiresAt: challenge.expiresAt,
+    notice: 'OpenAI is unavailable or has no free quota. This built-in offline check works without paid AI, but confirms only the selected country—not identity or current-affairs knowledge.'
+  };
+}
+function checkCountrySelectionFallback(challenge, answer) {
+  const normalized = normaliseCountryAnswer(answer);
+  const expected = normaliseCountryAnswer(challenge.referenceAnswer);
+  const code = String(challenge.country || '').toLowerCase();
+  const passed = normalized === expected || normalized === code ||
+    normalized === expected.replace(/\s+/g, '') ||
+    (expected.length >= 4 && normalized.includes(expected));
+  return {
+    ok: true, verified: passed, passed,
+    verdict: passed ? 'country_selection_confirmed' : 'country_selection_retry',
+    findings: passed ? 'Country selection confirmed. This offline check does not establish identity or residence.' : 'Enter the country name you selected, or its two-letter country code.',
+    correction: challenge.explanation,
+    sources: [], taskIndex: challenge.taskIndex,
+    challengeId: challenge.id, mode: 'country-selection-fallback',
+    notice: 'Free offline country-selection check; not a knowledge or identity assessment.'
   };
 }
 function normaliseCountryAnswer(value) {
@@ -688,6 +722,7 @@ async function checkCurrentAffairs(body, userId) {
   await claimGuardianChallenge(challenge, body.challengeToken, 'current-affairs', userId, body.__guardianApiKey);
   if (challenge.mode === 'ai-country-quiz') return checkAiCountryAnswer(challenge, answer);
   if (challenge.mode === 'country-history-fallback') return checkCountryHistoryFallback(challenge, answer);
+  if (challenge.mode === 'country-selection-fallback') return checkCountrySelectionFallback(challenge, answer);
   if (challenge.mode === 'free-headline-check') return checkFreeHeadlineAnswer(challenge, answer);
   throw new Error('Unsupported Guardian challenge mode. Request a new question.');
 }
