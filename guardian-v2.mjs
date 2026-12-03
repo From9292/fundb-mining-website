@@ -202,7 +202,6 @@ function speak(text, onEnd) {
       // Older Android installs may have voices, but none for the selected locale.
       // Use the system default voice as a compatibility fallback rather than
       // stopping playback; keep the requested locale on the utterance itself.
-      if (transcript) transcript.textContent += '\nNo installed ' + language.toUpperCase() + ' voice was found. Trying the browser default speech voice.';
     }
     if (!exactVoice && matchingVoice && transcript) {
       transcript.textContent += '\nThe exact regional voice (' + locale + ') is unavailable. Using an installed ' + language.toUpperCase() + ' voice; its regional accent may differ.';
