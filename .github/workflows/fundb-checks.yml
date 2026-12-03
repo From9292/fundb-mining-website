@@ -95,8 +95,10 @@ jobs:
           missing = [item for item in required_js if item.lower() not in js.lower()]
           if missing:
               raise SystemExit("Guardian browser workflow missing: " + ", ".join(missing))
-          if "voices.find(voice => voice.default)" not in js or "Trying the device default speech voice" not in js:
-              raise SystemExit("Guardian must keep speech playback available when a matching country voice is not installed.")
+          if "Trying the browser default speech voice" not in js or "if (voices.length && !matchingVoice)" not in js:
+              raise SystemExit("Guardian must try browser speech playback when a matching country voice is not installed.")
+          if "voices.find(voice => voice.default)" in js or "voices[0]" in js:
+              raise SystemExit("Guardian must not explicitly assign an unrelated language voice.")
           if "No installed " not in js or 'id="guardianSpeechText"' not in html:
               raise SystemExit("Guardian must show a readable transcript when device speech falls back.")
           if "quickNav.hidden = false" not in js:
