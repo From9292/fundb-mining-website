@@ -120,7 +120,7 @@ jobs:
           if not country_match:
               raise SystemExit("Guardian country list is missing")
           countries = country_match.group(1).split()
-          locale_entries = re.findall(r"([A-Z]{2}):'([a-z]{2})-[A-Z]{2}'", source)
+          locale_entries = re.findall(r"([A-Z]{2}):'([a-z]{2,3})-[A-Z]{2}'", source)
           locales = dict(locale_entries)
           missing_countries = sorted(set(countries) - set(locales))
           template_block = source.split("const COUNTRY_CONFIRMATION_TEMPLATES = {", 1)[1].split("\n};", 1)[0]
