@@ -104,7 +104,67 @@ const COUNTRY_SPEECH_LOCALES = {
   AO:'pt-AO', MZ:'pt-MZ', CV:'pt-CV', GW:'pt-GW', TL:'pt-TL'
 };
 function selectedSpeechLocale() {
-  return COUNTRY_SPEECH_LOCALES[currentCountry] || navigator.language || 'en-US';
+  // Never substitute the phone's unrelated language for the user's selected country.
+  return COUNTRY_SPEECH_LOCALES[currentCountry] || null;
+}
+const COUNTRY_CONFIRMATION_TEMPLATES = {
+  en: name => `You have selected ${name} as your country.`,
+  fr: name => `Vous avez sélectionné ${name} comme pays.`,
+  es: name => `Has seleccionado ${name} como tu país.`,
+  de: name => `Sie haben ${name} als Ihr Land ausgewählt.`,
+  pt: name => `Você selecionou ${name} como seu país.`,
+  it: name => `Hai selezionato ${name} come tuo Paese.`,
+  nl: name => `Je hebt ${name} als jouw land geselecteerd.`,
+  sw: name => `Umechagua ${name} kama nchi yako.`,
+  ar: name => `لقد اخترت ${name} كبلدك.`,
+  hi: name => `आपने ${name} को अपने देश के रूप में चुना है।`,
+  ur: name => `آپ نے ${name} کو اپنے ملک کے طور پر منتخب کیا ہے۔`,
+  bn: name => `আপনি ${name} আপনার দেশ হিসেবে নির্বাচন করেছেন।`,
+  zh: name => `您已选择${name}作为您的国家。`,
+  ja: name => `${name}を国として選択しました。`,
+  ko: name => `${name}을(를) 국가로 선택했습니다.`,
+  ru: name => `Вы выбрали ${name} в качестве своей страны.`,
+  tr: name => `${name} ülkeniz olarak seçtiniz.`,
+  id: name => `Anda telah memilih ${name} sebagai negara Anda.`,
+  ms: name => `Anda telah memilih ${name} sebagai negara anda.`,
+  th: name => `คุณเลือก${name}เป็นประเทศของคุณแล้ว`,
+  vi: name => `Bạn đã chọn ${name} làm quốc gia của mình.`,
+  fa: name => `شما ${name} را به‌عنوان کشور خود انتخاب کرده‌اید.`,
+  he: name => `בחרת ב-${name} כמדינה שלך.`,
+  el: name => `Έχετε επιλέξει τη χώρα ${name}.`,
+  pl: name => `Wybrano ${name} jako Twój kraj.`,
+  uk: name => `Ви вибрали ${name} як свою країну.`,
+  ne: name => `तपाईंले ${name} लाई आफ्नो देशको रूपमा चयन गर्नुभएको छ।`,
+  si: name => `ඔබ ${name} ඔබේ රට ලෙස තෝරාගෙන ඇත.`,
+  am: name => `እንደ አገርዎ ${name} መርጠዋል።`,
+  fil: name => `Pinili mo ang ${name} bilang iyong bansa.`,
+  cs: name => `Vybrali jste ${name} jako svou zemi.`,
+  sv: name => `Du har valt ${name} som ditt land.`,
+  da: name => `Du har valgt ${name} som dit land.`,
+  nb: name => `Du har valgt ${name} som landet ditt.`,
+  fi: name => `Olet valinnut maan ${name}.`,
+  ro: name => `Ați selectat ${name} ca țara dumneavoastră.`,
+  hu: name => `${name} országot választotta.`,
+  bg: name => `Избрахте ${name} за своя държава.`,
+  hr: name => `Odabrali ste ${name} kao svoju državu.`,
+  sr: name => `Изабрали сте ${name} као своју земљу.`,
+  sk: name => `Vybrali ste ${name} ako svoju krajinu.`,
+  sl: name => `Izbrali ste ${name} za svojo državo.`,
+  lt: name => `Pasirinkote ${name} kaip savo šalį.`,
+  lv: name => `Jūs izvēlējāties ${name} kā savu valsti.`,
+  et: name => `Valisite oma riigiks ${name}.`,
+  ca: name => `Has seleccionat ${name} com a país.`,
+  af: name => `Jy het ${name} as jou land gekies.`,
+  zu: name => `Ukhethe i-${name} njengezwe lakho.`,
+  xh: name => `Ukhethe i-${name} njengelizwe lakho.`
+};
+function countryConfirmationText(countryCode) {
+  let name = countryCode;
+  try { name = new Intl.DisplayNames(['en'], { type: 'region' }).of(countryCode) || countryCode; } catch (_) {}
+  const locale = COUNTRY_SPEECH_LOCALES[countryCode];
+  const language = locale ? locale.split('-')[0].toLowerCase() : '';
+  const template = COUNTRY_CONFIRMATION_TEMPLATES[language];
+  return { text: template ? template(name) : `You have selected ${name} as your country.`, language, translated: Boolean(template), name };
 }
 function speak(text, onEnd) {
   const spokenText = String(text || '').trim();
@@ -116,34 +176,44 @@ function speak(text, onEnd) {
     completed = true;
     if (typeof onEnd === 'function') onEnd();
   };
-  if (!spokenText || !('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
-    if (transcript && spokenText) transcript.textContent += '\nVoice playback is not supported in this browser. Read the text above to continue.';
+  if (!spokenText) { finish(); return; }
+  if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+    if (transcript) transcript.textContent += '\nVoice playback is not supported in this browser. Read the text above to continue.';
     finish();
     return;
   }
   try {
-    speechSynthesis.cancel();
     const locale = selectedSpeechLocale();
+    if (!locale) {
+      if (transcript) transcript.textContent += '\nA country-language voice has not yet been configured for this selection. The confirmation text is shown above; no unrelated phone-default voice was used.';
+      finish();
+      return;
+    }
     const voices = speechSynthesis.getVoices ? speechSynthesis.getVoices() : [];
     const language = locale.toLowerCase().split('-')[0];
     const exactVoice = voices.find(voice => voice.lang.toLowerCase() === locale.toLowerCase());
     const languageVoice = voices.find(voice => voice.lang.toLowerCase().startsWith(language + '-'));
-    const fallbackVoice = exactVoice || languageVoice || voices.find(voice => voice.default) || voices[0] || null;
+    const matchingVoice = exactVoice || languageVoice || null;
+    if (!matchingVoice) {
+      if (transcript) transcript.textContent += '\nA matching ' + language.toUpperCase() + ' voice is not installed or available in this browser. The text is shown above; no unrelated voice was used.';
+      finish();
+      return;
+    }
+    speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(spokenText);
-    utterance.lang = exactVoice || languageVoice ? locale : (fallbackVoice ? fallbackVoice.lang : locale);
+    utterance.lang = matchingVoice.lang || locale;
+    utterance.voice = matchingVoice;
     utterance.rate = 0.9;
     utterance.pitch = 1;
-    if (fallbackVoice) utterance.voice = fallbackVoice;
     utterance.onend = finish;
     utterance.onerror = () => {
-      if (transcript) transcript.textContent += '\nYour device could not play this voice. Read the text above to continue.';
+      if (transcript) transcript.textContent += '\nYour device could not play the matching country-language voice. Read the text above to continue.';
       finish();
     };
-    // Speak directly inside the user's country-selection click so mobile browsers
-    // do not lose the user-gesture permission while waiting for voice downloads.
+    // Start directly from the user's tap to preserve mobile browser gesture permission.
     speechSynthesis.speak(utterance);
   } catch (_) {
-    if (transcript) transcript.textContent += '\nVoice playback is unavailable. Read the text above to continue.';
+    if (transcript) transcript.textContent += '\nMatching voice playback is unavailable. Read the text above to continue.';
     finish();
   }
 }
@@ -490,8 +560,13 @@ $('guardianConfirmCountry').addEventListener('click', async () => {
   $('guardianConfirmCountry').disabled = true;
   $('guardianCountry').disabled = true;
   status('Country selected. Preparing your first task…');
-  const selectedCountryName = $('guardianCountry').selectedOptions[0].textContent.trim().split(' ').slice(1).join(' ');
-  speak('You have selected ' + selectedCountryName + ' as your country.');
+  const confirmation = countryConfirmationText(currentCountry);
+  if (!confirmation.translated) {
+    setText('guardianSpeechText', confirmation.text + '\nA translated confirmation is not yet configured for this country language. Please read the displayed confirmation.');
+    status('Country selected. The confirmation is visible, but a translated voice phrase is not configured for this language yet.', true);
+    return;
+  }
+  speak(confirmation.text);
 });
 $('guardianStartBtn').addEventListener('click', startCurrentAffairs);
 $('guardianCurrentSubmit').addEventListener('click', submitCurrentAffairs);
