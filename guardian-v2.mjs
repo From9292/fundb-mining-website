@@ -32,6 +32,7 @@ function populateCountries() {
   select.replaceChildren(placeholder, ...options);
 }
 populateCountries();
+try { if ('speechSynthesis' in window) { speechSynthesis.getVoices(); speechSynthesis.addEventListener?.('voiceschanged', () => speechSynthesis.getVoices()); } } catch (_) {}
 // Internal task-context note: Guardian AI prepares a question about your selected country.
 const HISTORY_KEY = 'fundb_guardian_v2_history';
 const INDEX_KEY = 'fundb_guardian_v2_task_index';
@@ -120,54 +121,30 @@ function speak(text, onEnd) {
     finish();
     return;
   }
-  const locale = selectedSpeechLocale();
-  const play = () => {
-    if (completed) return;
-    try {
-      const voices = speechSynthesis.getVoices ? speechSynthesis.getVoices() : [];
-      const language = locale.toLowerCase().split('-')[0];
-      const preferred = voices.find(voice => voice.lang.toLowerCase() === locale.toLowerCase())
-        || voices.find(voice => voice.lang.toLowerCase().startsWith(language + '-'));
-      const fallback = preferred || voices.find(voice => voice.default) || voices[0] || null;
-      const utterance = new SpeechSynthesisUtterance(spokenText);
-      utterance.lang = fallback ? fallback.lang : locale;
-      utterance.rate = 0.9;
-      utterance.pitch = 1;
-      if (fallback) utterance.voice = fallback;
-      utterance.onend = finish;
-      utterance.onerror = () => {
-        if (transcript) transcript.textContent += '\nYour device could not play this voice. Read the text above to continue.';
-        finish();
-      };
-      speechSynthesis.speak(utterance);
-    } catch (_) {
-      if (transcript) transcript.textContent += '\nVoice playback is unavailable. Read the text above to continue.';
-      finish();
-    }
-  };
   try {
     speechSynthesis.cancel();
+    const locale = selectedSpeechLocale();
     const voices = speechSynthesis.getVoices ? speechSynthesis.getVoices() : [];
-    if (voices.length) {
-      play();
-    } else {
-      let queued = false;
-      const onVoicesChanged = () => {
-        if (queued) return;
-        queued = true;
-        speechSynthesis.removeEventListener?.('voiceschanged', onVoicesChanged);
-        play();
-      };
-      speechSynthesis.addEventListener?.('voiceschanged', onVoicesChanged, { once: true });
-      setTimeout(() => {
-        if (queued) return;
-        queued = true;
-        speechSynthesis.removeEventListener?.('voiceschanged', onVoicesChanged);
-        play();
-      }, 1200);
-    }
+    const language = locale.toLowerCase().split('-')[0];
+    const exactVoice = voices.find(voice => voice.lang.toLowerCase() === locale.toLowerCase());
+    const languageVoice = voices.find(voice => voice.lang.toLowerCase().startsWith(language + '-'));
+    const fallbackVoice = exactVoice || languageVoice || voices.find(voice => voice.default) || voices[0] || null;
+    const utterance = new SpeechSynthesisUtterance(spokenText);
+    utterance.lang = exactVoice || languageVoice ? locale : (fallbackVoice ? fallbackVoice.lang : locale);
+    utterance.rate = 0.9;
+    utterance.pitch = 1;
+    if (fallbackVoice) utterance.voice = fallbackVoice;
+    utterance.onend = finish;
+    utterance.onerror = () => {
+      if (transcript) transcript.textContent += '\nYour device could not play this voice. Read the text above to continue.';
+      finish();
+    };
+    // Speak directly inside the user's country-selection click so mobile browsers
+    // do not lose the user-gesture permission while waiting for voice downloads.
+    speechSynthesis.speak(utterance);
   } catch (_) {
-    play();
+    if (transcript) transcript.textContent += '\nVoice playback is unavailable. Read the text above to continue.';
+    finish();
   }
 }
 function renderSources(container, sources) {
