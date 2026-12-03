@@ -212,22 +212,13 @@ test('uses the reviewed country-history backup when the AI key is not configured
   assert.equal(res.payload.ok, true);
   assert.match(res.payload.notice, /not a live current-affairs question/i);
 });
-test('creates an authenticated short-lived Realtime voice token without exposing the server API key', async () => {
+test('keeps metered Realtime voice disabled in zero-cost mode', async () => {
   process.env.OPENAI_API_KEY = 'test-only-placeholder';
-  const calls = mockProvider([{ value: 'ek_guardian_test_secret', expires_at: 1900000000, session: { type: 'realtime' } }]);
   const res = await invoke({ action: 'guardianVoiceToken', country: 'NG', language: 'en' });
-  assert.equal(res.statusCode, 200);
-  assert.equal(res.payload.ok, true);
-  assert.equal(res.payload.clientSecret, 'ek_guardian_test_secret');
-  assert.equal(res.payload.expiresAt, 1900000000);
-  assert.equal(res.payload.apiKey, undefined);
-  const voiceCall = calls.find(call => call.url === 'https://api.openai.com/v1/realtime/client_secrets');
-  assert.ok(voiceCall);
-  assert.equal(voiceCall.body.expires_after.seconds, 600);
-  assert.equal(voiceCall.body.session.type, 'realtime');
-  assert.equal(voiceCall.body.session.model, 'gpt-realtime-2.1');
-  assert.equal(voiceCall.body.session.audio.output.voice, 'marin');
-  assert.equal(voiceCall.body.session.audio.input.transcription.language, 'en');
+  assert.equal(res.statusCode, 503);
+  assert.equal(res.payload.code, 'GUARDIAN_VOICE_NOT_CONFIGURED');
+  assert.match(res.payload.message, /prevent paid API charges/i);
+  assert.equal(res.payload.clientSecret, undefined);
   delete process.env.OPENAI_API_KEY;
 });
 test('requires a selected country before issuing a Realtime voice token', async () => {
@@ -252,111 +243,13 @@ function aiTextResponse(text, url = 'https://statehouse.gov.ng/people/') {
   return { output: [{ type: 'message', content: [{ type: 'output_text', text,
     annotations: [{ type: 'url_citation', url, title: 'Official country source' }] }] }] };
 }
-test('uses server-persisted per-user history to avoid repeats across browsers', async () => {
-  process.env.OPENAI_API_KEY = 'test-only-placeholder';
-  const oldQuestion = 'When did Nigeria gain independence?';
-  const normalized = oldQuestion.toLowerCase().normalize('NFKD')
-    .replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').replace(/\\s+/g, ' ').trim();
-  const historyId = crypto.createHash('sha256')
-    .update('fundb-guardian-question:existing-fundb-user:NG:' + normalized, 'utf8')
-    .digest('hex').slice(0, 36);
-  const oldRow = {
-    recordType: 'question-history', userId: 'existing-fundb-user',
-    challengeId: crypto.randomUUID(), challengeType: 'current-affairs-history',
-    payload: 'previously-recorded', expiresAt: new Date(Date.now() + 86400000).toISOString(),
-    createdAt: new Date().toISOString()
-  };
-  const fresh = JSON.stringify({
-    question: 'Which Nigerian institution conducts federal elections?',
-    answer: 'Independent National Electoral Commission (INEC)',
-    explanation: 'INEC is responsible for organising federal elections in Nigeria.',
-    topic: 'National institutions'
-  });
-  const calls = mockProvider([aiTextResponse(JSON.stringify({
-    question: oldQuestion, answer: '1 October 1960',
-    explanation: 'Nigeria became independent on 1 October 1960.', topic: 'National history'
-  })), aiTextResponse(fresh)]);
-  mockRows.set(historyId, oldRow);
-  const res = await invoke({ action: 'guardianQuestion', country: 'NG', taskIndex: 6, recentQuestions: [] });
-  assert.equal(res.statusCode, 200);
-  assert.equal(res.payload.question, 'Which Nigerian institution conducts federal elections?');
-  assert.equal(calls.filter(call => call.url === 'https://api.openai.com/v1/responses').length, 2);
-  assert.equal([...mockRows.values()].filter(row => row.recordType === 'question-history').length, 2);
+test('uses a deterministic offline national-history challenge without requesting AI', async () => {
   delete process.env.OPENAI_API_KEY;
-});
-test('rejects a repeated country question and requests a different sourced question', async () => {
-  process.env.OPENAI_API_KEY = 'test-only-placeholder';
-  const repeated = JSON.stringify({
-    question: 'When did Nigeria gain independence?',
-    answer: '1 October 1960',
-    explanation: 'Nigeria became independent on 1 October 1960.',
-    topic: 'National history'
-  });
-  const fresh = JSON.stringify({
-    question: 'Which Nigerian institution conducts federal elections?',
-    answer: 'Independent National Electoral Commission (INEC)',
-    explanation: 'INEC is responsible for organising federal elections in Nigeria.',
-    topic: 'National institutions'
-  });
-  const calls = mockProvider([aiTextResponse(repeated), aiTextResponse(fresh)]);
-  const res = await invoke({
-    action: 'guardianQuestion', country: 'NG', taskIndex: 5,
-    recentQuestions: ['When did Nigeria gain independence?']
-  });
+  const res = await invoke({ action: 'guardianQuestion', country: 'NG', taskIndex: 1 });
   assert.equal(res.statusCode, 200);
-  assert.equal(res.payload.question, 'Which Nigerian institution conducts federal elections?');
-  assert.equal(calls.filter(call => call.url === 'https://api.openai.com/v1/responses').length, 2);
-  delete process.env.OPENAI_API_KEY;
-});
-test('creates a country-specific AI question with a reliable cited source', async () => {
-  process.env.OPENAI_API_KEY = 'test-only-placeholder';
-  const response = aiTextResponse(JSON.stringify({
-    question: 'When did Nigeria gain independence?',
-    answer: '1 October 1960',
-    explanation: 'Nigeria became independent on 1 October 1960.',
-    topic: 'National history'
-  }));
-  mockProvider([response]);
-  const res = await invoke({ action: 'guardianQuestion', country: 'NG', taskIndex: 4, recentQuestions: [] });
-  assert.equal(res.statusCode, 200);
-  assert.equal(res.payload.mode, 'ai-country-quiz');
+  assert.equal(res.payload.mode, 'country-history-fallback');
   assert.match(res.payload.question, /Nigeria/);
-  assert.equal(res.payload.sources[0].url, 'https://statehouse.gov.ng/people/');
-  assert.equal(res.payload.referenceAnswer, undefined);
-  assert.equal([...mockRows.values()].filter(row => row.recordType === 'challenge').length, 1);
-  delete process.env.OPENAI_API_KEY;
-});
-test('falls back safely to a country-specific history question when OpenAI quota is exhausted', async () => {
-  process.env.OPENAI_API_KEY = 'test-only-placeholder';
-  mockProvider([
-    { __httpStatus: 429, error: { code: 'insufficient_quota', type: 'insufficient_quota' } },
-    { __httpStatus: 429, error: { code: 'insufficient_quota', type: 'insufficient_quota' } }
-  ]);
-  const question = await invoke({ action: 'guardianQuestion', country: 'NG', taskIndex: 11 });
-  assert.equal(question.statusCode, 200);
-  assert.equal(question.payload.mode, 'country-history-fallback');
-  assert.match(question.payload.question, /Nigeria/);
-  assert.match(question.payload.question, /what year/i);
-  assert.match(question.payload.notice, /not a live current-affairs question/i);
-  const answer = await invoke({
-    action: 'guardianAnswer',
-    challengeToken: question.payload.challengeToken,
-    answer: 'Nigeria gained independence in 1960.'
-  });
-  assert.equal(answer.statusCode, 200);
-  assert.equal(answer.payload.verified, true);
-  assert.equal(answer.payload.mode, 'country-history-fallback');
-  const secondQuestion = await invoke({ action: 'guardianQuestion', country: 'NG', taskIndex: 12 });
-  assert.equal(secondQuestion.statusCode, 200);
-  assert.match(secondQuestion.payload.question, /on what date/i);
-  const secondAnswer = await invoke({
-    action: 'guardianAnswer',
-    challengeToken: secondQuestion.payload.challengeToken,
-    answer: '1 October 1960'
-  });
-  assert.equal(secondAnswer.statusCode, 200);
-  assert.equal(secondAnswer.payload.verified, true);
-  delete process.env.OPENAI_API_KEY;
+  assert.match(res.payload.notice, /not a live current-affairs question/i);
 });
 test('keeps every country usable with a disclosed free offline country-selection check and no AI key', async () => {
   delete process.env.OPENAI_API_KEY;
@@ -373,63 +266,6 @@ test('keeps every country usable with a disclosed free offline country-selection
   assert.equal(answer.statusCode, 200);
   assert.equal(answer.payload.verified, true);
   assert.equal(answer.payload.mode, 'country-selection-fallback');
-  delete process.env.OPENAI_API_KEY;
-});
-test('AI answer checking accepts a correct equivalent answer and redeems the challenge once', async () => {
-  process.env.OPENAI_API_KEY = 'test-only-placeholder';
-  mockProvider([
-    aiTextResponse(JSON.stringify({
-      question: 'When did Nigeria gain independence?',
-      answer: '1 October 1960',
-      explanation: 'Nigeria became independent on 1 October 1960.',
-      topic: 'National history'
-    })),
-    aiTextResponse(JSON.stringify({
-      verified: true,
-      findings: 'Correct. Your answer gives the right independence date.',
-      correction: 'Nigeria gained independence on 1 October 1960.'
-    }))
-  ]);
-  const question = await invoke({ action: 'guardianQuestion', country: 'NG', taskIndex: 9 });
-  assert.equal(question.statusCode, 200);
-  const answer = await invoke({
-    action: 'guardianAnswer',
-    challengeToken: question.payload.challengeToken,
-    answer: 'Nigeria became independent on October 1st, 1960.'
-  });
-  assert.equal(answer.statusCode, 200);
-  assert.equal(answer.payload.verified, true);
-  assert.equal(answer.payload.mode, 'ai-country-quiz');
-  assert.equal(answer.payload.sources[0].url, 'https://statehouse.gov.ng/people/');
-  const replay = await invoke({
-    action: 'guardianAnswer',
-    challengeToken: question.payload.challengeToken,
-    answer: 'Nigeria became independent on October 1st, 1960.'
-  });
-  assert.equal(replay.statusCode, 409);
-});
-test('preserves an AI-issued country challenge when answer-grading quota is exhausted', async () => {
-  process.env.OPENAI_API_KEY = 'test-only-placeholder';
-  mockProvider([
-    aiTextResponse(JSON.stringify({
-      question: 'When did Nigeria gain independence?',
-      answer: '1 October 1960',
-      explanation: 'Nigeria became independent on 1 October 1960.',
-      topic: 'National history'
-    })),
-    { __httpStatus: 429, error: { code: 'insufficient_quota', type: 'insufficient_quota' } }
-  ]);
-  const question = await invoke({ action: 'guardianQuestion', country: 'NG', taskIndex: 21 });
-  assert.equal(question.statusCode, 200);
-  const answer = await invoke({
-    action: 'guardianAnswer',
-    challengeToken: question.payload.challengeToken,
-    answer: 'Nigeria became independent on October 1st, 1960.'
-  });
-  assert.equal(answer.statusCode, 200);
-  assert.equal(answer.payload.mode, 'country-answer-basic-fallback');
-  assert.equal(answer.payload.verified, true);
-  assert.match(answer.payload.notice, /not AI grading/i);
   delete process.env.OPENAI_API_KEY;
 });
 test('a failed sentence attempt can be corrected before the challenge is consumed', async () => {
