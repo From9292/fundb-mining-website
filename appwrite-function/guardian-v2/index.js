@@ -345,13 +345,21 @@ async function createCountryFactsFallback(body, userId, country, taskIndex) {
     throw e;
   }
   const name = countryDisplayName(country);
+  const milestone = fact.milestone || 'gain independence';
+  const variants = [
+    { question: 'Country knowledge · What year did ' + name + ' ' + milestone + '?', answer: fact.year },
+    { question: 'Country knowledge · On what date did ' + name + ' ' + milestone + '?', answer: fact.date },
+    { question: 'Country knowledge · In which calendar year did ' + name + ' ' + milestone + '?', answer: fact.year },
+    { question: 'Country knowledge · Which year is associated with ' + name + ' and this national milestone: ' + milestone + '?', answer: fact.year },
+    { question: 'Country knowledge · Give the full date linked to this national milestone in ' + name + ': ' + milestone + '.', answer: fact.date },
+    { question: 'Country knowledge · State the year of this national milestone for ' + name + ': ' + milestone + '.', answer: fact.year }
+  ];
+  const selected = variants[(Math.max(1, taskIndex) - 1) % variants.length];
   const challenge = {
     kind: 'current-affairs', mode: 'country-history-fallback', id: crypto.randomUUID(),
     userId, country, taskIndex,
-    question: taskIndex % 2 === 0
-      ? 'Country knowledge · On what date did ' + name + ' ' + (fact.milestone || 'gain independence') + '?'
-      : 'Country knowledge · What year did ' + name + ' ' + (fact.milestone || 'gain independence') + '?',
-    referenceAnswer: taskIndex % 2 === 0 ? fact.date : fact.year,
+    question: selected.question,
+    referenceAnswer: selected.answer,
     explanation: name + ' — ' + fact.date + (fact.note ? '. ' + fact.note : '.'),
     topic: 'National history (offline backup)',
     sources: [],
