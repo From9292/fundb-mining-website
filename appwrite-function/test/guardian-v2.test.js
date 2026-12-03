@@ -453,12 +453,13 @@ test('a failed sentence attempt can be corrected before the challenge is consume
   });
   assert.equal(replay.statusCode, 409);
 });
-test('free mode reports live AI voice as unavailable without contacting OpenAI', async () => {
+test('reports a clear server configuration error when live voice has no OpenAI key', async () => {
   delete process.env.OPENAI_API_KEY;
   mockAccountRequest();
-  const res = await invoke({ action: 'guardianVoiceToken' });
+  const res = await invoke({ action: 'guardianVoiceToken', country: 'NG', language: 'en' });
   assert.equal(res.statusCode, 503);
-  assert.equal(res.payload.code, 'GUARDIAN_VOICE_FREE_FALLBACK');
+  assert.equal(res.payload.code, 'GUARDIAN_VOICE_NOT_CONFIGURED');
+  assert.match(res.payload.message, /not configured on the server/i);
 });
 test('rejects expired or tampered encrypted challenge tokens', async () => {
   process.env.OPENAI_API_KEY = 'test-only-placeholder';
