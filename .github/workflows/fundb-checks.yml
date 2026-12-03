@@ -103,7 +103,7 @@ jobs:
               raise SystemExit("Guardian must show a readable transcript when device speech falls back.")
           if "quickNav.hidden = false" not in js:
               raise SystemExit("Guardian completion must reveal dashboard navigation.")
-          print("Guardian three-task UI is wired to the existing authenticated FundB account; speech fallback and dashboard navigation are gated.")
+          print("Guardian three-task UI is wired to the existing authenticated FundB account; speech fallback and dashboard navigation are gated on sign-in.")
           PY
       - name: Check embedded website JavaScript
         run: |
