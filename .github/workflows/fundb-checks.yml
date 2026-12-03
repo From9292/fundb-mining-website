@@ -61,7 +61,7 @@ jobs:
               'id="guardianGate"', 'id="guardianCountryStep"',
               'id="guardianCurrentStep"', 'id="guardianSentenceStep"',
               'id="guardianCompleteStep"', 'id="guardianVoiceStart"',
-              'id="guardianSentenceRetryBtn"', 'src="./guardian-v2.mjs"'
+              'id="guardianSentenceRetryBtn"', 'id="guardianCountryReplay"', 'id="guardianQuestionReplay"', 'id="guardianSentenceReplay"', 'src="./guardian-v2.mjs"'
           ]
           missing = [item for item in required_html if item not in html]
           if missing:
@@ -80,7 +80,7 @@ jobs:
               "guardianQuestion", "ai-country-quiz",
               "speechRecognition", "countryConfirmationText(currentCountry)",
               "COUNTRY_CONFIRMATION_TEMPLATES", "return COUNTRY_SPEECH_LOCALES[currentCountry] || null",
-              "if (!matchingVoice)"
+              "if (voices.length && !matchingVoice)", "speechSynthesis.speak(utterance)", "speechSynthesis.resume()"
           ]
           missing = [item for item in required_js if item.lower() not in js.lower()]
           if missing:
