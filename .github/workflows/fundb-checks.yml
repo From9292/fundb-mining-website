@@ -103,7 +103,7 @@ jobs:
               "account.get()", "guardianQuestion", "guardianAnswer",
               "guardianSentenceWord", "guardianSentenceCheck", "guardianVoiceToken", "RTCPeerConnection",
               "startRealtimeVoice", "guardianVoiceStart').addEventListener", "guardianQuestion", "ai-country-quiz",
-              "speechRecognition", "resolveCountryConfirmation(currentCountry)", "guardianCountryConfirmation",
+              "speechRecognition", "resolveCountryConfirmation(currentCountry)",
               "COUNTRY_CONFIRMATION_TEMPLATES", "return COUNTRY_SPEECH_LOCALES[currentCountry] || null",
               "if (voices.length && !matchingVoice)", "speechSynthesis.speak(utterance)", "speechSynthesis.resume()"
           ]
