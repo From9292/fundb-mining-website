@@ -21,7 +21,8 @@ Use the already separate Appwrite Function **FundBGuardianStagingAPI** for stagi
 - `FUNDB_GUARDIAN_CHALLENGE_SECRET`: random secret of at least 32 UTF-8 bytes, stored only as an Appwrite Function secret. Required for AES-256-GCM challenge-token encryption.
 - `FUNDB_GUARDIAN_DATABASE_ID`: the dedicated Appwrite database ID for Guardian challenge persistence.
 - `FUNDB_GUARDIAN_TABLE_ID`: the dedicated `guardian_challenges` table ID.
-- `OPENAI_API_KEY`: required server-side for AI-generated country questions and AI answer grading. Never expose it to the browser.
+- `OPENAI_API_KEY`: required server-side for AI-generated country questions, AI answer grading and optional Realtime voice. Never expose it to the browser.
+- `FUNDB_GUARDIAN_VOICE_MODEL`: optional Realtime model override; defaults to `gpt-realtime-2.1`.
 - `FUNDB_GUARDIAN_MODEL`: optional model override; defaults to `gpt-6.2-astra`, which supports Responses API web search.
 
 Never put these secrets in the browser, website source, Android assets, GitHub repository, or local storage.
@@ -32,7 +33,7 @@ Never put these secrets in the browser, website source, Android assets, GitHub r
 - `guardianAnswer`: uses the AI model to judge the user's answer against the hidden verified answer and explanation. It accepts reasonable equivalent wording, spelling variations, and abbreviations. Offline national-history backup questions use a basic exact-fact match. If AI grading becomes unavailable after an AI question has already been issued, Guardian uses a clearly labelled basic text match so the submitted challenge is not lost. The challenge is redeemed once, including replay protection.
 - `guardianSentenceWord`: returns a cryptographically selected word and an encrypted, user-bound sentence challenge token that expires after seven days.
 - `guardianSentenceCheck`: uses a basic English-language rule check for required-word presence, minimum length, terminal punctuation, and a common verb. Failed attempts do not consume the challenge; a successful attempt is redeemed once. This is not an AI assessment of meaning, grammar, identity, or intelligence.
-- `guardianVoiceToken`: intentionally returns `GUARDIAN_VOICE_FREE_FALLBACK`. The UI hides live AI voice while the no-cost version is active. Device speech synthesis and browser speech recognition may be used where supported; typed answers remain available.
+- `guardianVoiceToken`: authenticates the existing FundB user, validates the selected country, and creates a short-lived (10-minute) OpenAI Realtime client secret using the server-side `OPENAI_API_KEY`. The main API key is never sent to the browser. The session is configured for spoken Guardian guidance, automatic turn detection and input transcription. Live voice starts only after the user explicitly taps the button and grants microphone permission. Realtime voice usage can incur OpenAI API charges; the UI does not start a session automatically. Device speech replay and typed answers remain available as alternatives.
 
 The frontend presents three tasks in order: (1) the user selects a country; (2) Guardian AI asks two simple source-backed factual questions about that selected country, including national history and current affairs; (3) the user writes or speaks a sentence using Guardian's random word. There are no countdown timers. Current-affairs questions are generated and graded by AI using web-verified source context. Country selection is user-supplied context only.
 
@@ -48,7 +49,7 @@ The API supports task sequence numbers 1–300 and accepts recent question texts
 - No profile, reward, mining, referral, ledger, device registry, or wallet writes occur.
 - AI current-affairs answers are judged against source-backed question context, but this is an educational verification task, not KYC, proof of location, fraud detection, account eligibility, or grounds to award FUNDB.
 - The free sentence result is a basic English structure check, not an AI assessment.
-- OpenAI-powered country question generation and answer grading require a valid server-side API key and available API quota, and incur API usage costs. When the AI service is not configured or is unavailable due to quota/rate limits, supported countries receive a clearly labelled national-history backup question; answer grading falls back to a clearly labelled basic text match if an AI-issued challenge has already been submitted. These fallbacks are not live AI. Sentence checks remain basic English structure checks, not AI grammar or meaning assessments. Realtime voice remains separate from the two country-knowledge questions.
+- OpenAI-powered country question generation and answer grading require a valid server-side API key and available API quota, and incur API usage costs. When the AI service is not configured or is unavailable due to quota/rate limits, supported countries receive a clearly labelled national-history backup question; answer grading falls back to a clearly labelled basic text match if an AI-issued challenge has already been submitted. These fallbacks are not live AI. Sentence checks remain basic English structure checks, not AI grammar or meaning assessments. Optional Realtime voice is a spoken assistant only; it does not grade or approve verification tasks.
 - The country is self-selected context, not proof of the user's physical location.
 
 ## Local tests
