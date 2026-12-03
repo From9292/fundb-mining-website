@@ -664,45 +664,6 @@ function checkFreeSentence(word, sentence) {
 }
 
 
-async function createCountryConfirmation(body) {
-  const country = typeof body.country === 'string' ? body.country.toUpperCase() : '';
-  if (!validCountry(country)) {
-    const e = new Error('Choose a valid country before requesting its translated confirmation.');
-    e.statusCode = 400;
-    e.code = 'GUARDIAN_COUNTRY_REQUIRED';
-    throw e;
-  }
-  if (!OPENAI_API_KEY) {
-    const e = new Error('Country translation is temporarily unavailable. You can still read the confirmation in English.');
-    e.statusCode = 503;
-    e.code = 'GUARDIAN_TRANSLATION_NOT_CONFIGURED';
-    throw e;
-  }
-  const countryName = countryDisplayName(country);
-  const prompt = [
-    'You are a professional localization translator for a global app.',
-    'Country selected: ' + countryName + ' (ISO 3166-1 alpha-2: ' + country + ').',
-    'Identify the most appropriate primary official or widely used national language for a short public-facing confirmation in this country.',
-    'Translate this exact meaning naturally into that language: "You have selected {country name} as your country."',
-    'Do not add warnings, explanations, alternatives, or transliterations. Preserve the country name in its normal local form.',
-    'Return ONLY valid JSON with exactly these keys: language (ISO 639-1 or 639-3 code), locale (BCP-47 locale), translation (the translated sentence).',
-    'Use English only when English is an official or genuinely appropriate primary public language for this country.'
-  ].join('\\n');
-  const response = await openAi(prompt, false);
-  const value = parseJsonText(extractOutputText(response));
-  const language = typeof value.language === 'string' ? value.language.toLowerCase() : '';
-  const locale = typeof value.locale === 'string' ? value.locale : '';
-  const translation = typeof value.translation === 'string' ? value.translation.trim() : '';
-  if (!/^[a-z]{2,3}$/.test(language) || !/^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(locale) ||
-      translation.length < 8 || translation.length > 240 || /^(you have selected|translation unavailable)/i.test(translation)) {
-    const e = new Error('Guardian could not validate the country translation.');
-    e.code = 'GUARDIAN_TRANSLATION_INVALID';
-    e.statusCode = 502;
-    throw e;
-  }
-  return { ok: true, country, countryName, language, locale, text: translation, translated: true };
-}
-
 async function createCurrentAffairsTask(body, userId) {
   const country = String(body.country || '').toUpperCase();
   const taskIndex = Number(body.taskIndex);
@@ -786,8 +747,7 @@ module.exports = async context => {
     const body = readBody(req);
     body.__guardianApiKey = functionApiKey;
     let result;
-    if (body.action === 'guardianCountryConfirmation') { stage = 'country_confirmation'; result = await createCountryConfirmation(body); }
-    else if (body.action === 'guardianQuestion') { stage = 'current_affairs_question'; result = await createCurrentAffairsTask(body, account.$id); }
+    if (body.action === 'guardianQuestion') { stage = 'current_affairs_question'; result = await createCurrentAffairsTask(body, account.$id); }
     else if (body.action === 'guardianAnswer') { stage = 'current_affairs_answer'; result = await checkCurrentAffairs(body, account.$id); }
     else if (body.action === 'guardianSentenceCheck') { stage = 'sentence_check'; result = await checkSentence(body, account.$id); }
     else if (body.action === 'guardianSentenceWord') {
