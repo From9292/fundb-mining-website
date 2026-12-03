@@ -741,9 +741,9 @@ module.exports = async context => {
   if (origin && !ALLOWED_ORIGINS.has(origin)) return reply(res, 403, { ok: false, code: 'ORIGIN_NOT_ALLOWED', message: 'This website is not allowed to access Guardian.' }, origin);
   if (req.method === 'OPTIONS') return res.text('', 204, headers(origin));
   if (req.method !== 'POST') return reply(res, 405, { ok: false, code: 'METHOD_NOT_ALLOWED' }, origin);
-  // Appwrite injects the scoped function API key into the runtime environment.
-  // Do not depend on a client-supplied or forwarded X-Appwrite-Key header.
-  const functionApiKey = process.env.APPWRITE_FUNCTION_API_KEY || req.headers['x-appwrite-key'] || '';
+  // Appwrite provides the per-execution ephemeral key in this injected runtime header.
+  // APPWRITE_FUNCTION_API_KEY is a build-time variable, not a runtime substitute.
+  const functionApiKey = req.headers['x-appwrite-key'] || '';
   if (!req.headers['x-appwrite-user-jwt']) {
     return reply(res, 401, { ok: false, code: 'AUTH_REQUIRED', message: 'Sign in to your existing FundB account before opening Guardian.' }, origin);
   }
