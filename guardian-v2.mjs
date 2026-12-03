@@ -199,7 +199,7 @@ function speak(text, onEnd) {
     const languageVoice = voices.find(voice => voice.lang.toLowerCase().startsWith(language + '-'));
     const matchingVoice = exactVoice || languageVoice || null;
     if (voices.length && !matchingVoice) {
-      if (transcript) transcript.textContent += '\nNo installed ' + language.toUpperCase() + ' voice is available on this device. The text remains visible; no unrelated voice will be used.';
+      if (transcript) transcript.textContent += '\nA matching ' + language.toUpperCase() + ' voice is not installed or available on this device. The text remains visible; no unrelated voice will be used.';
       status('No matching ' + language.toUpperCase() + ' voice is installed. Read the instruction or install a matching speech voice on your device.', true);
       finish();
       return;
