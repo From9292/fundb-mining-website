@@ -75,12 +75,18 @@ jobs:
           guardian_api = Path("appwrite-function/guardian-v2/index.js").read_text(encoding="utf-8")
           if "topic: 'National History backup'" not in guardian_api or "National history (offline backup)" in guardian_api:
               raise SystemExit("Offline country-history questions must use the concise National History backup label.")
+          if "return createCountrySelectionFallback(body, userId, country, taskIndex)" not in guardian_api:
+              raise SystemExit("Countries without a reviewed offline history fact must never be blocked by exhausted AI quota.")
           if "result.topic || 'Current affairs'" not in js or "result.publishedDate ? ' · ' + result.publishedDate" not in js:
               raise SystemExit("Guardian must show the concise topic label followed by its exact publication date.")
-          if "async function createCountryConfirmation(body)" not in guardian_api or "guardianCountryConfirmation" not in guardian_api:
-              raise SystemExit("Guardian must provide authenticated server-side translation for any future unsupported country language.")
-          if "guardianCountryConfirmation" not in js or "fundb_guardian_country_confirmation_v1:" not in js:
-              raise SystemExit("Guardian must request and cache a server-side translation when a local confirmation template is unavailable.")
+          if "function resolveCountryConfirmation(countryCode)" not in js or "fully offline" not in js:
+              raise SystemExit("Country confirmations must use bundled translations without paid API calls.")
+          if "function createCountrySelectionFallback" not in guardian_api or "country-selection-fallback" not in guardian_api:
+              raise SystemExit("Every selected country must have a no-cost authenticated offline fallback when AI quota is unavailable.")
+          if "function checkCountrySelectionFallback" not in guardian_api:
+              raise SystemExit("The offline country-selection fallback must have a server-side answer check.")
+          if "OpenAI is unavailable or has no free quota" not in guardian_api:
+              raise SystemExit("The fallback must disclose that it confirms country selection only, not identity or current-affairs knowledge.")
           if 'data-tab="guardian"' in html:
               raise SystemExit("Guardian must not be a tab inside the FundB dashboard.")
           app_shell = html.index('id="appShell"')
