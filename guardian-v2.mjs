@@ -38,6 +38,7 @@ const HISTORY_KEY = 'fundb_guardian_v2_history';
 const INDEX_KEY = 'fundb_guardian_v2_task_index';
 let activeQuestion = null;
 let currentCountry = '';
+let currentCountryConfirmation = null;
 let currentWord = '';
 let currentSentenceChallengeToken = '';
 let realtimePeer = null;
@@ -221,7 +222,27 @@ function countryConfirmationText(countryCode) {
   const translated = typeof template === 'function';
   return { text: translated ? template(name) : `You have selected ${name} as your country.`, language: translated ? language : 'en', translated, name, locale };
 }
-function speak(text, onEnd) {
+
+async function resolveCountryConfirmation(countryCode) {
+  const local = countryConfirmationText(countryCode);
+  if (local.translated) return local;
+  const cacheKey = 'fundb_guardian_country_confirmation_v1:' + countryCode;
+  try {
+    const cached = JSON.parse(localStorage.getItem(cacheKey) || 'null');
+    if (cached && cached.country === countryCode && cached.translated === true &&
+        typeof cached.text === 'string' && typeof cached.locale === 'string') return cached;
+  } catch (_) {}
+  try {
+    const translated = await callGuardian('guardianCountryConfirmation', { country: countryCode });
+    if (!translated || translated.country !== countryCode || translated.translated !== true ||
+        typeof translated.text !== 'string' || typeof translated.locale !== 'string') throw new Error('The translated confirmation response was incomplete.');
+    try { localStorage.setItem(cacheKey, JSON.stringify(translated)); } catch (_) {}
+    return translated;
+  } catch (error) {
+    return { ...local, translationError: error?.message || 'Translation service is unavailable.' };
+  }
+}
+function speak(text, onEnd, localeOverride) {
   const spokenText = String(text || '').trim();
   const transcript = $('guardianSpeechText');
   if (transcript && spokenText) transcript.textContent = spokenText;
@@ -239,7 +260,7 @@ function speak(text, onEnd) {
     return;
   }
   try {
-    const locale = selectedSpeechLocale();
+    const locale = localeOverride || selectedSpeechLocale();
     if (!locale) {
       if (transcript) transcript.textContent += '\nA voice language has not been configured for the selected country. The text remains available to read.';
       status('The selected country voice is not configured yet. The instruction is shown on screen.', true);
@@ -626,20 +647,27 @@ $('guardianConfirmCountry').addEventListener('click', async () => {
   $('guardianConfirmCountry').disabled = true;
   $('guardianCountry').disabled = true;
   $('guardianVoiceStart').disabled = false;
-  status('Country selected. Preparing your first task…');
-  const confirmation = countryConfirmationText(currentCountry);
-  if (!confirmation.translated) {
-    setText('guardianSpeechText', confirmation.text + '\nA translated confirmation is not yet configured for this country language. Please read the displayed confirmation.');
-    status('Country selected. The confirmation is visible, but a translated voice phrase is not configured for this language yet.', true);
-    return;
+  setText('guardianSpeechText', 'Preparing your country confirmation…');
+  status('Country selected. Preparing the translated confirmation…');
+  currentCountryConfirmation = await resolveCountryConfirmation(currentCountry);
+  setText('guardianSpeechText', currentCountryConfirmation.text);
+  if (currentCountryConfirmation.translated) {
+    status('Country confirmation is ready. You can replay it at any time.');
+    speak(currentCountryConfirmation.text, undefined, currentCountryConfirmation.locale || selectedSpeechLocale());
+  } else {
+    setText('guardianSpeechText', currentCountryConfirmation.text + '\nA local-language translation could not be prepared right now. The English confirmation remains available to read.');
+    status('Country selected. Translation service is temporarily unavailable; the English confirmation remains visible.', true);
   }
-  speak(confirmation.text);
 });
-$('guardianCountryReplay').addEventListener('click', () => {
+$('guardianCountryReplay').addEventListener('click', async () => {
   if (!currentCountry) { status('Choose your country first.', true); return; }
-  const confirmation = countryConfirmationText(currentCountry);
-  if (confirmation.translated) speak(confirmation.text);
-  else status('A translated confirmation is not yet configured for this country language. The confirmation remains visible above.', true);
+  if (!currentCountryConfirmation || currentCountryConfirmation.country !== currentCountry) {
+    status('Preparing the country confirmation…');
+    currentCountryConfirmation = await resolveCountryConfirmation(currentCountry);
+    setText('guardianSpeechText', currentCountryConfirmation.text);
+  }
+  if (currentCountryConfirmation.translated) speak(currentCountryConfirmation.text, undefined, currentCountryConfirmation.locale || selectedSpeechLocale());
+  else status('The local-language translation is temporarily unavailable. The English confirmation remains visible above.', true);
 });
 $('guardianVoiceStart').addEventListener('click', async () => {
   if (!currentCountry || !countryConfirmed) {
