@@ -365,7 +365,7 @@ test('keeps every country usable with a disclosed free offline country-selection
   assert.equal(question.statusCode, 200);
   assert.equal(question.payload.mode, 'country-selection-fallback');
   assert.equal(question.payload.topic, 'Country selection backup');
-  assert.match(question.payload.notice, /not a current-affairs or identity check/i);
+  assert.match(question.payload.notice, /confirms only the selected country/i);
   const answer = await invoke({
     action: 'guardianAnswer',
     challengeToken: question.payload.challengeToken,
