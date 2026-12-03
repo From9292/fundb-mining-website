@@ -15,7 +15,7 @@
 header{display:flex;align-items:center;gap:12px;padding:16px 18px 10px;max-width:980px;margin:auto}.logo{width:48px;height:48px;border-radius:50%;object-fit:cover;border:2px solid var(--gold)}.brand{font-weight:900;font-size:21px}.sub{color:var(--gold);font-size:10px;letter-spacing:2px}
 main{max-width:980px;margin:auto;padding:8px 14px 38px}.notice{border:1px solid #6b5423;background:#241c0d;color:#f4d98c;border-radius:12px;padding:12px 14px;font-size:12px;line-height:1.5;margin:8px 0 14px}
 .nav{display:flex;gap:7px;overflow:auto;padding:4px 0 12px;scrollbar-width:thin}.nav button{white-space:nowrap;background:#171717;color:#aaa;border:1px solid #393939;padding:10px 13px;border-radius:10px;font-weight:750}.nav button.active{background:#382b12;color:#ffdf87;border-color:#9a742b}
-section[hidden],#appShell[hidden],#authGate[hidden],#guardianGate[hidden]{display:none!important}.card{background:linear-gradient(145deg,#1b1b1b,#101010);border:1px solid var(--line);border-radius:17px;padding:17px;margin:11px 0;box-shadow:0 10px 24px #0006}.eyebrow{font-size:10px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase}.balance{font-size:38px;font-weight:900;color:var(--gold2);margin:4px 0}.unit{color:#c7b98f;font-size:12px}.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+section[hidden],#appShell[hidden],#appShell[hidden] .nav,#authGate[hidden],#guardianGate[hidden]{display:none!important}.card{background:linear-gradient(145deg,#1b1b1b,#101010);border:1px solid var(--line);border-radius:17px;padding:17px;margin:11px 0;box-shadow:0 10px 24px #0006}.eyebrow{font-size:10px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase}.balance{font-size:38px;font-weight:900;color:var(--gold2);margin:4px 0}.unit{color:#c7b98f;font-size:12px}.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 button,.btn{border:0;border-radius:11px;padding:12px 15px;font-weight:800;font-size:13px;cursor:pointer;text-decoration:none;display:inline-block;text-align:center}.primary{background:linear-gradient(135deg,#f8d778,#c28a1b);color:#171107}.secondary{background:#28231a;color:#f6d77f;border:1px solid #6b5423}.ghost{background:#202020;color:#eee;border:1px solid #444}button:disabled{opacity:.45;cursor:not-allowed}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stat{background:#0c0c0c;border:1px solid #29251e;border-radius:12px;padding:13px}.stat strong{display:block;color:var(--gold2);font-size:19px;margin-top:5px}
 .progress{height:9px;border-radius:99px;background:#302b20;overflow:hidden;margin:12px 0}.bar{height:100%;background:linear-gradient(90deg,#a76d0b,#ffe28b);width:0%;transition:width .3s}
@@ -155,11 +155,12 @@ input,textarea,select{border-radius:14px!important}
 <section id="guardianGate" hidden>
 <div class="guardian-shell">
 <div class="card">
-  <div class="row"><span class="pill" style="color:#78e6a2;border-color:#34794d">COMING SOON</span><span class="eyebrow">FundB AI Live Verification</span></div>
+  <div class="row"><span class="pill" style="color:#78e6a2;border-color:#34794d">OPTIONAL LIVE VOICE</span><span class="eyebrow">FundB AI Live Verification</span></div>
   <h2>Welcome to FundB AI 3 Task Verification</h2>
   <p id="guardianStatus" class="muted" role="status" aria-live="polite">Choose your country to begin.</p>
   <div id="guardianSpeechText" class="guardian-speech" role="status" aria-live="polite">Welcome to FundB AI three-task verification. Please select your country.</div>
-  <div class="row" style="margin-top:10px"><button class="secondary" id="guardianCountryReplay" type="button">🔊 Play country confirmation</button><button class="ghost" id="guardianVoiceStart" hidden>Live AI voice unavailable in free mode</button><button class="ghost" id="guardianVoiceStop" hidden>Stop voice</button></div>
+  <div class="row" style="margin-top:10px"><button class="secondary" id="guardianCountryReplay" type="button">🔊 Play country confirmation</button><button class="ghost" id="guardianVoiceStart" type="button" disabled>Start live AI voice</button><button class="ghost" id="guardianVoiceStop" type="button" hidden>Stop voice</button></div>
+  <p class="muted">Live AI voice is optional and starts only when you tap the button and allow microphone access. Spoken task replays and typed answers remain available.</p>
   <button class="ghost" id="guardianSignOutBtn" type="button" hidden>Sign out of FundB</button>
   <p id="guardianVoiceTranscript" class="muted" aria-live="polite" hidden></p>
 </div>
