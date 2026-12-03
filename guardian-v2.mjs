@@ -197,12 +197,12 @@ function speak(text, onEnd) {
     const language = locale.toLowerCase().split('-')[0];
     const exactVoice = voices.find(voice => voice.lang.toLowerCase() === locale.toLowerCase());
     const languageVoice = voices.find(voice => voice.lang.toLowerCase().startsWith(language + '-'));
-    const matchingVoice = exactVoice || languageVoice || null;
+    const matchingVoice = exactVoice || languageVoice || (voices.find(voice => voice.default) || voices[0] || null);
     if (voices.length && !matchingVoice) {
-      if (transcript) transcript.textContent += '\nA matching ' + language.toUpperCase() + ' voice is not installed or available on this device. The text remains visible; no unrelated voice will be used.';
-      status('No matching ' + language.toUpperCase() + ' voice is installed. Read the instruction or install a matching speech voice on your device.', true);
-      finish();
-      return;
+      // Older Android installs may have voices, but none for the selected locale.
+      // Use the system default voice as a compatibility fallback rather than
+      // stopping playback; keep the requested locale on the utterance itself.
+      if (transcript) transcript.textContent += '\nNo installed ' + language.toUpperCase() + ' voice was found. Trying the device default speech voice.';
     }
     if (!exactVoice && matchingVoice && transcript) {
       transcript.textContent += '\nThe exact regional voice (' + locale + ') is unavailable. Using an installed ' + language.toUpperCase() + ' voice; its regional accent may differ.';
@@ -558,6 +558,8 @@ async function finish() {
     const shell = document.getElementById('appShell');
     if (gate) gate.hidden = true;
     if (shell) shell.hidden = false;
+    const quickNav = shell?.querySelector('.bottom-nav');
+    if (quickNav) quickNav.hidden = false;
     if (typeof window.showTab === 'function') window.showTab('home');
   });
   $('guardianCompleteStep').append(continueButton);
