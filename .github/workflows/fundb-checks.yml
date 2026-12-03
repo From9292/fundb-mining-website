@@ -48,7 +48,7 @@ jobs:
           for forbidden in ["require('../index.js')", "fundB_database", "total_referrals", "points:" ]:
               if forbidden in source:
                   raise SystemExit("Guardian v2 must not access the FundB rewards/profile backend: " + forbidden)
-          if "taskIndex 1–300" not in docs or "does **not** claim to contain a pre-written database of 300" not in docs:
+          if "taskIndex 1–300" not in docs or "does **not** mean 300 unique questions" not in docs:
               raise SystemExit("Guardian 300-task scope and limitations must be documented accurately.")
           print("Guardian v2 is isolated from FundB rewards/profile writes; challenge encryption and free-mode checks are present.")
           PY
