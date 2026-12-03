@@ -165,13 +165,13 @@ test('requires an authenticated existing FundB session', async () => {
   assert.equal(res.payload.code, 'AUTH_REQUIRED');
   assert.equal(calls.length, 0);
 });
-test('uses the Appwrite runtime API key when no API-key request header is forwarded', async () => {
-  process.env.APPWRITE_FUNCTION_API_KEY = 'runtime-function-key';
+test('does not treat the build-time API-key variable as a runtime key when the injected header is absent', async () => {
+  process.env.APPWRITE_FUNCTION_API_KEY = 'build-time-only-test-value';
   const calls = mockAccountRequest();
   const res = await invoke({ action: 'guardianSentenceWord' }, { keyHeader: false });
-  assert.equal(res.statusCode, 200);
-  assert.equal(res.payload.ok, true);
-  assert.equal(calls.filter(call => call.path.includes('/tablesdb/')).length, 1);
+  assert.equal(res.statusCode, 503);
+  assert.equal(res.payload.code, 'GUARDIAN_SERVER_CONFIGURATION');
+  assert.equal(calls.length, 0);
   delete process.env.APPWRITE_FUNCTION_API_KEY;
 });
 test('creates a random sentence word only after verifying the existing user', async () => {
