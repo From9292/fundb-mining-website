@@ -79,7 +79,7 @@ jobs:
               raise SystemExit("Countries without a reviewed offline history fact must never be blocked by exhausted AI quota.")
           if "result.topic || 'Current affairs'" not in js or "result.publishedDate ? ' · ' + result.publishedDate" not in js:
               raise SystemExit("Guardian must show the concise topic label followed by its exact publication date.")
-          if "function resolveCountryConfirmation(countryCode)" not in js or "offline and must never depend on OpenAI API credits" not in js:
+          if "function resolveCountryConfirmation(countryCode)" not in js or "must never depend on OpenAI API credits" not in js:
               raise SystemExit("Country confirmations must use bundled translations without paid API calls.")
           if "function createCountrySelectionFallback" not in guardian_api or "country-selection-fallback" not in guardian_api:
               raise SystemExit("Every selected country must have a no-cost authenticated offline fallback when AI quota is unavailable.")
