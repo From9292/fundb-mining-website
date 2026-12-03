@@ -38,7 +38,7 @@ jobs:
               "Access-Control-Allow-Origin",
               "x-appwrite-user-jwt",
               "createAiCountryQuestion", "checkAiCountryAnswer", "ai-country-quiz", "web_search", "checkFreeSentence",
-              "createVoiceToken", "/v1/realtime/client_secrets", "gpt-realtime-2.1"
+              "createVoiceToken", "Live AI voice is paused to prevent paid API charges"
           ]
           missing = [item for item in required if item not in source]
           if missing:
