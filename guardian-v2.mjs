@@ -197,7 +197,7 @@ function speak(text, onEnd) {
     const language = locale.toLowerCase().split('-')[0];
     const exactVoice = voices.find(voice => voice.lang.toLowerCase() === locale.toLowerCase());
     const languageVoice = voices.find(voice => voice.lang.toLowerCase().startsWith(language + '-'));
-    const matchingVoice = exactVoice || languageVoice || (voices.find(voice => voice.default) || voices[0] || null);
+    const matchingVoice = exactVoice || languageVoice || null;
     if (voices.length && !matchingVoice) {
       // Older Android installs may have voices, but none for the selected locale.
       // Use the system default voice as a compatibility fallback rather than
