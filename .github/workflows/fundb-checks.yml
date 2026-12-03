@@ -78,6 +78,10 @@ jobs:
           nav = html.index('<nav class="nav"')
           if nav < app_shell or '#appShell[hidden] .nav' not in html:
               raise SystemExit("Main dashboard navigation must remain hidden until the signed-in app shell is shown.")
+          if '<nav class="bottom-nav" hidden' not in html or '.bottom-nav[hidden]{display:none!important}' not in html:
+              raise SystemExit("Quick dashboard navigation must be explicitly hidden on first sign-in.")
+          if "querySelector('.bottom-nav')?.setAttribute('hidden', '')" not in html:
+              raise SystemExit("Quick dashboard navigation must be explicitly hidden on sign-out.")
           if html.index('id="guardianGate"') > html.index('id="appShell"'):
               raise SystemExit("Guardian gate must be a separate page outside the dashboard shell.")
           required_js = [
@@ -91,11 +95,13 @@ jobs:
           missing = [item for item in required_js if item.lower() not in js.lower()]
           if missing:
               raise SystemExit("Guardian browser workflow missing: " + ", ".join(missing))
-          if "voices.find(voice => voice.default)" in js or "voices[0]" in js:
-              raise SystemExit("Guardian must not silently use an unrelated device-default voice.")
-          if "A matching " not in js or 'id="guardianSpeechText"' not in html:
-              raise SystemExit("Guardian must show a readable transcript when the matching voice is unavailable.")
-          print("Guardian three-task UI is wired to the existing authenticated FundB account; country voice fallback is constrained.")
+          if "voices.find(voice => voice.default)" not in js or "Trying the device default speech voice" not in js:
+              raise SystemExit("Guardian must keep speech playback available when a matching country voice is not installed.")
+          if "No installed " not in js or 'id="guardianSpeechText"' not in html:
+              raise SystemExit("Guardian must show a readable transcript when device speech falls back.")
+          if "quickNav.hidden = false" not in js:
+              raise SystemExit("Guardian completion must reveal dashboard navigation.")
+          print("Guardian three-task UI is wired to the existing authenticated FundB account; speech fallback and dashboard navigation are gated.")
           PY
       - name: Check embedded website JavaScript
         run: |
