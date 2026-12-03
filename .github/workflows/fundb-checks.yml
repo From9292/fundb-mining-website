@@ -95,12 +95,12 @@ jobs:
           missing = [item for item in required_js if item.lower() not in js.lower()]
           if missing:
               raise SystemExit("Guardian browser workflow missing: " + ", ".join(missing))
-          if "Trying the browser default speech voice" not in js or "if (voices.length && !matchingVoice)" not in js:
-              raise SystemExit("Guardian must try browser speech playback when a matching country voice is not installed.")
+          if "if (voices.length && !matchingVoice)" not in js or "utterance.lang = matchingVoice?.lang || locale" not in js or "speechSynthesis.speak(utterance)" not in js:
+              raise SystemExit("Guardian must retain browser speech fallback when a matching country voice is not installed.")
           if "voices.find(voice => voice.default)" in js or "voices[0]" in js:
               raise SystemExit("Guardian must not explicitly assign an unrelated language voice.")
-          if "No installed " not in js or 'id="guardianSpeechText"' not in html:
-              raise SystemExit("Guardian must show a readable transcript when device speech falls back.")
+          if "No installed " in js or "Trying the browser default speech voice" in js or 'id="guardianSpeechText"' not in html:
+              raise SystemExit("Internal speech fallback diagnostics must not be displayed in the Guardian transcript.")
           if "quickNav.hidden = false" not in js:
               raise SystemExit("Guardian completion must reveal dashboard navigation.")
           print("Guardian three-task UI is wired to the existing authenticated FundB account; speech fallback and dashboard navigation are gated on sign-in.")
