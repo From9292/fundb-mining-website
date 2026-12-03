@@ -352,7 +352,7 @@ async function createCountryFactsFallback(body, userId, country, taskIndex) {
     { question: 'Country knowledge · In what year did ' + name + ' ' + milestone + '?', answer: fact.year },
     { question: 'Country knowledge · What calendar year marks this national milestone in ' + name + ': ' + milestone + '?', answer: fact.year },
     { question: 'Country knowledge · What year should be given for ' + name + ' and the milestone ' + milestone + '?', answer: fact.year },
-    { question: 'Country knowledge · Which year is recorded for this national milestone in ' + name + ': ' + milestone + '?', answer: fact.year }
+    { question: 'Country knowledge · On what date did ' + name + ' ' + milestone + '?', answer: fact.date }
   ];  const selected = variants[(Math.max(1, taskIndex) - 1) % variants.length];
   const challenge = {
     kind: 'current-affairs', mode: 'country-history-fallback', id: crypto.randomUUID(),
