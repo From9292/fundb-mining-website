@@ -348,10 +348,10 @@ async function createCountryFactsFallback(body, userId, country, taskIndex) {
   const milestone = fact.milestone || 'gain independence';
   const variants = [
     { question: 'Country knowledge · What year did ' + name + ' ' + milestone + '?', answer: fact.year },
-    { question: 'Country knowledge · On what date did ' + name + ' ' + milestone + '?', answer: fact.date },
+    { question: 'Country knowledge · What year and exact date did ' + name + ' ' + milestone + '?', answer: fact.date },
     { question: 'Country knowledge · In which calendar year did ' + name + ' ' + milestone + '?', answer: fact.year },
     { question: 'Country knowledge · Which year is associated with ' + name + ' and this national milestone: ' + milestone + '?', answer: fact.year },
-    { question: 'Country knowledge · Give the full date linked to this national milestone in ' + name + ': ' + milestone + '.', answer: fact.date },
+    { question: 'Country knowledge · What year and full calendar date are linked to this national milestone in ' + name + ': ' + milestone + '?', answer: fact.date },
     { question: 'Country knowledge · State the year of this national milestone for ' + name + ': ' + milestone + '.', answer: fact.year }
   ];
   const selected = variants[(Math.max(1, taskIndex) - 1) % variants.length];
