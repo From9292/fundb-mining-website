@@ -774,12 +774,12 @@ module.exports = async context => {
       '; providerCode=' + String(err && err.providerCode || '') +
       '; providerType=' + String(err && err.providerType || '') +
       '; requestId=' + String(err && err.requestId || ''));
-    const status = Number.isInteger(err.statusCode) ? err.statusCode : ['GUARDIAN_AI_NOT_CONFIGURED', 'GUARDIAN_CHALLENGE_NOT_CONFIGURED', 'GUARDIAN_DATABASE_NOT_CONFIGURED', 'GUARDIAN_VOICE_NOT_CONFIGURED', 'GUARDIAN_VOICE_FREE_FALLBACK', 'GUARDIAN_FREE_NEWS_UNAVAILABLE'].includes(err.code) ? 503 : 502;
+    const status = Number.isInteger(err.statusCode) ? err.statusCode : ['GUARDIAN_AI_NOT_CONFIGURED', 'GUARDIAN_CHALLENGE_NOT_CONFIGURED', 'GUARDIAN_DATABASE_NOT_CONFIGURED', 'GUARDIAN_VOICE_NOT_CONFIGURED', 'GUARDIAN_FREE_NEWS_UNAVAILABLE'].includes(err.code) ? 503 : 502;
     return reply(res, status, {
       ok: false,
       code: err.code || (status === 400 ? 'INVALID_REQUEST' : status === 409 ? 'CHALLENGE_ALREADY_USED' : status === 503 ? 'GUARDIAN_NOT_CONFIGURED' : 'GUARDIAN_' + stage.toUpperCase() + '_FAILED'),
       stage,
-      message: status === 400 ? err.message : status === 503 ? (err.code === 'GUARDIAN_FREE_NEWS_UNAVAILABLE' || err.code === 'GUARDIAN_VOICE_FREE_FALLBACK' || err.code === 'GUARDIAN_AI_QUOTA_EXHAUSTED' ? err.message : 'Guardian is not fully configured yet.') : err.code === 'GUARDIAN_NEWS_FEED_FETCH_FAILED' ? err.message : 'Guardian could not complete this request. Please try again.',
+      message: status === 400 ? err.message : status === 503 ? (err.code === 'GUARDIAN_FREE_NEWS_UNAVAILABLE' || err.code === 'GUARDIAN_VOICE_NOT_CONFIGURED' || err.code === 'GUARDIAN_AI_QUOTA_EXHAUSTED' ? err.message : 'Guardian is not fully configured yet.') : err.code === 'GUARDIAN_NEWS_FEED_FETCH_FAILED' ? err.message : 'Guardian could not complete this request. Please try again.',
       ...(Number.isInteger(err.serviceStatus) ? { serviceStatus: err.serviceStatus } : {}),
       ...(typeof err.serviceName === 'string' ? { service: err.serviceName } : {}),
       ...(typeof err.providerCode === 'string' && err.providerCode ? { providerCode: err.providerCode } : {}),
