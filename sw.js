@@ -1,4 +1,4 @@
-const CACHE = 'fundb-mining-v2-7-8';
+const CACHE = 'fundb-mining-v2-7-9';
 const FILES = ['./', './index.html', './manifest.webmanifest', './assets/fundb-logo.png', './guardian-v2.mjs'];
 
 self.addEventListener('install', event => {
