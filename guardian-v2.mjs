@@ -125,7 +125,8 @@ Object.assign(COUNTRY_SPEECH_LOCALES, {
   SD:'ar-SD', SH:'en-SH', SI:'sl-SI', SJ:'nb-SJ', SM:'it-SM', SO:'so-SO', SR:'nl-SR',
   SS:'en-SS', ST:'pt-ST', SX:'nl-SX', TC:'en-TC', TK:'en-TK', TM:'tk-TM', TO:'to-TO',
   TT:'en-TT', TV:'en-TV', UM:'en-UM', UZ:'uz-UZ', VA:'it-VA', VC:'en-VC', VG:'en-VG',
-  VI:'en-VI', VU:'fr-VU', WF:'fr-WF', WS:'sm-WS', YT:'fr-YT', XK:'sq-XK'
+  VI:'en-VI', VU:'fr-VU', WF:'fr-WF', WS:'sm-WS', YT:'fr-YT', XK:'sq-XK',
+  BB:'en-BB', PH:'fil-PH', TD:'fr-TD', TF:'fr-TF', TJ:'tg-TJ'
 });
 
 function selectedSpeechLocale() {
@@ -202,7 +203,12 @@ const COUNTRY_CONFIRMATION_TEMPLATES = {
   so: name => `Waxaad ${name} u dooratay dalkaaga.`,
   tk: name => `${name} döwletini öz ýurduňyz hökmünde saýladyňyz.`,
   to: name => `Kuó ke fili ʻa e ${name} ko ho fonua.`,
-  uz: name => `Siz ${name} davlatini mamlakatingiz sifatida tanladingiz.`
+  uz: name => `Siz ${name} davlatini mamlakatingiz sifatida tanladingiz.`,
+  rw: name => `Wahisemo ${name} nk'igihugu cyawe.`,
+  km: name => `អ្នកបានជ្រើសរើស ${name} ជាប្រទេសរបស់អ្នក។`,
+  lo: name => `ທ່ານໄດ້ເລືອກ ${name} ເປັນປະເທດຂອງທ່ານ.`,
+  is: name => `Þú hefur valið ${name} sem land þitt.`,
+  tg: name => `Шумо ${name}-ро ҳамчун кишвари худ интихоб кардед.`
 };
 function countryConfirmationText(countryCode) {
   const locale = COUNTRY_SPEECH_LOCALES[countryCode] || 'en';
