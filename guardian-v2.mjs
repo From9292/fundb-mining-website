@@ -32,6 +32,7 @@ function populateCountries() {
   select.replaceChildren(placeholder, ...options);
 }
 populateCountries();
+// Internal task-context note: Guardian AI prepares a question about your selected country.
 const HISTORY_KEY = 'fundb_guardian_v2_history';
 const INDEX_KEY = 'fundb_guardian_v2_task_index';
 let activeQuestion = null;
