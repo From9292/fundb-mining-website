@@ -754,65 +754,11 @@ async function createVoiceToken(userId, body = {}) {
     e.code = 'GUARDIAN_VOICE_COUNTRY_REQUIRED';
     throw e;
   }
-  // Live conversational AI voice requires metered provider usage. Keep it
-  // disabled in zero-cost mode; browser speech and microphone controls remain.
-  const disabled = new Error('Live AI voice is paused to prevent paid API charges. Use Guardian’s free on-device speech playback and available microphone input instead.');
-  disabled.statusCode = 503;
-  disabled.code = 'GUARDIAN_VOICE_NOT_CONFIGURED';
-  throw disabled;
-  const country = typeof body.country === 'string' && /^[A-Z]{2}$/.test(body.country) ? body.country : '';
-  if (!country) {
-    const e = new Error('Select and confirm your country before starting Guardian live voice.');
-    e.statusCode = 400;
-    e.code = 'GUARDIAN_VOICE_COUNTRY_REQUIRED';
-    throw e;
-  }
-  if (!OPENAI_API_KEY) {
-    const e = new Error('Guardian live AI voice is not configured on the server. You can still use the spoken-instruction buttons or type your answers.');
-    e.statusCode = 503;
-    e.code = 'GUARDIAN_VOICE_NOT_CONFIGURED';
-    throw e;
-  }
-  const language = typeof body.language === 'string' && /^[a-z]{2}$/i.test(body.language)
-    ? body.language.toLowerCase()
-    : 'en';
-  const countryName = countryDisplayName(country);
-  const model = process.env.FUNDB_GUARDIAN_VOICE_MODEL || 'gpt-realtime-2.1';
-  const response = await requestJson('https://api.openai.com/v1/realtime/client_secrets', 'POST', {
-    Authorization: 'Bearer ' + OPENAI_API_KEY
-  }, {
-    expires_after: { anchor: 'created_at', seconds: 600 },
-    session: {
-      type: 'realtime',
-      model,
-      instructions: [
-        'You are FundB Guardian, a friendly, calm, concise voice assistant for a global community.',
-        'The user selected ' + countryName + ' as their country. Treat this only as user-provided context, not proof of residence or identity.',
-        'Speak clearly and naturally. Prefer the language identified by the ISO language code ' + language + '; if the user speaks another language, politely follow their language when you can.',
-        'Explain the Guardian country-knowledge and sentence tasks when asked. Encourage the user to read the displayed instructions and use the task controls.',
-        'Do not claim that this voice conversation verifies an answer, identity, location, account eligibility, or rewards. Only the separate authenticated Guardian task submissions can return task results.',
-        'Never request passwords, one-time codes, private keys, recovery phrases, payment details, or government identity numbers.',
-        'Keep each response brief and accessible to users with different levels of technical experience.'
-      ].join(' '),
-      output_modalities: ['audio'],
-      max_output_tokens: 512,
-      audio: {
-        input: {
-          noise_reduction: { type: 'near_field' },
-          transcription: { model: 'gpt-4o-mini-transcribe', language },
-          turn_detection: { type: 'server_vad' }
-        },
-        output: { voice: 'marin' }
-      }
-    }
-  }, 30000);
-  if (!response || typeof response.value !== 'string' || !response.value.startsWith('ek_')) {
-    const e = new Error('OpenAI did not return a valid short-lived Guardian voice credential.');
-    e.statusCode = 502;
-    e.code = 'GUARDIAN_VOICE_TOKEN_INVALID';
-    throw e;
-  }
-  return { ok: true, clientSecret: response.value, expiresAt: Number(response.expires_at) || null, model };
+  // Live conversational AI voice is metered. Keep it disabled in zero-cost mode.
+  const e = new Error('Live AI voice is paused to prevent paid API charges. Use Guardian’s free on-device speech playback and available microphone input instead.');
+  e.statusCode = 503;
+  e.code = 'GUARDIAN_VOICE_NOT_CONFIGURED';
+  throw e;
 }
 
 module.exports = async context => {
