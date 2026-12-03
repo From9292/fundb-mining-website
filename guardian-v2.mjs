@@ -83,23 +83,64 @@ function advanceTaskIndex() {
   } catch (_) {}
 }
 function stopTimer() {}
+const COUNTRY_SPEECH_LOCALES = {
+  NG:'en-NG', GH:'en-GH', KE:'en-KE', ZA:'en-ZA', UG:'en-UG', TZ:'sw-TZ', RW:'rw-RW', ET:'am-ET',
+  US:'en-US', GB:'en-GB', IE:'en-IE', CA:'en-CA', AU:'en-AU', NZ:'en-NZ', IN:'hi-IN', PK:'ur-PK',
+  BD:'bn-BD', LK:'si-LK', NP:'ne-NP', CN:'zh-CN', TW:'zh-TW', HK:'zh-HK', JP:'ja-JP', KR:'ko-KR',
+  TH:'th-TH', VN:'vi-VN', ID:'id-ID', MY:'ms-MY', SG:'en-SG', PH:'fil-PH', KH:'km-KH', LA:'lo-LA',
+  FR:'fr-FR', BE:'fr-BE', CH:'de-CH', DE:'de-DE', AT:'de-AT', ES:'es-ES', MX:'es-MX', AR:'es-AR',
+  CL:'es-CL', CO:'es-CO', PE:'es-PE', BR:'pt-BR', PT:'pt-PT', IT:'it-IT', NL:'nl-NL', SE:'sv-SE',
+  NO:'nb-NO', DK:'da-DK', FI:'fi-FI', IS:'is-IS', PL:'pl-PL', CZ:'cs-CZ', SK:'sk-SK', HU:'hu-HU',
+  RO:'ro-RO', BG:'bg-BG', GR:'el-GR', RU:'ru-RU', UA:'uk-UA', TR:'tr-TR', IL:'he-IL', SA:'ar-SA',
+  AE:'ar-AE', EG:'ar-EG', MA:'ar-MA', DZ:'ar-DZ', TN:'ar-TN', IR:'fa-IR', IQ:'ar-IQ', JO:'ar-JO',
+  LB:'ar-LB', SY:'ar-SY', YE:'ar-YE', QA:'ar-QA', KW:'ar-KW', BH:'ar-BH', OM:'ar-OM',
+  SN:'fr-SN', CI:'fr-CI', CM:'fr-CM', CD:'fr-CD', CG:'fr-CG', GA:'fr-GA', ML:'fr-ML', NE:'fr-NE',
+  BF:'fr-BF', TG:'fr-TG', BJ:'fr-BJ', MG:'fr-MG', MU:'en-MU', ZM:'en-ZM', ZW:'en-ZW', MW:'en-MW',
+  BW:'en-BW', LS:'en-LS', SZ:'en-SZ', NA:'en-NA', GM:'en-GM', SL:'en-SL', LR:'en-LR',
+  CU:'es-CU', DO:'es-DO', GT:'es-GT', HN:'es-HN', SV:'es-SV', NI:'es-NI', CR:'es-CR', PA:'es-PA',
+  UY:'es-UY', PY:'es-PY', BO:'es-BO', EC:'es-EC', VE:'es-VE', PR:'es-PR',
+  AO:'pt-AO', MZ:'pt-MZ', CV:'pt-CV', GW:'pt-GW', TL:'pt-TL'
+};
+function selectedSpeechLocale() {
+  return COUNTRY_SPEECH_LOCALES[currentCountry] || navigator.language || 'en-US';
+}
 function speak(text, onEnd) {
+  const spokenText = String(text || '').trim();
+  const transcript = $('guardianSpeechText');
+  if (transcript && spokenText) transcript.textContent = spokenText;
   let completed = false;
   const finish = () => {
     if (completed) return;
     completed = true;
     if (typeof onEnd === 'function') onEnd();
   };
-  if (!('speechSynthesis' in window)) { finish(); return; }
+  if (!spokenText || !('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+    if (transcript && spokenText) transcript.textContent += '\\nVoice playback is not supported in this browser. Read the text above to continue.';
+    finish();
+    return;
+  }
   try {
     speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.rate = 0.96;
+    const utterance = new SpeechSynthesisUtterance(spokenText);
+    const locale = selectedSpeechLocale();
+    utterance.lang = locale;
+    utterance.rate = 0.92;
     utterance.pitch = 1;
+    const voices = speechSynthesis.getVoices ? speechSynthesis.getVoices() : [];
+    const language = locale.toLowerCase().split('-')[0];
+    const preferred = voices.find(voice => voice.lang.toLowerCase() === locale.toLowerCase())
+      || voices.find(voice => voice.lang.toLowerCase().startsWith(language + '-'));
+    if (preferred) utterance.voice = preferred;
     utterance.onend = finish;
-    utterance.onerror = finish;
+    utterance.onerror = () => {
+      if (transcript) transcript.textContent += '\\nYour device could not play this voice. Read the text above to continue.';
+      finish();
+    };
     speechSynthesis.speak(utterance);
-  } catch (_) { finish(); }
+  } catch (_) {
+    if (transcript) transcript.textContent += '\\nVoice playback is unavailable. Read the text above to continue.';
+    finish();
+  }
 }
 function renderSources(container, sources) {
   container.replaceChildren();
@@ -283,8 +324,8 @@ async function startCurrentAffairs() {
     $('guardianCurrentSpeak').disabled = false;
     showStep('guardianCurrentStep');
     status(result.mode === 'country-history-fallback'
-      ? 'AI is temporarily unavailable because the provider has reached its usage limit. This is a reviewed national-history backup question, not a live current-affairs or AI question. Your sign-in remains active.'
-      : 'Task ' + (currentAffairsPasses + 1) + ' of 3 is ready. Read the question on screen or listen to it, then answer when ready. Guardian AI prepares a question about your selected country and checks your answer against the verified answer and linked sources. This task does not affect balances or rewards.');
+      ? 'A reviewed country-history backup is being used while live AI is unavailable.'
+      : 'Your country question is ready. Read or listen to the question, then submit your answer.');
     speak(result.question);
   } catch (error) {
     status(error.message || 'Guardian could not prepare a sourced question.', true);
@@ -335,8 +376,9 @@ async function submitCurrentAffairs() {
         else startSentenceTask();
       }, 1800);
     } else {
-      status('This answer was not verified and does not count. Guardian is automatically preparing another current-affairs question for the same task.', true);
-      speak(result.findings || 'Not verified. Here is another question.');
+      advanceTaskIndex();
+      status('That answer was not verified. A different question is being prepared for another attempt.', true);
+      speak((result.findings || 'That answer was not verified.') + ' A different question will appear next.');
       setTimeout(() => {
         if (currentAffairsPasses < 2) startCurrentAffairs();
       }, 2200);
@@ -366,8 +408,8 @@ async function startSentenceTask() {
     $('guardianSentenceRetryBtn').hidden = true;
     $('guardianFinishBtn').hidden = true;
     showStep('guardianSentenceStep');
-    status('Task 3 of 3 is ready. Read the green instructions and required word below, or listen to the spoken prompt. Take the time you need, then submit your sentence.');
-    speak('Your word is ' + currentWord + '. Make a meaningful sentence using this word.');
+    status('Task 3 of 3 is ready. Read or listen to the instruction, then submit your sentence.');
+    speak('Task three of three. Your required word is ' + currentWord + '. Write one clear, meaningful sentence using this exact word. You can type your sentence or use the speak sentence button.');
   } catch (error) {
     status(error.message || 'Guardian could not prepare the sentence task.', true);
   } finally {
@@ -390,7 +432,7 @@ async function submitSentence() {
     $('guardianSentenceInput').disabled = sentenceVerified;
     $('guardianSentenceSubmit').disabled = sentenceVerified;
     $('guardianSentenceSpeak').disabled = sentenceVerified;
-    status(result.mode === 'free-rule-check' ? (result.meaningful ? 'Your sentence passed basic English structure checks. This is not an AI meaning assessment.' : 'Please improve the sentence using the guidance shown.') : (result.meaningful ? 'Your sentence is meaningful and uses the required word.' : 'Please improve your sentence and submit again to complete Guardian.'), !result.meaningful);
+    status(result.meaningful ? 'Task 3 passed.' : 'Please improve your sentence and try again.', !result.meaningful);
     if (result.meaningful) {
       speak(result.feedback || result.reason || 'Sentence check complete.');
     } else {
@@ -442,8 +484,8 @@ $('guardianConfirmCountry').addEventListener('click', async () => {
   $('guardianStartBtn').hidden = false;
   $('guardianConfirmCountry').disabled = true;
   $('guardianCountry').disabled = true;
-  status('Country selected. Tap “Generate current-affairs question” when you are ready. Your selection is question context only, not proof of location.');
-  speak('Thank you. You selected ' + $('guardianCountry').selectedOptions[0].textContent + '. Tap Generate current-affairs question to continue.');
+  status('Country selected. Preparing your first task…');
+  speak('Welcome to FundB AI three-task verification. You have selected ' + $('guardianCountry').selectedOptions[0].textContent + ' as your country. Your country questions will use the best matching voice available on this device.');
 });
 $('guardianStartBtn').addEventListener('click', startCurrentAffairs);
 $('guardianCurrentSubmit').addEventListener('click', submitCurrentAffairs);
