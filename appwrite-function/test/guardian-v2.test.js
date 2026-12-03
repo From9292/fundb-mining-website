@@ -358,9 +358,8 @@ test('falls back safely to a country-specific history question when OpenAI quota
   assert.equal(secondAnswer.payload.verified, true);
   delete process.env.OPENAI_API_KEY;
 });
-test('keeps every country usable with a disclosed free offline country-selection check when quota is exhausted', async () => {
-  process.env.OPENAI_API_KEY = 'test-only-placeholder';
-  mockProvider([{ __httpStatus: 429, error: { code: 'insufficient_quota', type: 'insufficient_quota' } }]);
+test('keeps every country usable with a disclosed free offline country-selection check and no AI key', async () => {
+  delete process.env.OPENAI_API_KEY;
   const question = await invoke({ action: 'guardianQuestion', country: 'NO', taskIndex: 12 });
   assert.equal(question.statusCode, 200);
   assert.equal(question.payload.mode, 'country-selection-fallback');
