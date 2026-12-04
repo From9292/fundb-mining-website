@@ -61,3 +61,18 @@ Do not incentivize users to view or click ordinary AdSense ads. If points are la
 ## Release checklist
 
 Before a public earning or wallet launch, complete server-side transaction ledgering, idempotency, rate limiting, abuse prevention, ad-provider verification, referral verification, wallet reconciliation, payout-provider integration, privacy and terms review, support procedures and end-to-end testing.
+
+
+## FundB Media creator platform status
+
+The current Media creator interface is a staged preview. It includes navigation for Home, Explore, Shorts, Following, Library, Upload, Channel, Creator Studio, and Revenue. Video selection and local playback preview work in the browser. Draft metadata and channel details are stored locally on the current device only; the video bytes are not uploaded, and these local details are not visible to other members.
+
+Public publishing, long-video storage/transcoding/delivery, search, comments, likes, subscriptions, playlists, watch history, live streaming, creator analytics, moderation queues, and payouts are **not active** until the secure backend and provider services are deployed and tested. Do not represent the Media preview as a live YouTube replacement.
+
+Recommended production architecture:
+- Keep Appwrite for authenticated identities, channel metadata, video records, comments, subscriptions, reports, moderation state, and creator payout ledger.
+- Use a dedicated video platform such as Cloudflare Stream for direct creator uploads, resumable large uploads, encoding, adaptive playback, and delivery. The browser must receive only a short-lived one-time upload URL from a server function; never expose provider API tokens in frontend code.
+- Add upload quotas, duration and file validation, copyright declarations, abuse reporting, moderation review, rate limits, signed playback where needed, and deletion/appeal workflows before public uploads open.
+- Launch monetization only after ad/payment provider approval, creator eligibility, fraud detection, clear platform/creator revenue shares, tax and payout handling, and public terms are ready. Never pay for views, clicks, or ad watching in a way that violates provider policies. Media revenue must remain separate from FUNDB mining balances.
+
+The Appwrite Free plan is not an appropriate long-term video hosting layer: its current listed limits include 2GB storage and 5GB bandwidth, so video delivery requires a separate provider and budget. See the official [Appwrite pricing](https://appwrite.io/pricing) and [Cloudflare Stream upload documentation](https://developers.cloudflare.com/stream/uploading-videos/).
