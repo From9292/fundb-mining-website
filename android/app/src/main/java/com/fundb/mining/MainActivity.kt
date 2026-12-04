@@ -3,12 +3,15 @@ package com.fundb.mining
 import android.app.Activity
 import android.content.Intent
 import android.graphics.Bitmap
+import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.webkit.SslErrorHandler
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
+import android.webkit.WebChromeClient
+import android.webkit.ValueCallback
 import android.webkit.WebViewClient
 import android.widget.Button
 import android.widget.LinearLayout
@@ -43,6 +46,8 @@ class MainActivity : Activity() {
     private var rewardedAd: RewardedAd? = null
     private var adStatus: TextView? = null
     private var testAdButton: Button? = null
+    private var fileChooserCallback: ValueCallback<Array<Uri>>? = null
+    private val fileChooserRequestCode = 7301
 
     private val appHost = "fundb-production-hardening.fundb-mining-website.pages.dev"
     private val appUrl = "https://$appHost/"
@@ -112,6 +117,30 @@ class MainActivity : Activity() {
             javaScriptCanOpenWindowsAutomatically = false
             setSupportMultipleWindows(false)
             mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
+        }
+
+        // Enable the standard Android document/photo picker for HTML file inputs.
+        // This does not expose a JavaScript bridge or grant broad file-system access.
+        webView.webChromeClient = object : WebChromeClient() {
+            override fun onShowFileChooser(
+                view: WebView,
+                filePathCallback: ValueCallback<Array<Uri>>,
+                fileChooserParams: FileChooserParams
+            ): Boolean {
+                this@MainActivity.fileChooserCallback?.onReceiveValue(null)
+                this@MainActivity.fileChooserCallback = filePathCallback
+                return try {
+                    startActivityForResult(
+                        fileChooserParams.createIntent(),
+                        fileChooserRequestCode
+                    )
+                    true
+                } catch (error: Exception) {
+                    this@MainActivity.fileChooserCallback = null
+                    filePathCallback.onReceiveValue(null)
+                    false
+                }
+            }
         }
 
         webView.webViewClient = object : WebViewClient() {
@@ -243,12 +272,27 @@ class MainActivity : Activity() {
         }
     }
 
+    @Deprecated("Use Activity Result APIs when migrating to AndroidX")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == fileChooserRequestCode) {
+            val callback = fileChooserCallback
+            fileChooserCallback = null
+            callback?.onReceiveValue(
+                WebChromeClient.FileChooserParams.parseResult(resultCode, data)
+            )
+            return
+        }
+        super.onActivityResult(requestCode, resultCode, data)
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         webView.saveState(outState)
         super.onSaveInstanceState(outState)
     }
 
     override fun onDestroy() {
+        fileChooserCallback?.onReceiveValue(null)
+        fileChooserCallback = null
         if (::webView.isInitialized) {
             webView.stopLoading()
             webView.destroy()
