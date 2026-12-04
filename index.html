@@ -418,7 +418,7 @@ if(gate)gate.hidden=false;if(shell)shell.hidden=true;if(quickNav)quickNav.hidden
 }
 if(!shell||shell.hidden||document.getElementById('authGate')?.hidden===false){if(quickNav)quickNav.hidden=true;return;}
 if(quickNav)quickNav.hidden=false;
-document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==id);window.scrollTo({top:0,behavior:'smooth'})}
+document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==id);if(id==='wifiSecurity'&&typeof runFundBWifiCheck==='function')runFundBWifiCheck();window.scrollTo({top:0,behavior:'smooth'})}
 window.showTab=showTab;
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
 const runFundBWifiCheck=()=>{
@@ -442,6 +442,10 @@ const runFundBWifiCheck=()=>{
  result.textContent=notes.join(' ');
 };
 document.getElementById('wifiCheckBtn')?.addEventListener('click',runFundBWifiCheck);
+window.addEventListener('online',runFundBWifiCheck);
+window.addEventListener('offline',runFundBWifiCheck);
+const fundbConnection=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
+fundbConnection?.addEventListener?.('change',runFundBWifiCheck);
 
 function render(){settle();let a=false,earned=0,total=0,pct=0;
 // The authenticated cloud profile owns the points display; local demo state must not overwrite it.$('today').textContent='0.00';$('streak').textContent=state.streak;$('adCount').textContent='0 / 10';$('adCount2').textContent='0 / 10';$('adProgress').style.width='0%';
