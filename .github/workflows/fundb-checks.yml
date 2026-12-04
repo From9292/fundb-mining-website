@@ -248,12 +248,13 @@ jobs:
           required = [
               "function active(){return false}",
               "function accrued(){return 0}",
-              "$('claimBtn').disabled=true",
               "mineBtn').disabled=true"
           ]
           missing = [item for item in required if item not in source]
           if missing:
               raise SystemExit("Safety check failed; missing: " + ", ".join(missing))
+          if "claimBtn" in source or "claimStatus" in source:
+              raise SystemExit("Obsolete daily-claim controls must not be referenced when the claim UI is absent.")
           print("Unverified local rewards remain disabled")
           PY
 
