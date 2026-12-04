@@ -128,22 +128,22 @@ button:disabled{filter:saturate(.45)}
 @media(max-width:520px){.profile-layout{grid-template-columns:1fr}.profile-avatar-wrap{margin-bottom:5px}.profile-avatar{width:112px;height:112px}}
 
 
-/* Global member identity banner: visible above every in-app page, settings remain profile-only. */
-.global-member-bar{display:flex;align-items:center;gap:13px;margin:0 0 14px;padding:13px 15px;border:1px solid #725a30;border-radius:20px;background:linear-gradient(115deg,#292319,#15171d 72%);box-shadow:0 10px 26px #0005}
-.global-member-avatar{width:58px;height:58px;flex:0 0 58px;object-fit:cover;border-radius:50%;border:2px solid #edbd4b;background:#101217;box-shadow:0 0 0 4px #edbd4b18}
-.global-member-copy{min-width:0;display:flex;flex:1;flex-direction:column;gap:3px}
-.global-member-copy strong{font-size:16px;color:#ffe39a;overflow-wrap:anywhere}
-.global-member-copy span{font-size:12px;color:#a8acb6;overflow-wrap:anywhere}
-.global-member-open{padding:9px 12px;min-height:40px;background:#3a2d16;color:#ffe39a;border:1px solid #8a6b30;white-space:nowrap}
+/* Compact profile-picture shortcut appears above navigation on every signed-in page. */
+.global-member-bar{display:flex;justify-content:flex-end;align-items:center;margin:0 0 8px;padding:2px 2px 6px;background:transparent;border:0;box-shadow:none}
+.global-member-avatar-button{width:58px;height:58px;flex:0 0 58px;display:grid;place-items:center;padding:3px;border:2px solid #edbd4b;border-radius:50%;background:#15171d;box-shadow:0 0 0 4px #edbd4b18;cursor:pointer}
+.global-member-avatar{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%;background:#101217}
+.global-member-avatar-button:focus-visible{outline:3px solid #fff0b8;outline-offset:4px}
 .profile-settings-launch-wrap{margin:18px 0 8px}
-.profile-settings-launch{width:100%;min-height:88px;display:flex;align-items:center;gap:15px;padding:16px 18px;text-align:left;border-radius:19px;border:1px solid #8a6b30;background:linear-gradient(120deg,#302515,#17191f 75%);color:#ffe39a;box-shadow:0 9px 22px #0006}
-.profile-settings-icon{width:54px;height:54px;flex:0 0 54px;display:grid;place-items:center;border-radius:16px;background:linear-gradient(145deg,#ffe39a,#d99a29);color:#211707;font-size:30px;box-shadow:0 5px 15px #d6a33b44}
+.profile-settings-launch{width:100%;min-height:92px;display:flex;align-items:center;gap:15px;padding:16px 18px;text-align:left;border-radius:19px;border:1px solid #397f91;background:linear-gradient(120deg,#123b45,#171d2b 78%);color:#d7f7ff;box-shadow:0 9px 22px #0006}
+.profile-settings-icon{width:56px;height:56px;flex:0 0 56px;display:grid;place-items:center;border-radius:17px;background:linear-gradient(145deg,#a7f0ed,#36aeb3);color:#092d35;font-size:31px;box-shadow:0 5px 16px #2ab7bf44}
 .profile-settings-label{display:flex;flex:1;flex-direction:column;gap:5px}
-.profile-settings-label strong{font-size:17px;font-weight:950}
-.profile-settings-label small{font-size:11px;font-weight:650;color:#c5b88f}
-.profile-settings-chevron{font-size:30px;color:#ffe39a}
-.profile-settings-launch:focus-visible,.global-member-open:focus-visible{outline:3px solid #fff0b8;outline-offset:3px}
-@media(max-width:420px){.global-member-bar{gap:10px;padding:11px}.global-member-avatar{width:50px;height:50px;flex-basis:50px}.global-member-open{padding:8px 10px;font-size:11px}.profile-settings-launch{min-height:82px;padding:13px}.profile-settings-icon{width:49px;height:49px;flex-basis:49px}}
+.profile-settings-label strong{font-size:18px;font-weight:950}
+.profile-settings-label small{font-size:11px;font-weight:700;color:#a8dce1}
+.profile-settings-chevron{font-size:30px;color:#8de5e7}
+.profile-settings-launch:hover{filter:brightness(1.12);border-color:#75dce0}
+.profile-settings-launch:focus-visible{outline:3px solid #a7f0ed;outline-offset:3px}
+#memberSettingsCard[hidden]{display:none!important}
+@media(max-width:420px){.global-member-avatar-button{width:52px;height:52px;flex-basis:52px}.profile-settings-launch{min-height:86px;padding:13px}.profile-settings-icon{width:50px;height:50px;flex-basis:50px}}
 
 </style></head>
 <body>
@@ -271,15 +271,17 @@ button:disabled{filter:saturate(.45)}
 <header><img class="logo" src="assets/fundb-logo.png" alt="FundB logo"><div><div class="brand">FundB Mining</div><div class="sub">MINE • PARTICIPATE • GROW</div></div><span style="margin-left:auto" class="pill">GLOBAL COMMUNITY</span></header>
 <main>
 
+<div id="globalMemberBar" class="global-member-bar" aria-label="Your FundB profile picture">
+ <button type="button" class="global-member-avatar-button" id="openMyProfileBtn" aria-label="Open your FundB account profile">
+  <img id="globalMemberAvatar" src="assets/fundb-logo.png" alt="Your profile picture" class="global-member-avatar">
+ </button>
+</div>
+
 <nav class="nav" aria-label="Main navigation">
 <button class="active" data-tab="home">Home</button><button data-tab="stats">Stats</button><button data-tab="rankings">Rankings</button><button data-tab="passport">Passport</button><button data-tab="media">FundB Media</button><button data-tab="mining">Mining</button><button data-tab="wallet">Custody Wallet</button><button data-tab="wifiSecurity">Wi-Fi Security</button><button data-tab="tasks">Tasks</button><button data-tab="inbox">Inbox</button><button data-tab="support">Support</button><button data-tab="referral">Referral</button><button data-tab="how">How it works</button><button data-tab="whitepaper">Whitepaper</button><button data-tab="account">Account</button><button data-tab="gettingStarted">Getting Started</button><button data-tab="privacy">Privacy</button><button data-tab="trustCenter">Trust Center</button><button data-tab="roadmap">Roadmap</button>
 </nav>
 
-<div id="globalMemberBar" class="global-member-bar" aria-label="Signed-in member profile">
- <img id="globalMemberAvatar" src="assets/fundb-logo.png" alt="" class="global-member-avatar">
- <div class="global-member-copy"><div class="eyebrow">Your FundB profile</div><strong id="globalMemberName">FundB Member</strong><span id="globalMemberUsername">@member</span></div>
- <button type="button" class="global-member-open" id="openMyProfileBtn" aria-label="Open my profile">View profile <span aria-hidden="true">›</span></button>
-</div>
+
 
 
 <section id="home">
@@ -984,10 +986,7 @@ const MEMBER_AVATAR_FALLBACK = 'assets/fundb-logo.png';
 const updateGlobalMemberBar = user => {
  const prefs=user.prefs&&typeof user.prefs==='object'?user.prefs:{};
  const avatar=typeof prefs.fundbAvatarDataUrl==='string'&&prefs.fundbAvatarDataUrl.startsWith('data:image/jpeg;base64,')?prefs.fundbAvatarDataUrl:MEMBER_AVATAR_FALLBACK;
- const username=typeof prefs.fundbUsername==='string'&&prefs.fundbUsername?('@'+prefs.fundbUsername):'@member';
  byId('globalMemberAvatar').src=avatar;
- byId('globalMemberName').textContent=user.name||'FundB Member';
- byId('globalMemberUsername').textContent=username;
  byId('globalMemberBar').hidden=false;
 };
 byId('openMyProfileBtn').addEventListener('click',()=>showTab('account'));
