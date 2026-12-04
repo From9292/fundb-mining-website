@@ -215,6 +215,20 @@ button:disabled{filter:saturate(.45)}
 .fundb-theme-card label{display:block;margin:10px 0 6px;font-weight:850}
 .fundb-theme-select{width:100%;min-height:48px;padding:11px 13px;border-radius:12px;font:inherit;font-weight:750}
 #fundbThemeStatus{margin:9px 0 0;font-size:12px}
+
+/* Extend selectable themes to sign-in, public information and Guardian screens. */
+:root[data-fundb-theme="white"] #authGate,:root[data-fundb-theme="white"] #guardianGate{background:#f3f6f8;color:#202a32}
+:root[data-fundb-theme="white"] .public-info{color:#34434d}
+:root[data-fundb-theme="white"] .public-info section,:root[data-fundb-theme="white"] .public-info .learn-card{background:#fff;color:#34434d;border-color:#dce3e8;box-shadow:0 8px 22px #1b2a380c}
+:root[data-fundb-theme="white"] .public-info h2,:root[data-fundb-theme="white"] .public-info h3,:root[data-fundb-theme="white"] .public-info p,:root[data-fundb-theme="white"] .public-info li{color:#263740}
+:root[data-fundb-theme="white"] #guardianGate .guardian-speech{background:#edf5f0;color:#245b3b;border-color:#b9d5c3}
+:root[data-fundb-theme="white"] .bottom-nav{background:#ffffffed;border-color:#d7e0e5;box-shadow:0 8px 26px #1b2a3820}
+:root[data-fundb-theme="green-ash"] #authGate,:root[data-fundb-theme="green-ash"] #guardianGate{background:linear-gradient(160deg,#edf2ee,#e4ebe5);color:#202b24}
+:root[data-fundb-theme="green-ash"] .public-info{color:#35483a}
+:root[data-fundb-theme="green-ash"] .public-info section,:root[data-fundb-theme="green-ash"] .public-info .learn-card{background:#f9fbf9;color:#35483a;border-color:#d0dbd2;box-shadow:0 8px 22px #243c2b0c}
+:root[data-fundb-theme="green-ash"] .public-info h2,:root[data-fundb-theme="green-ash"] .public-info h3,:root[data-fundb-theme="green-ash"] .public-info p,:root[data-fundb-theme="green-ash"] .public-info li{color:#293a2e}
+:root[data-fundb-theme="green-ash"] #guardianGate .guardian-speech{background:#e6eee8;color:#28583b;border-color:#bfd1c3}
+:root[data-fundb-theme="green-ash"] .bottom-nav{background:#f8faf8ed;border-color:#d0dbd2;box-shadow:0 8px 26px #243c2b18}
 </style></head>
 <body>
 <section id="fundbIntro" aria-label="FundB loading screen">
