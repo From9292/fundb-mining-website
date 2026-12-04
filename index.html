@@ -87,6 +87,36 @@ input,textarea,select{border-radius:14px!important}
 
 #guardianGate .guardian-speech{margin:12px 0;padding:15px;border-radius:13px;border:1px solid #34794d;background:#10251a;color:#78e6a2;font-size:16px;line-height:1.65;font-weight:900;white-space:pre-wrap;overflow-wrap:anywhere}
 #guardianGate #guardianQuestionText,#guardianGate #guardianRequiredWord,#guardianGate #guardianSentenceInstruction{font-weight:950}
+
+/* FundB navigation polish: recognizable page symbols, matched accents and tactile feedback. */
+.nav button[data-tab]{position:relative;isolation:isolate;gap:5px;flex-direction:column;overflow:hidden;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease,background .18s ease,color .18s ease}
+.nav button[data-tab]::before{content:"";display:grid;place-items:center;width:31px;height:31px;border-radius:50%;font-size:18px;line-height:1;font-weight:950;background:color-mix(in srgb,var(--nav-accent,#edbd4b) 16%,#17191f);border:1px solid color-mix(in srgb,var(--nav-accent,#edbd4b) 52%,transparent);color:var(--nav-accent,#edbd4b);box-shadow:0 3px 10px #0005;transition:transform .18s ease,background .18s ease,color .18s ease}
+.nav button[data-tab="home"]{--nav-accent:#f5c85e}.nav button[data-tab="home"]::before{content:"⌂"}
+.nav button[data-tab="stats"]{--nav-accent:#62c9e8}.nav button[data-tab="stats"]::before{content:"▥"}
+.nav button[data-tab="rankings"]{--nav-accent:#f0b85b}.nav button[data-tab="rankings"]::before{content:"♛"}
+.nav button[data-tab="passport"]{--nav-accent:#a99af5}.nav button[data-tab="passport"]::before{content:"▣"}
+.nav button[data-tab="media"]{--nav-accent:#ed82bd}.nav button[data-tab="media"]::before{content:"▶"}
+.nav button[data-tab="mining"]{--nav-accent:#d9a45b}.nav button[data-tab="mining"]::before{content:"⛏"}
+.nav button[data-tab="wallet"]{--nav-accent:#65d5a0}.nav button[data-tab="wallet"]::before{content:"◈"}
+.nav button[data-tab="wifiSecurity"]{--nav-accent:#65c9ee}.nav button[data-tab="wifiSecurity"]::before{content:"⌁"}
+.nav button[data-tab="tasks"]{--nav-accent:#8fd17c}.nav button[data-tab="tasks"]::before{content:"✓"}
+.nav button[data-tab="inbox"]{--nav-accent:#85b8f5}.nav button[data-tab="inbox"]::before{content:"✉"}
+.nav button[data-tab="support"]{--nav-accent:#f29b76}.nav button[data-tab="support"]::before{content:"?"}
+.nav button[data-tab="referral"]{--nav-accent:#e6a6e8}.nav button[data-tab="referral"]::before{content:"↗"}
+.nav button[data-tab="how"]{--nav-accent:#f0d27b}.nav button[data-tab="how"]::before{content:"ⓘ"}
+.nav button[data-tab="whitepaper"]{--nav-accent:#c1c8d4}.nav button[data-tab="whitepaper"]::before{content:"▤"}
+.nav button[data-tab="account"]{--nav-accent:#9db4f3}.nav button[data-tab="account"]::before{content:"♙"}
+.nav button[data-tab="gettingStarted"]{--nav-accent:#82d5bd}.nav button[data-tab="gettingStarted"]::before{content:"➜"}
+.nav button[data-tab="privacy"]{--nav-accent:#91c7a0}.nav button[data-tab="privacy"]::before{content:"▣"}
+.nav button[data-tab="trustCenter"]{--nav-accent:#72d4c5}.nav button[data-tab="trustCenter"]::before{content:"✓"}
+.nav button[data-tab="roadmap"]{--nav-accent:#e9bd72}.nav button[data-tab="roadmap"]::before{content:"⌖"}
+.nav button[data-tab]:active{transform:translateY(3px) scale(.96);box-shadow:0 2px 7px #0008}
+.nav button[data-tab].active::before{background:var(--nav-accent,#edbd4b);color:#17130d;border-color:transparent;transform:translateY(-1px) scale(1.06);box-shadow:0 0 0 4px color-mix(in srgb,var(--nav-accent,#edbd4b) 17%,transparent),0 5px 13px #0005}
+.nav button[data-tab]:focus-visible{outline:3px solid var(--nav-accent,#ffe39a);outline-offset:3px}
+button:not(:disabled):active,.btn:active{transform:translateY(2px) scale(.975);filter:brightness(1.12)}
+button:disabled{filter:saturate(.45)}
+@media(prefers-reduced-motion:reduce){.nav button[data-tab],.nav button[data-tab]::before,button,.btn{transition:none!important}}
+
 </style></head>
 <body>
 <section id="fundbIntro" aria-label="FundB loading screen">
