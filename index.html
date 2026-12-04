@@ -425,6 +425,7 @@ button:disabled{filter:saturate(.45)}
 </div>
  <div class="item"><h3>Personal information</h3><p class="muted">Your real name, username and profile picture can be edited in the FundB identity section inside this Settings panel. Your real name is stored in your Appwrite account; your username and compressed profile picture are saved in your account preferences.</p></div>
  <div class="item"><h3>Privacy &amp; data</h3><p class="muted">Review what FundB currently processes, how it is used, retention limitations and how to request access, correction or deletion.</p><button class="secondary" id="openPrivacyFromSettings" type="button">View Privacy Notice</button> <a class="btn ghost" href="mailto:luckyutu9@gmail.com?subject=FundB%20privacy%20request">Contact privacy support</a></div>
+ <div class="item"><h3>Sign-in &amp; password recovery</h3><p class="muted">If you need to reset your password, request a secure recovery email for the address on your FundB account. Use the official email link and never share it with anyone.</p><label for="settingsRecoveryEmail">Account email</label><input id="settingsRecoveryEmail" type="email" autocomplete="email" readonly><button class="secondary" id="settingsSendRecoveryBtn" type="button">Send password recovery email</button><p class="muted" id="settingsRecoveryStatus" role="status" aria-live="polite"></p></div>
  <div class="item"><h3>Account security</h3><p class="muted">Use a unique password, keep your email secure and never share verification codes, private keys or wallet recovery phrases. Password changes and account deletion are not offered from this settings screen.</p></div>
  <div class="item"><h3>Profile photo storage</h3><p class="muted">Photos are resized before being saved to your signed-in Appwrite account preferences. Use a picture you have permission to use; avoid sensitive documents or private information.</p></div>
 </div>
@@ -1005,6 +1006,7 @@ const loadMemberSettings = user => {
  const prefs=user.prefs&&typeof user.prefs==='object'?user.prefs:{};
  byId('memberSettingsCard').hidden=true;byId('toggleMemberSettingsBtn').setAttribute('aria-expanded','false');byId('toggleMemberSettingsBtn').querySelector('.profile-settings-chevron').textContent='›';
  updateGlobalMemberBar(user);
+ byId('settingsRecoveryEmail').value=typeof user.email==='string'?user.email:'';
  byId('memberRealName').value=user.name||'';
  byId('memberUsername').value=typeof prefs.fundbUsername==='string'?prefs.fundbUsername:'';
  byId('memberAvatarPreview').src=typeof prefs.fundbAvatarDataUrl==='string'&&prefs.fundbAvatarDataUrl.startsWith('data:image/jpeg;base64,')?prefs.fundbAvatarDataUrl:MEMBER_AVATAR_FALLBACK;
@@ -1195,6 +1197,14 @@ byId('applyReferralBtn').addEventListener('click', async () => {
 });
 
 byId('logoutBtn').addEventListener('click', async()=>{try{const user=await account.get();try{sessionStorage.removeItem('fundb_guardian_passed_'+user.$id);}catch(_){}await account.deleteSession('current');showSignedOut();status('You have signed out.');}catch(e){status(getError(e),true);}});
+byId('settingsSendRecoveryBtn').addEventListener('click', async()=>{
+ const email=byId('settingsRecoveryEmail').value.trim(),statusEl=byId('settingsRecoveryStatus'),button=byId('settingsSendRecoveryBtn');
+ if(!email){statusEl.textContent='Your account email is not available. Sign out and sign in again.';return;}
+ button.disabled=true;statusEl.textContent='Requesting a secure recovery email…';
+ try{await account.createRecovery(email,location.origin+location.pathname);statusEl.textContent='Recovery email requested. Check your inbox and spam folder. Do not share the recovery link.';}
+ catch(e){statusEl.textContent=getError(e)||'Could not request a recovery email. Please try again.';}
+ finally{button.disabled=false;}
+});
 byId('resetPasswordBtn').addEventListener('click', async()=>{
   const email=byId('authEmail').value.trim(); if(!email){status('Enter your email address first.',true);return;}
   try{await account.createRecovery(email,location.origin+location.pathname);status('Password reset email requested. Check your inbox and spam folder.');}catch(e){status(getError(e),true);}
