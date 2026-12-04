@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main, fundb-production-hardening, fundb-wallet-foundation, fundb-guardian-v2-clean-rebuild]
   push:
-    branches: [main, fundb-production-hardening, fundb-mission-submissions-hardening-2026-11-22, fundb-wallet-foundation, fundb-guardian-v2-clean-rebuild]
+    branches: [main, fundb-production-hardening, fundb-mission-submissions-hardening-2026-11-22, fundb-wallet-foundation, fundb-guardian-v2-clean-rebuild, fundb-global-trust-centre]
 
 jobs:
   appwrite-function:
@@ -389,11 +389,19 @@ jobs:
           html = Path("index.html").read_text(encoding="utf-8")
           privacy = Path("privacy.html")
           terms = Path("terms.html")
-          if not privacy.is_file() or not terms.is_file():
-              raise SystemExit("Both legal pages must exist.")
-          for link in ['href="./privacy.html"', 'href="./terms.html"']:
+          trust = Path("trust.html")
+          if not privacy.is_file() or not terms.is_file() or not trust.is_file():
+              raise SystemExit("Privacy, terms and public trust pages must exist.")
+          for link in ['href="./privacy.html"', 'href="./terms.html"', 'href="./trust.html"']:
               if link not in html:
-                  raise SystemExit("App navigation/footer is missing legal link: " + link)
+                  raise SystemExit("App navigation/footer is missing legal/trust link: " + link)
+          privacy_html = privacy.read_text(encoding="utf-8")
+          if 'href="./trust.html"' not in privacy_html:
+              raise SystemExit("Privacy notice must link to the public trust centre.")
+          trust_html = trust.read_text(encoding="utf-8")
+          for disclosure in ["development preview", "Mining and rewards", "not currently available", "self-service account-deletion workflow"]:
+              if disclosure.lower() not in trust_html.lower():
+                  raise SystemExit("Trust centre is missing a required current-status disclosure: " + disclosure)
           if "Live FUNDB deposits, transfers, withdrawals and token claims are not available" not in terms.read_text(encoding="utf-8"):
               raise SystemExit("Terms must clearly disclose that live wallet and token services are unavailable.")
           print("Privacy and terms files exist and are linked from the app source.")
