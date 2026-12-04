@@ -117,6 +117,16 @@ button:not(:disabled):active,.btn:active{transform:translateY(2px) scale(.975);f
 button:disabled{filter:saturate(.45)}
 @media(prefers-reduced-motion:reduce){.nav button[data-tab],.nav button[data-tab]::before,button,.btn{transition:none!important}}
 
+
+.profile-layout{display:grid;grid-template-columns:150px minmax(0,1fr);gap:20px;align-items:start}
+.profile-avatar-wrap{display:flex;flex-direction:column;align-items:center;gap:9px}
+.profile-avatar{width:124px;height:124px;border-radius:50%;object-fit:cover;border:3px solid #edbd4b;background:#101217;box-shadow:0 0 0 6px #edbd4b18}
+.profile-photo-button{display:inline-block;padding:10px 13px;border:1px solid #8a6b30;border-radius:999px;color:#ffe09a;background:#27231c;font-size:12px;font-weight:900;text-align:center;cursor:pointer}
+.profile-fields label{display:block;margin-top:8px;font-weight:850;color:#ffe39a}
+#memberSettingsCard .item{padding:15px 0}
+#memberSettingsCard .btn{margin-top:7px}
+@media(max-width:520px){.profile-layout{grid-template-columns:1fr}.profile-avatar-wrap{margin-bottom:5px}.profile-avatar{width:112px;height:112px}}
+
 </style></head>
 <body>
 <section id="fundbIntro" aria-label="FundB loading screen">
@@ -362,7 +372,27 @@ button:disabled{filter:saturate(.45)}
 <section id="rankings" hidden><div class="card"><h2>Global rankings</h2><div class="item"><h3>Weekly leaders</h3><p class="muted">Verified leaderboard data is not connected yet.</p></div><div class="item"><h3>Monthly leaders</h3><p class="muted">Rankings will use verified activity and privacy-conscious display names.</p></div></div></section>
 <section id="passport" hidden><div class="card"><h2>Proof-of-Skill Passport</h2><p>Build a profile of your learning and contributions through skill challenges and milestones.</p><div class="item"><h3>Mission 1 · Digital safety</h3><p>Learn how to protect your accounts, recognize scams and avoid sharing recovery codes.</p><button class="secondary" onclick="showSkillLesson(1)">Open learning challenge</button><div id="skillLesson1" hidden><p>Challenge: identify three safe account habits—unique passwords, two-factor authentication where available, and never sharing one-time codes.</p><button class="secondary" onclick="completeSkillLesson(1)">Mark lesson complete on this device</button></div></div><div class="item"><h3>Mission 2 · Community collaboration</h3><p>Learn respectful contribution, reporting and fact-checking.</p><button class="secondary" onclick="showSkillLesson(2)">Open learning challenge</button><div id="skillLesson2" hidden><p>Challenge: explain how to respectfully disagree, report harmful content and verify claims before sharing.</p><button class="secondary" onclick="completeSkillLesson(2)">Mark lesson complete on this device</button></div></div><div id="passportStatus" class="notice">Your learning progress is saved on this device. Verified credentials and FUNDB rewards are not issued by completing these sample lessons.</div></div></section><section id="account" hidden><div class="card"><h2>FundB account</h2><p class="muted">Secure email/password account powered by Appwrite. Use an email address you can access. Never share your password or verification code.</p><div id="authStatus" class="notice" role="status">Checking account connection…</div><div id="authForm" hidden aria-hidden="true"><label for="authName">Display name (for new accounts)</label><input id="authName" maxlength="40" autocomplete="name" placeholder="Your display name"><label for="authEmail">Email address</label><input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com"><label for="authPassword">Password</label><input id="authPassword" type="password" autocomplete="current-password" minlength="8" placeholder="At least 8 characters"><label for="signupReferralCode">Referral code (optional)</label><input id="signupReferralCode" maxlength="10" autocomplete="off" placeholder="Enter inviter code, if you have one"><button class="primary" id="registerBtn" type="button" style="width:100%">Create account</button><button class="secondary" id="loginBtn" type="button" style="width:100%;margin-top:9px">Sign in</button><button class="ghost" id="resetPasswordBtn" type="button" style="width:100%;margin-top:9px">Send password reset email</button></div><div id="signedInPanel" hidden><p id="accountDetails" class="muted"></p><label for="existingReferralCode">Apply an invitation code to this account (only if not already linked)</label><input id="existingReferralCode" maxlength="10" autocomplete="off" placeholder="FB12345678"><button class="secondary" id="applyReferralBtn" type="button" style="width:100%">Link my account to inviter</button><p class="muted">Use this only if this account was created through an invitation but its inviter was not linked. Existing inviter links cannot be changed.</p><button class="secondary" id="logoutBtn" type="button" style="width:100%">Sign out</button></div><p class="muted">Account registration and sign-in use Appwrite authentication. Your saved profile is available from the main FundB dashboard after sign-in.</p></div>
 <div id="dashboardProfilePanels" hidden><div class="card"><h2>Saved FundB cloud profile</h2><p class="muted">This information is loaded from your existing Appwrite profile after sign-in. Your private participation records remain stored securely and are not displayed here.</p><div class="eyebrow">FUNDB Balance</div><div class="balance" id="cloudPoints">—</div><div class="grid"><div class="stat"><span class="eyebrow">Referral code</span><strong id="cloudReferral">—</strong></div><div class="stat"><span class="eyebrow">Total referrals</span><strong id="cloudReferrals">—</strong></div></div><p class="muted" id="cloudReferralStatus" role="status">Referral status: —</p><p class="muted" id="cloudProfileStatus" role="status">Sign in to load your saved profile.</p><p class="muted" id="deviceStatus" role="status">Device security status will appear here after sign-in.</p><button class="secondary" id="refreshCloudProfileBtn" type="button" style="width:100%">Refresh saved profile</button></div></div></div>
-</section>
+
+<div class="card" id="memberProfileCard">
+ <div class="row"><div><div class="eyebrow">Your FundB identity</div><h2>Member profile</h2></div><span class="pill">Private account</span></div>
+ <div class="profile-layout">
+  <div class="profile-avatar-wrap"><img id="memberAvatarPreview" class="profile-avatar" alt="Your profile picture" src="assets/fundb-logo.png"><label class="profile-photo-button" for="memberAvatarFile">＋ Add / change photo</label><input id="memberAvatarFile" type="file" accept="image/jpeg,image/png,image/webp" hidden><button class="ghost" id="removeMemberAvatarBtn" type="button">Remove photo</button></div>
+  <div class="profile-fields">
+   <label for="memberRealName">Real name</label><input id="memberRealName" maxlength="80" autocomplete="name" placeholder="Enter your real name">
+   <label for="memberUsername">Username</label><input id="memberUsername" maxlength="24" autocomplete="nickname" autocapitalize="none" spellcheck="false" placeholder="e.g. luckyutu">
+   <p class="muted">Username: 3–24 characters, letters, numbers and underscores. Your username is a profile label; availability is not checked in this preview.</p>
+   <button class="primary" id="saveMemberProfileBtn" type="button">Save profile changes</button>
+   <p class="muted" id="memberProfileStatus" role="status" aria-live="polite">Your profile details will load after sign-in.</p>
+  </div>
+ </div>
+</div>
+<div class="card" id="memberSettingsCard">
+ <div class="eyebrow">Account controls</div><h2>Settings</h2>
+ <div class="item"><h3>Personal information</h3><p class="muted">Update your real name, username and profile picture above. Your real name is stored in your Appwrite account; your username and compressed profile picture are saved in your account preferences.</p></div>
+ <div class="item"><h3>Privacy &amp; data</h3><p class="muted">Review what FundB currently processes, how it is used, retention limitations and how to request access, correction or deletion.</p><button class="secondary" id="openPrivacyFromSettings" type="button">View Privacy Notice</button> <a class="btn ghost" href="mailto:luckyutu9@gmail.com?subject=FundB%20privacy%20request">Contact privacy support</a></div>
+ <div class="item"><h3>Account security</h3><p class="muted">Use a unique password, keep your email secure and never share verification codes, private keys or wallet recovery phrases. Password changes and account deletion are not offered from this settings screen.</p></div>
+ <div class="item"><h3>Profile photo storage</h3><p class="muted">Photos are resized before being saved to your signed-in Appwrite account preferences. Use a picture you have permission to use; avoid sensitive documents or private information.</p></div>
+</div></section>
 <section id="roadmap" hidden>
 <div class="card"><div class="eyebrow">FundB Mining &amp; Media · Global development plan</div><h2>Our global roadmap</h2><p class="muted">This roadmap separates what is present in the current preview from work that must be built and tested before release. A roadmap item is not a promise of a launch date, token allocation, income or reward.</p><div class="notice"><b>Our commitment:</b> free and fair access to eligible community participation, transparent status, privacy by design and no payment to unlock a promised reward.</div></div>
 <div class="card"><h2>Available in the current preview</h2><div class="item"><h3>Account access and profile</h3><p class="muted">Appwrite sign-in, account registration and profile synchronization are present, subject to live Appwrite configuration and supported website origin.</p></div><div class="item"><h3>Guardian participation checks</h3><p class="muted">Guardian includes country and knowledge tasks, sentence challenges and optional speech features. It is not government identity verification. Automated checks can make mistakes and need a clear support and review path.</p></div><div class="item"><h3>Learning and mission submissions</h3><p class="muted">The preview includes learning content and a limited mission-submission workflow. Submissions remain pending review; they do not create FUNDB rewards.</p></div><div class="item"><h3>Project information and safety</h3><p class="muted">Getting Started, Privacy, Terms, Trust Center and this roadmap are accessible inside the app navigation.</p></div></div>
@@ -916,8 +946,64 @@ window.submitMissionLive = async number => {
     if (button) button.disabled = false;
   }
 };
+
+const MEMBER_AVATAR_FALLBACK = 'assets/fundb-logo.png';
+const setMemberProfileStatus = (message, bad=false) => {
+ const el=byId('memberProfileStatus'); if(el){el.textContent=message;el.style.color=bad?'#ff9a9a':'#a8acb6';}
+};
+const loadMemberSettings = user => {
+ const prefs=user.prefs&&typeof user.prefs==='object'?user.prefs:{};
+ byId('memberRealName').value=user.name||'';
+ byId('memberUsername').value=typeof prefs.fundbUsername==='string'?prefs.fundbUsername:'';
+ byId('memberAvatarPreview').src=typeof prefs.fundbAvatarDataUrl==='string'&&prefs.fundbAvatarDataUrl.startsWith('data:image/jpeg;base64,')?prefs.fundbAvatarDataUrl:MEMBER_AVATAR_FALLBACK;
+ byId('removeMemberAvatarBtn').disabled=!prefs.fundbAvatarDataUrl;
+ setMemberProfileStatus('Profile loaded from your signed-in FundB account.');
+};
+let pendingMemberAvatar = null;
+byId('memberAvatarFile').addEventListener('change', async event => {
+ const file=event.target.files&&event.target.files[0]; if(!file)return;
+ if(!/^image\/(jpeg|png|webp)$/.test(file.type)||file.size>5*1024*1024){setMemberProfileStatus('Choose a JPG, PNG or WebP image smaller than 5 MB.',true);event.target.value='';return;}
+ try{
+  setMemberProfileStatus('Preparing your profile picture…');
+  const source=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error('This image could not be opened.'));img.src=String(reader.result)};reader.onerror=()=>reject(new Error('This image could not be read.'));reader.readAsDataURL(file)});
+  const canvas=document.createElement('canvas');canvas.width=256;canvas.height=256;
+  const ctx=canvas.getContext('2d');if(!ctx)throw new Error('Image processing is not supported on this device.');
+  const scale=Math.max(256/source.width,256/source.height),w=source.width*scale,h=source.height*scale;
+  ctx.drawImage(source,(256-w)/2,(256-h)/2,w,h);
+  let quality=.72,data=canvas.toDataURL('image/jpeg',quality);
+  while(data.length>52000&&quality>.35){quality-=.08;data=canvas.toDataURL('image/jpeg',quality);}
+  if(data.length>52000)throw new Error('This picture is too detailed to save. Choose a simpler image.');
+  pendingMemberAvatar=data;byId('memberAvatarPreview').src=data;setMemberProfileStatus('Picture ready. Tap Save profile changes to sync it to your account.');
+ }catch(error){pendingMemberAvatar=null;setMemberProfileStatus(error.message||'Could not prepare this picture.',true);}
+});
+byId('saveMemberProfileBtn').addEventListener('click',async()=>{
+ const button=byId('saveMemberProfileBtn'),name=byId('memberRealName').value.trim(),username=byId('memberUsername').value.trim().replace(/^@/,'');
+ if(!name||name.length>80){setMemberProfileStatus('Enter your real name (1–80 characters).',true);byId('memberRealName').focus();return;}
+ if(username&&!/^[A-Za-z0-9_]{3,24}$/.test(username)){setMemberProfileStatus('Username must be 3–24 characters using letters, numbers or underscores.',true);byId('memberUsername').focus();return;}
+ button.disabled=true;setMemberProfileStatus('Saving your profile securely…');
+ try{
+  const user=await account.get();
+  await account.updateName(name);
+  const prefs={...(user.prefs&&typeof user.prefs==='object'?user.prefs:{}),fundbUsername:username};
+  if(pendingMemberAvatar)prefs.fundbAvatarDataUrl=pendingMemberAvatar;
+  await account.updatePrefs(prefs);
+  const updated=await account.get();pendingMemberAvatar=null;loadMemberSettings(updated);
+  setMemberProfileStatus('Your profile changes were saved to your FundB account.');
+  byId('accountDetails').textContent='Signed in as '+(updated.name||'FundB member')+' · '+updated.email;
+ }catch(error){setMemberProfileStatus(getError(error),true);}
+ finally{button.disabled=false;}
+});
+byId('removeMemberAvatarBtn').addEventListener('click',async()=>{
+ const button=byId('removeMemberAvatarBtn');button.disabled=true;setMemberProfileStatus('Removing your profile picture…');
+ try{const user=await account.get();const prefs={...(user.prefs&&typeof user.prefs==='object'?user.prefs:{})};delete prefs.fundbAvatarDataUrl;await account.updatePrefs(prefs);pendingMemberAvatar=null;byId('memberAvatarPreview').src=MEMBER_AVATAR_FALLBACK;setMemberProfileStatus('Your profile picture was removed from your account preferences.');}
+ catch(error){setMemberProfileStatus(getError(error),true);}
+ finally{button.disabled=false;}
+});
+byId('openPrivacyFromSettings').addEventListener('click',()=>showTab('privacy'));
+
 const showSignedIn = async (user, referralCode = '') => {
   byId('dashboardProfilePanels').hidden = false;
+  loadMemberSettings(user);
   window.fundbGuardianGateActive = true;
   try { window.fundbGuardianPassed = sessionStorage.getItem('fundb_guardian_passed_' + user.$id) === '1'; } catch (_) { window.fundbGuardianPassed = false; }
   byId('authGate').hidden=true;
