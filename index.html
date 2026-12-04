@@ -633,16 +633,18 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.s
  select.value=initial;
  let widgetReady=false;
  function setStatus(message){if(status)status.textContent=message}
- function resolveLanguage(code){return code==='auto'?(supported.has(device)?device:'en'):code}
+ function resolveLanguage(code){return code==='auto'?device:code}
  function applyLanguage(code){
   const target=resolveLanguage(code);
   const combo=document.querySelector('.goog-te-combo');
   if(!combo){setStatus('Language service is loading. Your choice is saved and will be applied when it is ready.');return false}
-  const available=Array.from(combo.options).some(option=>option.value===target);
-  if(!available){setStatus('This language is listed, but the translation provider does not currently offer it. FundB will remain in English until a supported translation is available.');return false}
-  combo.value=target;
+  let selectedTarget=target;
+  const available=Array.from(combo.options).some(option=>option.value===selectedTarget);
+  if(!available&&code==='auto')selectedTarget='en';
+  else if(!available){setStatus('This language is listed, but the translation provider does not currently offer it. FundB will remain in English until a supported translation is available.');return false}
+  combo.value=selectedTarget;
   combo.dispatchEvent(new Event('change'));
-  setStatus(target==='en'?'FundB is displayed in English.':('Translation requested: '+select.options[select.selectedIndex].text+'. Machine translation may be imperfect.'));
+  setStatus(selectedTarget==='en'?(code==='auto'?'Automatic language: your device language is not currently supported, so FundB remains in English.':'FundB is displayed in English.'):('Translation requested: '+select.options[select.selectedIndex].text+'. Machine translation may be imperfect.'));
   return true;
  }
  window.fundbApplyLanguage=applyLanguage;
