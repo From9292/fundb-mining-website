@@ -624,49 +624,71 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.s
  const select=document.getElementById('fundbLanguageSelect');
  const status=document.getElementById('fundbLanguageStatus');
  const key='fundb_display_language_v1';
- const supported=new Set(Array.from(select.options).map(o=>o.value));
+ if(!select)return;
+ const options=Array.from(select.options);
+ const byCode=new Map(options.map(option=>[option.value.toLowerCase(),option]));
+ const aliases={'zh-cn':'zh-CN','zh-tw':'zh-TW','fil':'tl','he':'iw'};
+ function providerCode(code,combo){
+  const wanted=(aliases[String(code).toLowerCase()]||String(code)).toLowerCase();
+  const match=Array.from(combo.options).find(option=>option.value.toLowerCase()===wanted);
+  if(match)return match.value;
+  const reverse=Object.entries(aliases).find(([a,b])=>b.toLowerCase()===wanted);
+  if(reverse){const alternate=Array.from(combo.options).find(option=>option.value.toLowerCase()===reverse[0]);if(alternate)return alternate.value}
+  return '';
+ }
+ function setStatus(message){if(status)status.textContent=message}
  const rawDevice=(navigator.language||'en').toLowerCase();
  const device=rawDevice.startsWith('zh-tw')||rawDevice.startsWith('zh-hk')?'zh-TW':rawDevice.startsWith('zh')?'zh-CN':rawDevice.split('-')[0];
  let requested='auto';
  try{requested=localStorage.getItem(key)||'auto'}catch(_){}
- const initial=supported.has(requested)?requested:'auto';
- select.value=initial;
- let widgetReady=false;
- function setStatus(message){if(status)status.textContent=message}
- function resolveLanguage(code){return code==='auto'?device:code}
+ if(!byCode.has(requested.toLowerCase()))requested='auto';
+ select.value=requested;
+ // Give every choice a readable native-language name, even before the provider loads.
+ options.forEach(option=>{
+  if(option.value==='auto'){option.textContent='🌐 Automatic — use my device language';return}
+  try{
+   const label=new Intl.DisplayNames([option.value],{type:'language'}).of(option.value);
+   if(label&&label!==option.value)option.textContent='🌐 '+label;
+  }catch(_){}
+ });
  function applyLanguage(code){
-  const target=resolveLanguage(code);
-  const combo=document.querySelector('.goog-te-combo');
-  if(!combo){setStatus('Language service is loading. Your choice is saved and will be applied when it is ready.');return false}
-  let selectedTarget=target;
-  const available=Array.from(combo.options).some(option=>option.value===selectedTarget);
-  if(!available&&code==='auto')selectedTarget='en';
-  else if(!available){setStatus('This language is listed, but the translation provider does not currently offer it. FundB will remain in English until a supported translation is available.');return false}
-  combo.value=selectedTarget;
-  combo.dispatchEvent(new Event('change'));
-  setStatus(selectedTarget==='en'?(code==='auto'?'Automatic language: your device language is not currently supported, so FundB remains in English.':'FundB is displayed in English.'):('Translation requested: '+select.options[select.selectedIndex].text+'. Machine translation may be imperfect.'));
+  const combo=document.querySelector('#google_translate_element select.goog-te-combo')||document.querySelector('.goog-te-combo');
+  if(!combo){setStatus('Translation service is loading. Your language choice is saved; FundB remains usable in English.');return false}
+  const target=code==='auto'?device:code;
+  let actual=providerCode(target,combo);
+  if(!actual&&code==='auto')actual=providerCode('en',combo);
+  if(!actual){setStatus('The translation provider does not currently list this language. Choose another language; FundB remains available in English.');return false}
+  combo.value=actual;
+  combo.dispatchEvent(new Event('change',{bubbles:true}));
+  const chosen=options.find(option=>option.value===code);
+  setStatus(actual.toLowerCase()==='en'?(code==='auto'?'Your device language is not available from the translation provider, so FundB is shown in English.':'FundB is shown in English.'):'Translation requested: '+(chosen?chosen.textContent.replace(/^🌐 /,''):actual)+'. Machine translation may be imperfect.');
   return true;
  }
  window.fundbApplyLanguage=applyLanguage;
  window.googleTranslateElementInit=function(){
-  if(!window.google||!google.translate)return;
-  new google.translate.TranslateElement({pageLanguage:'en',includedLanguages:Array.from(supported).filter(x=>x!=='auto').join(','),autoDisplay:false},'google_translate_element');
+  if(!window.google||!google.translate||!google.translate.TranslateElement){setStatus('Translation service could not initialize. FundB remains usable in English.');return}
+  // Do not send a manually curated includedLanguages list: it can restrict or
+  // empty Google's language menu. Let the provider publish its current list.
+  new google.translate.TranslateElement({pageLanguage:'en',autoDisplay:false},'google_translate_element');
   let tries=0;
   const wait=setInterval(function(){
    tries++;
-   const combo=document.querySelector('.goog-te-combo');
-   if(combo){
-    clearInterval(wait);widgetReady=true;
-    const providerCodes=new Set(Array.from(combo.options).map(o=>o.value));
-    Array.from(select.options).forEach(option=>{
-     if(option.value!=='auto'&&!providerCodes.has(option.value)){
-      option.disabled=true;
-      option.textContent=option.textContent.replace(/^🌐 /,'🌐 ' )+' — not yet supported';
-     }
+   const combo=document.querySelector('#google_translate_element select.goog-te-combo')||document.querySelector('.goog-te-combo');
+   if(combo&&combo.options&&combo.options.length>1){
+    clearInterval(wait);
+    const providerCodes=new Set(Array.from(combo.options).map(option=>option.value.toLowerCase()));
+    options.forEach(option=>{
+     if(option.value==='auto')return;
+     const code=(aliases[option.value.toLowerCase()]||option.value).toLowerCase();
+     const reverse=Object.entries(aliases).find(([a,b])=>b.toLowerCase()===code);
+     const available=providerCodes.has(code)||(reverse&&providerCodes.has(reverse[0]));
+     option.disabled=!available;
+     option.textContent=option.textContent.replace(/ — not yet supported$/,'');
+     if(!available)option.textContent+=' — not yet supported';
     });
     applyLanguage(select.value);
    }
-   if(tries>80){clearInterval(wait);setStatus('The translation service could not be loaded. Check your internet connection; FundB remains usable in English.')}
+   if(tries>=120){clearInterval(wait);setStatus('Translation service did not provide its language list. FundB remains usable in English; please try again later.')}
   },250);
  };
  select.addEventListener('change',function(){
@@ -674,8 +696,8 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.s
   try{localStorage.setItem(key,value)}catch(_){}
   applyLanguage(value);
  });
- if(initial!=='en'&&initial!=='auto')setStatus('Your saved language preference will be applied when the translation service loads.');
-})();;
+ if(requested!=='en'&&requested!=='auto')setStatus('Your saved language preference will be applied when the translation service loads.');
+})();
 </script>
 <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit" async></script>
 
