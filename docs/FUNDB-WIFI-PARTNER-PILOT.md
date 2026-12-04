@@ -103,7 +103,7 @@ These are prospects, not confirmed partners. Public ISP listings and marketing c
 - The NCC register lists NISI Technologies Limited as an ISP in Delta State, with a listed licence period from 1 April 2023 to 31 March 2028.
 - Its public website advertises internet services in Warri and Udu.
 - Public contact: support@nisitechnologies.com; +234 707 858 3761; support page: https://nisitechnologies.com/support.
-- A partnership enquiry has been prepared but has NOT been sent.
+- A partnership enquiry was sent to support@nisitechnologies.com on 4 December 2026, asking about active coverage, hotspot/session-control capability, sandbox access, pricing, and the legal/licensing basis for a pilot. Sending is not acceptance or proof of technical capability.
 - Public broadband marketing does not prove public-hotspot operations, captive portal, RADIUS, API, or session revocation capability.
 
 ### Priority 3: Forge Innovation Ltd (Jeddo/Warri, Delta)
@@ -156,7 +156,7 @@ An enquiry was sent to DISC Media & Telecoms Ltd on 3 December 2026 at support@d
 |---|---|---|---|
 | DISC Media & Telecoms Ltd | support@dmtelecoms.com | Enquiry sent 3 Dec 2026; no reply found in mailbox at 4 Dec review | Polite follow-up no earlier than 7 Dec 2026 |
 | Forge Innovation Ltd | support@forgeinnovation.net | Enquiry sent 4 Dec 2026; no reply found at time of review | Wait for response; verify legal operator before any technical exchange |
-| NISI Technologies Ltd | support@nisitechnologies.com | Enquiry drafted, not sent | Send only after separate approval |
+| NISI Technologies Ltd | support@nisitechnologies.com | Enquiry sent 4 Dec 2026; awaiting response | Wait for response; no repeated follow-up before a reasonable business interval |
 | Abumahif Technology Ltd | No verified contact | Research only | Verify official contact first |
 
 Do not send passwords, API keys, signing keys, wallet keys, private ad-account information, or user data to any prospective partner. Do not issue production credentials or enable user entitlements based on an email response alone. A provider response must be independently verified and followed by written commercial/legal review and a sandbox test.
