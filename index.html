@@ -422,7 +422,7 @@ function nextQuiz(){
 
 try{const savedLanguage=localStorage.getItem('fundb_media_language');if(savedLanguage){$('mediaLanguage').value=savedLanguage;$('chosenLanguage').textContent=savedLanguage;$('mediaInside').hidden=false;$('mediaLanguageStatus').textContent='Saved language: '+savedLanguage}}catch(e){}
 
-load();$('username').value=state.name||'';render();renderQuiz();renderCommunityFeed();showTab('account');setInterval(render,1000);
+load();render();renderQuiz();renderCommunityFeed();showTab('account');setInterval(render,1000);
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script>
 <script type="module">
