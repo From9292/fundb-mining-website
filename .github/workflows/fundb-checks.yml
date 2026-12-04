@@ -399,7 +399,7 @@ jobs:
           if 'href="./trust.html"' not in privacy_html:
               raise SystemExit("Privacy notice must link to the public trust centre.")
           trust_html = trust.read_text(encoding="utf-8")
-          for disclosure in ["development preview", "Mining and rewards", "not currently available", "automatic deletion"]:
+          for disclosure in ["development preview", "Mining and rewards", "not currently available", "self-service account-deletion workflow"]:
               if disclosure.lower() not in trust_html.lower():
                   raise SystemExit("Trust centre is missing a required current-status disclosure: " + disclosure)
           if "Live FUNDB deposits, transfers, withdrawals and token claims are not available" not in terms.read_text(encoding="utf-8"):
