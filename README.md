@@ -76,3 +76,15 @@ Recommended production architecture:
 - Launch monetization only after ad/payment provider approval, creator eligibility, fraud detection, clear platform/creator revenue shares, tax and payout handling, and public terms are ready. Never pay for views, clicks, or ad watching in a way that violates provider policies. Media revenue must remain separate from FUNDB mining balances.
 
 The Appwrite Free plan is not an appropriate long-term video hosting layer: its current listed limits include 2GB storage and 5GB bandwidth, so video delivery requires a separate provider and budget. See the official [Appwrite pricing](https://appwrite.io/pricing) and [Cloudflare Stream upload documentation](https://developers.cloudflare.com/stream/uploading-videos/).
+
+
+## FundB Media monthly creator achievement rules (planned; not active)
+
+- A creator qualifies when at least one video on that creator's channel reaches **700 valid video views and 500 unique viewer accounts in the same calendar month**.
+- A qualifying creator is eligible for **250 FUNDB once per creator account per calendar month**, after server-side fraud review. Multiple qualifying videos do not multiply the monthly award.
+- The metric is valid video views plus distinct authenticated viewer accounts; **500 watch hours are not required**. Ad impressions, ad clicks, and rewarded-ad interactions never count toward the target.
+- Exclude creator self-views, repeated playback loops, bots, suspicious devices/accounts, and other invalid traffic. Do not trust client-submitted counters; calculate eligibility from authenticated server-side playback events and an auditable monthly ledger with idempotent reward credits.
+- The creator achievement is funded separately by a capped FundB reward reserve. It is not an AdMob/AdSense reward, not a Google revenue share, and must never require creators to access FundB's Google publisher accounts. Do not promise more monthly awards than the reserve can cover.
+- The award is **not active** in this preview. Do not issue credits until the video backend, analytics, fraud controls, reward ledger, funded reserve, published terms, and testnet/mainnet status are implemented and independently tested. Until then, display it as planned only. Testnet FUNDB has no market price or cash value and is not withdrawable.
+- Google-served rewarded ads must not offer transferable cryptocurrency as the ad reward; ordinary ad viewing/clicking must never be incentivized. Keep the creator achievement completely separate from Google ad interactions and comply with current AdMob/AdSense policies.
+
