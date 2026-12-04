@@ -12,7 +12,7 @@ FundB Mining is a mobile-friendly community app prototype. This repository conta
 
 ## Current project status
 
-The interface is a preview, not a live earning, custody or payment platform. Browser-only mining credits and daily local claims are disabled. FundB Points shown in the preview are not cash, cryptocurrency, a guaranteed exchange rate or withdrawable funds.
+The interface is a preview, not a live earning, custody or payment platform. Browser-only mining credits and daily local claims are disabled. Internal FUNDB display balances shown in the preview are not cash, cryptocurrency, a guaranteed exchange rate or withdrawable funds.
 
 The Appwrite profile function verifies a signed-in account and loads or initializes a profile. The mission API accepts authenticated submissions for review; mission approval and point crediting remain disabled. The following are not production-enabled:
 
