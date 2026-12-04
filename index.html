@@ -127,6 +127,24 @@ button:disabled{filter:saturate(.45)}
 #memberSettingsCard .btn{margin-top:7px}
 @media(max-width:520px){.profile-layout{grid-template-columns:1fr}.profile-avatar-wrap{margin-bottom:5px}.profile-avatar{width:112px;height:112px}}
 
+
+/* Global member identity banner: visible above every in-app page, settings remain profile-only. */
+.global-member-bar{display:flex;align-items:center;gap:13px;margin:0 0 14px;padding:13px 15px;border:1px solid #725a30;border-radius:20px;background:linear-gradient(115deg,#292319,#15171d 72%);box-shadow:0 10px 26px #0005}
+.global-member-avatar{width:58px;height:58px;flex:0 0 58px;object-fit:cover;border-radius:50%;border:2px solid #edbd4b;background:#101217;box-shadow:0 0 0 4px #edbd4b18}
+.global-member-copy{min-width:0;display:flex;flex:1;flex-direction:column;gap:3px}
+.global-member-copy strong{font-size:16px;color:#ffe39a;overflow-wrap:anywhere}
+.global-member-copy span{font-size:12px;color:#a8acb6;overflow-wrap:anywhere}
+.global-member-open{padding:9px 12px;min-height:40px;background:#3a2d16;color:#ffe39a;border:1px solid #8a6b30;white-space:nowrap}
+.profile-settings-launch-wrap{margin:18px 0 8px}
+.profile-settings-launch{width:100%;min-height:88px;display:flex;align-items:center;gap:15px;padding:16px 18px;text-align:left;border-radius:19px;border:1px solid #8a6b30;background:linear-gradient(120deg,#302515,#17191f 75%);color:#ffe39a;box-shadow:0 9px 22px #0006}
+.profile-settings-icon{width:54px;height:54px;flex:0 0 54px;display:grid;place-items:center;border-radius:16px;background:linear-gradient(145deg,#ffe39a,#d99a29);color:#211707;font-size:30px;box-shadow:0 5px 15px #d6a33b44}
+.profile-settings-label{display:flex;flex:1;flex-direction:column;gap:5px}
+.profile-settings-label strong{font-size:17px;font-weight:950}
+.profile-settings-label small{font-size:11px;font-weight:650;color:#c5b88f}
+.profile-settings-chevron{font-size:30px;color:#ffe39a}
+.profile-settings-launch:focus-visible,.global-member-open:focus-visible{outline:3px solid #fff0b8;outline-offset:3px}
+@media(max-width:420px){.global-member-bar{gap:10px;padding:11px}.global-member-avatar{width:50px;height:50px;flex-basis:50px}.global-member-open{padding:8px 10px;font-size:11px}.profile-settings-launch{min-height:82px;padding:13px}.profile-settings-icon{width:49px;height:49px;flex-basis:49px}}
+
 </style></head>
 <body>
 <section id="fundbIntro" aria-label="FundB loading screen">
@@ -257,6 +275,13 @@ button:disabled{filter:saturate(.45)}
 <button class="active" data-tab="home">Home</button><button data-tab="stats">Stats</button><button data-tab="rankings">Rankings</button><button data-tab="passport">Passport</button><button data-tab="media">FundB Media</button><button data-tab="mining">Mining</button><button data-tab="wallet">Custody Wallet</button><button data-tab="wifiSecurity">Wi-Fi Security</button><button data-tab="tasks">Tasks</button><button data-tab="inbox">Inbox</button><button data-tab="support">Support</button><button data-tab="referral">Referral</button><button data-tab="how">How it works</button><button data-tab="whitepaper">Whitepaper</button><button data-tab="account">Account</button><button data-tab="gettingStarted">Getting Started</button><button data-tab="privacy">Privacy</button><button data-tab="trustCenter">Trust Center</button><button data-tab="roadmap">Roadmap</button>
 </nav>
 
+<div id="globalMemberBar" class="global-member-bar" aria-label="Signed-in member profile">
+ <img id="globalMemberAvatar" src="assets/fundb-logo.png" alt="" class="global-member-avatar">
+ <div class="global-member-copy"><div class="eyebrow">Your FundB profile</div><strong id="globalMemberName">FundB Member</strong><span id="globalMemberUsername">@member</span></div>
+ <button type="button" class="global-member-open" id="openMyProfileBtn" aria-label="Open my profile">View profile <span aria-hidden="true">›</span></button>
+</div>
+
+
 <section id="home">
 <div class="card"><div class="eyebrow">Your FUNDB Balance</div><div class="balance" id="balance">FUNDB $0.00</div><div class="unit">Preview display only · no cash value or withdrawals</div><div class="progress"><div class="bar" id="progress"></div></div><div class="row"><span class="muted" id="mineStatus">Mining is locked</span><span class="muted" id="timeLeft">24:00:00</span></div><p class="muted" id="adStatus" role="status">Mining will open when eligible ad verification, reward rules and account safeguards are ready. Standard website ads are separate and never affect your FUNDB balance.</p><button class="primary" style="width:100%" onclick="showTab('mining')">Go to mining</button></div>
 <div class="grid"><div class="stat"><span class="eyebrow">Today's FUNDB</span><strong id="today">0.00</strong></div><div class="stat"><span class="eyebrow">Daily check-ins</span><strong id="streak">0</strong></div><div class="stat"><span class="eyebrow">Ad progress</span><strong id="adCount">0 / 10</strong></div></div>
@@ -386,7 +411,15 @@ button:disabled{filter:saturate(.45)}
   </div>
  </div>
 </div>
-<div class="card" id="memberSettingsCard">
+
+<div class="profile-settings-launch-wrap">
+ <button type="button" id="toggleMemberSettingsBtn" class="profile-settings-launch" aria-expanded="false" aria-controls="memberSettingsCard">
+  <span class="profile-settings-icon" aria-hidden="true">⚙</span>
+  <span class="profile-settings-label"><strong>Settings</strong><small>Privacy, account preferences and security</small></span>
+  <span class="profile-settings-chevron" aria-hidden="true">›</span>
+ </button>
+</div>
+<div class="card" id="memberSettingsCard" hidden>
  <div class="eyebrow">Account controls</div><h2>Settings</h2>
  <div class="item"><h3>Personal information</h3><p class="muted">Update your real name, username and profile picture above. Your real name is stored in your Appwrite account; your username and compressed profile picture are saved in your account preferences.</p></div>
  <div class="item"><h3>Privacy &amp; data</h3><p class="muted">Review what FundB currently processes, how it is used, retention limitations and how to request access, correction or deletion.</p><button class="secondary" id="openPrivacyFromSettings" type="button">View Privacy Notice</button> <a class="btn ghost" href="mailto:luckyutu9@gmail.com?subject=FundB%20privacy%20request">Contact privacy support</a></div>
@@ -948,11 +981,30 @@ window.submitMissionLive = async number => {
 };
 
 const MEMBER_AVATAR_FALLBACK = 'assets/fundb-logo.png';
+const updateGlobalMemberBar = user => {
+ const prefs=user.prefs&&typeof user.prefs==='object'?user.prefs:{};
+ const avatar=typeof prefs.fundbAvatarDataUrl==='string'&&prefs.fundbAvatarDataUrl.startsWith('data:image/jpeg;base64,')?prefs.fundbAvatarDataUrl:MEMBER_AVATAR_FALLBACK;
+ const username=typeof prefs.fundbUsername==='string'&&prefs.fundbUsername?('@'+prefs.fundbUsername):'@member';
+ byId('globalMemberAvatar').src=avatar;
+ byId('globalMemberName').textContent=user.name||'FundB Member';
+ byId('globalMemberUsername').textContent=username;
+ byId('globalMemberBar').hidden=false;
+};
+byId('openMyProfileBtn').addEventListener('click',()=>showTab('account'));
+byId('toggleMemberSettingsBtn').addEventListener('click',()=>{
+ const panel=byId('memberSettingsCard'),button=byId('toggleMemberSettingsBtn');
+ const opening=panel.hidden;panel.hidden=!opening;button.setAttribute('aria-expanded',String(opening));
+ button.querySelector('.profile-settings-chevron').textContent=opening?'⌄':'›';
+ if(opening)panel.scrollIntoView({behavior:'smooth',block:'nearest'});
+});
+
 const setMemberProfileStatus = (message, bad=false) => {
  const el=byId('memberProfileStatus'); if(el){el.textContent=message;el.style.color=bad?'#ff9a9a':'#a8acb6';}
 };
 const loadMemberSettings = user => {
  const prefs=user.prefs&&typeof user.prefs==='object'?user.prefs:{};
+ byId('memberSettingsCard').hidden=true;byId('toggleMemberSettingsBtn').setAttribute('aria-expanded','false');byId('toggleMemberSettingsBtn').querySelector('.profile-settings-chevron').textContent='›';
+ updateGlobalMemberBar(user);
  byId('memberRealName').value=user.name||'';
  byId('memberUsername').value=typeof prefs.fundbUsername==='string'?prefs.fundbUsername:'';
  byId('memberAvatarPreview').src=typeof prefs.fundbAvatarDataUrl==='string'&&prefs.fundbAvatarDataUrl.startsWith('data:image/jpeg;base64,')?prefs.fundbAvatarDataUrl:MEMBER_AVATAR_FALLBACK;
@@ -1045,6 +1097,7 @@ const showSignedIn = async (user, referralCode = '') => {
   Promise.resolve().then(() => loadAdminMissionQueue()).catch(e => console.warn('Admin queue unavailable:', e?.message || 'unknown error'));
 };
 const showSignedOut = () => {
+  byId('globalMemberBar').hidden = true;
   byId('dashboardProfilePanels').hidden = true;
   window.fundbGuardianGateActive = false;
   window.fundbGuardianPassed = false;
