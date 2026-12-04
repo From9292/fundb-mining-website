@@ -625,18 +625,24 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.s
  const status=document.getElementById('fundbLanguageStatus');
  const key='fundb_display_language_v1';
  const supported=new Set(Array.from(select.options).map(o=>o.value));
+ const rawDevice=(navigator.language||'en').toLowerCase();
+ const device=rawDevice.startsWith('zh-tw')||rawDevice.startsWith('zh-hk')?'zh-TW':rawDevice.startsWith('zh')?'zh-CN':rawDevice.split('-')[0];
  let requested='auto';
  try{requested=localStorage.getItem(key)||'auto'}catch(_){}
- const device=(navigator.language||'en').split('-')[0];
- const initial=requested==='auto'?(supported.has(device)?device:'en'):requested;
- select.value=supported.has(requested)?requested:(requested==='auto'?'auto':'en');
+ const initial=supported.has(requested)?requested:'auto';
+ select.value=initial;
+ let widgetReady=false;
  function setStatus(message){if(status)status.textContent=message}
+ function resolveLanguage(code){return code==='auto'?(supported.has(device)?device:'en'):code}
  function applyLanguage(code){
+  const target=resolveLanguage(code);
   const combo=document.querySelector('.goog-te-combo');
-  if(!combo){setStatus('Language service is loading. If it does not appear, check your internet connection and try again.');return false}
-  combo.value=code==='auto'?(supported.has(device)?device:'en'):code;
+  if(!combo){setStatus('Language service is loading. Your choice is saved and will be applied when it is ready.');return false}
+  const available=Array.from(combo.options).some(option=>option.value===target);
+  if(!available){setStatus('This language is listed, but the translation provider does not currently offer it. FundB will remain in English until a supported translation is available.');return false}
+  combo.value=target;
   combo.dispatchEvent(new Event('change'));
-  setStatus(code==='en'?'FundB is displayed in English.':('Translation requested: '+select.options[select.selectedIndex].text+'. Machine translation may be imperfect.'));
+  setStatus(target==='en'?'FundB is displayed in English.':('Translation requested: '+select.options[select.selectedIndex].text+'. Machine translation may be imperfect.'));
   return true;
  }
  window.fundbApplyLanguage=applyLanguage;
@@ -644,19 +650,30 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.s
   if(!window.google||!google.translate)return;
   new google.translate.TranslateElement({pageLanguage:'en',includedLanguages:Array.from(supported).filter(x=>x!=='auto').join(','),autoDisplay:false},'google_translate_element');
   let tries=0;
-  const wait=setInterval(function(){tries++;if(document.querySelector('.goog-te-combo')){clearInterval(wait);if(initial!=='en')applyLanguage(initial);else setStatus('English selected. Choose any listed language to translate FundB.')}if(tries>40)clearInterval(wait)},250);
+  const wait=setInterval(function(){
+   tries++;
+   const combo=document.querySelector('.goog-te-combo');
+   if(combo){
+    clearInterval(wait);widgetReady=true;
+    const providerCodes=new Set(Array.from(combo.options).map(o=>o.value));
+    Array.from(select.options).forEach(option=>{
+     if(option.value!=='auto'&&!providerCodes.has(option.value)){
+      option.disabled=true;
+      option.textContent=option.textContent.replace(/^🌐 /,'🌐 ' )+' — not yet supported';
+     }
+    });
+    applyLanguage(select.value);
+   }
+   if(tries>80){clearInterval(wait);setStatus('The translation service could not be loaded. Check your internet connection; FundB remains usable in English.')}
+  },250);
  };
  select.addEventListener('change',function(){
   const value=select.value;
   try{localStorage.setItem(key,value)}catch(_){}
-  if(value==='auto'){
-   const preferred=supported.has(device)?device:'en';
-   if(preferred==='en'){applyLanguage('en');setStatus('Automatic language: your device language is not in the current list, so FundB remains in English.')}
-   else applyLanguage(preferred);
-  }else applyLanguage(value);
+  applyLanguage(value);
  });
- if(initial!=='en')setStatus('Your saved language preference will be applied when the translation service loads.');
-})();
+ if(initial!=='en'&&initial!=='auto')setStatus('Your saved language preference will be applied when the translation service loads.');
+})();;
 </script>
 <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit" async></script>
 
