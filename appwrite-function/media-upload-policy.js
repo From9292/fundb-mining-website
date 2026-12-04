@@ -29,10 +29,10 @@ function validateMediaUpload(input) {
     : '';
   const sizeBytes = input.sizeBytes;
 
-  if (!fileName || fileName.length > 180 || /[\\/\\u0000-\\u001f]/.test(fileName)) {
+  if (!fileName || fileName.length > 180 || /[\/\\\u0000-\u001f]/.test(fileName)) {
     return invalid('INVALID_FILE_NAME');
   }
-  if (!/\\.mp4$/i.test(fileName)) {
+  if (!/\.mp4$/i.test(fileName)) {
     return invalid('UNSUPPORTED_FILE_EXTENSION');
   }
   if (!MEDIA_UPLOAD_LIMITS.allowedContentTypes.includes(contentType)) {
