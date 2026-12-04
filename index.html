@@ -251,7 +251,32 @@ button:disabled{filter:saturate(.45)}
 #fundbMediaPlatform .fbm-tile{border-radius:16px;transition:border-color .18s ease,box-shadow .18s ease}
 #fundbMediaPlatform .fbm-tile:focus-within{border-color:#a98acb;box-shadow:0 0 0 3px #7041a61c}
 .fbm-panel[hidden]{display:none!important}.fbm-hero{background:linear-gradient(130deg,#34204f,#7543a8);color:#fff;border-radius:18px;padding:20px}.fbm-hero p{color:#f1e8fa}.fbm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}.fbm-tile{border:1px solid #ded4e8;background:#fbf8ff;border-radius:14px;padding:14px;color:#49345f}.fbm-tile strong{display:block;font-size:16px;margin-bottom:5px}.fbm-muted{color:#776b82;font-size:13px}.fbm-form{display:grid;gap:10px}.fbm-form input,.fbm-form textarea,.fbm-form select{width:100%;padding:12px;border:1px solid #d7c9e5;border-radius:10px;background:#fff;color:#2e2437;font:inherit}.fbm-preview{width:100%;max-height:360px;background:#17121d;border-radius:14px}.fbm-draft{border:1px solid #ded4e8;border-radius:12px;padding:12px;margin-top:9px;overflow-wrap:anywhere}.fbm-status{padding:10px 12px;border-radius:10px;background:#f1eafa;color:#523579;font-size:13px}@media(max-width:520px){.fbm-hero{padding:16px}#fundbMediaPlatform .fbm-tabs{grid-template-columns:repeat(5,minmax(0,1fr));gap:9px 4px}#fundbMediaPlatform .fbm-tab-icon{width:40px;height:40px;font-size:19px}#fundbMediaPlatform .fbm-tab-label{font-size:10px}}:root[data-fundb-theme="original"] .fbm-tile,:root[data-fundb-theme="original"] .fbm-status{background:#211b2b;color:#eee}:root[data-fundb-theme="green-ash"] .fbm-tile{background:#f4faf5;border-color:#d0dbd2;color:#365240}:root[data-fundb-theme="green-ash"] .fbm-status{background:#e5f1e8;color:#285b3a}:root[data-fundb-theme="original"] .fbm-tile,:root[data-fundb-theme="original"] .fbm-status{background:#211b2b;color:#eee}:root[data-fundb-theme="green-ash"] .fbm-tile{background:#f4faf5;border-color:#d0dbd2;color:#365240}:root[data-fundb-theme="green-ash"] .fbm-status{background:#e5f1e8;color:#285b3a}
-</style></head>
+</style>
+<style id="fundb-media-capture-charging-styles">
+#fundbMediaPlatform .fbm-capture-card,#fundbMediaPlatform .fbm-charge-card{border:1px solid rgba(210,190,245,.24);border-radius:18px;padding:18px;margin:14px 0;background:linear-gradient(145deg,rgba(44,30,68,.72),rgba(17,20,35,.96));}
+#fundbMediaPlatform .fbm-capture-heading,#fundbMediaPlatform .fbm-charge-heading{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+#fundbMediaPlatform .fbm-capture-heading h3,#fundbMediaPlatform .fbm-charge-heading h3{margin:0 0 5px}
+#fundbMediaPlatform .fbm-capture-heading p,#fundbMediaPlatform .fbm-charge-heading p{margin:0;color:#c9c2d6;font-size:.9rem}
+#fundbMediaPlatform .fbm-capture-symbol,#fundbMediaPlatform .fbm-charge-symbol{width:54px;height:54px;flex:0 0 54px;border-radius:16px;display:grid;place-items:center;font-size:27px;background:#34234c;border:1px solid #a77be0}
+#fundbMediaPlatform .fbm-capture-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#fundbMediaPlatform .fbm-capture-button{min-height:112px;border:1px solid #8062ad;border-radius:16px;padding:14px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;color:#fff;background:#28203b}
+#fundbMediaPlatform .fbm-capture-button>span{font-size:28px}
+#fundbMediaPlatform .fbm-capture-button strong{font-size:1rem}
+#fundbMediaPlatform .fbm-capture-button small{color:#d4c8e8}
+#fundbMediaPlatform .fbm-photo-button{background:linear-gradient(145deg,#45306b,#27203c)}
+#fundbMediaPlatform .fbm-video-button{background:linear-gradient(145deg,#174d59,#182d43);border-color:#4c9ca7}
+#fundbMediaPlatform .fbm-capture-preview{margin-top:14px;padding:12px;border-radius:14px;background:#101018}
+#fundbMediaPlatform .fbm-capture-preview img,#fundbMediaPlatform .fbm-capture-preview video{display:block;width:100%;max-height:360px;object-fit:contain;border-radius:10px;background:#000}
+#fundbMediaPlatform .fbm-charge-card{border-color:rgba(255,190,65,.5);background:linear-gradient(140deg,rgba(79,49,9,.88),rgba(32,25,18,.98))}
+#fundbMediaPlatform .fbm-charge-symbol{background:#5a3908;border-color:#ffbd45;color:#ffd36e;font-size:31px}
+#fundbMediaPlatform .fbm-charge-rate{font-size:1.45rem;font-weight:800;color:#ffd36e;margin:14px 0}
+#fundbMediaPlatform .fbm-charge-rate span{display:block;font-size:.78rem;font-weight:500;color:#f0d9aa;margin-top:3px}
+#fundbMediaPlatform .fbm-charge-button{width:100%;min-height:66px;border:1px solid #ffcb68;border-radius:15px;background:linear-gradient(110deg,#9a5a08,#d58a14);color:#fff;font-weight:800;font-size:1.05rem;padding:14px}
+#fundbMediaPlatform .fbm-charge-status{padding:11px;border-radius:10px;background:rgba(0,0,0,.25);color:#fff1cf}
+#fundbMediaPlatform .fbm-charge-note{font-size:.82rem;color:#e9d7b8;margin-bottom:0}
+@media(max-width:420px){#fundbMediaPlatform .fbm-capture-card,#fundbMediaPlatform .fbm-charge-card{padding:14px}#fundbMediaPlatform .fbm-capture-button{min-height:104px}}
+</style>
+</head>
 <body>
 <section id="fundbIntro" aria-label="FundB loading screen">
   <div class="auth-wrap"><div class="auth-card" style="text-align:center">
@@ -406,7 +431,26 @@ button:disabled{filter:saturate(.45)}
  <nav class="fbm-tabs" aria-label="FundB Media sections">
   <button type="button" class="active" data-fbm-panel="home" aria-label="Home" onclick="showFundBMediaPanel('home')"><span class="fbm-tab-icon" aria-hidden="true">⌂</span><span class="fbm-tab-label">Home</span></button><button type="button" data-fbm-panel="explore" aria-label="Explore" onclick="showFundBMediaPanel('explore')"><span class="fbm-tab-icon" aria-hidden="true">⌕</span><span class="fbm-tab-label">Explore</span></button><button type="button" data-fbm-panel="shorts" aria-label="Short videos" onclick="showFundBMediaPanel('shorts')"><span class="fbm-tab-icon" aria-hidden="true">▣</span><span class="fbm-tab-label">Shorts</span></button><button type="button" data-fbm-panel="subscriptions" aria-label="Following" onclick="showFundBMediaPanel('subscriptions')"><span class="fbm-tab-icon" aria-hidden="true">♡</span><span class="fbm-tab-label">Following</span></button><button type="button" data-fbm-panel="library" aria-label="Library" onclick="showFundBMediaPanel('library')"><span class="fbm-tab-icon" aria-hidden="true">▤</span><span class="fbm-tab-label">Library</span></button><button type="button" data-fbm-panel="upload" aria-label="Upload" onclick="showFundBMediaPanel('upload')"><span class="fbm-tab-icon" aria-hidden="true">＋</span><span class="fbm-tab-label">Upload</span></button><button type="button" data-fbm-panel="channel" aria-label="Channel" onclick="showFundBMediaPanel('channel')"><span class="fbm-tab-icon" aria-hidden="true">♙</span><span class="fbm-tab-label">Channel</span></button><button type="button" data-fbm-panel="studio" aria-label="Creator Studio" onclick="showFundBMediaPanel('studio')"><span class="fbm-tab-icon" aria-hidden="true">▥</span><span class="fbm-tab-label">Studio</span></button><button type="button" data-fbm-panel="revenue" aria-label="Revenue" onclick="showFundBMediaPanel('revenue')"><span class="fbm-tab-icon" aria-hidden="true">＄</span><span class="fbm-tab-label">Revenue</span></button>
  </nav>
- <section class="fbm-panel" id="fbmPanelHome"><div class="fbm-grid"><div class="fbm-tile"><strong>▶ Watch videos</strong><span class="fbm-muted">Long-form and short-form video feeds</span></div><div class="fbm-tile"><strong>＋ Create</strong><span class="fbm-muted">Upload original videos and manage drafts</span></div><div class="fbm-tile"><strong>♡ Follow creators</strong><span class="fbm-muted">Build a personal subscriptions feed</span></div><div class="fbm-tile"><strong>▥ Creator Studio</strong><span class="fbm-muted">Manage content and verified analytics</span></div></div><div class="fbm-status" style="margin-top:12px" role="status">Media platform setup preview: global publishing, playback, comments, likes, subscriptions and live analytics will activate after secure video hosting and the shared media database are connected. No fake public posts or view counts are displayed.</div><div class="item"><h3>Prepare your first video</h3><p class="fbm-muted">Select a video to preview on this device and save its details as a private draft. The video itself is not uploaded in this preview.</p><button type="button" class="primary" onclick="showFundBMediaPanel('upload')">Prepare a video</button></div></section>
+ <section class="fbm-panel" id="fbmPanelHome">
+ <div class="fbm-capture-card">
+  <div class="fbm-capture-heading"><span class="fbm-capture-symbol" aria-hidden="true">📷</span><div><h3>Capture & create</h3><p>Use your phone camera to take a picture or record a video. Preview stays on this device.</p></div></div>
+  <div class="fbm-capture-actions">
+   <button type="button" class="fbm-capture-button fbm-photo-button" onclick="document.getElementById('fbmPhotoCaptureInput').click()"><span aria-hidden="true">📸</span><strong>Take a picture</strong><small>Open camera</small></button>
+   <button type="button" class="fbm-capture-button fbm-video-button" onclick="document.getElementById('fbmCameraVideoInput').click()"><span aria-hidden="true">🎥</span><strong>Record video</strong><small>Open camera</small></button>
+  </div>
+  <input id="fbmPhotoCaptureInput" type="file" accept="image/*" capture="environment" hidden onchange="previewFundBMediaCapture(this,'photo')">
+  <input id="fbmCameraVideoInput" type="file" accept="video/mp4,.mp4" capture="environment" hidden onchange="previewFundBMediaCapture(this,'video')">
+  <div id="fbmCapturePreview" class="fbm-capture-preview" hidden aria-live="polite"><img id="fbmCaptureImage" alt="Photo preview" hidden><video id="fbmCaptureVideo" controls playsinline hidden></video><p id="fbmCaptureStatus" class="fbm-muted"></p><button type="button" class="secondary" onclick="clearFundBMediaCapture()">Clear preview</button></div>
+  <p class="fbm-muted">Camera access depends on your browser and phone permissions. Nothing is uploaded or published by these buttons.</p>
+ </div>
+ <div class="fbm-charge-card">
+  <div class="fbm-charge-heading"><span class="fbm-charge-symbol" aria-hidden="true">⚡</span><div><h3>Phone charging participation</h3><p>Check whether your phone reports that it is connected to power.</p></div></div>
+  <div class="fbm-charge-rate">0.001 FUNDB <span>per verified charging hour · proposed rate</span></div>
+  <button type="button" id="fbmChargeCheckButton" class="fbm-charge-button" onclick="checkFundBChargingStatus()">⚡ Check charging status</button>
+  <p id="fbmChargeStatus" class="fbm-charge-status" role="status">Not checked. Charging rewards are not active and no FUNDB will be credited.</p>
+  <p class="fbm-charge-note">A browser charging indicator is not proof of a full verified hour. Any future rewards require server-side verification, anti-fraud controls and a funded reward reserve. This pilot does not earn or credit tokens.</p>
+ </div>
+ <div class="fbm-grid"><div class="fbm-tile"><strong>▶ Watch videos</strong><span class="fbm-muted">Long-form and short-form video feeds</span></div><div class="fbm-tile"><strong>＋ Create</strong><span class="fbm-muted">Upload original videos and manage drafts</span></div><div class="fbm-tile"><strong>♡ Follow creators</strong><span class="fbm-muted">Build a personal subscriptions feed</span></div><div class="fbm-tile"><strong>▥ Creator Studio</strong><span class="fbm-muted">Manage content and verified analytics</span></div></div><div class="fbm-grid"><div class="fbm-tile"><strong>▶ Watch videos</strong><span class="fbm-muted">Long-form and short-form video feeds</span></div><div class="fbm-tile"><strong>＋ Create</strong><span class="fbm-muted">Upload original videos and manage drafts</span></div><div class="fbm-tile"><strong>♡ Follow creators</strong><span class="fbm-muted">Build a personal subscriptions feed</span></div><div class="fbm-tile"><strong>▥ Creator Studio</strong><span class="fbm-muted">Manage content and verified analytics</span></div></div><div class="fbm-status" style="margin-top:12px" role="status">Media platform setup preview: global publishing, playback, comments, likes, subscriptions and live analytics will activate after secure video hosting and the shared media database are connected. No fake public posts or view counts are displayed.</div><div class="item"><h3>Prepare your first video</h3><p class="fbm-muted">Select a video to preview on this device and save its details as a private draft. The video itself is not uploaded in this preview.</p><button type="button" class="primary" onclick="showFundBMediaPanel('upload')">Prepare a video</button></div></section>
  <section class="fbm-panel" id="fbmPanelExplore" hidden><div class="item"><h3>Explore FundB Media</h3><label for="fbmExploreSearch">Search videos and creators</label><input id="fbmExploreSearch" type="search" placeholder="Search titles, topics or channels" style="width:100%;padding:12px;border:1px solid #d7c9e5;border-radius:10px" oninput="document.getElementById('fbmExploreStatus').textContent=this.value?'Search will run when the public media index is connected.':'Browse categories when the media index is connected.'"><p class="fbm-muted" id="fbmExploreStatus">The public video catalogue is not connected yet. No sample videos are presented as real uploads.</p></div><div class="fbm-grid"><div class="fbm-tile">Learning & tutorials</div><div class="fbm-tile">Technology</div><div class="fbm-tile">Culture & lifestyle</div><div class="fbm-tile">Gaming</div><div class="fbm-tile">News & discussion</div><div class="fbm-tile">Music & creativity</div></div></section>
  <section class="fbm-panel" id="fbmPanelShorts" hidden><div class="item"><h3>Short videos</h3><p class="fbm-muted">A vertical swipe feed will be enabled with the video delivery service. Creators will be able to publish short clips alongside full-length videos.</p></div></section>
  <section class="fbm-panel" id="fbmPanelSubscriptions" hidden><div class="item"><h3>Following feed</h3><p class="fbm-muted">Followed channels and new uploads will appear here after channel subscriptions are connected to the FundB account backend.</p></div></section>
@@ -711,6 +755,46 @@ function postCommunity(){
  if(value.length>1000){if(status)status.textContent='Please keep each local post under 1,000 characters.';return}
  try{let posts=JSON.parse(localStorage.getItem(FUNDB_COMMUNITY_STORAGE_KEY)||'[]');if(!Array.isArray(posts))posts=[];posts.unshift({text:value,createdAt:new Date().toISOString()});localStorage.setItem(FUNDB_COMMUNITY_STORAGE_KEY,JSON.stringify(posts.slice(0,50)));box.value='';renderCommunityFeed();if(status)status.textContent='Saved in this browser on this device only. Other members cannot see this post.';toast('Saved locally on this device')}
  catch(e){if(status)status.textContent='This browser could not save the post. Check device storage settings and try again.'}
+}
+
+let fundbMediaCaptureUrl='';
+function clearFundBMediaCapture(){
+ if(fundbMediaCaptureUrl){URL.revokeObjectURL(fundbMediaCaptureUrl);fundbMediaCaptureUrl=''}
+ const wrap=document.getElementById('fbmCapturePreview'),img=document.getElementById('fbmCaptureImage'),video=document.getElementById('fbmCaptureVideo');
+ if(img){img.removeAttribute('src');img.hidden=true}
+ if(video){video.pause();video.removeAttribute('src');video.load();video.hidden=true}
+ const status=document.getElementById('fbmCaptureStatus');if(status)status.textContent='';
+ if(wrap)wrap.hidden=true;
+ const photo=document.getElementById('fbmPhotoCaptureInput'),cameraVideo=document.getElementById('fbmCameraVideoInput');if(photo)photo.value='';if(cameraVideo)cameraVideo.value='';
+}
+function previewFundBMediaCapture(input,kind){
+ const file=input?.files?.[0],wrap=document.getElementById('fbmCapturePreview'),img=document.getElementById('fbmCaptureImage'),video=document.getElementById('fbmCaptureVideo'),status=document.getElementById('fbmCaptureStatus');
+ if(fundbMediaCaptureUrl){URL.revokeObjectURL(fundbMediaCaptureUrl);fundbMediaCaptureUrl=''}
+ if(!file){wrap.hidden=true;return}
+ const max=kind==='photo'?20*1024*1024:500*1024*1024;
+ const validType=kind==='photo'?file.type.startsWith('image/'):(/\.mp4$/i.test(file.name)&&(file.type===''||file.type.toLowerCase()==='video/mp4'));
+ if(!validType||!Number.isSafeInteger(file.size)||file.size<=0||file.size>max){
+  input.value='';wrap.hidden=true;
+  if(status)status.textContent=kind==='photo'?'Choose a valid image up to 20 MB.':'Choose an MP4 video up to 500 MB.';
+  if(status){wrap.hidden=false;wrap.append(status)}
+  return;
+ }
+ fundbMediaCaptureUrl=URL.createObjectURL(file);wrap.hidden=false;
+ if(kind==='photo'){video.hidden=true;video.pause();video.removeAttribute('src');img.src=fundbMediaCaptureUrl;img.hidden=false}
+ else{img.hidden=true;img.removeAttribute('src');video.src=fundbMediaCaptureUrl;video.hidden=false}
+ status.textContent=file.name+' · '+(file.size/1048576).toFixed(1)+' MB · private local preview only. Not uploaded.';
+}
+async function checkFundBChargingStatus(){
+ const status=document.getElementById('fbmChargeStatus'),button=document.getElementById('fbmChargeCheckButton');
+ if(!status||!button)return;
+ button.disabled=true;button.textContent='Checking phone status…';
+ try{
+  if(!navigator.getBattery){status.textContent='Your browser does not expose a charging-status sensor. No charging session or reward has started.';return}
+  const battery=await navigator.getBattery();
+  const percent=Math.round(battery.level*100);
+  status.textContent=(battery.charging?'Your phone reports that it is connected to power':'Your phone does not currently report charging')+' · battery '+percent+'%. This is a device reading only; verified hours and FUNDB credits are not active.';
+ }catch(error){status.textContent='Charging status is unavailable on this device or browser. No session or reward has started.'}
+ finally{button.disabled=false;button.textContent='⚡ Check charging status'}
 }
 const FUNDB_MEDIA_DRAFTS_KEY='fundb_media_video_drafts_v1';const FUNDB_MEDIA_CHANNEL_KEY='fundb_media_channel_v1';let fundbMediaPreviewUrl='';
 function showFundBMediaPanel(name){document.querySelectorAll('[data-fbm-panel]').forEach(b=>b.classList.toggle('active',b.dataset.fbmPanel===name));['home','explore','shorts','subscriptions','library','upload','channel','studio','revenue'].forEach(k=>{const p=document.getElementById('fbmPanel'+k[0].toUpperCase()+k.slice(1));if(p)p.hidden=k!==name});if(name==='upload')renderFundBMediaDrafts();if(name==='channel')loadFundBMediaChannel()}
