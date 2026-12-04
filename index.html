@@ -214,7 +214,7 @@ input,textarea,select{border-radius:14px!important}
 <main>
 
 <nav class="nav" aria-label="Main navigation">
-<button class="active" data-tab="home">Home</button><button data-tab="stats">Stats</button><button data-tab="rankings">Rankings</button><button data-tab="passport">Passport</button><button data-tab="media">FundB Media</button><button data-tab="mining">Mining</button><button data-tab="wallet">Wallet</button><button data-tab="tasks">Tasks</button><button data-tab="inbox">Inbox</button><button data-tab="support">Support</button><button data-tab="referral">Referral</button><button data-tab="how">How it works</button><button data-tab="whitepaper">Whitepaper</button><button data-tab="account">Account</button><button data-tab="gettingStarted">Getting Started</button><button data-tab="privacy">Privacy</button><button data-tab="trustCenter">Trust Center</button><button data-tab="roadmap">Roadmap</button>
+<button class="active" data-tab="home">Home</button><button data-tab="stats">Stats</button><button data-tab="rankings">Rankings</button><button data-tab="passport">Passport</button><button data-tab="media">FundB Media</button><button data-tab="mining">Mining</button><button data-tab="wallet">Custody Wallet</button><button data-tab="wifiSecurity">Wi-Fi Security</button><button data-tab="tasks">Tasks</button><button data-tab="inbox">Inbox</button><button data-tab="support">Support</button><button data-tab="referral">Referral</button><button data-tab="how">How it works</button><button data-tab="whitepaper">Whitepaper</button><button data-tab="account">Account</button><button data-tab="gettingStarted">Getting Started</button><button data-tab="privacy">Privacy</button><button data-tab="trustCenter">Trust Center</button><button data-tab="roadmap">Roadmap</button>
 </nav>
 
 <section id="home">
@@ -277,13 +277,20 @@ input,textarea,select{border-radius:14px!important}
 </section>
 
 <section id="wallet" hidden>
-<div class="card"><h2>FundB Wallet · unavailable</h2><div class="balance" id="walletBalance">FUNDB $0.00</div>
+<div class="card"><div class="eyebrow">FundB secure asset services</div><h2>FundB Custody Wallet · in development</h2><div class="balance" id="walletBalance">FUNDB $0.00</div><p class="muted">This is the in-app custody-wallet information centre. It is not an active wallet and does not create, hold or control cryptocurrency.</p><div class="grid"><div class="stat"><span class="eyebrow">Custody status</span><strong>Not active</strong></div><div class="stat"><span class="eyebrow">Network target</span><strong>BNB Smart Chain</strong></div></div><div class="item"><h3>Custody and key protection plan</h3><p class="muted">Before activation, FundB must complete a documented custody model, threat assessment, secure key generation and storage design, recovery process, transaction signing controls, independent security testing and legal review. The app must never ask you to paste a seed phrase or private key into a website form or support chat.</p></div>
 <div class="notice"><strong>Wallet services are not yet open.</strong> FUNDB deposits, transfers and withdrawals are unavailable. No live deposit address is issued. Never send BNB or tokens to an address claiming to be your FundB wallet.</div>
 <div class="item"><h3>1. Receive address</h3><p class="muted">The FundB wallet is being prepared for secure token services. The public token contract and deposit address are not live. Do not send cryptocurrency to an unverified address.</p><button class="secondary" type="button" disabled aria-disabled="true">Receive address unavailable</button></div>
 <div class="item"><h3>2. Withdrawal address</h3><p class="muted">Target network: BNB Smart Chain (BEP-20), chain ID 56. Withdrawals remain disabled because FUNDB is not currently a live or withdrawable cryptocurrency and no verified token, payout signer/provider, fee policy or compliance checks are active. A future address form must validate BSC addresses and require an explicit network confirmation. Never enter a recovery phrase or private key.</p><button class="secondary" type="button" disabled aria-disabled="true">Add withdrawal address unavailable</button></div>
 <div class="item"><h3>3. Transfer to another user</h3><p class="muted">Internal FUNDB transfers are not yet available. A secure transaction ledger and independent testing are required before transfers can open. Transfers require a server-authoritative ledger, atomic debit and credit, unique idempotency keys, authorization, fraud controls and immutable audit records. No funds or token balances will be moved.</p><button class="secondary" type="button" disabled aria-disabled="true">Transfer unavailable</button></div>
 <div class="item"><h3>Transaction history</h3><p class="muted" id="transactionHistoryStatus">Sign in to load your secure transaction history. This is read-only; no deposits, rewards or withdrawals are enabled.</p><div id="transactionHistoryList" class="muted" aria-live="polite"></div><button class="secondary" id="viewTransactionsBtn" type="button">Refresh transaction history</button></div>
 <p class="muted">Before wallet activation, FundB must publish the supported network, verified token contract, wallet custody model, fees, eligibility and support process. Never share your seed phrase or private key.</p></div>
+</section>
+
+
+<section id="wifiSecurity" hidden>
+<div class="card"><div class="eyebrow">FundB account protection</div><h2>Wi-Fi &amp; Connection Security</h2><p class="muted">Use this in-app check before signing in or using account features. It reports only browser-visible connection details; it cannot read your Wi-Fi password, network name (SSID), router settings or Wi-Fi encryption mode.</p><div class="grid"><div class="stat"><span class="eyebrow">Secure website</span><strong id="wifiHttpsStatus">Checking…</strong></div><div class="stat"><span class="eyebrow">Network connection</span><strong id="wifiOnlineStatus">Checking…</strong></div><div class="stat"><span class="eyebrow">Connection type</span><strong id="wifiTypeStatus">Not exposed</strong></div><div class="stat"><span class="eyebrow">Effective speed class</span><strong id="wifiSpeedStatus">Not exposed</strong></div></div><button class="primary" id="wifiCheckBtn" type="button">Run connection safety check</button><p class="muted" id="wifiCheckResult" role="status" aria-live="polite">Run the check to review the current browser connection.</p></div>
+<div class="card"><h2>Safer Wi-Fi habits</h2><div class="item"><h3>Prefer trusted networks</h3><p class="muted">Use your home network or a trusted mobile-data connection for account access. Avoid signing in on unknown public hotspots.</p></div><div class="item"><h3>Check the address</h3><p class="muted">Confirm the address is the official FundB website and that the browser shows HTTPS before entering your password.</p></div><div class="item"><h3>Do not trust a network warning as identity proof</h3><p class="muted">A shared Wi-Fi network, VPN, mobile carrier or changing IP address does not prove that accounts belong to the same person and must not be used alone to block a member.</p></div><div class="item"><h3>Protect the router</h3><p class="muted">Keep router firmware updated, use WPA2-AES or WPA3 where available, set a unique Wi-Fi password and disable insecure WPS if your router supports that setting.</p></div></div>
+<div class="card"><h2>What this check cannot do</h2><p class="muted">Mobile browsers do not consistently expose Wi-Fi SSID, password, encryption mode, router identity or signal quality to websites. FundB will not pretend to verify those details or request unnecessary device permissions. This page is a connection-safety aid, not a penetration test or a guarantee that a network is safe.</p></div>
 </section>
 
 <section id="tasks" hidden>
@@ -414,6 +421,28 @@ if(quickNav)quickNav.hidden=false;
 document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==id);window.scrollTo({top:0,behavior:'smooth'})}
 window.showTab=showTab;
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
+const runFundBWifiCheck=()=>{
+ const secure=document.getElementById('wifiHttpsStatus');
+ const online=document.getElementById('wifiOnlineStatus');
+ const type=document.getElementById('wifiTypeStatus');
+ const speed=document.getElementById('wifiSpeedStatus');
+ const result=document.getElementById('wifiCheckResult');
+ if(!secure||!online||!type||!speed||!result)return;
+ const isSecure=window.isSecureContext&&location.protocol==='https:';
+ secure.textContent=isSecure?'HTTPS / secure context':'Not secure';
+ online.textContent=navigator.onLine?'Online':'Offline';
+ const connection=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
+ type.textContent=connection?.type||'Not exposed by browser';
+ speed.textContent=connection?.effectiveType||'Not exposed by browser';
+ const notes=[];
+ if(!isSecure)notes.push('Do not enter your password until you are using the official HTTPS website.');
+ if(!navigator.onLine)notes.push('Your device reports no internet connection.');
+ if(!connection)notes.push('Your browser does not expose connection type; this is normal and does not mean Wi-Fi is unsafe.');
+ notes.push('Wi-Fi name and encryption could not be verified by this website. Use a trusted network and check your router settings.');
+ result.textContent=notes.join(' ');
+};
+document.getElementById('wifiCheckBtn')?.addEventListener('click',runFundBWifiCheck);
+
 function render(){settle();let a=false,earned=0,total=0,pct=0;
 // The authenticated cloud profile owns the points display; local demo state must not overwrite it.$('today').textContent='0.00';$('streak').textContent=state.streak;$('adCount').textContent='0 / 10';$('adCount2').textContent='0 / 10';$('adProgress').style.width='0%';
 $('mineStatus').textContent='Mining is not active yet';$('sessionLabel').textContent='Not started';$('mineBtn').disabled=true;$('mineBtn').textContent=a?'Session running':'Ad provider not connected';$('progress').style.width=pct+'%';$('progress2').style.width=pct+'%';
