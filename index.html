@@ -145,6 +145,89 @@ button:disabled{filter:saturate(.45)}
 #memberSettingsCard[hidden]{display:none!important}
 @media(max-width:420px){.global-member-avatar-button{width:52px;height:52px;flex-basis:52px}.profile-settings-launch{min-height:86px;padding:13px}.profile-settings-icon{width:50px;height:50px;flex-basis:50px}}
 
+
+/* FundB Mining page only: accessible baby-pink theme */
+#mining{
+  --mining-ink:#3b2433;
+  --mining-muted:#684f60;
+  --mining-line:#edc9dc;
+  color:var(--mining-ink);
+  background:linear-gradient(155deg,#fff2f8 0%,#fbe4f0 48%,#f7dceb 100%);
+  border:1px solid #efc6da;
+  border-radius:24px;
+  padding:clamp(12px,2.5vw,22px);
+  margin:8px 0 24px;
+  color-scheme:light;
+}
+#mining .card{
+  background:linear-gradient(150deg,#fffafd 0%,#fff5fa 100%);
+  border:1px solid var(--mining-line);
+  box-shadow:0 9px 24px rgba(104,48,79,.09);
+}
+#mining .eyebrow{color:#79556d;font-weight:850}
+#mining h2,#mining h3{color:#382334}
+#mining p,#mining .muted,#mining .unit{color:var(--mining-muted)}
+#mining .stat{
+  background:#fffafd;
+  border:1px solid #edc9dc;
+}
+#mining .stat strong{color:#552b49}
+#mining .notice{
+  background:#fff0f7;
+  border:1px solid #e7b7d0;
+  color:#512b43;
+}
+#mining .notice b,#mining .notice strong{color:#482039}
+#mining .pill{
+  background:#fff5fa;
+  border-color:#d9a8c3;
+  color:#633b56;
+}
+#mining .progress{background:#efd4e2;border:1px solid #e7c1d5}
+#mining .bar{background:linear-gradient(90deg,#b75b8c,#7d315f)}
+#mining button:not(#mineBtn){
+  background:#f8e4ef;
+  border:1px solid #d9afc5;
+  color:#542b47;
+}
+#mining button:not(#mineBtn):focus-visible{
+  outline:3px solid #71365c;
+  outline-offset:3px;
+}
+#mining #mineBtn{
+  background:linear-gradient(135deg,#71365c 0%,#51213f 100%);
+  color:#fff;
+  border:1px solid #4a1e39;
+  box-shadow:0 7px 18px rgba(81,33,63,.22);
+  letter-spacing:.15px;
+  font-weight:950;
+  text-shadow:0 1px 1px rgba(0,0,0,.18);
+}
+#mining #mineBtn:not(:disabled):hover{
+  background:linear-gradient(135deg,#82436c 0%,#61284c 100%);
+  box-shadow:0 9px 22px rgba(81,33,63,.28);
+}
+#mining #mineBtn:not(:disabled):active{
+  background:#431832;
+  transform:translateY(2px) scale(.985);
+  box-shadow:0 3px 9px rgba(81,33,63,.2);
+}
+#mining #mineBtn:focus-visible{
+  outline:3px solid #71365c;
+  outline-offset:4px;
+}
+#mining #mineBtn:disabled{
+  opacity:1;
+  background:linear-gradient(135deg,#94758a 0%,#76566d 100%);
+  color:#fff;
+  border-color:#76566d;
+  box-shadow:none;
+  cursor:not-allowed;
+}
+@media(prefers-reduced-motion:reduce){
+  #mining #mineBtn{transition:none!important}
+}
+
 </style></head>
 <body>
 <section id="fundbIntro" aria-label="FundB loading screen">
