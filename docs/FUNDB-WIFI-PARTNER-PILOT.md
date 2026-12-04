@@ -87,9 +87,9 @@ Only enable locations that have passed all gates. Show coverage accurately and p
 - No changes to existing FundB mining, rewards, wallet, referrals, or Guardian functionality as part of this design phase.
 
 
-## Nigeria pilot partner shortlist — research only (3 December 2026)
+## Nigeria pilot partner pipeline — research and outreach status (4 December 2026)
 
-These are prospects to contact, not confirmed partners. No outreach has been sent and no technical capability is assumed.
+These are prospects, not confirmed partners. Public ISP listings and marketing claims do not establish live public-hotspot coverage, site authorization, or controller integration. Outreach status below reflects the messages actually sent; no provider has accepted or been contracted.
 
 ### Priority 1: DISC Media & Telecoms Ltd (Asaba, Delta)
 
@@ -98,12 +98,29 @@ These are prospects to contact, not confirmed partners. No outreach has been sen
 - Public contact details: 02056340003 / 02056340004 / 02056340005; support@dmtelecoms.com; 1 Barr and Mrs C. I. Okonye Street, Asaba, Delta State.
 - First prospect to approach because its current NCC listing and published business contact details are independently discoverable. This does not establish that it offers public hotspots or supports RADIUS/captive portal APIs.
 
-### Priority 2: Skysenx Wireless Networks Ltd (Warri/Effurun, Delta)
+### Priority 2: NISI Technologies Ltd (Warri/Udu, Delta)
 
-- The company publicly advertises wireless ISP services and an Enterprise offering, and lists Warri/Uvwie/Okpe/Udu coverage.
-- Public sales contact: +234 903 0000 525; sales@skysenxwireless.com. Its website lists Skysenx Hub, No. 1 Airport Road, Effurun, Delta State.
-- Important licence check: an NCC listing surfaced for Skysenx with a licence period ending 30 September 2026. Since this research is dated 3 December 2026, obtain written confirmation of renewal/current authorization directly from the NCC before treating it as an eligible commercial hotspot partner.
-- Public marketing does not prove captive portal, RADIUS, API, or session revocation capability.
+- The NCC register lists NISI Technologies Limited as an ISP in Delta State, with a listed licence period from 1 April 2023 to 31 March 2028.
+- Its public website advertises internet services in Warri and Udu.
+- Public contact: support@nisitechnologies.com; +234 707 858 3761; support page: https://nisitechnologies.com/support.
+- A partnership enquiry has been prepared but has NOT been sent.
+- Public broadband marketing does not prove public-hotspot operations, captive portal, RADIUS, API, or session revocation capability.
+
+### Priority 3: Forge Innovation Ltd (Jeddo/Warri, Delta)
+
+- The NCC register lists Forge Innovation Ltd as an ISP at Plot 6 Segun Street, Ajumata Layout, Jeddo, Warri, with a listed licence period from 1 July 2026 to 30 June 2031.
+- Its website advertises community hotspots and per-user RADIUS authentication, but its footer displays the name “Lean ISP Ltd”; its legal relationship to Forge Innovation Ltd must be clarified before any agreement or technical access.
+- Public contact: support@forgeinnovation.net; website: https://forgeinnovation.net/.
+- A partnership enquiry was sent on 4 December 2026 asking for live coverage, legal-operator clarification, RADIUS/API documentation, site authorization, and commercial terms. Sending is not acceptance or proof of technical capability.
+
+### Additional prospect requiring contact verification: Abumahif Technology Ltd (Warri, Delta)
+
+- The NCC register lists Abumahif Technology Ltd at Plot 2, Nnewi Street, off Refinery Road, Warri, with a listed ISP licence period ending 31 July 2031.
+- A verified official contact channel and public-hotspot/RADIUS capability have not yet been established. Do not send an enquiry until the contact is independently verified.
+
+### Licence caution: Skysenx Wireless Networks Ltd
+
+- Public marketing has advertised wireless ISP services around Warri/Effurun, but an NCC listing surfaced with a licence period ending 30 September 2026. Treat this provider as ineligible until current renewal/authorization is independently confirmed.
 
 ### Required technical and commercial questions for both prospects
 
@@ -130,4 +147,16 @@ Research verified on 3 December 2026: the NCC individual-category licensee listi
 
 Public enquiry contact: support@dmtelecoms.com (also enquiries@dmtelecoms.com); telephone 02056340003, 02056340004, 02056340005. Confirm the correct contact route on the company's official contact page before sending. Do not send passwords, API keys, signing keys, wallet keys, or private revenue account information.
 
-The first enquiry must request a technical discovery call and a no-commitment pilot discussion. Ask for current hotspot locations, site-specific NCC hotspot authorization, controller/RADIUS/captive portal product and documentation, secure test environment, session create/suspend/expire/disconnect API, exact 3-hour/6-hour session controls, wholesale price and fair-use limits, SLA/support, data processing terms, and written confirmation that the operator can support an external rewards platform. No integration, exclusivity, upfront payment, revenue share, or production access is authorized by this research note.
+An enquiry was sent to DISC Media & Telecoms Ltd on 3 December 2026 at support@dmtelecoms.com. As of the 4 December 2026 review, no provider reply or acceptance had been found in the connected mailbox. The next follow-up should wait until at least 7 December 2026 rather than sending repeated messages immediately. Ask for current hotspot locations, site-specific NCC hotspot authorization, controller/RADIUS/captive portal product and documentation, secure test environment, session create/suspend/expire/disconnect API, exact 3-hour/6-hour session controls, wholesale price and fair-use limits, SLA/support, data processing terms, and written confirmation that the operator can support an external rewards platform. No integration, exclusivity, upfront payment, revenue share, or production access is authorized by this research note.
+
+
+## Outreach log — 4 December 2026
+
+| Provider | Contact | Status | Follow-up rule |
+|---|---|---|---|
+| DISC Media & Telecoms Ltd | support@dmtelecoms.com | Enquiry sent 3 Dec 2026; no reply found in mailbox at 4 Dec review | Polite follow-up no earlier than 7 Dec 2026 |
+| Forge Innovation Ltd | support@forgeinnovation.net | Enquiry sent 4 Dec 2026; no reply found at time of review | Wait for response; verify legal operator before any technical exchange |
+| NISI Technologies Ltd | support@nisitechnologies.com | Enquiry drafted, not sent | Send only after separate approval |
+| Abumahif Technology Ltd | No verified contact | Research only | Verify official contact first |
+
+Do not send passwords, API keys, signing keys, wallet keys, private ad-account information, or user data to any prospective partner. Do not issue production credentials or enable user entitlements based on an email response alone. A provider response must be independently verified and followed by written commercial/legal review and a sandbox test.
