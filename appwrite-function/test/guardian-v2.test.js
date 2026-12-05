@@ -350,7 +350,7 @@ test('customer support reports unavailable when no server-side AI key is configu
   const res = await invoke({ action: 'customerSupportChat', message: 'How do I reset my password?' });
   assert.equal(res.statusCode, 503);
   assert.equal(res.payload.code, 'GUARDIAN_AI_NOT_CONFIGURED');
-  assert.match(res.payload.message, /temporarily unavailable/i);
+  assert.match(res.payload.message, /not configured/i);
 });
 
 test.after(() => {
