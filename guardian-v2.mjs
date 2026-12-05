@@ -229,6 +229,7 @@ function resolveCountryConfirmation(countryCode) {
   const local = countryConfirmationText(countryCode);
   return {
     ...local,
+    country: countryCode,
     translationError: local.translated ? null : 'A local translation is not available for this country yet.'
   };
 }
@@ -347,7 +348,7 @@ function speechInput(targetId, buttonId) {
     return;
   }
   const recognition = new SpeechRecognition();
-  recognition.lang = navigator.language || 'en-US';
+  recognition.lang = selectedSpeechLocale() || navigator.language || 'en-US';
   recognition.interimResults = false;
   recognition.maxAlternatives = 1;
   button.disabled = true;
@@ -678,9 +679,11 @@ $('guardianSentenceSpeak').addEventListener('click', () => speechInput('guardian
 $('guardianFinishBtn').addEventListener('click', finish);
 $('guardianSentenceRetryBtn').addEventListener('click', startSentenceTask);
 if ($('guardianVoiceStart')) {
-  $('guardianVoiceStart').hidden = false;
+  // Live AI voice is not part of this public preview until the end-to-end
+  // service, consent flow and supported-language coverage are verified.
+  $('guardianVoiceStart').hidden = true;
   $('guardianVoiceStart').disabled = true;
-  status('Choose and confirm your country. You can then start optional live AI voice, replay spoken instructions, or type your answers.');
+  status('Choose your country. You can replay spoken instructions where supported, or complete every task by typing.');
 }
 $('guardianVoiceStop').addEventListener('click', () => { stopRealtimeVoice(); status('Guardian voice stopped.'); });
 $('guardianSignOutBtn').addEventListener('click', async () => {
