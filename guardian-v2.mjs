@@ -451,7 +451,7 @@ async function startCurrentAffairs() {
   $('guardianCurrentResult').hidden = true;
   $('guardianCurrentContinue').hidden = true;
   $('guardianCurrentContinue').disabled = true;
-  status('Checking your existing FundB sign-in and researching a current question…');
+  status('Checking your FundB sign-in and preparing your first question…');
   $('guardianStartBtn').disabled = true;
   try {
     const user = await account.get();
@@ -475,8 +475,8 @@ async function startCurrentAffairs() {
     $('guardianCurrentSpeak').disabled = false;
     showStep('guardianCurrentStep');
     status(result.mode === 'country-history-fallback'
-      ? 'A reviewed country-history backup is being used while live AI is unavailable.'
-      : 'Your country question is ready. Read or listen to the question, then submit your answer.');
+      ? 'Live AI questions are unavailable right now. FundB is using a reviewed backup question.'
+      : 'Your question is ready. Read it, check any sources shown, type your answer and tap SUBMIT ANSWER.');
     speak(result.question);
   } catch (error) {
     status(error.message || 'Guardian could not prepare a sourced question.', true);
@@ -487,11 +487,11 @@ async function startCurrentAffairs() {
 async function submitCurrentAffairs() {
   if (!activeQuestion || $('guardianCurrentSubmit').disabled) return;
   const answer = $('guardianCurrentAnswer').value.trim();
-  if (!answer) { status('Type or speak your answer first.', true); return; }
+  if (!answer) { status('Please enter your answer before you tap SUBMIT ANSWER.', true); return; }
   $('guardianCurrentSubmit').disabled = true;
   $('guardianCurrentSpeak').disabled = true;
   $('guardianCurrentContinue').hidden = true;
-  status(activeQuestion.mode === 'country-history-fallback' ? 'Checking your answer against the reviewed national-history fact…' : 'Guardian AI is checking your answer against the verified country fact…');
+  status(activeQuestion.mode === 'country-history-fallback' ? 'Checking your answer against the reviewed country fact…' : 'Checking your answer against the country information and sources…');
   try {
     const result = await callGuardian('guardianAnswer', {
       challengeToken: activeQuestion.challengeToken,
@@ -518,8 +518,8 @@ async function submitCurrentAffairs() {
     $('guardianCurrentContinue').hidden = true;
     if (passed) {
       const next = currentAffairsPasses < 2
-        ? 'The answer is verified. Moving automatically to current-affairs task 2 of 2.'
-        : 'The second answer is verified. Both current-affairs tasks are complete. Moving to task 3.';
+        ? 'Correct! Your first question is complete. Preparing question 2 of 2.'
+        : 'Correct! Both questions are complete. Next is your one-sentence task.';
       status(next + (result.mode === 'country-history-fallback' ? ' This was a national-history backup question; AI is still unavailable.' : result.mode === 'country-answer-basic-fallback' ? ' AI grading was unavailable; a basic text match was used.' : result.mode === 'free-headline-check' ? ' Legacy headline keyword mode; not AI fact verification.' : ''));
       speak(result.findings || 'Answer verified. Moving to the next task.');
       setTimeout(() => {
@@ -528,7 +528,7 @@ async function submitCurrentAffairs() {
       }, 1800);
     } else {
       advanceTaskIndex();
-      status('That answer was not verified. A different question is being prepared for another attempt.', true);
+      status('That answer was not accepted yet. A new question will appear so you can try again.', true);
       speak((result.findings || 'That answer was not verified.') + ' A different question will appear next.');
       setTimeout(() => {
         if (currentAffairsPasses < 2) startCurrentAffairs();
@@ -543,7 +543,7 @@ async function submitCurrentAffairs() {
 async function startSentenceTask() {
   sentenceVerified = false;
   stopRealtimeVoice();
-  status('Preparing your random word challenge…');
+  status('Preparing your sentence task…');
   $('guardianCurrentContinue').hidden = true;
   $('guardianCurrentContinue').disabled = true;
   try {
@@ -559,7 +559,7 @@ async function startSentenceTask() {
     $('guardianSentenceRetryBtn').hidden = true;
     $('guardianFinishBtn').hidden = true;
     showStep('guardianSentenceStep');
-    status('Task 3 of 3 is ready. Read or listen to the instruction, then submit your sentence.');
+    status('Your final task is ready. Use the word shown to write one clear sentence, then tap CHECK MY SENTENCE.');
     speak('Task three of three. Your required word is ' + currentWord + '. Write one clear, meaningful sentence using this exact word. You can type your sentence or use the speak sentence button.');
   } catch (error) {
     status(error.message || 'Guardian could not prepare the sentence task.', true);
@@ -569,10 +569,10 @@ async function startSentenceTask() {
 }
 async function submitSentence() {
   const sentence = $('guardianSentenceInput').value.trim();
-  if (!sentence) { status('Write or speak your sentence first.', true); return; }
+  if (!sentence) { status('Please write your sentence before you tap CHECK MY SENTENCE.', true); return; }
   $('guardianSentenceSubmit').disabled = true;
   $('guardianSentenceSpeak').disabled = true;
-  status('Running the free basic English sentence-structure check…');
+  status('Checking that your sentence uses the required word and makes sense…');
   try {
     const result = await callGuardian('guardianSentenceCheck', { word: currentWord, sentence, sentenceChallengeToken: currentSentenceChallengeToken });
     setText('guardianSentenceVerdict', result.mode === 'free-rule-check' ? (result.meaningful ? 'BASIC STRUCTURE CHECK PASSED' : 'NEEDS IMPROVEMENT') : (result.meaningful ? 'MEANINGFUL SENTENCE' : 'NEEDS IMPROVEMENT'));
@@ -583,7 +583,7 @@ async function submitSentence() {
     $('guardianSentenceInput').disabled = sentenceVerified;
     $('guardianSentenceSubmit').disabled = sentenceVerified;
     $('guardianSentenceSpeak').disabled = sentenceVerified;
-    status(result.meaningful ? 'Task 3 passed.' : 'Please improve your sentence and try again.', !result.meaningful);
+    status(result.meaningful ? 'Great! Your sentence task is complete.' : 'Your sentence needs a small change. Read the feedback and try again.', !result.meaningful);
     if (result.meaningful) {
       speak(result.feedback || result.reason || 'Sentence check complete.');
     } else {
@@ -597,7 +597,7 @@ async function submitSentence() {
 }
 async function finish() {
   if (!countryConfirmed || currentAffairsPasses < 2 || !sentenceVerified) {
-    status('Complete the country, source-supported current-affairs, and meaningful-sentence tasks before continuing.', true);
+    status('Please complete all 3 steps: choose a country, answer 2 questions and pass the sentence task.', true);
     return;
   }
   activeQuestion = null;
@@ -611,7 +611,7 @@ async function finish() {
     status('Your FundB sign-in could not be confirmed. Please sign in again before opening the dashboard.', true);
     return;
   }
-  status('All three Guardian tasks passed. You can now continue to your FundB dashboard.');
+  status('You have completed all 3 onboarding steps. Tap CONTINUE TO FUNDB DASHBOARD to get started.');
   $('guardianCompleteStep').querySelector('[data-guardian-continue]')?.remove();
   const continueButton = document.createElement('button');
   continueButton.dataset.guardianContinue = 'true';
@@ -683,7 +683,7 @@ if ($('guardianVoiceStart')) {
   // service, consent flow and supported-language coverage are verified.
   $('guardianVoiceStart').hidden = true;
   $('guardianVoiceStart').disabled = true;
-  status('Choose your country. You can replay spoken instructions where supported, or complete every task by typing.');
+  status('Choose your country to begin. You can read and type every answer; speech is optional.');
 }
 $('guardianVoiceStop').addEventListener('click', () => { stopRealtimeVoice(); status('Guardian voice stopped.'); });
 $('guardianSignOutBtn').addEventListener('click', async () => {
