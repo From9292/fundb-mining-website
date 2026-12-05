@@ -313,6 +313,46 @@ test('rejects expired or tampered encrypted challenge tokens', async () => {
   assert.equal(res.payload.verified, undefined);
 });
 
+
+test('customer support answers only after authenticating the existing FundB user', async () => {
+  process.env.OPENAI_API_KEY = 'test-only-placeholder';
+  const calls = mockProvider([aiTextResponse('Your FUNDB preview balance is not cash or withdrawable. Contact human support for account-specific questions.')]);
+  const res = await invoke({ action: 'customerSupportChat', message: 'Can I withdraw my FUNDB preview balance?' });
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.payload.ok, true);
+  assert.equal(res.payload.mode, 'ai-customer-support');
+  assert.match(res.payload.answer, /not cash or withdrawable/i);
+  assert.match(res.payload.notice, /cannot access account records/i);
+  const openAiCall = calls.find(call => call.url.includes('api.openai.com'));
+  assert.ok(openAiCall);
+  assert.equal(openAiCall.body.store, false);
+  assert.equal(openAiCall.body.max_output_tokens, 350);
+  assert.match(openAiCall.body.input, /Never ask for passwords/i);
+  delete process.env.OPENAI_API_KEY;
+});
+
+test('customer support rejects empty or oversized messages without calling OpenAI', async () => {
+  process.env.OPENAI_API_KEY = 'test-only-placeholder';
+  const calls = mockProvider([]);
+  const empty = await invoke({ action: 'customerSupportChat', message: '   ' });
+  assert.equal(empty.statusCode, 400);
+  assert.equal(empty.payload.code, 'FUNDB_SUPPORT_MESSAGE_INVALID');
+  const oversized = await invoke({ action: 'customerSupportChat', message: 'x'.repeat(1201) });
+  assert.equal(oversized.statusCode, 400);
+  assert.equal(oversized.payload.code, 'FUNDB_SUPPORT_MESSAGE_INVALID');
+  assert.equal(calls.filter(call => call.url && call.url.includes('api.openai.com')).length, 0);
+  delete process.env.OPENAI_API_KEY;
+});
+
+test('customer support reports unavailable when no server-side AI key is configured', async () => {
+  delete process.env.OPENAI_API_KEY;
+  mockAccountRequest();
+  const res = await invoke({ action: 'customerSupportChat', message: 'How do I reset my password?' });
+  assert.equal(res.statusCode, 503);
+  assert.equal(res.payload.code, 'GUARDIAN_AI_NOT_CONFIGURED');
+  assert.match(res.payload.message, /temporarily unavailable/i);
+});
+
 test.after(() => {
   https.request = originalRequest;
   https.get = originalGet;
