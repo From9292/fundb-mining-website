@@ -1501,7 +1501,12 @@ const showSignedIn = async (user, referralCode = '') => {
   byId('dashboardProfilePanels').hidden = false;
   loadMemberSettings(user);
   window.fundbGuardianGateActive = true;
-  try { window.fundbGuardianPassed = sessionStorage.getItem('fundb_guardian_passed_' + user.$id) === '1'; } catch (_) { window.fundbGuardianPassed = false; }
+  try {
+    const guardianKey = 'fundb_guardian_passed_' + user.$id;
+    const guardianExpiry = Number(localStorage.getItem(guardianKey) || 0);
+    window.fundbGuardianPassed = guardianExpiry > Date.now() || sessionStorage.getItem(guardianKey) === '1';
+    if (guardianExpiry && guardianExpiry <= Date.now()) localStorage.removeItem(guardianKey);
+  } catch (_) { window.fundbGuardianPassed = false; }
   byId('authGate').hidden=true;
   // Guardian is a separate full-screen onboarding page, outside the dashboard DOM.
   // The main app stays hidden until all three tasks pass.
@@ -1678,7 +1683,7 @@ byId('applyReferralBtn').addEventListener('click', async () => {
   } catch (err) { status(err?.message || 'Could not link the invitation.', true); }
 });
 
-byId('logoutBtn').addEventListener('click', async()=>{try{const user=await account.get();try{sessionStorage.removeItem('fundb_guardian_passed_'+user.$id);}catch(_){}await account.deleteSession('current');showSignedOut();status('You have signed out.');}catch(e){status(getError(e),true);}});
+byId('logoutBtn').addEventListener('click', async()=>{try{const user=await account.get();try{sessionStorage.removeItem('fundb_guardian_passed_'+user.$id);localStorage.removeItem('fundb_guardian_passed_'+user.$id);}catch(_){}await account.deleteSession('current');showSignedOut();status('You have signed out.');}catch(e){status(getError(e),true);}});
 byId('settingsSendRecoveryBtn').addEventListener('click', async()=>{
  const email=byId('settingsRecoveryEmail').value.trim(),statusEl=byId('settingsRecoveryStatus'),button=byId('settingsSendRecoveryBtn');
  if(!email){statusEl.textContent='Your account email is not available. Sign out and sign in again.';return;}
