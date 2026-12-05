@@ -425,7 +425,7 @@ async function startRealtimeVoice() {
     stopRealtimeVoice();
     throw error;
   } finally {
-    $('guardianVoiceStart').disabled = false;
+    $('guardianVoiceStart').disabled = true;
   }
 }
 function stopRealtimeVoice() {
@@ -643,7 +643,7 @@ $('guardianConfirmCountry').addEventListener('click', async () => {
   $('guardianStartBtn').hidden = false;
   $('guardianConfirmCountry').disabled = true;
   $('guardianCountry').disabled = true;
-  $('guardianVoiceStart').disabled = false;
+  $('guardianVoiceStart').disabled = true;
   setText('guardianSpeechText', 'Preparing your country confirmation…');
   status('Country selected. Preparing the translated confirmation…');
   currentCountryConfirmation = await resolveCountryConfirmation(currentCountry);
@@ -687,7 +687,7 @@ $('guardianSentenceRetryBtn').addEventListener('click', startSentenceTask);
 if ($('guardianVoiceStart')) {
   $('guardianVoiceStart').hidden = false;
   $('guardianVoiceStart').disabled = true;
-  status('Choose and confirm your country. You can then start optional live AI voice, replay spoken instructions, or type your answers.');
+  status('Choose your country. Replay spoken instructions or type your answers. AI Live Verification is coming soon.');
 }
 $('guardianVoiceStop').addEventListener('click', () => { stopRealtimeVoice(); status('Guardian voice stopped.'); });
 $('guardianSignOutBtn').addEventListener('click', async () => {
