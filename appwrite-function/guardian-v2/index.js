@@ -744,6 +744,10 @@ async function answerCustomerSupport(userId, body = {}) {
   }
   recent.push(now);
   customerSupportRate.set(userId, recent);
+  if (customerSupportRate.size > 1000) {
+    const firstKey = customerSupportRate.keys().next().value;
+    if (firstKey && firstKey !== userId) customerSupportRate.delete(firstKey);
+  }
   const prompt = [
     'You are the FundB Mining customer-support assistant for a global community.',
     'Give concise, calm, practical help in plain language. Reply in the language used by the member when possible.',
@@ -756,7 +760,16 @@ async function answerCustomerSupport(userId, body = {}) {
     'Keep the answer under 130 words. Do not invent steps, links, policies, or technical settings.',
     'Member question: ' + question
   ].join('\\n');
-  const response = await openAi(prompt, false, 350);
+  let response;
+  try { response = await openAi(prompt, false, 350); }
+  catch (err) {
+    if (err && err.serviceName === 'OpenAI API' && (err.serviceStatus === 429 || err.statusCode === 429)) {
+      err.statusCode = 503;
+      err.code = 'FUNDB_SUPPORT_AI_BUSY';
+      err.message = 'FundB AI support is temporarily busy. Please try again shortly or contact the FundB team.';
+    }
+    throw err;
+  }
   const answer = extractOutputText(response).trim().slice(0, 1800);
   if (!answer) throw new Error('FundB support could not prepare an answer. Please contact the FundB team.');
   return {
@@ -836,12 +849,12 @@ module.exports = async context => {
       '; providerCode=' + String(err && err.providerCode || '') +
       '; providerType=' + String(err && err.providerType || '') +
       '; requestId=' + String(err && err.requestId || ''));
-    const status = Number.isInteger(err.statusCode) ? err.statusCode : ['GUARDIAN_AI_NOT_CONFIGURED', 'GUARDIAN_CHALLENGE_NOT_CONFIGURED', 'GUARDIAN_DATABASE_NOT_CONFIGURED', 'GUARDIAN_VOICE_NOT_CONFIGURED', 'GUARDIAN_FREE_NEWS_UNAVAILABLE', 'GUARDIAN_AI_NOT_CONFIGURED'].includes(err.code) ? 503 : 502;
+    const status = Number.isInteger(err.statusCode) ? err.statusCode : ['GUARDIAN_AI_NOT_CONFIGURED', 'GUARDIAN_CHALLENGE_NOT_CONFIGURED', 'GUARDIAN_DATABASE_NOT_CONFIGURED', 'GUARDIAN_VOICE_NOT_CONFIGURED', 'GUARDIAN_FREE_NEWS_UNAVAILABLE', 'GUARDIAN_AI_NOT_CONFIGURED', 'FUNDB_SUPPORT_AI_BUSY'].includes(err.code) ? 503 : 502;
     return reply(res, status, {
       ok: false,
       code: err.code || (status === 400 ? 'INVALID_REQUEST' : status === 409 ? 'CHALLENGE_ALREADY_USED' : status === 503 ? 'GUARDIAN_NOT_CONFIGURED' : 'GUARDIAN_' + stage.toUpperCase() + '_FAILED'),
       stage,
-      message: status === 400 ? err.message : status === 503 ? (err.code === 'GUARDIAN_FREE_NEWS_UNAVAILABLE' || err.code === 'GUARDIAN_VOICE_NOT_CONFIGURED' || err.code === 'GUARDIAN_AI_QUOTA_EXHAUSTED' || err.code === 'FUNDB_SUPPORT_RATE_LIMITED' ? err.message : 'Guardian is not fully configured yet.') : err.code === 'GUARDIAN_NEWS_FEED_FETCH_FAILED' ? err.message : 'Guardian could not complete this request. Please try again.',
+      message: status === 400 || status === 429 ? err.message : status === 503 ? (stage === 'customer_support_chat' ? (err.message || 'FundB AI support is temporarily unavailable. Contact the FundB team.') : (err.code === 'GUARDIAN_FREE_NEWS_UNAVAILABLE' || err.code === 'GUARDIAN_VOICE_NOT_CONFIGURED' || err.code === 'GUARDIAN_AI_QUOTA_EXHAUSTED' ? err.message : 'Guardian is not fully configured yet.')) : err.code === 'GUARDIAN_NEWS_FEED_FETCH_FAILED' ? err.message : 'Guardian could not complete this request. Please try again.',
       ...(Number.isInteger(err.serviceStatus) ? { serviceStatus: err.serviceStatus } : {}),
       ...(typeof err.serviceName === 'string' ? { service: err.serviceName } : {}),
       ...(typeof err.providerCode === 'string' && err.providerCode ? { providerCode: err.providerCode } : {}),
