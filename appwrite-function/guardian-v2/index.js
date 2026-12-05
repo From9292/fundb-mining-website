@@ -14,7 +14,9 @@ const GUARDIAN_DATABASE_ID = process.env.FUNDB_GUARDIAN_DATABASE_ID || '';
 const GUARDIAN_TABLE_ID = process.env.FUNDB_GUARDIAN_TABLE_ID || '';
 const ALLOWED_ORIGINS = new Set([
   'https://fundb-production-hardening.fundb-mining-website.pages.dev',
-  'https://fundb-guardian-v2-clean-rebu.fundb-mining-website.pages.dev'
+  'https://fundb-guardian-v2-clean-rebu.fundb-mining-website.pages.dev',
+  'https://fundb-registration-clarity.fundb-mining-website.pages.dev',
+  'https://fundb-customer-assistant-sta.fundb-mining-website.pages.dev'
 ]);
 const WORDS = ['community', 'honesty', 'curiosity', 'respect', 'progress', 'resilience', 'discovery', 'kindness', 'responsibility', 'innovation', 'courage', 'patience', 'teamwork', 'integrity', 'opportunity', 'knowledge'];
 
@@ -195,7 +197,7 @@ function extractSources(response) {
   }
   return [...found.values()].slice(0, 5);
 }
-async function openAi(input, useSearch) {
+async function openAi(input, useSearch, maxOutputTokens) {
   if (!OPENAI_API_KEY) {
     const e = new Error('Guardian AI is not configured on its server.');
     e.code = 'GUARDIAN_AI_NOT_CONFIGURED';
@@ -204,6 +206,7 @@ async function openAi(input, useSearch) {
   const body = {
     model: MODEL,
     store: false,
+    ...(Number.isInteger(maxOutputTokens) ? { max_output_tokens: maxOutputTokens } : {}),
     input,
     ...(useSearch ? { tools: [{ type: 'web_search' }], tool_choice: 'required' } : {})
   };
@@ -720,6 +723,63 @@ async function checkSentence(body, userId) {
   return result;
 }
 // Live voice uses a short-lived Realtime client secret; the long-lived OpenAI API key stays server-side.
+const customerSupportRate = new Map();
+async function answerCustomerSupport(userId, body = {}) {
+  const question = typeof body.message === 'string' ? body.message.trim() : '';
+  if (!question || question.length > 1200) {
+    const e = new Error('Enter a question of up to 1,200 characters.');
+    e.statusCode = 400;
+    e.code = 'FUNDB_SUPPORT_MESSAGE_INVALID';
+    throw e;
+  }
+  // Best-effort per-instance throttle. Appwrite may run multiple instances, so
+  // this is an abuse guard, not a guaranteed distributed quota.
+  const now = Date.now();
+  const recent = (customerSupportRate.get(userId) || []).filter(ts => now - ts < 60000);
+  if (recent.length >= 5) {
+    const e = new Error('You have reached the short-term help limit. Please wait a minute or contact the FundB team.');
+    e.statusCode = 429;
+    e.code = 'FUNDB_SUPPORT_RATE_LIMITED';
+    throw e;
+  }
+  recent.push(now);
+  customerSupportRate.set(userId, recent);
+  if (customerSupportRate.size > 1000) {
+    const firstKey = customerSupportRate.keys().next().value;
+    if (firstKey && firstKey !== userId) customerSupportRate.delete(firstKey);
+  }
+  const prompt = [
+    'You are the FundB Mining customer-support assistant for a global community.',
+    'Give concise, calm, practical help in plain language. Reply in the language used by the member when possible.',
+    'Use only the product facts below. If a fact is not listed, say you cannot confirm it and direct the member to official human support at luckyutu9@gmail.com.',
+    'Never claim to inspect or change a member account, profile, balance, referral, device, mining session, wallet, transaction, ad status, or verification result. You have no access to account records or tools.',
+    'Never ask for passwords, one-time codes, private keys, seed/recovery phrases, payment details, or identity documents. Warn members not to share them.',
+    'Never promise earnings, token allocations, airdrops, listing, market price, withdrawal, or guaranteed launch. Never instruct users to send funds or tokens.',
+    'Current FundB facts: registration and sign-in use Appwrite; onboarding is free and self-selected country is not identity or residence verification; dashboard preview shows FUNDB $0.00 and has no cash value or withdrawals; BNB Smart Chain testnet only, no market price or cash value; mining and rewards are not active; ordinary website ads are separate and do not count toward mining; referrals may be attributed but referral bonuses are not active; missions can be submitted for review but do not issue rewards; FundB wallet custody, deposits, transfers and withdrawals are not active; transaction history is read-only; contact support at luckyutu9@gmail.com; official Telegram is https://t.me/fundBminingofficial.',
+    'If the question concerns a specific account or payment, explain that only human support can investigate it and ask the member to contact the official email from their registered email address.',
+    'Keep the answer under 130 words. Do not invent steps, links, policies, or technical settings.',
+    'Member question: ' + question
+  ].join('\\n');
+  let response;
+  try { response = await openAi(prompt, false, 350); }
+  catch (err) {
+    if (err && err.serviceName === 'OpenAI API' && (err.serviceStatus === 429 || err.statusCode === 429)) {
+      err.statusCode = 503;
+      err.code = 'FUNDB_SUPPORT_AI_BUSY';
+      err.message = 'FundB AI support is temporarily busy. Please try again shortly or contact the FundB team.';
+    }
+    throw err;
+  }
+  const answer = extractOutputText(response).trim().slice(0, 1800);
+  if (!answer) throw new Error('FundB support could not prepare an answer. Please contact the FundB team.');
+  return {
+    ok: true,
+    answer,
+    mode: 'ai-customer-support',
+    notice: 'AI-generated general guidance only. This assistant cannot access account records or make account changes.'
+  };
+}
+
 async function createVoiceToken(userId, body = {}) {
   const country = typeof body.country === 'string' && /^[A-Z]{2}$/.test(body.country) ? body.country : '';
   if (!country) {
@@ -771,6 +831,7 @@ module.exports = async context => {
       await saveGuardianChallenge(sentenceChallenge, sentenceChallengeToken, 'sentence', functionApiKey);
       result = { ok: true, word, sentenceChallengeToken };
     } else if (body.action === 'guardianVoiceToken') { stage = 'voice_token'; result = await createVoiceToken(account.$id, body); }
+    else if (body.action === 'customerSupportChat') { stage = 'customer_support_chat'; result = await answerCustomerSupport(account.$id, body); }
     else return reply(res, 400, { ok: false, code: 'UNSUPPORTED_GUARDIAN_ACTION' }, origin);
     return reply(res, 200, result, origin);
   } catch (err) {
@@ -788,12 +849,12 @@ module.exports = async context => {
       '; providerCode=' + String(err && err.providerCode || '') +
       '; providerType=' + String(err && err.providerType || '') +
       '; requestId=' + String(err && err.requestId || ''));
-    const status = Number.isInteger(err.statusCode) ? err.statusCode : ['GUARDIAN_AI_NOT_CONFIGURED', 'GUARDIAN_CHALLENGE_NOT_CONFIGURED', 'GUARDIAN_DATABASE_NOT_CONFIGURED', 'GUARDIAN_VOICE_NOT_CONFIGURED', 'GUARDIAN_FREE_NEWS_UNAVAILABLE'].includes(err.code) ? 503 : 502;
+    const status = Number.isInteger(err.statusCode) ? err.statusCode : ['GUARDIAN_AI_NOT_CONFIGURED', 'GUARDIAN_CHALLENGE_NOT_CONFIGURED', 'GUARDIAN_DATABASE_NOT_CONFIGURED', 'GUARDIAN_VOICE_NOT_CONFIGURED', 'GUARDIAN_FREE_NEWS_UNAVAILABLE', 'FUNDB_SUPPORT_AI_BUSY'].includes(err.code) ? 503 : 502;
     return reply(res, status, {
       ok: false,
       code: err.code || (status === 400 ? 'INVALID_REQUEST' : status === 409 ? 'CHALLENGE_ALREADY_USED' : status === 503 ? 'GUARDIAN_NOT_CONFIGURED' : 'GUARDIAN_' + stage.toUpperCase() + '_FAILED'),
       stage,
-      message: status === 400 ? err.message : status === 503 ? (err.code === 'GUARDIAN_FREE_NEWS_UNAVAILABLE' || err.code === 'GUARDIAN_VOICE_NOT_CONFIGURED' || err.code === 'GUARDIAN_AI_QUOTA_EXHAUSTED' ? err.message : 'Guardian is not fully configured yet.') : err.code === 'GUARDIAN_NEWS_FEED_FETCH_FAILED' ? err.message : 'Guardian could not complete this request. Please try again.',
+      message: status === 400 || status === 429 ? err.message : status === 503 ? (stage === 'customer_support_chat' ? (err.code === 'GUARDIAN_AI_NOT_CONFIGURED' ? 'FundB AI customer support is not configured on the server yet. Please contact human support.' : (err.message || 'FundB AI support is temporarily unavailable. Contact the FundB team.')) : (err.code === 'GUARDIAN_FREE_NEWS_UNAVAILABLE' || err.code === 'GUARDIAN_VOICE_NOT_CONFIGURED' || err.code === 'GUARDIAN_AI_QUOTA_EXHAUSTED' ? err.message : 'Guardian is not fully configured yet.')) : err.code === 'GUARDIAN_NEWS_FEED_FETCH_FAILED' ? err.message : 'Guardian could not complete this request. Please try again.',
       ...(Number.isInteger(err.serviceStatus) ? { serviceStatus: err.serviceStatus } : {}),
       ...(typeof err.serviceName === 'string' ? { service: err.serviceName } : {}),
       ...(typeof err.providerCode === 'string' && err.providerCode ? { providerCode: err.providerCode } : {}),

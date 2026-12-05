@@ -2,9 +2,9 @@ name: FundB code checks
 
 on:
   pull_request:
-    branches: [main, fundb-production-hardening, fundb-wallet-foundation, fundb-guardian-v2-clean-rebuild]
+    branches: [main, fundb-production-hardening, fundb-wallet-foundation, fundb-guardian-v2-clean-rebuild, fundb-registration-clarity]
   push:
-    branches: [main, fundb-production-hardening, fundb-mission-submissions-hardening-2026-11-22, fundb-wallet-foundation, fundb-guardian-v2-clean-rebuild, fundb-global-trust-centre]
+    branches: [main, fundb-production-hardening, fundb-mission-submissions-hardening-2026-11-22, fundb-wallet-foundation, fundb-guardian-v2-clean-rebuild, fundb-global-trust-centre, fundb-registration-clarity, fundb-customer-assistant-staging]
 
 jobs:
   appwrite-function:
@@ -62,12 +62,14 @@ jobs:
           required_html = [
               'id="guardianGate"', 'id="guardianCountryStep"',
               'id="guardianCurrentStep"', 'id="guardianSentenceStep"',
-              'id="guardianCompleteStep"', 'id="guardianVoiceStart"', 'Start live AI voice',
+              'id="guardianCompleteStep"', 'id="guardianVoiceStart"',
               'id="guardianSentenceRetryBtn"', 'id="guardianCountryReplay"', 'id="guardianQuestionReplay"', 'id="guardianSentenceReplay"', 'src="./guardian-v2.mjs"'
           ]
           missing = [item for item in required_html if item not in html]
           if missing:
               raise SystemExit("Guardian page wiring missing: " + ", ".join(missing))
+          if 'id="guardianVoiceStart"' not in html or 'type="button" hidden disabled>Live voice (not available yet)</button>' not in html:
+              raise SystemExit("Guardian live voice must remain disabled until the paid service is verified.")
           if "startTimer(" in js or "formatCountdown(" in js or "Time is up" in js:
               raise SystemExit("Guardian must not contain countdown or task-expiry timer UI logic.")
           if "Country question " not in js or "Guardian prepares a country task locally" not in js:
@@ -405,4 +407,39 @@ jobs:
           if "Live FUNDB deposits, transfers, withdrawals and token claims are not available" not in terms.read_text(encoding="utf-8"):
               raise SystemExit("Terms must clearly disclose that live wallet and token services are unavailable.")
           print("Privacy and terms files exist and are linked from the app source.")
+          PY
+
+      - name: Verify FundB customer assistant safety boundary
+        run: |
+          node --check appwrite-function/guardian-v2/index.js
+          node --check guardian-v2.mjs
+          python3 - <<'PY'
+          from pathlib import Path
+          backend = Path("appwrite-function/guardian-v2/index.js").read_text(encoding="utf-8")
+          frontend = Path("guardian-v2.mjs").read_text(encoding="utf-8")
+          html = Path("index.html").read_text(encoding="utf-8")
+          required_backend = [
+              "customerSupportChat", "answerCustomerSupport", "max_output_tokens: maxOutputTokens",
+              "store: false", "FUNDB_SUPPORT_MESSAGE_INVALID", "FUNDB_SUPPORT_RATE_LIMITED",
+              "Never ask for passwords", "cannot access account records"
+          ]
+          required_frontend = [
+              "initialiseFundBCustomerAssistant", "callGuardian('customerSupportChat'",
+              "supportChatInput", "supportChatStatus"
+          ]
+          required_html = [
+              'id="supportChatLog"', 'id="supportChatInput"', 'id="supportChatSend"',
+              'id="supportChatStatus"', "Messages are sent to the FundB AI service"
+          ]
+          for label, source, required in [
+              ("backend", backend, required_backend),
+              ("frontend", frontend, required_frontend),
+              ("HTML", html, required_html)
+          ]:
+              missing = [item for item in required if item not in source]
+              if missing:
+                  raise SystemExit("Customer assistant " + label + " checks missing: " + ", ".join(missing))
+          if "OPENAI_API_KEY" in frontend or "OPENAI_API_KEY" in html:
+              raise SystemExit("OpenAI credentials must never be exposed to browser source.")
+          print("FundB customer assistant is authenticated, bounded, disclosed and isolated from account/reward data.")
           PY
