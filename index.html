@@ -291,7 +291,44 @@ button:disabled{filter:saturate(.45)}
 @media(min-width:760px){#appShell.fundb-full-page-mode main>section.fundb-fullscreen-section{padding-left:max(32px,calc((100vw - 1100px)/2))!important;padding-right:max(32px,calc((100vw - 1100px)/2))!important}#appShell.fundb-full-page-mode main>section.fundb-fullscreen-section>.card{max-width:1100px;margin-left:auto;margin-right:auto}}
 @media(prefers-reduced-motion:no-preference){#appShell.fundb-full-page-mode main>section.fundb-fullscreen-section{animation:fundbPageEnter .16s ease-out}@keyframes fundbPageEnter{from{opacity:.92;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}}
 </style>
-</head>
+<style id="fundb-orbit-dashboard-style">
+/* Full-screen mining home with all existing page shortcuts orbiting its perimeter. */
+#appShell:not(.fundb-full-page-mode){min-height:100svh;width:100%;display:flex;flex-direction:column}
+#appShell:not(.fundb-full-page-mode) main{width:100%;max-width:none;flex:1;min-height:calc(100svh - 82px);padding:8px 48px 34px;margin:0 auto}
+#appShell:not(.fundb-full-page-mode) #home{width:100%;max-width:1080px;min-height:calc(100svh - 130px);margin:0 auto;display:flex;flex-direction:column;justify-content:center;gap:8px}
+#appShell:not(.fundb-full-page-mode) #home>.card:first-child{width:100%;max-width:760px;margin:8px auto}
+#appShell:not(.fundb-full-page-mode) #home>.grid{width:100%;max-width:760px;margin:4px auto}
+#appShell:not(.fundb-full-page-mode) #home>.card:not(:first-child){width:100%;max-width:760px;margin:8px auto}
+#appShell:not(.fundb-full-page-mode) .bottom-nav{display:none!important}
+#appShell:not(.fundb-full-page-mode) .nav.fundb-orbit-nav{
+ position:fixed;inset:0;width:100vw;height:100svh;max-width:none;margin:0;padding:0;display:block;overflow:visible;
+ pointer-events:none;z-index:28;background:transparent;
+}
+#appShell:not(.fundb-full-page-mode) .nav.fundb-orbit-nav button[data-tab]{
+ position:absolute;left:0;top:0;width:44px;height:44px;min-height:44px;aspect-ratio:1;padding:3px;margin:0;
+ display:grid;place-items:center;gap:0;border-radius:50%;font-size:0;line-height:0;white-space:normal;
+ pointer-events:auto;offset-path:ellipse(46vw 39vh at 50vw 57vh);offset-anchor:50% 50%;offset-rotate:0deg;
+ offset-distance:0%;animation:fundb-page-orbit 114s linear infinite;
+ animation-delay:calc(var(--orbit-index,0) * -6s);
+ box-shadow:0 5px 15px #0009;border-width:1px;background:radial-gradient(circle at 30% 20%,#30323a,#101217 76%);
+}
+#appShell:not(.fundb-full-page-mode) .nav.fundb-orbit-nav button[data-tab]::before{width:30px;height:30px;margin:0;font-size:18px;line-height:1}
+#appShell:not(.fundb-full-page-mode) .nav.fundb-orbit-nav button[data-tab].active{transform:none;filter:brightness(1.12);box-shadow:0 0 0 4px #edbd4b33,0 7px 18px #000b}
+#appShell:not(.fundb-full-page-mode) .nav.fundb-orbit-nav button[data-tab]:focus-visible{z-index:2;outline:3px solid #fff0b8;outline-offset:3px}
+@keyframes fundb-page-orbit{from{offset-distance:0%}to{offset-distance:100%}}
+@media(max-width:520px){
+ #appShell:not(.fundb-full-page-mode) main{padding-left:46px;padding-right:46px;padding-bottom:26px}
+ #appShell:not(.fundb-full-page-mode) .nav.fundb-orbit-nav button[data-tab]{width:40px;height:40px;min-height:40px;offset-path:ellipse(46vw 39vh at 50vw 57vh)}
+ #appShell:not(.fundb-full-page-mode) .nav.fundb-orbit-nav button[data-tab]::before{width:27px;height:27px;font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){
+ #appShell:not(.fundb-full-page-mode) .nav.fundb-orbit-nav button[data-tab]{animation:none;offset-distance:calc(var(--orbit-index,0) * 5.2631579%)}
+}
+@supports not (offset-path:ellipse(46vw 39vh at 50vw 57vh)){
+ #appShell:not(.fundb-full-page-mode) .nav.fundb-orbit-nav{position:relative;inset:auto;height:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;pointer-events:auto}
+ #appShell:not(.fundb-full-page-mode) .nav.fundb-orbit-nav button[data-tab]{position:relative;left:auto;top:auto;width:100%;height:auto;min-height:68px;animation:none;font-size:10px;line-height:1.2}
+}
+</style></head>
 <body>
 <section id="fundbIntro" aria-label="FundB loading screen">
   <div class="auth-wrap"><div class="auth-card" style="text-align:center">
@@ -1464,7 +1501,12 @@ const showSignedIn = async (user, referralCode = '') => {
   byId('dashboardProfilePanels').hidden = false;
   loadMemberSettings(user);
   window.fundbGuardianGateActive = true;
-  try { window.fundbGuardianPassed = sessionStorage.getItem('fundb_guardian_passed_' + user.$id) === '1'; } catch (_) { window.fundbGuardianPassed = false; }
+  try {
+    const guardianKey = 'fundb_guardian_passed_' + user.$id;
+    const guardianExpiry = Number(localStorage.getItem(guardianKey) || 0);
+    window.fundbGuardianPassed = guardianExpiry > Date.now() || sessionStorage.getItem(guardianKey) === '1';
+    if (guardianExpiry && guardianExpiry <= Date.now()) localStorage.removeItem(guardianKey);
+  } catch (_) { window.fundbGuardianPassed = false; }
   byId('authGate').hidden=true;
   // Guardian is a separate full-screen onboarding page, outside the dashboard DOM.
   // The main app stays hidden until all three tasks pass.
@@ -1512,6 +1554,21 @@ const showSignedOut = () => {
   byId('authGate').hidden=false; byId('appShell').hidden=true;
   byId('appShell').querySelector('.bottom-nav')?.setAttribute('hidden', '');
   Object.keys(missionIds).forEach(number => { const statusEl = byId('missionStatus' + number); const button = byId('submitMissionBtn' + number); if (statusEl) statusEl.textContent = 'Sign in to submit missions and view your submission status.'; if (button) button.disabled = false; }); byId('refCode').textContent='Sign in to view your code'; byId('copyBtn').disabled=true; byId('copyBtn').textContent='Sign in to copy referral code'; byId('authForm').hidden=true; byId('signedInPanel').hidden=true; byId('authStatus').textContent='Sign in from the FundB welcome screen to access your account.'; byId('cloudPoints').textContent='—'; byId('cloudReferral').textContent='—'; byId('cloudReferrals').textContent='—'; byId('cloudReferralStatus').textContent='Referral status: —'; byId('cloudProfileStatus').textContent='Sign in to load your saved profile.'; };
+const checkFundBSessionExpiry = async () => {
+  if (!fundbSessionDeadline || Date.now() < fundbSessionDeadline || fundbSessionExpiryBusy) return;
+  fundbSessionExpiryBusy = true;
+  try { await account.deleteSession('current'); } catch (_) {}
+  fundbSessionDeadline = 0;
+  showSignedOut();
+  const message = 'Your 30-day FundB sign-in period has ended. Please sign in again.';
+  status(message, true);
+  byId('gateAuthStatus').textContent = message;
+  fundbSessionExpiryBusy = false;
+};
+setInterval(checkFundBSessionExpiry, 30000);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) checkFundBSessionExpiry();
+});
 const getError = e => {
   if (e?.message === 'Failed to fetch' || e?.name === 'TypeError') {
     return 'FundB cannot reach Appwrite from this website. This is usually a Web platform hostname/CORS configuration issue, not an incorrect password. Please use the exact preview hostname in the Appwrite project platform settings.';
@@ -1524,17 +1581,42 @@ if(googleFailed){
  callbackUrl.searchParams.delete('fundb_google_error');
  history.replaceState({},'',callbackUrl.pathname+callbackUrl.search+callbackUrl.hash);
 }
+const FUNDB_SESSION_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+let fundbSessionDeadline = 0;
+let fundbSessionExpiryBusy = false;
+const enforceFundBSessionLifetime = async () => {
+  const session = await account.getSession('current');
+  const createdAt = Date.parse(session.$createdAt || '');
+  const serverExpiry = Date.parse(session.expire || '');
+  const thirtyDayExpiry = Number.isFinite(createdAt) ? createdAt + FUNDB_SESSION_MAX_AGE_MS : NaN;
+  const deadline = Number.isFinite(serverExpiry)
+    ? (Number.isFinite(thirtyDayExpiry) ? Math.min(serverExpiry, thirtyDayExpiry) : serverExpiry)
+    : thirtyDayExpiry;
+  if (!Number.isFinite(deadline)) {
+    throw new Error('FundB could not verify this sign-in session expiry. Please sign in again.');
+  }
+  fundbSessionDeadline = deadline;
+  if (Date.now() >= deadline) {
+    try { await account.deleteSession('current'); } catch (_) {}
+    fundbSessionDeadline = 0;
+    throw new Error('Your 30-day FundB sign-in period has ended. Please sign in again.');
+  }
+  return session;
+};
 try {
+ await enforceFundBSessionLifetime();
  const user=await account.get(); await showSignedIn(user);
 } catch(e){
  showSignedOut();
  const networkBlocked=e?.message==='Failed to fetch'||e?.name==='TypeError';
  const hostname=location.hostname;
- const message=networkBlocked
+ const message=e?.message?.startsWith('Your 30-day FundB sign-in period')
+  ? e.message
+  : (networkBlocked
   ? 'FundB cannot reach Appwrite from '+hostname+'. Add this exact hostname as a Web platform in Appwrite Console. Your account and password have not been changed.'
   : (googleFailed
     ? 'Google sign-in did not complete. Check that Google is enabled in Appwrite Auth settings and that its authorized redirect URI matches the URI shown by Appwrite.'
-    : 'No active FundB session was found. You can sign in with your existing account.');
+    : 'No active FundB session was found. You can sign in with your existing account.'));
  status(message,networkBlocked);
  byId('gateAuthStatus').textContent=message;
 }
@@ -1559,13 +1641,13 @@ byId('gateRegisterBtn').addEventListener('click',async()=>{
  const name=byId('gateAuthName').value.trim(),email=byId('gateAuthEmail').value.trim(),password=byId('gateAuthPassword').value;
  if(!email||password.length<8){gateStatus('Enter a valid email and password of at least 8 characters to create your account.',true);return;}
  if(!name){byId('gateDisplayNameField').hidden=false;byId('gateAuthName').focus();gateStatus('Add your display name to complete registration, then tap Create account with email again.');return;}
- try{gateBusy(true);gateStatus('Creating your secure FundB account…');const referralCode=getPendingReferralCode();await account.create(ID.unique(),email,password,name);await account.createEmailPasswordSession(email,password);const user=await account.get();await showSignedIn(user,referralCode);byId('gateAuthPassword').value='';}
+ try{gateBusy(true);gateStatus('Creating your secure FundB account…');const referralCode=getPendingReferralCode();await account.create(ID.unique(),email,password,name);await account.createEmailPasswordSession(email,password);await enforceFundBSessionLifetime();const user=await account.get();await showSignedIn(user,referralCode);byId('gateAuthPassword').value='';}
  catch(e){gateStatus(getError(e),true);}finally{gateBusy(false);}
 });
 byId('gateLoginBtn').addEventListener('click',async()=>{
  const email=byId('gateAuthEmail').value.trim(),password=byId('gateAuthPassword').value;
  if(!email||!password){gateStatus('Enter your email and password to sign in.',true);return;}
- try{gateBusy(true);gateStatus('Signing in securely…');await account.createEmailPasswordSession(email,password);const user=await account.get();await showSignedIn(user);byId('gateAuthPassword').value='';}
+ try{gateBusy(true);gateStatus('Signing in securely…');await account.createEmailPasswordSession(email,password);await enforceFundBSessionLifetime();const user=await account.get();await showSignedIn(user);byId('gateAuthPassword').value='';}
  catch(e){gateStatus(getError(e),true);}finally{gateBusy(false);}
 });
 byId('gateResetBtn').addEventListener('click',async()=>{
@@ -1578,13 +1660,13 @@ const setAuthBusy=(busy,label='Please wait…')=>{['registerBtn','loginBtn','res
 byId('registerBtn').addEventListener('click', async()=>{
   const name=byId('authName').value.trim(); const email=byId('authEmail').value.trim(); const password=byId('authPassword').value;
   if(!name || !email || password.length<8){status('Enter your display name, a valid email and a password of at least 8 characters.',true);return;}
-  try { setAuthBusy(true,'Creating account…'); const referralCode = getPendingReferralCode(); status(referralCode ? 'Creating your account with the invitation code…' : 'Creating your secure account…'); await account.create(ID.unique(),email,password,name); await account.createEmailPasswordSession(email,password); const user=await account.get(); await showSignedIn(user, referralCode); byId('authPassword').value=''; byId('signupReferralCode').value=''; }
+  try { setAuthBusy(true,'Creating account…'); const referralCode = getPendingReferralCode(); status(referralCode ? 'Creating your account with the invitation code…' : 'Creating your secure account…'); await account.create(ID.unique(),email,password,name); await account.createEmailPasswordSession(email,password);await enforceFundBSessionLifetime(); const user=await account.get(); await showSignedIn(user, referralCode); byId('authPassword').value=''; byId('signupReferralCode').value=''; }
   catch(e){status(getError(e),true);}
 });
 byId('loginBtn').addEventListener('click', async()=>{
   const email=byId('authEmail').value.trim(); const password=byId('authPassword').value;
   if(!email || !password){status('Enter your email and password to sign in.',true);return;}
-  try {status('Signing in…'); await account.createEmailPasswordSession(email,password); const user=await account.get(); showSignedIn(user); byId('authPassword').value='';}
+  try {status('Signing in…'); await account.createEmailPasswordSession(email,password);await enforceFundBSessionLifetime(); const user=await account.get(); showSignedIn(user); byId('authPassword').value='';}
   catch(e){status(getError(e),true);}
 });
 byId('refreshCloudProfileBtn').addEventListener('click', () => syncCloudProfile());
@@ -1601,7 +1683,7 @@ byId('applyReferralBtn').addEventListener('click', async () => {
   } catch (err) { status(err?.message || 'Could not link the invitation.', true); }
 });
 
-byId('logoutBtn').addEventListener('click', async()=>{try{const user=await account.get();try{sessionStorage.removeItem('fundb_guardian_passed_'+user.$id);}catch(_){}await account.deleteSession('current');showSignedOut();status('You have signed out.');}catch(e){status(getError(e),true);}});
+byId('logoutBtn').addEventListener('click', async()=>{try{const user=await account.get();try{sessionStorage.removeItem('fundb_guardian_passed_'+user.$id);localStorage.removeItem('fundb_guardian_passed_'+user.$id);}catch(_){}await account.deleteSession('current');showSignedOut();status('You have signed out.');}catch(e){status(getError(e),true);}});
 byId('settingsSendRecoveryBtn').addEventListener('click', async()=>{
  const email=byId('settingsRecoveryEmail').value.trim(),statusEl=byId('settingsRecoveryStatus'),button=byId('settingsSendRecoveryBtn');
  if(!email){statusEl.textContent='Your account email is not available. Sign out and sign in again.';return;}
@@ -1644,4 +1726,17 @@ byId('resetPasswordBtn').addEventListener('click', async()=>{
   window.addEventListener('fundb-auth-ready', finishIntro, { once: true });
 })();;
 </script>
-<script type="module" src="./guardian-v2.mjs"></script></body></html>
+<script type="module" src="./guardian-v2.mjs"></script><script id="fundb-orbit-dashboard-init">
+(() => {
+ const nav=document.querySelector('#appShell main>.nav');
+ if(!nav)return;
+ nav.classList.add('fundb-orbit-nav');
+ const buttons=[...nav.querySelectorAll('button[data-tab]')];
+ buttons.forEach((button,index)=>{
+   button.style.setProperty('--orbit-index',String(index));
+   const label=button.textContent.trim();
+   button.setAttribute('aria-label',label);
+   button.title=label;
+ });
+})();
+</script></body></html>
