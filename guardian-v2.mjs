@@ -724,3 +724,56 @@ $('guardianRestartBtn').addEventListener('click', async () => {
   showStep('guardianCountryStep');
   status('Start a new three-task practice cycle. The current-affairs sequence continues on this device.');
 });
+
+
+function appendSupportMessage(role, text) {
+  const log = $('supportChatLog');
+  if (!log) return;
+  const item = document.createElement('div');
+  item.className = 'item';
+  const heading = document.createElement('strong');
+  heading.textContent = role === 'member' ? 'You' : 'FundB Assistant';
+  const message = document.createElement('p');
+  message.className = 'muted';
+  message.style.whiteSpace = 'pre-wrap';
+  message.textContent = text;
+  item.append(heading, message);
+  log.append(item);
+  log.scrollTop = log.scrollHeight;
+}
+function initialiseFundBCustomerAssistant() {
+  const input = $('supportChatInput');
+  const send = $('supportChatSend');
+  const statusEl = $('supportChatStatus');
+  const count = $('supportChatCount');
+  if (!input || !send || !statusEl) return;
+  const updateCount = () => { if (count) count.textContent = input.value.length + ' / 1,200 characters'; };
+  input.addEventListener('input', updateCount);
+  input.addEventListener('keydown', event => {
+    if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); send.click(); }
+  });
+  send.addEventListener('click', async () => {
+    const message = input.value.trim();
+    if (!message) { statusEl.textContent = 'Write your question first.'; input.focus(); return; }
+    if (message.length > 1200) { statusEl.textContent = 'Please keep your question under 1,200 characters.'; return; }
+    send.disabled = true;
+    input.disabled = true;
+    statusEl.textContent = 'Checking your FundB sign-in and preparing an answer…';
+    appendSupportMessage('member', message);
+    input.value = '';
+    updateCount();
+    try {
+      const result = await callGuardian('customerSupportChat', { message });
+      appendSupportMessage('assistant', result.answer || 'I could not prepare an answer. Please contact human support.');
+      statusEl.textContent = result.notice || 'General FundB guidance only. For account-specific help, contact the FundB team.';
+    } catch (error) {
+      appendSupportMessage('assistant', error?.message || 'The AI assistant is temporarily unavailable. Please contact human support.');
+      statusEl.textContent = 'If this issue concerns your account, contact luckyutu9@gmail.com from your registered email address.';
+    } finally {
+      send.disabled = false;
+      input.disabled = false;
+      input.focus();
+    }
+  });
+}
+initialiseFundBCustomerAssistant();
