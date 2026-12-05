@@ -16,7 +16,7 @@ const ALLOWED_ORIGINS = new Set([
   'https://fundb-production-hardening.fundb-mining-website.pages.dev',
   'https://fundb-guardian-v2-clean-rebu.fundb-mining-website.pages.dev',
   'https://fundb-registration-clarity.fundb-mining-website.pages.dev',
-  'https://fundb-customer-assistant-staging.fundb-mining-website.pages.dev'
+  'https://fundb-customer-assistant-sta.fundb-mining-website.pages.dev'
 ]);
 const WORDS = ['community', 'honesty', 'curiosity', 'respect', 'progress', 'resilience', 'discovery', 'kindness', 'responsibility', 'innovation', 'courage', 'patience', 'teamwork', 'integrity', 'opportunity', 'knowledge'];
 
