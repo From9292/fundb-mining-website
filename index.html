@@ -87,7 +87,7 @@ input,textarea,select{border-radius:14px!important}
 
 #guardianGate .guardian-speech{margin:12px 0;padding:15px;border-radius:13px;border:1px solid #34794d;background:#10251a;color:#78e6a2;font-size:16px;line-height:1.65;font-weight:900;white-space:pre-wrap;overflow-wrap:anywhere}
 #guardianGate #guardianQuestionText,#guardianGate #guardianRequiredWord,#guardianGate #guardianSentenceInstruction{font-weight:950}
-</style></head>
+.auth-card .notice{font-size:13px;line-height:1.6}.auth-card .muted{line-height:1.6}.auth-card input:focus-visible{outline:3px solid #ffe39a;outline-offset:2px}\n</style></head>
 <body>
 <section id="fundbIntro" aria-label="FundB loading screen">
   <div class="auth-wrap"><div class="auth-card" style="text-align:center">
@@ -104,17 +104,20 @@ input,textarea,select{border-radius:14px!important}
 <div class="auth-brand"><img src="assets/fundb-logo.png" alt="FundB logo"><div><div class="brand">FundB Mining</div></div></div>
 <div class="auth-card">
 <h1 id="gateTitle">Welcome to FundB</h1>
+<p class="muted" style="font-size:14px;font-weight:750">New to FundB? Create one free account. Already registered? Sign in instead. You can read the project overview and current feature status below before deciding.</p>
+<div class="notice" role="note"><b>Create an account:</b> enter your display name, email address and a password with at least 8 characters, then tap <b>Create my free account</b>. Use an email address you can access. <b>Already have an account?</b> Enter the same email and password and tap <b>Sign in</b>. Google sign-in uses the name on your Google account.</div>
 <button class="secondary" id="gateGoogleBtn" type="button">Continue with Google</button>
-<div class="auth-divider" aria-hidden="true">OR</div>
-<div id="gateDisplayNameField" hidden><label for="gateAuthName">Display name</label><input id="gateAuthName" maxlength="40" autocomplete="name" placeholder="Your display name"></div>
+<div class="auth-divider" aria-hidden="true">OR USE EMAIL</div>
+<div id="gateDisplayNameField"><label for="gateAuthName">Display name <span class="muted">(required for email registration)</span></label><input id="gateAuthName" maxlength="40" autocomplete="name" placeholder="How should we display your name"></div>
 <label for="gateAuthEmail">Email address</label><input id="gateAuthEmail" type="email" autocomplete="email" placeholder="you@example.com">
 <label for="gateAuthPassword">Password</label><input id="gateAuthPassword" type="password" autocomplete="current-password" minlength="8" placeholder="At least 8 characters">
-<button class="primary" id="gateRegisterBtn" type="button">Create account with email</button>
-<button class="secondary" id="gateLoginBtn" type="button">Sign in with email</button>
-<button class="ghost" id="gateResetBtn" type="button">Forgot password?</button>
+<button class="primary" id="gateRegisterBtn" type="button">Create my free account</button>
+<button class="secondary" id="gateLoginBtn" type="button">I already have an account · Sign in</button>
+<button class="ghost" id="gateResetBtn" type="button">Forgot password? · Reset by email</button>
+<p class="muted" style="margin:12px 0 0">After registration, FundB will guide you through its Guardian onboarding tasks before opening the dashboard. You can type answers; speech features depend on your device and browser. No payment is required to register.</p>
 <p id="gateAuthStatus" class="notice" role="status" aria-live="polite">Checking secure connection…</p>
 </div>
-<div class="public-info" hidden>
+<div class="public-info">
   <section aria-labelledby="aboutFundB"><h2 id="aboutFundB">About FundB Mining</h2>
     <p>FundB Mining is a free-to-join community project focused on digital learning, participation and responsible exploration of blockchain technology. Members can create an account to access the FundB community interface, review project updates and follow the development roadmap. FundB is a developing project; features are introduced only when their supporting services and safeguards are ready.</p>
     <p>The project is working toward a proposed FUNDB token launch target in December 2028. This is a development target, not a promise that a token will launch on that date, have a market price, or provide a financial return. Testnet assets and preview balances are not cash, deposits or withdrawable cryptocurrency.</p>
