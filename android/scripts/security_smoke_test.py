@@ -138,9 +138,11 @@ def main() -> int:
             "Dashboard must continue to display FUNDB $0.00")
     require("FundB Points" not in website,
             "Do not expose a FundB Points label on the dashboard")
-    wallet_marker = '<h2>FundB Wallet · unavailable</h2>'
+    wallet_marker = '<h2>FundB Custody Wallet · in development</h2>'
     require(wallet_marker in website
-            and "No live deposit address is issued" in website,
+            and "Wallet services are not yet open." in website
+            and "No live deposit address is issued" in website
+            and "FUNDB deposits, transfers and withdrawals are unavailable." in website,
             "Do not present the planned wallet as live or issue a fake deposit address")
 
     print("FundB Android static safety checks: PASS")

@@ -12,7 +12,7 @@ FundB Mining is a mobile-friendly community app prototype. This repository conta
 
 ## Current project status
 
-The interface is a preview, not a live earning, custody or payment platform. Browser-only mining credits and daily local claims are disabled. FundB Points shown in the preview are not cash, cryptocurrency, a guaranteed exchange rate or withdrawable funds.
+The interface is a preview, not a live earning, custody or payment platform. The dashboard displays `FUNDB $0.00` as a zero-value preview indicator; it is not cash, cryptocurrency, a guaranteed exchange rate or withdrawable funds. Browser-only mining credits and daily local claims are disabled.
 
 The Appwrite profile function verifies a signed-in account and loads or initializes a profile. The mission API accepts authenticated submissions for review; mission approval and point crediting remain disabled. The following are not production-enabled:
 
@@ -61,3 +61,30 @@ Do not incentivize users to view or click ordinary AdSense ads. If points are la
 ## Release checklist
 
 Before a public earning or wallet launch, complete server-side transaction ledgering, idempotency, rate limiting, abuse prevention, ad-provider verification, referral verification, wallet reconciliation, payout-provider integration, privacy and terms review, support procedures and end-to-end testing.
+
+
+## FundB Media creator platform status
+
+The current Media creator interface is a staged preview. It includes navigation for Home, Explore, Shorts, Following, Library, Upload, Channel, Creator Studio, and Revenue. Video selection and local playback preview work in the browser. Draft metadata and channel details are stored locally on the current device only; the video bytes are not uploaded, and these local details are not visible to other members.
+
+Public publishing, long-video storage/transcoding/delivery, search, comments, likes, subscriptions, playlists, watch history, live streaming, creator analytics, moderation queues, and payouts are **not active** until the secure backend and provider services are deployed and tested. Do not represent the Media preview as a live YouTube replacement.
+
+Recommended production architecture:
+- Keep Appwrite for authenticated identities, channel metadata, video records, comments, subscriptions, reports, moderation state, and creator payout ledger.
+- Use a dedicated video platform such as Cloudflare Stream for direct creator uploads, resumable large uploads, encoding, adaptive playback, and delivery. The browser must receive only a short-lived one-time upload URL from a server function; never expose provider API tokens in frontend code.
+- Add upload quotas, duration and file validation, copyright declarations, abuse reporting, moderation review, rate limits, signed playback where needed, and deletion/appeal workflows before public uploads open.
+- Launch monetization only after ad/payment provider approval, creator eligibility, fraud detection, clear platform/creator revenue shares, tax and payout handling, and public terms are ready. Never pay for views, clicks, or ad watching in a way that violates provider policies. Media revenue must remain separate from FUNDB mining balances.
+
+The Appwrite Free plan is not an appropriate long-term video hosting layer: its current listed limits include 2GB storage and 5GB bandwidth, so video delivery requires a separate provider and budget. See the official [Appwrite pricing](https://appwrite.io/pricing) and [Cloudflare Stream upload documentation](https://developers.cloudflare.com/stream/uploading-videos/).
+
+
+## FundB Media monthly creator achievement rules (planned; not active)
+
+- A creator qualifies when at least one video on that creator's channel reaches **700 valid video views and 500 unique viewer accounts in the same calendar month**.
+- A qualifying creator is eligible for **250 FUNDB once per creator account per calendar month**, after server-side fraud review. Multiple qualifying videos do not multiply the monthly award.
+- The metric is valid video views plus distinct authenticated viewer accounts; **500 watch hours are not required**. Ad impressions, ad clicks, and rewarded-ad interactions never count toward the target.
+- Exclude creator self-views, repeated playback loops, bots, suspicious devices/accounts, and other invalid traffic. Do not trust client-submitted counters; calculate eligibility from authenticated server-side playback events and an auditable monthly ledger with idempotent reward credits.
+- The creator achievement is funded separately by a capped FundB reward reserve. It is not an AdMob/AdSense reward, not a Google revenue share, and must never require creators to access FundB's Google publisher accounts. Do not promise more monthly awards than the reserve can cover.
+- The award is **not active** in this preview. Do not issue credits until the video backend, analytics, fraud controls, reward ledger, funded reserve, published terms, and testnet/mainnet status are implemented and independently tested. Until then, display it as planned only. Testnet FUNDB has no market price or cash value and is not withdrawable.
+- Google-served rewarded ads must not offer transferable cryptocurrency as the ad reward; ordinary ad viewing/clicking must never be incentivized. Keep the creator achievement completely separate from Google ad interactions and comply with current AdMob/AdSense policies.
+
