@@ -604,6 +604,13 @@ async function finish() {
   showStep('guardianCompleteStep');
   try {
     const user = await account.get();
+    const session = await account.getSession('current');
+    const createdAt = Date.parse(session.$createdAt || '');
+    const serverExpiry = Date.parse(session.expire || '');
+    const localExpiry = Number.isFinite(createdAt) ? createdAt + 30 * 24 * 60 * 60 * 1000 : Date.now() + 30 * 24 * 60 * 60 * 1000;
+    const guardianExpiry = Number.isFinite(serverExpiry) ? Math.min(localExpiry, serverExpiry) : localExpiry;
+    if (!Number.isFinite(guardianExpiry) || guardianExpiry <= Date.now()) throw new Error('Your sign-in session has expired. Please sign in again.');
+    localStorage.setItem('fundb_guardian_passed_' + user.$id, String(guardianExpiry));
     sessionStorage.setItem('fundb_guardian_passed_' + user.$id, '1');
     window.fundbGuardianPassed = true;
   } catch (_) {
@@ -689,7 +696,7 @@ $('guardianSignOutBtn').addEventListener('click', async () => {
   try {
     const user = await account.get();
     if (user?.$id) {
-      try { sessionStorage.removeItem('fundb_guardian_passed_' + user.$id); } catch (_) {}
+      try { sessionStorage.removeItem('fundb_guardian_passed_' + user.$id); localStorage.removeItem('fundb_guardian_passed_' + user.$id); localStorage.removeItem('fundb_guardian_passed_' + user.$id); } catch (_) {}
     }
     await account.deleteSession('current');
     window.location.reload();
