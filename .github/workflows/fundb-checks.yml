@@ -62,12 +62,14 @@ jobs:
           required_html = [
               'id="guardianGate"', 'id="guardianCountryStep"',
               'id="guardianCurrentStep"', 'id="guardianSentenceStep"',
-              'id="guardianCompleteStep"', 'id="guardianVoiceStart"', 'Start live AI voice',
+              'id="guardianCompleteStep"', 'id="guardianVoiceStart"',
               'id="guardianSentenceRetryBtn"', 'id="guardianCountryReplay"', 'id="guardianQuestionReplay"', 'id="guardianSentenceReplay"', 'src="./guardian-v2.mjs"'
           ]
           missing = [item for item in required_html if item not in html]
           if missing:
               raise SystemExit("Guardian page wiring missing: " + ", ".join(missing))
+          if 'id="guardianVoiceStart"' not in html or 'type="button" hidden disabled>Live voice (not available yet)</button>' not in html:
+              raise SystemExit("Guardian live voice must remain disabled until the paid service is verified.")
           if "startTimer(" in js or "formatCountdown(" in js or "Time is up" in js:
               raise SystemExit("Guardian must not contain countdown or task-expiry timer UI logic.")
           if "Country question " not in js or "Guardian prepares a country task locally" not in js:
