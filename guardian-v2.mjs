@@ -696,7 +696,7 @@ $('guardianSignOutBtn').addEventListener('click', async () => {
   try {
     const user = await account.get();
     if (user?.$id) {
-      try { sessionStorage.removeItem('fundb_guardian_passed_' + user.$id); localStorage.removeItem('fundb_guardian_passed_' + user.$id); localStorage.removeItem('fundb_guardian_passed_' + user.$id); } catch (_) {}
+      try { sessionStorage.removeItem('fundb_guardian_passed_' + user.$id); localStorage.removeItem('fundb_guardian_passed_' + user.$id); } catch (_) {}
     }
     await account.deleteSession('current');
     window.location.reload();
@@ -710,6 +710,7 @@ $('guardianRestartBtn').addEventListener('click', async () => {
   try {
     const user = await account.get();
     sessionStorage.removeItem('fundb_guardian_passed_' + user.$id);
+    localStorage.removeItem('fundb_guardian_passed_' + user.$id);
   } catch (_) {}
   countryConfirmed = false;
   currentAffairsVerified = false;
