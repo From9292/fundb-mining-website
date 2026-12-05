@@ -85,8 +85,10 @@ input,textarea,select{border-radius:14px!important}
 #guardianGate .guardian-shell{width:min(100%,820px);margin:0 auto}
 #guardianGate .card{margin:10px 0}
 
-#guardianGate .guardian-speech{margin:12px 0;padding:15px;border-radius:13px;border:1px solid #34794d;background:#10251a;color:#78e6a2;font-size:16px;line-height:1.65;font-weight:900;white-space:pre-wrap;overflow-wrap:anywhere}
+#guardianGate .guardian-speech{margin:12px 0;padding:16px;border-radius:15px;border:1px solid #34794d;background:#10251a;color:#a5f2bd;font-size:17px;line-height:1.7;font-weight:900;white-space:pre-wrap;overflow-wrap:anywhere}
+#guardianGate .card h2,#guardianGate .card h3{font-weight:950;letter-spacing:.15px;line-height:1.35}\n#guardianGate .muted{font-size:14px;line-height:1.75;color:#d0d2d8;font-weight:650}\n#guardianGate label{display:block;font-size:14px;line-height:1.5;color:#ffe39a;font-weight:900;margin:12px 0 6px}\n#guardianGate button{font-size:14px;font-weight:950;min-height:48px;padding:13px 17px}\n#guardianGate .notice{font-size:14px;line-height:1.8;color:#fff0c4;font-weight:650}\n#guardianGate .notice b{color:#ffe39a;font-weight:950}\n#guardianGate input,#guardianGate textarea,#guardianGate select{font-size:16px;line-height:1.5;font-weight:650}\n#guardianGate .pill{font-size:11px;font-weight:950;letter-spacing:.3px}
 #guardianGate #guardianQuestionText,#guardianGate #guardianRequiredWord,#guardianGate #guardianSentenceInstruction{font-weight:950}
+.auth-card .notice{font-size:13px;line-height:1.6}.auth-card .muted{line-height:1.6}.auth-card input:focus-visible{outline:3px solid #ffe39a;outline-offset:2px}
 </style></head>
 <body>
 <section id="fundbIntro" aria-label="FundB loading screen">
@@ -105,84 +107,51 @@ input,textarea,select{border-radius:14px!important}
 <div class="auth-card">
 <h1 id="gateTitle">Welcome to FundB</h1>
 <button class="secondary" id="gateGoogleBtn" type="button">Continue with Google</button>
-<div class="auth-divider" aria-hidden="true">OR</div>
-<div id="gateDisplayNameField" hidden><label for="gateAuthName">Display name</label><input id="gateAuthName" maxlength="40" autocomplete="name" placeholder="Your display name"></div>
+<div class="auth-divider" aria-hidden="true">OR USE EMAIL</div>
+<div id="gateDisplayNameField"><label for="gateAuthName">Display name <span class="muted">(required for email registration)</span></label><input id="gateAuthName" maxlength="40" autocomplete="name" placeholder="How should we display your name"></div>
 <label for="gateAuthEmail">Email address</label><input id="gateAuthEmail" type="email" autocomplete="email" placeholder="you@example.com">
 <label for="gateAuthPassword">Password</label><input id="gateAuthPassword" type="password" autocomplete="current-password" minlength="8" placeholder="At least 8 characters">
-<button class="primary" id="gateRegisterBtn" type="button">Create account with email</button>
-<button class="secondary" id="gateLoginBtn" type="button">Sign in with email</button>
-<button class="ghost" id="gateResetBtn" type="button">Forgot password?</button>
+<button class="primary" id="gateRegisterBtn" type="button">Create my free account</button>
+<button class="secondary" id="gateLoginBtn" type="button">I already have an account · Sign in</button>
+<button class="ghost" id="gateResetBtn" type="button">Forgot password? · Reset by email</button>
 <p id="gateAuthStatus" class="notice" role="status" aria-live="polite">Checking secure connection…</p>
-</div>
-<div class="public-info" hidden>
-  <section aria-labelledby="aboutFundB"><h2 id="aboutFundB">About FundB Mining</h2>
-    <p>FundB Mining is a free-to-join community project focused on digital learning, participation and responsible exploration of blockchain technology. Members can create an account to access the FundB community interface, review project updates and follow the development roadmap. FundB is a developing project; features are introduced only when their supporting services and safeguards are ready.</p>
-    <p>The project is working toward a proposed FUNDB token launch target in December 2028. This is a development target, not a promise that a token will launch on that date, have a market price, or provide a financial return. Testnet assets and preview balances are not cash, deposits or withdrawable cryptocurrency.</p>
-  </section>
-  <section aria-labelledby="howFundBWorks"><h2 id="howFundBWorks">How the FundB preview works</h2>
-    <ol><li>Create an account using an email address you control, then sign in to the FundB application.</li><li>Review the project information, learning materials, community features and participation tasks available in the preview.</li><li>Keep your account password and verification codes private. FundB support will never ask for a wallet recovery phrase or private key.</li><li>Check the official terms and privacy notice before using the service.</li></ol>
-    <p>Some screens describe planned features. A screen or displayed balance does not mean that mining, reward crediting, token distribution, deposits, transfers or withdrawals are active. The current preview does not promise earnings.</p>
-  </section>
-  <section aria-labelledby="pointsStatus"><h2 id="pointsStatus">FUNDB balance, mining and wallet status</h2>
-    <p>The displayed FUNDB balance is a preview-only interface value. It is not money, a stablecoin, an investment, or a claim on funds, and it has no guaranteed conversion or redemption value. The BNB Smart Chain testnet is used for development and testing only; testnet tokens are not mainnet FUNDB.</p>
-    <p>Mining and reward crediting are not active. Any future rewarded-ad programme must use an advertising provider that permits the proposed reward format and must verify completions on the server. Ordinary display advertisements are separate from participation and must never be clicked or viewed as a condition for receiving rewards.</p>
-    <p>The wallet area is a development placeholder. Real wallet creation, deposits, transfers, swaps and withdrawals remain disabled until secure on-device key protection, transaction controls, testing and independent security review are complete. Never send funds to an address shown in an unofficial message.</p>
-  </section>
-  <section aria-labelledby="fundBLearn"><h2 id="fundBLearn">Learn, build and grow with FundB</h2>
-    <p>Digital technology is easier to explore when people can learn together. FundB is building a practical learning space for newcomers and experienced community members. Start with these original guides:</p>
-    <div class="learn-grid">
-      <article class="learn-card"><h3>Blockchain in plain language</h3><p>A blockchain is a shared record maintained by a network of computers. Learn how transactions are grouped, why networks use validators or miners, and why a public ledger is different from a bank account.</p></article>
-      <article class="learn-card"><h3>Testnet versus mainnet</h3><p>A testnet is a practice network for developers to test applications and smart contracts. Testnet tokens are for testing only; they are not the same as a live asset and should never be treated as money.</p></article>
-      <article class="learn-card"><h3>Protect your digital account</h3><p>Use a unique password, enable available account protections, check website addresses before signing in, and never share a recovery phrase, private key or one-time verification code. Real support teams do not need these secrets.</p></article>
-    </div>
-    <p>As the project grows, FundB plans to publish more practical guides, development notes and community learning material. Content will be added when it is ready and checked for accuracy.</p>
-  </section>
-  <section aria-labelledby="fundBMedia"><h2 id="fundBMedia">FundB Media and learning</h2>
-    <p>FundB Media is a planned community and learning space for sharing practical digital-safety knowledge, responsible technology use and project news. The preview includes starter learning content and descriptions of future creator and communication features. Features marked as planned or coming soon are not yet available services.</p>
-    <p>FundB aims to provide clear information about what is live, what is being tested and what remains on the roadmap. Updates to rewards, token distribution, eligibility or payment features will be published in the app and official project channels before any such programme begins.</p>
-  </section>
-  <section aria-labelledby="fundBAds"><h2 id="fundBAds">Advertising and project sustainability</h2>
-    <p>FundB may use approved, non-incentivized advertising and clearly labelled sponsorships to support operating costs. Advertising approval and ad serving depend on the provider's review and policies. FundB does not ask visitors to click advertisements, and advertisements do not create a right to tokens or payments.</p>
-  </section>
-  <section aria-labelledby="fundBHelp"><h2 id="fundBHelp">Contact and important links</h2>
-    <p>For account or privacy questions, contact <a href="mailto:luckyutu9@gmail.com">luckyutu9@gmail.com</a>. Visit the <a href="https://t.me/fundBminingofficial" rel="noopener">official FundB Telegram community</a> for project announcements.</p>
-    <p><a href="./whitepaper.html">Read the public whitepaper</a> · <a href="./trust.html">Trust centre</a> · <a href="./privacy.html">Privacy notice</a> · <a href="./terms.html">Terms of use</a></p>
-  </section>
-  <p class="muted" style="font-size:12px">FundB Mining preview · Information current to 4 December 2026. This page describes the preview and roadmap; it is not an offer to sell a token or a promise of financial returns.</p>
 </div>
 
 </div></section>
 <section id="guardianGate" hidden>
 <div class="guardian-shell">
 <div class="card">
-  <div class="row"><span class="pill" style="color:#78e6a2;border-color:#34794d">OPTIONAL LIVE VOICE</span><span class="eyebrow">FundB AI Live Verification</span></div>
-  <h2>Welcome to FundB AI 3 Task Verification</h2>
+  <div class="row"><span class="pill" style="color:#78e6a2;border-color:#34794d">FREE ONBOARDING</span><span class="eyebrow">FUNDB ONBOARDING · START HERE</span></div>
+  <h2>Welcome to FundB onboarding</h2>
+   <p class="muted">This short, free check helps you get familiar with FundB before opening your dashboard. It does not prove your identity or address. You do not need a microphone. You can complete every task by typing.</p>
+   <div class="notice" role="note"><b>YOUR 3 SIMPLE STEPS</b><ol><li><b>Choose a country.</b> Pick a country to receive relevant questions. This is your choice; it does not check where you live.</li><li><b>Answer 2 questions.</b> Read each question, review any sources shown, type your answer and tap <b>SUBMIT ANSWER</b>. If it is not accepted, you can try a new question.</li><li><b>Write 1 sentence.</b> Use the word shown on screen in a clear sentence. Tap <b>CHECK MY SENTENCE</b>, then continue to your dashboard when it passes.</li></ol><b>There is no timer and no fee.</b> If your connection drops, reconnect and try again. Refreshing or closing this page may restart the steps. Keep your password and security codes private.</div>
   <p id="guardianStatus" class="muted" role="status" aria-live="polite">Choose your country to begin.</p>
-  <div id="guardianSpeechText" class="guardian-speech" role="status" aria-live="polite">Welcome to FundB AI three-task verification. Please select your country.</div>
-  <div class="row" style="margin-top:10px"><button class="secondary" id="guardianCountryReplay" type="button">🔊 Play country confirmation</button><button class="ghost" id="guardianVoiceStart" type="button" disabled>Start live AI voice</button><button class="ghost" id="guardianVoiceStop" type="button" hidden>Stop voice</button></div>
-  <p class="muted">Live AI voice is optional and starts only when you tap the button and allow microphone access. Spoken task replays and typed answers remain available.</p>
-  <button class="ghost" id="guardianSignOutBtn" type="button" hidden>Sign out of FundB</button>
+  <div id="guardianSpeechText" class="guardian-speech" role="status" aria-live="polite">Welcome to FundB. This short onboarding is free and has no time limit. First, choose your country.</div>
+  <div class="row" style="margin-top:10px"><button class="secondary" id="guardianCountryReplay" type="button">🔊 Play country confirmation</button><button class="ghost" id="guardianVoiceStart" type="button" hidden disabled>Live voice (not available yet)</button><button class="ghost" id="guardianVoiceStop" type="button" hidden>Stop voice</button></div>
+  <p class="muted">Use the Play buttons to hear instructions if your browser supports speech playback. Speech-to-text is optional and may not be available in every country, browser or device. Typing is always an accepted way to answer.</p>
+  <p class="muted">Need help or want to leave onboarding? <a href="mailto:luckyutu9@gmail.com">Contact FundB support</a>. You can sign out below.</p>
+  <button class="ghost" id="guardianSignOutBtn" type="button">Sign out of FundB</button>
   <p id="guardianVoiceTranscript" class="muted" aria-live="polite" hidden></p>
 </div>
 <div id="guardianCountryStep" class="card">
-  <h3>Choose your country</h3>
+  <h3>STEP 1 · CHOOSE YOUR COUNTRY</h3><p class="muted">Choose a country for your questions. You do not need to live there, and this choice does not verify your identity or address.</p>
   <label for="guardianCountry">Choose your country</label>
   <select id="guardianCountry" style="width:100%;padding:12px;background:#090909;border:1px solid #504329;border-radius:10px;color:white;margin:8px 0 14px">
-    <option value="">Select country</option>
+    <option value="">Choose your country</option>
     <option value="NG">Nigeria</option><option value="GH">Ghana</option><option value="KE">Kenya</option><option value="ZA">South Africa</option><option value="UG">Uganda</option><option value="TZ">Tanzania</option><option value="US">United States</option><option value="GB">United Kingdom</option><option value="CA">Canada</option><option value="IN">India</option><option value="AU">Australia</option>
   </select>
 
-  <button class="primary" id="guardianConfirmCountry">Confirm country and continue</button>
-  <button class="secondary" id="guardianStartBtn" hidden>Generate current-affairs question</button>
+  <button class="primary" id="guardianConfirmCountry">CONFIRM COUNTRY</button>
+  <button class="secondary" id="guardianStartBtn" hidden>START MY QUESTIONS</button>
 </div>
 <div id="guardianCurrentStep" class="card" hidden>
-  <div class="row"><h3>AI Country Verification · Tasks 1 &amp; 2</h3><span class="pill" id="guardianTaskNumber">Task 1 of 300</span></div>
+  <div class="row"><h3>STEP 2 · ANSWER 2 QUESTIONS</h3><span class="pill" id="guardianTaskNumber">Question 1 of 2</span></div>
   <p class="muted" id="guardianQuestionTopic"></p>
   <p id="guardianQuestionText" role="heading" aria-level="4" aria-live="polite" style="font-size:18px;font-weight:900;line-height:1.6;color:#78e6a2;background:#10251a;border:1px solid #34794d;border-radius:12px;padding:14px;margin:12px 0;white-space:normal;overflow-wrap:anywhere"></p><button class="secondary" id="guardianQuestionReplay" type="button">🔊 Play question aloud</button>
   <div id="guardianQuestionSources" class="muted"></div>
-  <label for="guardianCurrentAnswer">Your answer (type or use speech input)</label>
-  <textarea id="guardianCurrentAnswer" maxlength="1200" rows="3" placeholder="Enter your answer..." ></textarea>
-  <div class="row"><button class="secondary" id="guardianCurrentSpeak">Speak answer</button><button class="primary" id="guardianCurrentSubmit">Submit answer</button></div>
+  <label for="guardianCurrentAnswer">YOUR ANSWER · TYPE OR SPEAK</label>
+  <textarea id="guardianCurrentAnswer" maxlength="1200" rows="3" placeholder="Type your answer in your own words..." ></textarea>
+  <div class="row"><button class="secondary" id="guardianCurrentSpeak">USE SPEECH INPUT</button><button class="primary" id="guardianCurrentSubmit">Submit answer</button></div>
   <div id="guardianCurrentResult" hidden>
     <p class="pill" id="guardianCurrentVerdict"></p>
     <p class="muted" id="guardianCurrentFindings"></p>
@@ -192,19 +161,19 @@ input,textarea,select{border-radius:14px!important}
   <button class="primary" id="guardianCurrentContinue" hidden>Continue to sentence task</button>
 </div>
 <div id="guardianSentenceStep" class="card" hidden>
-  <h3>Task 3 of 3 · Sentence Verification</h3>
-  <p id="guardianSentenceInstruction" style="font-size:18px;font-weight:900;line-height:1.6;color:#78e6a2;background:#10251a;border:1px solid #34794d;border-radius:12px;padding:14px;margin:12px 0">Read this task: Write one clear, meaningful sentence that uses the exact green word shown below. You can type your sentence or use the Speak sentence button. When you are ready, tap Check sentence. There is no time limit.</p><button class="secondary" id="guardianSentenceReplay" type="button">🔊 Play sentence instructions</button>
+  <h3>STEP 3 · WRITE ONE SENTENCE</h3>
+  <p id="guardianSentenceInstruction" style="font-size:18px;font-weight:900;line-height:1.6;color:#78e6a2;background:#10251a;border:1px solid #34794d;border-radius:12px;padding:14px;margin:12px 0">YOUR TASK: Write one clear sentence using the exact word shown below. Type your sentence, then tap CHECK MY SENTENCE. There is no time limit.</p><button class="secondary" id="guardianSentenceReplay" type="button">🔊 Play sentence instructions</button>
   <p id="guardianRequiredWord" role="heading" aria-level="4" aria-live="polite" style="font-size:26px;font-weight:900;color:#78e6a2;background:#10251a;border:1px solid #34794d;border-radius:12px;padding:14px;margin:12px 0;overflow-wrap:anywhere"></p>
   <label for="guardianSentenceInput">Your sentence</label>
   <textarea id="guardianSentenceInput" maxlength="700" rows="3" placeholder="Write a meaningful sentence..."></textarea>
-  <div class="row"><button class="secondary" id="guardianSentenceSpeak">Speak sentence</button><button class="primary" id="guardianSentenceSubmit">Check sentence</button></div>
+  <div class="row"><button class="secondary" id="guardianSentenceSpeak">USE SPEECH INPUT</button><button class="primary" id="guardianSentenceSubmit">Check sentence</button></div>
   <div id="guardianSentenceResult" hidden><p class="pill" id="guardianSentenceVerdict"></p><p class="muted" id="guardianSentenceFeedback"></p></div>
-  <button class="secondary" id="guardianSentenceRetryBtn" hidden>Try another word</button>
-  <button class="primary" id="guardianFinishBtn" hidden>Finish verification</button>
+  <button class="secondary" id="guardianSentenceRetryBtn" hidden>TRY ANOTHER WORD</button>
+  <button class="primary" id="guardianFinishBtn" hidden>FINISH ONBOARDING</button>
 </div>
 <div id="guardianCompleteStep" class="card" hidden>
-  <h3>Guardian practice complete</h3>
-  <button class="primary" id="guardianRestartBtn">Start another practice cycle</button>
+  <h3>YOU HAVE COMPLETED THE FUNDB TASKS</h3>
+  <button class="primary" id="guardianRestartBtn">START AGAIN</button>
 </div>
 
 </div>
