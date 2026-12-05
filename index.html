@@ -464,6 +464,67 @@ button:disabled{filter:saturate(.45)}
  #appShell:not(.fundb-full-page-mode) .fundb-mining-ring{animation:none!important}
 }
 </style>
+<style id="fundb-assistant-and-clearer-nav">
+/* Larger, higher-contrast page shortcuts with readable labels at phone size. */
+#appShell:not(.fundb-full-page-mode) main{padding-left:88px;padding-right:88px}
+#appShell:not(.fundb-full-page-mode) .nav.fundb-orbit-nav button[data-tab]{
+ width:78px;height:68px;min-height:68px;border-radius:18px;padding:5px 4px;
+ border-width:2px;box-shadow:0 6px 18px #000d,0 0 0 1px #ffffff20;
+}
+#appShell:not(.fundb-full-page-mode) .nav.fundb-orbit-nav button[data-tab]::before{
+ width:29px;height:29px;flex-basis:29px;font-size:19px;border-radius:10px;
+}
+#appShell:not(.fundb-full-page-mode) .nav.fundb-orbit-nav button[data-tab]::after{
+ font-size:10.5px;line-height:1.15;letter-spacing:.1px;
+}
+#appShell:not(.fundb-full-page-mode) .nav.fundb-orbit-nav button[data-tab="mining"]{
+ width:86px;height:86px;min-height:86px;border-width:2.5px;
+}
+#appShell:not(.fundb-full-page-mode) .nav.fundb-orbit-nav button[data-tab="mining"]::before{
+ width:37px;height:37px;flex-basis:37px;font-size:24px;
+}
+#appShell:not(.fundb-full-page-mode) .fundb-assistant-shortcut{
+ grid-column:1/-1;min-height:54px;font-weight:950;border:1px solid #ffe39a;
+ background:linear-gradient(110deg,#3b2a0c,#8c621d 58%,#d5a43d);
+ color:#fff7df;box-shadow:0 6px 18px #d39b3233;
+}
+.fundb-assistant-card{max-width:900px;margin:0 auto}
+.fundb-assistant-heading{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.fundb-assistant-heading h2{margin:3px 0}
+.fundb-assistant-avatar{width:58px;height:58px;flex:0 0 58px;display:grid;place-items:center;border-radius:18px;background:linear-gradient(145deg,#ffe8a8,#b67b20);color:#30200a;font-size:30px;font-weight:1000;box-shadow:0 5px 16px #0003}
+.fundb-assistant-prompts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:14px 0}
+.fundb-assistant-prompts button{min-height:48px;text-align:left;white-space:normal;font-weight:800;line-height:1.3}
+.fundb-assistant-messages{display:flex;flex-direction:column;gap:10px;min-height:130px;max-height:42vh;overflow:auto;padding:12px;border:1px solid var(--border,#5556);border-radius:16px;background:#10151d}
+.fundb-assistant-message{max-width:94%;padding:11px 13px;border-radius:14px;line-height:1.45}
+.fundb-assistant-message p{margin:5px 0 0}
+.fundb-assistant-message.assistant{align-self:flex-start;background:#28303b;color:#f4f6fa}
+.fundb-assistant-message.user{align-self:flex-end;background:#5b421b;color:#fff5dc}
+.fundb-assistant-form{display:flex;gap:9px;margin-top:12px}
+.fundb-assistant-form input{flex:1;min-width:0;min-height:48px}
+.fundb-assistant-form button{min-width:82px}
+#fundbAssistantStatus{font-size:12px;margin-top:10px}
+@media(max-width:520px){
+ #appShell:not(.fundb-full-page-mode) main{padding-left:76px;padding-right:76px}
+ #appShell:not(.fundb-full-page-mode) .nav.fundb-orbit-nav button[data-tab]{width:68px;height:60px;min-height:60px;padding:4px 3px;border-radius:16px}
+ #appShell:not(.fundb-full-page-mode) .nav.fundb-orbit-nav button[data-tab]::before{width:25px;height:25px;flex-basis:25px;font-size:17px}
+ #appShell:not(.fundb-full-page-mode) .nav.fundb-orbit-nav button[data-tab]::after{font-size:9.5px}
+ #appShell:not(.fundb-full-page-mode) .nav.fundb-orbit-nav button[data-tab="mining"]{width:76px;height:76px;min-height:76px}
+ #appShell:not(.fundb-full-page-mode) .nav.fundb-orbit-nav button[data-tab="mining"]::before{width:33px;height:33px;flex-basis:33px;font-size:22px}
+ .fundb-assistant-prompts{grid-template-columns:1fr}
+ .fundb-assistant-form{gap:7px}
+ .fundb-assistant-form button{min-width:66px}
+}
+@media(max-width:380px){
+ #appShell:not(.fundb-full-page-mode) main{padding-left:68px;padding-right:68px}
+ #appShell:not(.fundb-full-page-mode) .nav.fundb-orbit-nav button[data-tab]{width:62px;height:56px;min-height:56px}
+ #appShell:not(.fundb-full-page-mode) .nav.fundb-orbit-nav button[data-tab]::after{font-size:8.8px}
+ #appShell:not(.fundb-full-page-mode) .nav.fundb-orbit-nav button[data-tab="mining"]{width:70px;height:70px;min-height:70px}
+}
+@media(prefers-reduced-motion:reduce){
+ #appShell:not(.fundb-full-page-mode) .nav.fundb-orbit-nav button[data-tab]{animation:none}
+}
+</style>
+<style id="fundb-stationary-page-directory">.fundb-page-directory{border-color:#80612d;background:linear-gradient(145deg,#20232b,#11151c 78%)}.fundb-page-directory .row{align-items:center}.fundb-page-directory h2{margin:4px 0 0;color:#ffe39a;font-size:20px}.fundb-page-directory-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}.fundb-page-directory-grid button{display:flex;align-items:center;justify-content:flex-start;gap:9px;min-width:0;min-height:54px;padding:10px 12px;border-radius:14px;text-align:left;white-space:normal;line-height:1.25;font-size:12px}.fundb-page-directory-grid button span{display:grid;place-items:center;flex:0 0 28px;width:28px;height:28px;border-radius:9px;background:#ffffff12;color:#ffe39a;font-size:17px}.fundb-page-directory-grid button:focus-visible{outline:3px solid #fff0b8;outline-offset:3px}@media(max-width:620px){.fundb-page-directory-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.fundb-page-directory-grid button{min-height:58px;padding:9px;font-size:11px}}@media(max-width:350px){.fundb-page-directory-grid{grid-template-columns:1fr}}</style>
 </head>
 <body>
 <section id="fundbIntro" aria-label="FundB loading screen">
@@ -611,7 +672,7 @@ button:disabled{filter:saturate(.45)}
 </div>
 
 <nav class="nav" aria-label="Main navigation">
-<button class="active" data-tab="home">Home</button><button data-tab="stats">Stats</button><button data-tab="rankings">Rankings</button><button data-tab="passport">Passport</button><button data-tab="media">FundB Media</button><button data-tab="mining">Mining</button><button data-tab="wallet">Custody Wallet</button><button data-tab="wifiSecurity">Wi-Fi Security</button><button data-tab="tasks">Tasks</button><button data-tab="inbox">Inbox</button><button data-tab="support">Support</button><button data-tab="referral">Referral</button><button data-tab="how">How it works</button><button data-tab="whitepaper">Whitepaper</button><button data-tab="account">Account</button><button data-tab="gettingStarted">Getting Started</button><button data-tab="privacy">Privacy</button><button data-tab="trustCenter">Trust Center</button><button data-tab="roadmap">Roadmap</button>
+<button class="active" data-tab="home">Home</button><button data-tab="assistant">AI Assistant</button><button data-tab="stats">Stats</button><button data-tab="rankings">Rankings</button><button data-tab="passport">Passport</button><button data-tab="media">FundB Media</button><button data-tab="mining">Mining</button><button data-tab="wallet">Custody Wallet</button><button data-tab="wifiSecurity">Wi-Fi Security</button><button data-tab="tasks">Tasks</button><button data-tab="inbox">Inbox</button><button data-tab="support">Support</button><button data-tab="referral">Referral</button><button data-tab="how">How it works</button><button data-tab="whitepaper">Whitepaper</button><button data-tab="account">Account</button><button data-tab="gettingStarted">Getting Started</button><button data-tab="privacy">Privacy</button><button data-tab="trustCenter">Trust Center</button><button data-tab="roadmap">Roadmap</button>
 </nav>
 
 
@@ -620,7 +681,8 @@ button:disabled{filter:saturate(.45)}
 <section id="home">
 <div class="card"><div class="eyebrow">Your FUNDB Balance</div><div class="balance" id="balance">FUNDB $0.00</div><div class="unit">Preview display only · no cash value or withdrawals</div><div class="progress"><div class="bar" id="progress"></div></div><div class="row"><span class="muted" id="mineStatus">Mining is locked</span><span class="muted" id="timeLeft">24:00:00</span></div><p class="muted" id="adStatus" role="status">Mining will open when eligible ad verification, reward rules and account safeguards are ready. Standard website ads are separate and never affect your FUNDB balance.</p><button class="primary fundb-mining-launch" type="button" aria-label="Open FundB Mining page" onclick="showTab('mining')"><span class="fundb-mining-badge" aria-hidden="true"><span class="fundb-mining-ring"></span><span class="fundb-mining-pick">⛏</span></span><span class="fundb-mining-launch-copy"><strong>Open FundB Mining</strong><small>View mining status, eligibility and programme details</small></span><span class="fundb-mining-launch-arrow" aria-hidden="true">›</span></button></div>
 <div class="grid"><div class="stat"><span class="eyebrow">Today's FUNDB</span><strong id="today">0.00</strong></div><div class="stat"><span class="eyebrow">Daily check-ins</span><strong id="streak">0</strong></div><div class="stat"><span class="eyebrow">Ad progress</span><strong id="adCount">0 / 10</strong></div></div>
-<div class="card"><div class="eyebrow">Quick access</div><div class="two" style="margin-top:12px"><button class="primary" onclick="showTab('tasks')">✦ Explore missions</button><button class="secondary" onclick="showTab('media')">◎ Open FundB Media</button><button class="secondary" onclick="showTab('referral')">↗ Invite friends</button><button class="secondary" onclick="showTab('account')">♙ My account</button></div></div>
+<div class="card"><div class="eyebrow">Quick access</div><div class="two" style="margin-top:12px"><button class="primary" onclick="showTab('tasks')">✦ Explore missions</button><button class="secondary" onclick="showTab('media')">◎ Open FundB Media</button><button class="secondary" onclick="showTab('referral')">↗ Invite friends</button><button class="secondary" onclick="showTab('account')">♙ My account</button><button class="primary fundb-assistant-shortcut" onclick="showTab('assistant')">✦ FundB AI Assistant · Get help</button></div></div>
+<div class="card fundb-page-directory" aria-labelledby="fundbPageDirectoryTitle"><div class="row"><div><div class="eyebrow">Always available from Home</div><h2 id="fundbPageDirectoryTitle">All FundB Pages</h2></div><span class="pill">19 quick links</span></div><p class="muted">Open any section directly from this fixed directory. You do not need to follow the moving dashboard shortcuts.</p><div class="fundb-page-directory-grid"><button type="button" class="secondary" onclick="showTab('assistant')"><span>✦</span> AI Assistant</button><button type="button" class="secondary" onclick="showTab('stats')"><span>▥</span> Stats</button><button type="button" class="secondary" onclick="showTab('rankings')"><span>♛</span> Rankings</button><button type="button" class="secondary" onclick="showTab('passport')"><span>▣</span> Passport</button><button type="button" class="secondary" onclick="showTab('media')"><span>▶</span> FundB Media</button><button type="button" class="secondary" onclick="showTab('mining')"><span>⛏</span> Mining</button><button type="button" class="secondary" onclick="showTab('wallet')"><span>◈</span> Custody Wallet</button><button type="button" class="secondary" onclick="showTab('wifiSecurity')"><span>⌁</span> Wi-Fi Security</button><button type="button" class="secondary" onclick="showTab('tasks')"><span>✓</span> Tasks</button><button type="button" class="secondary" onclick="showTab('inbox')"><span>✉</span> Inbox</button><button type="button" class="secondary" onclick="showTab('support')"><span>?</span> Support</button><button type="button" class="secondary" onclick="showTab('referral')"><span>↗</span> Referral</button><button type="button" class="secondary" onclick="showTab('how')"><span>ⓘ</span> How it works</button><button type="button" class="secondary" onclick="showTab('whitepaper')"><span>▤</span> Whitepaper</button><button type="button" class="secondary" onclick="showTab('account')"><span>♙</span> Account</button><button type="button" class="secondary" onclick="showTab('gettingStarted')"><span>➜</span> Getting Started</button><button type="button" class="secondary" onclick="showTab('privacy')"><span>▣</span> Privacy</button><button type="button" class="secondary" onclick="showTab('trustCenter')"><span>✓</span> Trust Center</button><button type="button" class="secondary" onclick="showTab('roadmap')"><span>⌖</span> Roadmap</button></div></div>
 <div class="card"><h2>Welcome to FundB Mining</h2><p class="muted">Welcome to FundB Mining — a global community built around learning, useful activities, community learning and the proposed FundB ecosystem. Explore missions, mining information, games and FundB Media to connect with members worldwide. Our goal is to make participation accessible and easy to understand.</p></div>
 
 </section>
@@ -737,6 +799,30 @@ button:disabled{filter:saturate(.45)}
 <p class="muted">Your submissions are saved to the FundB server and can be checked from your account. They remain pending until reviewed. No payment or token allocation is made for these submissions. Do not submit private documents, passwords, recovery phrases or other sensitive information. Rewards are never tied to ad clicks or required ad viewing.</p></div></section>
 
 <section id="inbox" hidden><div class="card"><h2>Notifications & messages</h2><p class="muted">Project announcements and account messages will appear here when a notification backend is connected.</p><div class="item"><span class="pill">WELCOME</span><h3>Welcome to FundB Mining</h3><p class="muted">Follow official FundB channels for verified project updates. Never share your password or recovery phrase with support.</p></div><div class="item"><span class="pill">PROJECT UPDATE</span><h3>2028 target</h3><p class="muted">The token launch is a target subject to development, security, legal and market conditions. No value or listing is guaranteed.</p></div></div></section>
+
+<section id="assistant" hidden>
+<div class="card fundb-assistant-card">
+ <div class="fundb-assistant-heading"><div class="fundb-assistant-avatar" aria-hidden="true">✦</div><div><div class="eyebrow">FUND B MEMBER HELP</div><h2>FundB AI Assistant</h2><p class="muted">Find your way around FundB with clear, guided answers.</p></div></div>
+ <div class="notice" role="note"><strong>Guided preview:</strong> This assistant currently uses reviewed FundB help topics. Live generative AI chat is not connected yet, so it will not pretend to answer questions it cannot verify.</div>
+ <div class="fundb-assistant-prompts" aria-label="Suggested questions">
+  <button class="secondary" type="button" data-fundb-help="mining">How do I find Mining?</button>
+  <button class="secondary" type="button" data-fundb-help="navigation">How do I open each page?</button>
+  <button class="secondary" type="button" data-fundb-help="verification">What is AI verification?</button>
+  <button class="secondary" type="button" data-fundb-help="balance">Why is my FUNDB balance $0.00?</button>
+  <button class="secondary" type="button" data-fundb-help="wallet">Is the custody wallet active?</button>
+  <button class="secondary" type="button" data-fundb-help="ads">Do ads add FUNDB?</button>
+ </div>
+ <div id="fundbAssistantMessages" class="fundb-assistant-messages" role="log" aria-live="polite" aria-relevant="additions">
+  <div class="fundb-assistant-message assistant"><strong>FundB Assistant</strong><p>Hello! Choose a suggested question or type a question about navigating FundB. I will show the relevant page when a supported shortcut is available.</p></div>
+ </div>
+ <form id="fundbAssistantForm" class="fundb-assistant-form">
+  <label class="sr-only" for="fundbAssistantInput">Ask FundB Assistant</label>
+  <input id="fundbAssistantInput" type="text" maxlength="240" autocomplete="off" placeholder="Ask about Mining, pages, verification…" required>
+  <button class="primary" type="submit">Ask</button>
+ </form>
+ <p id="fundbAssistantStatus" class="muted" role="status">Do not enter passwords, verification codes, private keys or recovery phrases here.</p>
+</div>
+</section>
 
 <section id="support" hidden><div class="card"><h2>Customer care & feedback</h2><p class="muted">Contact the FundB team through the official email or Telegram community. The email button opens your email application with a prepared message.</p><label for="supportEmail">Your email (optional)</label><input id="supportEmail" type="email" placeholder="you@example.com"><label for="supportTopic">Subject</label><input id="supportTopic" placeholder="How can we help?"><label for="supportMsg">Message</label><textarea id="supportMsg" placeholder="Describe your question or feedback"></textarea><button class="primary" style="width:100%" onclick="sendSupportEmail()">Send support email</button><p class="muted">Official support: <a href="mailto:luckyutu9@gmail.com">luckyutu9@gmail.com</a> · <a href="./privacy.html">Privacy notice & data requests</a> · <a href="./terms.html">Terms of use</a></p><p><a class="btn secondary" href="https://t.me/fundBminingofficial" target="_blank" rel="noopener">Open official FundB Telegram</a></p><p class="muted">Never share your password, one-time code or wallet recovery phrase with anyone.</p></div></section>
 
@@ -1896,6 +1982,7 @@ byId('resetPasswordBtn').addEventListener('click', async()=>{
  if(!nav)return;
  const items={
   home:['Home','Main dashboard: FUNDB balance, mining status and daily overview','⌂'],
+  assistant:['AI Help','Open FundB AI Assistant guided help','✦'],
   stats:['Stats','View your mining activity and account statistics','▥'],
   rankings:['Rankings','See community leaderboard positions','♛'],
   passport:['Passport','View your FundB member passport','▣'],
@@ -1936,6 +2023,58 @@ byId('resetPasswordBtn').addEventListener('click', async()=>{
  ring.className='fundb-mining-ring';
  ring.setAttribute('aria-hidden','true');
  mining.appendChild(ring);
+})();
+</script>
+<script id="fundb-guided-assistant">
+(() => {
+ const form=document.getElementById('fundbAssistantForm');
+ const input=document.getElementById('fundbAssistantInput');
+ const messages=document.getElementById('fundbAssistantMessages');
+ const status=document.getElementById('fundbAssistantStatus');
+ if(!form||!input||!messages||form.dataset.ready)return;
+ form.dataset.ready='1';
+ const answers={
+  mining:{title:'Finding the Mining page',text:'Tap the large gold Mining circle moving around the edge of your dashboard, or use the Mining shortcut in the page navigation. The Mining page explains the current status and eligibility. The dashboard Mining button also opens it.'},
+  navigation:{title:'Opening FundB pages',text:'Each labelled tile around the dashboard is a shortcut. Tap Home, Stats, Rankings, Passport, Media, Mining, Wallet, Wi-Fi, Tasks, Inbox, Support, Invite, Guide, Whitepaper, Account, Get Started, Privacy, Trust Center or Roadmap to open that page. Use Home to return to the dashboard.'},
+  verification:{title:'AI Task Verification',text:'FundB Guardian is the verification step shown after sign-in when required. Follow the country confirmation, two country tasks and sentence task shown on that page. The separate live AI voice conversation is currently marked Coming Soon and is not active.'},
+  balance:{title:'Your FUNDB balance',text:'The current preview dashboard intentionally displays FUNDB $0.00. It is a testnet/preview display with no market price or cash value. Do not treat the number as a withdrawable balance.'},
+  wallet:{title:'Custody Wallet status',text:'The FundB custody wallet is not activated. Deposits, transfers and withdrawals are unavailable. Never send funds to an address claiming to be your FundB wallet, and never share a recovery phrase or private key.'},
+  ads:{title:'Advertising and FUNDB',text:'Ordinary website ads are separate and do not add FUNDB to your balance. Rewarded-ad participation is not active until the provider, eligibility checks and reward rules are fully enabled.'},
+  account:{title:'Account and sign-in',text:'Use your existing FundB email and password. Do not create a second account to test a page. If sign-in fails, use the official password recovery flow or contact FundB support.'},
+  support:{title:'Contacting FundB support',text:'Open the Support page for the official email and Telegram links. Never include your password, one-time code, private key or wallet recovery phrase in a support message.'}
+ };
+ function addMessage(kind,title,text){
+  const item=document.createElement('div');item.className='fundb-assistant-message '+kind;
+  const strong=document.createElement('strong');strong.textContent=title;
+  const p=document.createElement('p');p.textContent=text;
+  item.append(strong,p);messages.appendChild(item);messages.scrollTop=messages.scrollHeight;
+ }
+ function answer(key,question){
+  const data=answers[key];
+  if(!data){addMessage('assistant','FundB Assistant','I do not have a verified answer for that yet. Please use the Support page for help, and do not share passwords or wallet secrets.');return;}
+  addMessage('user','You',question||data.title);
+  addMessage('assistant',data.title,data.text);
+  status.textContent='Guided FundB information shown. Live AI chat is not connected in this preview.';
+ }
+ function classify(q){
+  const t=q.toLowerCase();
+  if(/mine|mining|tap|circle|button/.test(t))return 'mining';
+  if(/page|navigate|navigation|menu|tab|open/.test(t))return 'navigation';
+  if(/verify|verification|guardian|country task|sentence|voice/.test(t))return 'verification';
+  if(/balance|0\.00|points|token|cash|price/.test(t))return 'balance';
+  if(/wallet|deposit|withdraw|transfer|seed|private key/.test(t))return 'wallet';
+  if(/ad|ads|reward|earn|earning/.test(t))return 'ads';
+  if(/account|login|sign in|password|register/.test(t))return 'account';
+  if(/support|contact|help|email/.test(t))return 'support';
+  return '';
+ }
+ form.addEventListener('submit',event=>{
+  event.preventDefault();const q=input.value.trim();if(!q)return;
+  answer(classify(q),q);input.value='';
+ });
+ document.querySelectorAll('[data-fundb-help]').forEach(button=>{
+  button.addEventListener('click',()=>answer(button.dataset.fundbHelp,button.textContent.trim()));
+ });
 })();
 </script>
 </body></html>
