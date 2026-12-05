@@ -438,6 +438,17 @@ button:disabled{filter:saturate(.45)}
 </div></section>
 <section id="guardianGate" hidden>
 <div class="guardian-shell">
+<section id="guardianHowTo" class="card" aria-labelledby="guardianHowToTitle">
+  <h2 id="guardianHowToTitle">How FundB AI 3 Task Verification works</h2>
+  <p class="muted">Read these instructions first. They explain the three tasks you will complete on this verification page before entering your FundB dashboard.</p>
+  <ol style="padding-left:22px;line-height:1.75">
+    <li><strong>Choose and confirm your country.</strong> Select the country whose current affairs you know. FundB displays and speaks the country confirmation where your device supports that language.</li>
+    <li><strong>Answer two country questions (Tasks 1 and 2).</strong> Tap Generate current-affairs question, read or replay it, then type or speak your answer and submit. If an answer is incorrect, outdated or not accepted, try the different question provided. Failed questions should not be repeated. Some checks may use AI/current sources when available; if a basic offline fallback is used, the page must identify it as a fallback rather than live current affairs.</li>
+    <li><strong>Complete the sentence task (Task 3).</strong> Use the exact word shown to write one clear, meaningful sentence, or use the device speech input. Replay the instructions if needed. There is no countdown timer.</li>
+  </ol>
+  <p class="muted">When all three tasks are passed, continue to your FundB dashboard. Guardian uses your existing FundB account; it does not ask you to create a second account, pay money, share a wallet recovery phrase or private key, or promise FUNDB rewards.</p>
+</section>
+
 <div class="card">
   <div class="row"><span class="pill" style="color:#78e6a2;border-color:#34794d">AI Live Verification — Coming Soon</span></div>
   <h2>Welcome to FundB AI 3 Task Verification</h2>
@@ -448,16 +459,7 @@ button:disabled{filter:saturate(.45)}
   <button class="ghost" id="guardianSignOutBtn" type="button" hidden>Sign out of FundB</button>
   <p id="guardianVoiceTranscript" class="muted" aria-live="polite" hidden></p>
 </div>
-<section id="guardianHowTo" class="card" aria-labelledby="guardianHowToTitle">
-  <h2 id="guardianHowToTitle">How FundB AI 3 Task Verification works</h2>
-  <p class="muted">Please read these steps before creating your FundB account. After you register or sign in, the verification page opens before the main dashboard.</p>
-  <ol style="padding-left:22px;line-height:1.75">
-    <li><strong>Choose and confirm your country.</strong> Select the country whose current affairs you know. FundB displays and speaks the country confirmation where your device supports that language.</li>
-    <li><strong>Answer two country questions (Tasks 1 and 2).</strong> Tap Generate current-affairs question, read or replay it, then type or speak your answer and submit. If an answer is incorrect, outdated or not accepted, try the different question provided. Failed questions should not be repeated. Some checks may use AI/current sources when available; if a basic offline fallback is used, the page must identify it as a fallback rather than live current affairs.</li>
-    <li><strong>Complete the sentence task (Task 3).</strong> Use the exact word shown to write one clear, meaningful sentence, or use the device speech input. Replay the instructions if needed. There is no countdown timer.</li>
-  </ol>
-  <p class="muted">When all three tasks are passed, continue to your FundB dashboard. Guardian uses your existing FundB account; it does not ask you to create a second account, pay money, share a wallet recovery phrase or private key, or promise FUNDB rewards.</p>
-</section>
+
 
 <div id="guardianCountryStep" class="card">
   <h3>Choose your country</h3>
