@@ -85,7 +85,7 @@ input,textarea,select{border-radius:14px!important}
 #guardianGate .guardian-shell{width:min(100%,820px);margin:0 auto}
 #guardianGate .card{margin:10px 0}
 
-#guardianGate .guardian-speech{margin:12px 0;padding:15px;border-radius:13px;border:1px solid #34794d;background:#10251a;color:#78e6a2;font-size:16px;line-height:1.65;font-weight:900;white-space:pre-wrap;overflow-wrap:anywhere}
+#guardianGate .guardian-speech{margin:12px 0;padding:16px;border-radius:15px;border:1px solid #34794d;background:#10251a;color:#a5f2bd;font-size:17px;line-height:1.7;font-weight:900;white-space:pre-wrap;overflow-wrap:anywhere}\n#guardianGate .card h2,#guardianGate .card h3{font-weight:950;letter-spacing:.15px;line-height:1.35}\n#guardianGate .muted{font-size:14px;line-height:1.75;color:#d0d2d8;font-weight:650}\n#guardianGate label{display:block;font-size:14px;line-height:1.5;color:#ffe39a;font-weight:900;margin:12px 0 6px}\n#guardianGate button{font-size:14px;font-weight:950;min-height:48px;padding:13px 17px}\n#guardianGate .notice{font-size:14px;line-height:1.8;color:#fff0c4;font-weight:650}\n#guardianGate .notice b{color:#ffe39a;font-weight:950}\n#guardianGate input,#guardianGate textarea,#guardianGate select{font-size:16px;line-height:1.5;font-weight:650}\n#guardianGate .pill{font-size:11px;font-weight:950;letter-spacing:.3px}
 #guardianGate #guardianQuestionText,#guardianGate #guardianRequiredWord,#guardianGate #guardianSentenceInstruction{font-weight:950}
 .auth-card .notice{font-size:13px;line-height:1.6}.auth-card .muted{line-height:1.6}.auth-card input:focus-visible{outline:3px solid #ffe39a;outline-offset:2px}
 </style></head>
@@ -159,12 +159,12 @@ input,textarea,select{border-radius:14px!important}
 <section id="guardianGate" hidden>
 <div class="guardian-shell">
 <div class="card">
-  <div class="row"><span class="pill" style="color:#78e6a2;border-color:#34794d">FREE ONBOARDING</span><span class="eyebrow">FundB Guardian · Getting started</span></div>
-  <h2>Welcome to FundB Guardian</h2>
-   <p class="muted">This short onboarding helps you learn how FundB works and practise safe participation. It is not government ID, proof of residence, a credit check or a payment step. You do not need a microphone: every task can be completed by typing, and spoken instructions are optional when your device supports them.</p>
-   <div class="notice" role="note"><b>What to expect · 3 simple tasks</b><ol><li>Choose your country so FundB can prepare relevant questions. This is a self-selection, not identity verification.</li><li>Answer two country-related questions. Read the question, check the supplied sources when shown, type your answer and submit. If it is not accepted, you can try another question.</li><li>Write one meaningful sentence using the word shown, then finish and continue to your dashboard.</li></ol><b>No timer and no registration fee.</b> If your connection drops, reconnect and retry. If you refresh or close this page, you may need to restart onboarding. Keep your password and any verification codes private.</div>
+  <div class="row"><span class="pill" style="color:#78e6a2;border-color:#34794d">FREE ONBOARDING</span><span class="eyebrow">FUNDB ONBOARDING · START HERE</span></div>
+  <h2>Welcome to FundB onboarding</h2>
+   <p class="muted">This short, free check helps you get familiar with FundB before opening your dashboard. It does not prove your identity or address. You do not need a microphone. You can complete every task by typing.</p>
+   <div class="notice" role="note"><b>YOUR 3 SIMPLE STEPS</b><ol><li><b>Choose a country.</b> Pick a country to receive relevant questions. This is your choice; it does not check where you live.</li><li><b>Answer 2 questions.</b> Read each question, review any sources shown, type your answer and tap <b>SUBMIT ANSWER</b>. If it is not accepted, you can try a new question.</li><li><b>Write 1 sentence.</b> Use the word shown on screen in a clear sentence. Tap <b>CHECK MY SENTENCE</b>, then continue to your dashboard when it passes.</li></ol><b>There is no timer and no fee.</b> If your connection drops, reconnect and try again. Refreshing or closing this page may restart the steps. Keep your password and security codes private.</div>
   <p id="guardianStatus" class="muted" role="status" aria-live="polite">Choose your country to begin.</p>
-  <div id="guardianSpeechText" class="guardian-speech" role="status" aria-live="polite">Welcome to FundB Guardian onboarding. This is free and untimed. Please select your country.</div>
+  <div id="guardianSpeechText" class="guardian-speech" role="status" aria-live="polite">Welcome to FundB. This short onboarding is free and has no time limit. First, choose your country.</div>
   <div class="row" style="margin-top:10px"><button class="secondary" id="guardianCountryReplay" type="button">🔊 Play country confirmation</button><button class="ghost" id="guardianVoiceStart" type="button" hidden disabled>Live voice (not available yet)</button><button class="ghost" id="guardianVoiceStop" type="button" hidden>Stop voice</button></div>
   <p class="muted">Use the Play buttons to hear instructions if your browser supports speech playback. Speech-to-text is optional and may not be available in every country, browser or device. Typing is always an accepted way to answer.</p>
   <p class="muted">Need help or want to leave onboarding? <a href="mailto:luckyutu9@gmail.com">Contact FundB support</a>. You can sign out below.</p>
@@ -172,24 +172,24 @@ input,textarea,select{border-radius:14px!important}
   <p id="guardianVoiceTranscript" class="muted" aria-live="polite" hidden></p>
 </div>
 <div id="guardianCountryStep" class="card">
-  <h3>Task 1 · Choose your country</h3><p class="muted">Select the country you want FundB to use for the questions. This selection does not verify your identity or where you live.</p>
+  <h3>STEP 1 · CHOOSE YOUR COUNTRY</h3><p class="muted">Choose a country for your questions. You do not need to live there, and this choice does not verify your identity or address.</p>
   <label for="guardianCountry">Choose your country</label>
   <select id="guardianCountry" style="width:100%;padding:12px;background:#090909;border:1px solid #504329;border-radius:10px;color:white;margin:8px 0 14px">
-    <option value="">Select country</option>
+    <option value="">Choose your country</option>
     <option value="NG">Nigeria</option><option value="GH">Ghana</option><option value="KE">Kenya</option><option value="ZA">South Africa</option><option value="UG">Uganda</option><option value="TZ">Tanzania</option><option value="US">United States</option><option value="GB">United Kingdom</option><option value="CA">Canada</option><option value="IN">India</option><option value="AU">Australia</option>
   </select>
 
-  <button class="primary" id="guardianConfirmCountry">Confirm country and continue</button>
-  <button class="secondary" id="guardianStartBtn" hidden>Generate current-affairs question</button>
+  <button class="primary" id="guardianConfirmCountry">CONFIRM COUNTRY</button>
+  <button class="secondary" id="guardianStartBtn" hidden>START MY QUESTIONS</button>
 </div>
 <div id="guardianCurrentStep" class="card" hidden>
-  <div class="row"><h3>Step 2 · Answer two country questions</h3><span class="pill" id="guardianTaskNumber">Task 1 of 300</span></div>
+  <div class="row"><h3>STEP 2 · ANSWER 2 QUESTIONS</h3><span class="pill" id="guardianTaskNumber">Question 1 of 2</span></div>
   <p class="muted" id="guardianQuestionTopic"></p>
   <p id="guardianQuestionText" role="heading" aria-level="4" aria-live="polite" style="font-size:18px;font-weight:900;line-height:1.6;color:#78e6a2;background:#10251a;border:1px solid #34794d;border-radius:12px;padding:14px;margin:12px 0;white-space:normal;overflow-wrap:anywhere"></p><button class="secondary" id="guardianQuestionReplay" type="button">🔊 Play question aloud</button>
   <div id="guardianQuestionSources" class="muted"></div>
-  <label for="guardianCurrentAnswer">Your answer (type or use speech input)</label>
-  <textarea id="guardianCurrentAnswer" maxlength="1200" rows="3" placeholder="Enter your answer..." ></textarea>
-  <div class="row"><button class="secondary" id="guardianCurrentSpeak">Speak answer</button><button class="primary" id="guardianCurrentSubmit">Submit answer</button></div>
+  <label for="guardianCurrentAnswer">YOUR ANSWER · TYPE OR SPEAK</label>
+  <textarea id="guardianCurrentAnswer" maxlength="1200" rows="3" placeholder="Type your answer in your own words..." ></textarea>
+  <div class="row"><button class="secondary" id="guardianCurrentSpeak">USE SPEECH INPUT</button><button class="primary" id="guardianCurrentSubmit">Submit answer</button></div>
   <div id="guardianCurrentResult" hidden>
     <p class="pill" id="guardianCurrentVerdict"></p>
     <p class="muted" id="guardianCurrentFindings"></p>
@@ -199,19 +199,19 @@ input,textarea,select{border-radius:14px!important}
   <button class="primary" id="guardianCurrentContinue" hidden>Continue to sentence task</button>
 </div>
 <div id="guardianSentenceStep" class="card" hidden>
-  <h3>Step 3 · Write one sentence</h3>
-  <p id="guardianSentenceInstruction" style="font-size:18px;font-weight:900;line-height:1.6;color:#78e6a2;background:#10251a;border:1px solid #34794d;border-radius:12px;padding:14px;margin:12px 0">Read this task: Write one clear, meaningful sentence that uses the exact green word shown below. You can type your sentence or use the Speak sentence button. When you are ready, tap Check sentence. There is no time limit.</p><button class="secondary" id="guardianSentenceReplay" type="button">🔊 Play sentence instructions</button>
+  <h3>STEP 3 · WRITE ONE SENTENCE</h3>
+  <p id="guardianSentenceInstruction" style="font-size:18px;font-weight:900;line-height:1.6;color:#78e6a2;background:#10251a;border:1px solid #34794d;border-radius:12px;padding:14px;margin:12px 0">YOUR TASK: Write one clear sentence using the exact word shown below. Type your sentence, then tap CHECK MY SENTENCE. There is no time limit.</p><button class="secondary" id="guardianSentenceReplay" type="button">🔊 Play sentence instructions</button>
   <p id="guardianRequiredWord" role="heading" aria-level="4" aria-live="polite" style="font-size:26px;font-weight:900;color:#78e6a2;background:#10251a;border:1px solid #34794d;border-radius:12px;padding:14px;margin:12px 0;overflow-wrap:anywhere"></p>
   <label for="guardianSentenceInput">Your sentence</label>
   <textarea id="guardianSentenceInput" maxlength="700" rows="3" placeholder="Write a meaningful sentence..."></textarea>
-  <div class="row"><button class="secondary" id="guardianSentenceSpeak">Speak sentence</button><button class="primary" id="guardianSentenceSubmit">Check sentence</button></div>
+  <div class="row"><button class="secondary" id="guardianSentenceSpeak">USE SPEECH INPUT</button><button class="primary" id="guardianSentenceSubmit">Check sentence</button></div>
   <div id="guardianSentenceResult" hidden><p class="pill" id="guardianSentenceVerdict"></p><p class="muted" id="guardianSentenceFeedback"></p></div>
-  <button class="secondary" id="guardianSentenceRetryBtn" hidden>Try another word</button>
-  <button class="primary" id="guardianFinishBtn" hidden>Finish verification</button>
+  <button class="secondary" id="guardianSentenceRetryBtn" hidden>TRY ANOTHER WORD</button>
+  <button class="primary" id="guardianFinishBtn" hidden>FINISH ONBOARDING</button>
 </div>
 <div id="guardianCompleteStep" class="card" hidden>
-  <h3>Guardian practice complete</h3>
-  <button class="primary" id="guardianRestartBtn">Start another practice cycle</button>
+  <h3>YOU HAVE COMPLETED THE FUNDB TASKS</h3>
+  <button class="primary" id="guardianRestartBtn">START AGAIN</button>
 </div>
 
 </div>
