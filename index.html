@@ -349,7 +349,7 @@ button:disabled{filter:saturate(.45)}
 #appShell:not(.fundb-full-page-mode) .nav.fundb-orbit-nav button[data-tab]{
  position:absolute;left:0;top:0;width:44px;height:44px;min-height:44px;aspect-ratio:1;padding:3px;margin:0;
  display:grid;place-items:center;gap:0;border-radius:50%;font-size:0;line-height:0;white-space:normal;
- pointer-events:auto;offset-path:ellipse(46vw 39vh at 50vw 57vh);offset-anchor:50% 50%;offset-rotate:0deg;
+ pointer-events:auto;offset-path:inset(9vh 1vw round 24px);offset-anchor:50% 50%;offset-rotate:0deg;
  offset-distance:0%;animation:fundb-page-orbit 114s linear infinite;
  animation-delay:calc(var(--orbit-index,0) * -6s);
  box-shadow:0 5px 15px #0009;border-width:1px;background:radial-gradient(circle at 30% 20%,#30323a,#101217 76%);
@@ -360,13 +360,13 @@ button:disabled{filter:saturate(.45)}
 @keyframes fundb-page-orbit{from{offset-distance:0%}to{offset-distance:100%}}
 @media(max-width:520px){
  #appShell:not(.fundb-full-page-mode) main{padding-left:46px;padding-right:46px;padding-bottom:26px}
- #appShell:not(.fundb-full-page-mode) .nav.fundb-orbit-nav button[data-tab]{width:40px;height:40px;min-height:40px;offset-path:ellipse(46vw 39vh at 50vw 57vh)}
+ #appShell:not(.fundb-full-page-mode) .nav.fundb-orbit-nav button[data-tab]{width:40px;height:40px;min-height:40px;offset-path:inset(9vh 1vw round 24px)}
  #appShell:not(.fundb-full-page-mode) .nav.fundb-orbit-nav button[data-tab]::before{width:27px;height:27px;font-size:16px}
 }
 @media(prefers-reduced-motion:reduce){
  #appShell:not(.fundb-full-page-mode) .nav.fundb-orbit-nav button[data-tab]{animation:none;offset-distance:calc(var(--orbit-index,0) * 5.2631579%)}
 }
-@supports not (offset-path:ellipse(46vw 39vh at 50vw 57vh)){
+@supports not (offset-path:inset(9vh 1vw round 24px)){
  #appShell:not(.fundb-full-page-mode) .nav.fundb-orbit-nav{position:relative;inset:auto;height:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;pointer-events:auto}
  #appShell:not(.fundb-full-page-mode) .nav.fundb-orbit-nav button[data-tab]{position:relative;left:auto;top:auto;width:100%;height:auto;min-height:68px;animation:none;font-size:10px;line-height:1.2}
 }
@@ -1787,25 +1787,25 @@ byId('resetPasswordBtn').addEventListener('click', async()=>{
  const nav=document.querySelector('#appShell main>.nav');
  if(!nav)return;
  const items={
-  home:['Home','Mining dashboard and FUNDB balance','⌂'],
-  stats:['Stats','Your mining and account statistics','▥'],
-  rankings:['Rankings','Community leaderboard and rankings','♛'],
-  passport:['Passport','Your FundB member passport','▣'],
-  media:['Media','FundB media and community content','▶'],
-  mining:['Mining','Mining status and participation details','⛏'],
-  wallet:['Wallet','Wallet information and status','◈'],
-  wifiSecurity:['Wi-Fi','Wi-Fi and device security tools','⌁'],
-  tasks:['Tasks','Available tasks and submissions','✓'],
-  inbox:['Inbox','Messages and notifications','✉'],
-  support:['Help','Get help from FundB support','?'],
-  referral:['Invite','Your invitation and referral details','↗'],
-  how:['Guide','How FundB works and how to get started','ⓘ'],
-  whitepaper:['Whitepaper','Project overview and documentation','▤'],
-  account:['Account','Your account and profile settings','♙'],
-  gettingStarted:['Start','New-member setup and first steps','➜'],
-  privacy:['Privacy','Privacy information and controls','▣'],
-  trustCenter:['Trust','Security, safety and trust information','✓'],
-  roadmap:['Roadmap','FundB development roadmap','⌖']
+  home:['Home','Main dashboard: FUNDB balance, mining status and daily overview','⌂'],
+  stats:['Stats','View your mining activity and account statistics','▥'],
+  rankings:['Rankings','See community leaderboard positions','♛'],
+  passport:['Passport','View your FundB member passport','▣'],
+  media:['Media','Explore FundB videos and community media','▶'],
+  mining:['Mining','Read mining status, eligibility and participation details','⛏'],
+  wallet:['Wallet','View wallet information; custody functions are not yet activated','◈'],
+  wifiSecurity:['Wi-Fi','Check connection and device security information','⌁'],
+  tasks:['Tasks','Explore available missions and submit eligible tasks','✓'],
+  inbox:['Inbox','View messages and account notifications','✉'],
+  support:['Support','Get help or contact FundB support','?'],
+  referral:['Invite','View your referral code and invitation information','↗'],
+  how:['Guide','Learn how FundB works and how to get started','ⓘ'],
+  whitepaper:['Whitepaper','Read the FundB project overview and documentation','▤'],
+  account:['Account','Manage your profile and account settings','♙'],
+  gettingStarted:['Get Started','Follow the new-member setup and introduction','➜'],
+  privacy:['Privacy','Read privacy information and available controls','▣'],
+  trustCenter:['Trust Center','Review FundB safety and trust information','✓'],
+  roadmap:['Roadmap','Explore planned FundB development milestones','⌖']
  };
  nav.querySelectorAll('button[data-tab]').forEach(button=>{
   const key=button.dataset.tab, item=items[key];
