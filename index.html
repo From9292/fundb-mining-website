@@ -1863,56 +1863,8 @@ byId('resetPasswordBtn').addEventListener('click', async()=>{
   window.addEventListener('fundb-auth-ready', finishIntro, { once: true });
 })();;
 </script>
-<script type="module" src="./guardian-v2.mjs"></script><script id="fundb-orbit-dashboard-init">
-(() => {
- const nav=document.querySelector('#appShell main>.nav');
- if(!nav)return;
- nav.classList.add('fundb-orbit-nav');
- const buttons=[...nav.querySelectorAll('button[data-tab]')];
- buttons.forEach((button,index)=>{
-   button.style.setProperty('--orbit-index',String(index));
-   const label=button.textContent.trim();
-   button.setAttribute('aria-label',label);
-   button.title=label;
- });
-})();
-</script>
-<script id="fundb-orbit-navigation-labels">
-(() => {
- const nav=document.querySelector('#appShell main>.nav');
- if(!nav)return;
- const items={
-  home:['Home','Main dashboard: FUNDB balance, mining status and daily overview','⌂'],
-  stats:['Stats','View your mining activity and account statistics','▥'],
-  rankings:['Rankings','See community leaderboard positions','♛'],
-  passport:['Passport','View your FundB member passport','▣'],
-  media:['Media','Explore FundB videos and community media','▶'],
-  mining:['Mining','Read mining status, eligibility and participation details','⛏'],
-  wallet:['Wallet','View wallet information; custody functions are not yet activated','◈'],
-  wifiSecurity:['Wi-Fi','Check connection and device security information','⌁'],
-  tasks:['Tasks','Explore available missions and submit eligible tasks','✓'],
-  inbox:['Inbox','View messages and account notifications','✉'],
-  support:['Support','Get help or contact FundB support','?'],
-  referral:['Invite','View your referral code and invitation information','↗'],
-  how:['Guide','Learn how FundB works and how to get started','ⓘ'],
-  whitepaper:['Whitepaper','Read the FundB project overview and documentation','▤'],
-  account:['Account','Manage your profile and account settings','♙'],
-  gettingStarted:['Get Started','Follow the new-member setup and introduction','➜'],
-  privacy:['Privacy','Read privacy information and available controls','▣'],
-  trustCenter:['Trust Center','Review FundB safety and trust information','✓'],
-  roadmap:['Roadmap','Explore planned FundB development milestones','⌖']
- };
- nav.querySelectorAll('button[data-tab]').forEach(button=>{
-  const key=button.dataset.tab, item=items[key];
-  if(!item)return;
-  button.dataset.orbitLabel=item[0];
-  button.dataset.orbitDescription=item[1];
-  button.dataset.orbitIcon=item[2];
-  button.setAttribute('aria-label',item[0]+'. '+item[1]);
-  button.title=item[0]+' — '+item[1];
- });
-})();
-</script>
+<script type="module" src="./guardian-v2.mjs"></script>
+
 
 
 
