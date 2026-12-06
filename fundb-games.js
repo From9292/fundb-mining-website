@@ -36,9 +36,41 @@ function zDraw(){
 function zAward(n){return award(z.double>0?n*2:n)}
 function zEnd(win){if(z.done)return;z.running=false;z.done=true;if(win){const gain=zAward(20+Math.min(20,Math.floor(z.level/25)));z.xp+=gain;z.status='Level complete! +'+gain+' Preview Game XP. XP is preview-only.';if(z.level<2000){unlocked=Math.max(unlocked,z.level+1);saveLevel();} $('zombieStatus').textContent=z.status;if($('zombieCompleteModal'))$('zombieCompleteModal').hidden=false;$('zombieStart').textContent=z.level>=2000?'Replay Level 2000':'Advance to Level '+Math.min(2000,z.level+1);$('zombieStart').dataset.advance='1';}else{if($('zombieCompleteModal'))$('zombieCompleteModal').hidden=true;$('zombieStatus').textContent='Run ended. Tap Start / Restart to try again.';$('zombieStart').dataset.advance='0';}zHud();zDraw()}
 function zReset(){if($('zombieCompleteModal'))$('zombieCompleteModal').hidden=true;$('zombiePause').textContent='Pause';if(z.level>unlocked)z.level=unlocked;z.running=true;z.done=false;z.last=0;z.lane=1;z.jump=0;z.dist=0;z.dodged=0;z.xp=0;z.objects=[];z.spawn=0;z.shield=0;z.nitro=0;z.double=0;$('zombieStatus').textContent='Run! Avoid hazards and collect pickups.';$('zombieStart').dataset.advance='0';zHud();zFrame(performance.now())}
-function zFrame(now){if(!z.running)return;const dt=Math.min(.04,(now-z.last||16)/1000);z.last=now;const c=levelCfg(z.level),speed=c.speed*(z.nitro>0?1.35:1);z.dist+=speed*dt*.18;z.jump=Math.max(0,z.jump-dt);z.shield=Math.max(0,z.shield-dt);z.nitro=Math.max(0,z.nitro-dt);z.double=Math.max(0,z.double-dt);z.spawn-=dt;if(z.spawn<=0){zSpawn();if(Math.random()<.18)zPickup();z.spawn=c.spawn*(.7+Math.random()*.7)}
- z.objects.forEach(o=>{if(!z.running)return;o.y+=speed*dt*(o.type==='sprinter'?1.28:1);if(['walker','sprinter','armored'].includes(o.type)&&o.y<zc.height*.75&&Math.random()<dt*(.08+Math.min(.35,z.level*.00004))){if(o.lane!==z.lane&&Math.random()<.22)o.lane+=Math.sign(z.lane-o.lane)}}if(o.y>zc.height-92&&!o.passed&&o.lane===z.lane){o.passed=true;if(['shield','nitro','double'].includes(o.type)){if(o.type==='shield')z.shield=5;if(o.type==='nitro')z.nitro=4;if(o.type==='double')z.double=7;const a=zAward(2);z.xp+=a;}else if(z.jump<=0){if(z.shield>0)z.shield=0;else{zEnd(false)}}}else if(o.y>zc.height-60&&!o.passed){o.passed=true;if(['walker','sprinter','armored','barricade'].includes(o.type))z.dodged++}});if(!z.running)return;z.objects=z.objects.filter(o=>o.y<zc.height+70);
- zHud();zDraw();if(z.dist>=c.goal){zEnd(true);return}if(z.running)requestAnimationFrame(zFrame)}
+function zFrame(now){
+ if(!z.running)return;
+ const dt=Math.min(.04,(now-z.last||16)/1000);z.last=now;
+ const cfg=levelCfg(z.level),speed=cfg.speed*(z.nitro>0?1.35:1);
+ z.dist+=speed*dt*.18;z.jump=Math.max(0,z.jump-dt);z.shield=Math.max(0,z.shield-dt);z.nitro=Math.max(0,z.nitro-dt);z.double=Math.max(0,z.double-dt);
+ z.spawn-=dt;if(z.spawn<=0){zSpawn();if(Math.random()<.18)zPickup();z.spawn=cfg.spawn*(.7+Math.random()*.7)}
+ z.objects.forEach(o=>{
+  if(!z.running)return;
+  o.y+=speed*dt*(o.type==='sprinter'?1.28:1);
+  if(['walker','sprinter','armored'].includes(o.type)&&o.y<zc.height*.75&&Math.random()<dt*(.3+Math.min(.45,z.level*.00012))){
+   const pursue=Math.random()<Math.min(.82,.2+z.level*.0003);
+   if(pursue&&o.lane!==z.lane)o.lane+=Math.sign(z.lane-o.lane);
+   else if(Math.random()<.18)o.lane=Math.max(0,Math.min(2,o.lane+(Math.random()<.5?-1:1)));
+  }
+  if(o.y>zc.height-92&&!o.passed&&o.lane===z.lane){
+   o.passed=true;
+   if(['shield','nitro','double'].includes(o.type)){
+    if(o.type==='shield')z.shield=5;
+    if(o.type==='nitro')z.nitro=4;
+    if(o.type==='double')z.double=7;
+    const gained=zAward(2);z.xp+=gained;
+   }else if(z.jump<=0){
+    if(z.shield>0)z.shield=0;
+    else zEnd(false);
+   }
+  }else if(o.y>zc.height-60&&!o.passed){
+   o.passed=true;if(['walker','sprinter','armored','barricade'].includes(o.type))z.dodged++;
+  }
+ });
+ if(!z.running)return;
+ z.objects=z.objects.filter(o=>o.y<zc.height+70);
+ zHud();zDraw();
+ if(z.dist>=cfg.goal){zEnd(true);return}
+ requestAnimationFrame(zFrame);
+}
 $('zombieStart')?.addEventListener('click',()=>{if($('zombieStart').dataset.advance==='1'){z.level=Math.min(2000,z.level+1);$('zombieStart').dataset.advance='0'}else z.level=unlocked;zReset()});$('zombieNextLevel')?.addEventListener('click',()=>{if($('zombieCompleteModal'))$('zombieCompleteModal').hidden=true;if(z.level<2000)z.level=Math.min(2000,z.level+1);zReset()});
 $('zombiePause')?.addEventListener('click',()=>{if(z.done)return;z.running=!z.running;if(z.running){z.last=performance.now();requestAnimationFrame(zFrame)}$('zombiePause').textContent=z.running?'Pause':'Resume'});
 document.querySelectorAll('[data-zmove]').forEach(b=>b.addEventListener('click',()=>zMove(Number(b.dataset.zmove))));
@@ -62,8 +94,8 @@ function drawGoal(){if(!pctx)return;const w=pc.width,h=pc.height;pctx.clearRect(
  pctx.strokeStyle='#ffe39a';pctx.lineWidth=3;pctx.beginPath();pctx.arc(gx+aim.x*gw,gy+aim.y*gh,14,0,Math.PI*2);pctx.stroke();pctx.fillStyle='#fff';pctx.font='bold 19px system-ui';pctx.fillText('Tap goal to aim · '+strikers[chosen][0],28,34);
 }
 let audioCtx=null;function sound(freq=440,dur=.12){try{audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='triangle';o.frequency.value=freq;g.gain.setValueAtTime(.045,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+dur);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+dur)}catch(_){}}
-function pickKeeper(x,y){const repeated=match.history.slice(-3).filter(p=>Math.abs(p.x-x)<.22&&Math.abs(p.y-y)<.24).length;let targetX=.5,targetY=.5;if(repeated>=2){targetX=x<.5?.78:.22;targetY=y<.5?.8:.25}else if(Math.random()<.48){targetX=x<.5?.72:.28;targetY=y<.5?.78:.25}else{targetX=.5;targetY=.55}return{x:targetX,y:targetY,rot:(targetX-.5)*.8}}
-function kick(){if(match.busy||match.finished)return;if(match.shots>=5)return;match.busy=true;match.shots++;const p=strikers[chosen],power=Number($('shotPower').value),curve=Number($('shotCurve').value)/100;const accuracy=p[4]/100,effectivePower=Math.min(100,power*(.72+p[2]/357)),effectiveCurve=curve*(.65+p[3]/180),spread=(1-accuracy)*.16+(100-effectivePower)*.0006;const tx=Math.max(.04,Math.min(.96,aim.x+(Math.random()-.5)*spread)),ty=Math.max(.06,Math.min(.94,aim.y+(Math.random()-.5)*spread));const keeper=pickKeeper(tx,ty);match.keeper={x:.5,y:.72,rot:0};match.ball={x:.5,y:.95,spin:0};match.history.push({x:tx,y:ty});if(match.history.length>8)match.history.shift();const start=performance.now(),duration=720;const step=now=>{const t=Math.min(1,(now-start)/duration),ease=1-Math.pow(1-t,3);match.ball.x=.5+(tx-.5)*ease+Math.sin(ease*Math.PI)*effectiveCurve*.18;match.ball.y=.95+(ty-.95)*ease;match.ball.spin=ease*(effectivePower/100)*9+ease*effectiveCurve*3;match.keeper.x=.5+(keeper.x-.5)*ease;match.keeper.y=.72+(keeper.y-.72)*ease;match.keeper.rot=keeper.rot*ease;drawGoal();if(t<1){requestAnimationFrame(step);return}const saveRadius=.2+(100-effectivePower)*.00075;const saved=Math.hypot(tx-keeper.x,ty-keeper.y)>saveRadius;const goal=saved&&tx>.035&&tx<.965&&ty>.04&&ty<.96;if(goal){match.goals++;match.streak++;const gained=award(8+Math.min(5,match.streak));match.xp+=gained;sound(660,.22);$('penaltyStatus').textContent='GOAL! +'+gained+' Preview Game XP.'}else{match.streak=0;sound(180,.18);$('penaltyStatus').textContent='Saved by the adaptive goalkeeper. Aim for a different corner.'}match.net=goal?1:0;match.busy=false;match.ball=null;match.keeper=null;if(goal){match.ripple=1;match.rippleX=tx;match.rippleY=ty;const rippleFrame=()=>{match.ripple=Math.max(0,match.ripple-.035);drawGoal();if(match.ripple>0)requestAnimationFrame(rippleFrame)};requestAnimationFrame(rippleFrame)}pHud();drawGoal();if(match.shots===5){match.finished=true;$('penaltyStatus').textContent+=' Match complete: '+match.goals+' goals from 5 shots. Start a new match to play again.'}};sound(280,.08);requestAnimationFrame(step)}
+function pickKeeper(x,y,power=70,curve=0){const repeated=match.history.slice(-3).filter(p=>Math.abs(p.x-x)<.22&&Math.abs(p.y-y)<.24).length;let targetX=.5,targetY=.5;if(repeated>=2){targetX=x<.5?.78:.22;targetY=y<.5?.8:.25}else if(Math.random()<.48){targetX=x<.5?.72:.28;targetY=y<.5?.78:.25}else{targetX=.5;targetY=.55}targetX=Math.max(.08,Math.min(.92,targetX+(x-.5)*Math.min(.22,power/450)-curve*.12));return{x:targetX,y:targetY,rot:(targetX-.5)*.8}}
+function kick(){if(match.busy||match.finished)return;if(match.shots>=5)return;match.busy=true;match.shots++;const p=strikers[chosen],power=Number($('shotPower').value),curve=Number($('shotCurve').value)/100;const accuracy=p[4]/100,effectivePower=Math.min(100,power*(.72+p[2]/357)),effectiveCurve=curve*(.65+p[3]/180),spread=(1-accuracy)*.16+(100-effectivePower)*.0006;const tx=Math.max(.04,Math.min(.96,aim.x+(Math.random()-.5)*spread)),ty=Math.max(.06,Math.min(.94,aim.y+(Math.random()-.5)*spread));const keeper=pickKeeper(tx,ty,effectivePower,effectiveCurve);match.keeper={x:.5,y:.72,rot:0};match.ball={x:.5,y:.95,spin:0};match.history.push({x:tx,y:ty});if(match.history.length>8)match.history.shift();const start=performance.now(),duration=720;const step=now=>{const t=Math.min(1,(now-start)/duration),ease=1-Math.pow(1-t,3);match.ball.x=.5+(tx-.5)*ease+Math.sin(ease*Math.PI)*effectiveCurve*.18;match.ball.y=.95+(ty-.95)*ease;match.ball.spin=ease*(effectivePower/100)*9+ease*effectiveCurve*3;match.keeper.x=.5+(keeper.x-.5)*ease;match.keeper.y=.72+(keeper.y-.72)*ease;match.keeper.rot=keeper.rot*ease;drawGoal();if(t<1){requestAnimationFrame(step);return}const saveRadius=Math.max(.095,.2+(100-effectivePower)*.00075-Math.abs(effectiveCurve)*.035);const saved=Math.hypot(tx-keeper.x,ty-keeper.y)>saveRadius;const goal=saved&&tx>.035&&tx<.965&&ty>.04&&ty<.96;if(goal){match.goals++;match.streak++;const gained=award(8+Math.min(5,match.streak));match.xp+=gained;sound(660,.22);$('penaltyStatus').textContent='GOAL! +'+gained+' Preview Game XP.'}else{match.streak=0;sound(180,.18);$('penaltyStatus').textContent='Saved by the adaptive goalkeeper. Aim for a different corner.'}match.net=goal?1:0;match.busy=false;match.ball=null;match.keeper=null;if(goal){match.ripple=1;match.rippleX=tx;match.rippleY=ty;const rippleFrame=()=>{match.ripple=Math.max(0,match.ripple-.035);drawGoal();if(match.ripple>0)requestAnimationFrame(rippleFrame)};requestAnimationFrame(rippleFrame)}pHud();drawGoal();if(match.shots===5){match.finished=true;$('penaltyStatus').textContent+=' Match complete: '+match.goals+' goals from 5 shots. Start a new match to play again.'}};sound(280,.08);requestAnimationFrame(step)}
 function aimAt(e){const r=pc.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*pc.width,y=(e.clientY-r.top)/r.height*pc.height;aim.x=Math.max(.02,Math.min(.98,(x-115)/670));aim.y=Math.max(.02,Math.min(.98,(y-65)/330));drawGoal()}
 pc?.addEventListener('pointerdown',e=>{aimAt(e);pc.setPointerCapture?.(e.pointerId)});pc?.addEventListener('pointermove',e=>{if(e.buttons)aimAt(e)});
 $('penaltyKick')?.addEventListener('click',kick);
