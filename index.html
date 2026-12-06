@@ -1719,6 +1719,14 @@ const APPWRITE_PROJECT_ID = '6aedc1580001af2161b0';
 const client = new Client().setEndpoint(APPWRITE_ENDPOINT).setProject(APPWRITE_PROJECT_ID);
 const account = new Account(client);
 const functions = new Functions(client);
+window.fundbSaveGamePreferences = async prefs => {
+  try { const user = await account.get(); await account.updatePrefs({...((user.prefs&&typeof user.prefs==='object')?user.prefs:{}), ...prefs}); return true; }
+  catch (_) { return false; }
+};
+window.fundbLoadGamePreferences = async () => {
+  try { const user = await account.get(); return user.prefs&&typeof user.prefs==='object'?user.prefs:{}; }
+  catch (_) { return null; }
+};
 const FUNDB_FUNCTION_ID = 'FundBRewardsAPI';
 const byId = id => document.getElementById(id);
 const FUNDB_THEME_KEY = 'fundb_theme_preference_v1';
@@ -2657,7 +2665,7 @@ byId('resetPasswordBtn').addEventListener('click', async()=>{
 <script id="fundb-global-return-and-page-theme">
 (() => {
  const shell=document.getElementById('appShell');if(!shell)return;let back=document.getElementById('returnToMiningBox');
- if(!back){back=document.createElement('button');back.type='button';back.id='returnToMiningBox';back.className='fundb-return-mining';back.setAttribute('aria-label','Return to Mining Dashboard');back.innerHTML='<span class="fundb-return-icon" aria-hidden="true">⛏️</span><span class="fundb-return-copy"><strong>Return to Mining Dashboard</strong><small>Tap to view 24h session &amp; FUNDB balance</small></span><span class="fundb-return-arrow" aria-hidden="true">→</span>';back.addEventListener('click',()=>{window.showTab?.('home');requestAnimationFrame(()=>window.scrollTo({top:0,behavior:'smooth'}));});document.body.append(back);}
+ if(!back){back=document.createElement('button');back.type='button';back.id='returnToMiningBox';back.className='fundb-return-mining';back.setAttribute('aria-label','Return to Mining Dashboard');back.innerHTML='<span class="fundb-return-icon" aria-hidden="true">⛏️</span><span class="fundb-return-copy"><strong>Return to Mining Dashboard</strong><small>Tap to view 24h session &amp; FUNDB balance</small></span><span class="fundb-return-arrow" aria-hidden="true">→</span>';back.addEventListener('click',()=>{window.showTab?.('mining');requestAnimationFrame(()=>window.scrollTo({top:0,behavior:'smooth'}));});document.body.append(back);}
  const active=shell.querySelector('main>section[id]:not([hidden])'),id=active?.id||'home';back.style.display=(!shell.hidden&&document.getElementById('authGate')?.hidden!==false&&id!=='home'&&id!=='mining')?'flex':'none';
 })();
 </script>
