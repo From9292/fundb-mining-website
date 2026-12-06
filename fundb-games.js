@@ -24,7 +24,7 @@ function zPickup(){z.objects.push({type:['shield','nitro','double'][Math.floor(M
 function zMove(d){if(!z.running)return;z.lane=Math.max(0,Math.min(2,z.lane+d))}
 function zJump(){if(z.running&&z.jump<=0)z.jump=.72}
 function zDraw(){
- if(!zctx)return;const w=zc.width,h=zc.height;zctx.clearRect(0,0,w,h);const c=levelCfg(z.level),scene=c.scene,phase=(z.dist*2.6)%80;
+ if(!zctx)return;const w=zc.width,h=zc.height;zctx.clearRect(0,0,w,h);const shakeActive=z.shake>0;if(shakeActive){zctx.save();zctx.translate((Math.random()-.5)*z.shake*18,(Math.random()-.5)*z.shake*12)}const c=levelCfg(z.level),scene=c.scene,phase=(z.dist*2.6)%80;
  const sets=[{sky1:'#142b47',sky2:'#536879',road:'#292f38',light:'#d9e9ff'},{sky1:'#b45c37',sky2:'#e7a36b',road:'#403431',light:'#ffd59a'},{sky1:'#080f22',sky2:'#18243c',road:'#222a36',light:'#d9edff'}],pal=sets[scene%3],hz=h*.29;
  const sky=zctx.createLinearGradient(0,0,0,hz);sky.addColorStop(0,pal.sky1);sky.addColorStop(1,pal.sky2);zctx.fillStyle=sky;zctx.fillRect(0,0,w,hz);
  // distant silhouettes and the highway's vanishing point
@@ -55,7 +55,7 @@ function zDraw(){
    if(o.type==='sprinter'){zctx.strokeStyle='#d6e6d4';zctx.lineWidth=3;zctx.beginPath();zctx.moveTo(-18,-17);zctx.lineTo(-28,-26);zctx.moveTo(18,-17);zctx.lineTo(28,-26);zctx.stroke()}
   }
   zctx.restore()});
- const px=zLane(z.lane),py=h-65-(z.jump>0?Math.sin((.72-z.jump)/.72*Math.PI)*105:0);zctx.save();if(z.shake>0)zctx.translate((Math.random()-.5)*z.shake*18,(Math.random()-.5)*z.shake*12);zctx.translate(px,py);
+ const px=zLane(z.lane),py=h-65-(z.jump>0?Math.sin((.72-z.jump)/.72*Math.PI)*105:0);zctx.save();zctx.translate(px,py);
  // Hero vehicle: rear-facing rally van with tires, bodywork, rear glass, bumper and bright headlights.
  zctx.fillStyle='#080b10';zctx.beginPath();zctx.ellipse(0,23,39,10,0,0,Math.PI*2);zctx.fill();
  zctx.fillStyle='#080b10';zctx.fillRect(-31,-2,9,29);zctx.fillRect(22,-2,9,29);
@@ -69,7 +69,7 @@ function zDraw(){
  zctx.fillStyle=pal.light;zctx.shadowBlur=30;zctx.shadowColor=pal.light;zctx.fillRect(-25,-24,8,8);zctx.fillRect(17,-24,8,8);zctx.shadowBlur=0;
  // trailing dust and sparks on the road
  for(let i=0;i<9;i++){const drift=Math.sin(performance.now()/180+i*2)*18;zctx.globalAlpha=.18+(i%3)*.08;zctx.fillStyle=i%2?'#d6c5a0':'#9ca3af';zctx.beginPath();zctx.arc(drift+(i-4)*5,28+(i%4)*7,2+(i%3),0,Math.PI*2);zctx.fill()}zctx.globalAlpha=1;zctx.restore();
- zctx.fillStyle='#fff';zctx.font='bold 18px system-ui';zctx.fillText('HIGHWAY '+(scene+1),24,34);zctx.font='14px system-ui';zctx.fillText('Level '+z.level+' / 2000 · '+c.goal+' m',24,57);
+ zctx.fillStyle='#fff';zctx.font='bold 18px system-ui';zctx.fillText('HIGHWAY '+(scene+1),24,34);zctx.font='14px system-ui';zctx.fillText('Level '+z.level+' / 2000 · '+c.goal+' m',24,57);if(shakeActive)zctx.restore();
 }function zAward(n){return award(z.double>0?n*2:n)}
 function zEnd(win){if(z.done)return;z.running=false;z.done=true;if(win){const gain=zAward(20+Math.min(20,Math.floor(z.level/25)));z.xp+=gain;z.status='Level complete! +'+gain+' Preview Game XP. XP is preview-only.';if(z.level<2000){unlocked=Math.max(unlocked,z.level+1);saveLevel();} $('zombieStatus').textContent=z.status;if($('zombieCompleteModal'))$('zombieCompleteModal').hidden=false;$('zombieStart').textContent=z.level>=2000?'Replay Level 2000':'Advance to Level '+Math.min(2000,z.level+1);$('zombieStart').dataset.advance='1';}else{if($('zombieCompleteModal'))$('zombieCompleteModal').hidden=true;$('zombieStatus').textContent='Run ended. Tap Start / Restart to try again.';$('zombieStart').dataset.advance='0';}zHud();zDraw()}
 function zReset(){if($('zombieCompleteModal'))$('zombieCompleteModal').hidden=true;$('zombiePause').textContent='Pause';if(z.level>unlocked)z.level=unlocked;z.running=true;z.done=false;z.last=0;z.lane=1;z.jump=0;z.dist=0;z.dodged=0;z.xp=0;z.objects=[];z.spawn=0;z.shield=0;z.nitro=0;z.double=0;$('zombieStatus').textContent='Run! Avoid hazards and collect pickups.';$('zombieStart').dataset.advance='0';zHud();zFrame(performance.now())}
