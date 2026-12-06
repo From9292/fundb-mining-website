@@ -881,7 +881,59 @@ body{background:var(--fb-canvas)!important;color:var(--fb-ink)!important}
 #appShell .bottom-nav button{min-width:0!important;padding-left:1px!important;padding-right:1px!important;font-size:clamp(8px,2.2vw,11px)!important}
 #appShell .bottom-nav .nav-icon{font-size:clamp(16px,4vw,21px)!important}
 </style>
-</head>
+<style id="fundb-native-dark-redesign-v1">
+:root{--bg:#12141a;--panel:#1c202b;--panel2:#171b25;--gold:#f59e0b;--gold2:#fbbf24;--muted:#94a3b8;--line:#303747;--green:#10b981;color-scheme:dark}
+html,body{background:#12141a!important;color:#f8fafc!important}
+body{background:radial-gradient(ellipse at 50% -12%,#242a3a 0,#12141a 55%)!important;color:#f8fafc!important}
+#appShell{min-height:100svh;background:transparent!important}
+#appShell .fundb-app-header{position:sticky;top:0;z-index:800;background:rgba(18,20,26,.92);backdrop-filter:blur(18px);border-bottom:1px solid #2b3240;padding:10px 14px!important}
+#appShell .brand{color:#fff!important}#appShell .sub{color:#f59e0b!important}
+#appShell .card,#appShell .stat,#appShell .notice,#appShell .fundb-announcement-card{background:linear-gradient(150deg,#222837,#1a1e29)!important;border:1px solid #333c4d!important;color:#f8fafc!important;box-shadow:0 12px 30px #0005!important}
+#appShell h1,#appShell h2,#appShell h3,#appShell strong{color:#fff}
+#appShell p,#appShell .muted,#appShell small{color:#94a3b8}
+#appShell .eyebrow{color:#aeb9ca}
+#appShell .balance,#appShell .stat strong{color:#fbbf24!important}
+#appShell button.primary{background:linear-gradient(135deg,#fbbf24,#d97706)!important;color:#17130a!important}
+#appShell button.secondary{background:#252c3b!important;color:#fcd34d!important;border:1px solid #68532b!important}
+#appShell button.ghost,#appShell .fundb-page-back{background:#252c3b!important;color:#e2e8f0!important;border:1px solid #3a4558!important}
+#appShell input,#appShell textarea,#appShell select{background:#111722!important;color:#f8fafc!important;border-color:#394457!important}
+#appShell .bottom-nav{background:rgba(23,27,37,.96)!important;border-color:#414b5e!important;box-shadow:0 14px 38px #000b!important}
+#appShell .bottom-nav button{color:#aab6c8!important}
+#appShell .bottom-nav button.active{background:linear-gradient(135deg,#fbbf24,#d97706)!important;color:#17130a!important}
+#appShell .fundb-preview-status{border-radius:999px!important;background:#242b38!important;border:1px solid #4b5567!important;color:#f8fafc!important;padding:9px 13px!important}
+#appShell .fundb-preview-status small{display:none!important}
+#appShell .fundb-resource-bar{position:sticky;top:68px;z-index:790;display:flex;align-items:center;gap:7px;max-width:980px;margin:0 auto;padding:8px 14px;background:rgba(18,20,26,.9);backdrop-filter:blur(16px)}
+.fundb-resource-pill{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px;padding:8px 10px;border:1px solid #343d4d;border-radius:14px;background:#1c202b}
+.fundb-resource-pill small{font-size:8px;letter-spacing:.08em;color:#94a3b8;font-weight:900;white-space:nowrap}
+.fundb-resource-pill strong{font-size:11px;color:#fbbf24;white-space:nowrap}
+.fundb-resource-back{width:36px;min-width:36px;height:36px;padding:0;border-radius:12px;background:#283143;color:#fff;border:1px solid #45536a;font-size:22px}
+#appShell .fundb-return-mining-pill{position:fixed!important;left:50%!important;transform:translateX(-50%)!important;bottom:76px!important;z-index:999!important;white-space:nowrap!important;background:linear-gradient(110deg,#2b261b,#f59e0b)!important;color:#fff!important;border:1px solid #fbbf24!important;box-shadow:0 8px 26px #0009!important}
+#appShell .fundb-fullscreen-section{padding-top:10px!important}
+#appShell .fundb-page-back{display:inline-flex!important;align-items:center;gap:8px;border-radius:999px!important;padding:9px 14px!important;margin:2px 0 12px!important}
+.fundb-arcade-card{margin:12px 0;padding:17px;border:1px solid #374155;border-radius:24px;background:linear-gradient(155deg,#202638,#151923);box-shadow:0 18px 42px #0007}
+.fundb-arcade-heading{display:flex;align-items:center;gap:11px}.fundb-arcade-heading h2{margin:2px 0;font-size:18px}.fundb-arcade-icon{width:44px;height:44px;display:grid;place-items:center;border-radius:15px;background:#f59e0b1c;font-size:24px}.fundb-live-dot{margin-left:auto;padding:6px 9px;border-radius:99px;background:#10b98120;color:#6ee7b7;font-size:9px;font-weight:1000;letter-spacing:.1em}
+.fundb-wheel-stage{position:relative;width:min(100%,360px);aspect-ratio:1;margin:14px auto 8px;display:grid;place-items:center}
+.fundb-wheel{position:relative;width:88%;height:88%;border:8px solid #f5c15a;border-radius:50%;background:conic-gradient(#fbbf24 0deg 45deg,#34304f 45deg 90deg,#f59e0b 90deg 135deg,#292943 135deg 180deg,#eab308 180deg 225deg,#34304f 225deg 270deg,#f59e0b 270deg 315deg,#292943 315deg 360deg);box-shadow:0 0 0 5px #72521d,0 18px 40px #000b;transition:transform 5.4s cubic-bezier(.12,.72,.08,1);overflow:hidden}
+.fundb-wheel-labels{position:absolute;inset:0}.fundb-wheel-labels span{position:absolute;left:50%;top:50%;width:74px;margin-left:-37px;margin-top:-12px;text-align:center;font-size:11px;font-weight:1000;color:#211b10;text-shadow:0 1px #fff8;transform-origin:50% 12px}
+.fundb-wheel-labels span:nth-child(1){transform:rotate(22.5deg) translateY(-118px)}.fundb-wheel-labels span:nth-child(2){transform:rotate(67.5deg) translateY(-118px)}.fundb-wheel-labels span:nth-child(3){transform:rotate(112.5deg) translateY(-118px)}.fundb-wheel-labels span:nth-child(4){transform:rotate(157.5deg) translateY(-118px)}.fundb-wheel-labels span:nth-child(5){transform:rotate(202.5deg) translateY(-118px)}.fundb-wheel-labels span:nth-child(6){transform:rotate(247.5deg) translateY(-118px)}.fundb-wheel-labels span:nth-child(7){transform:rotate(292.5deg) translateY(-118px)}.fundb-wheel-labels span:nth-child(8){transform:rotate(337.5deg) translateY(-118px)}
+.fundb-wheel-labels small{display:block;font-size:8px;color:#332b1b}
+.fundb-wheel-hub{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:58px;height:58px;display:grid;place-content:center;text-align:center;border-radius:50%;background:linear-gradient(145deg,#fff1bc,#b7791f);border:4px solid #fff2c8;color:#241909;font-weight:1000;font-size:14px;box-shadow:0 4px 14px #0008}
+.fundb-wheel-pointer{position:absolute;z-index:4;top:0;left:50%;transform:translateX(-50%);width:0;height:0;border-left:17px solid transparent;border-right:17px solid transparent;border-top:36px solid #fbbf24;filter:drop-shadow(0 3px 3px #000)}
+.fundb-wheel-arrow{position:absolute;top:-4px;right:14%;z-index:3;font-size:28px;color:#fbbf24;transform:rotate(-22deg)}
+.fundb-wheel-result{text-align:center;font-weight:900;color:#fbbf24;min-height:24px}.fundb-wheel-cooldown{text-align:center;font-size:11px;color:#94a3b8;margin:7px}.fundb-wheel-spin{width:100%;min-height:54px!important;font-size:16px!important}
+.fundb-wheel-footnote{text-align:center;font-size:10px!important;margin:9px 0 0}
+.fundb-training-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}.fundb-training-stats>div{padding:11px;border:1px solid #3a4558;border-radius:14px;background:#151b27;text-align:center}.fundb-training-stats small{display:block;font-size:9px;color:#94a3b8}.fundb-training-stats strong{display:block;font-size:18px;color:#fbbf24;margin-top:4px}
+.fundb-training-track{height:9px;background:#30394a;border-radius:99px;overflow:hidden;margin:10px 0}.fundb-training-track span{display:block;width:0;height:100%;background:linear-gradient(90deg,#10b981,#a3e635);transition:width .15s}
+.fundb-training-stadium{position:relative;min-height:170px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;overflow:hidden;border-radius:20px;border:1px solid #277a56;background:radial-gradient(ellipse at center,#25634a,#123526 68%,#0c1d19);touch-action:manipulation;user-select:none}
+.fundb-training-stadium:before{content:"";position:absolute;inset:42% -10% -30%;border-top:2px solid #a7f3d0;border-radius:50%;opacity:.35}
+.fundb-training-lights{position:absolute;inset:0;background:radial-gradient(circle at 12% 10%,#fff8 0 2px,transparent 4px),radial-gradient(circle at 88% 10%,#fff8 0 2px,transparent 4px)}
+.fundb-training-runner{font-size:52px;filter:drop-shadow(0 8px 8px #0008);animation:fundbSprint .55s ease-in-out infinite alternate}
+.fundb-training-stadium strong{color:#d1fae5!important;letter-spacing:.16em}.fundb-training-stadium small{color:#a7f3d0!important}
+@keyframes fundbSprint{from{transform:translateX(-9px) skewX(-4deg)}to{transform:translateX(9px) skewX(4deg)}}
+.fundb-striker{background:#1a2230!important;border:1px solid #354257!important;color:#fff!important;border-radius:16px!important}.fundb-striker img{width:54px;height:62px;object-fit:cover;border-radius:12px;background:#2c3443}.fundb-striker svg{width:54px;height:62px}
+@media(max-width:430px){.fundb-resource-bar{gap:5px;padding:7px 9px}.fundb-resource-pill{padding:7px 6px}.fundb-resource-pill strong{font-size:10px}.fundb-wheel-labels span{font-size:10px}.fundb-wheel-labels span:nth-child(n){transform-origin:50% 12px}.fundb-wheel-labels span:nth-child(1){transform:rotate(22.5deg) translateY(-105px)}.fundb-wheel-labels span:nth-child(2){transform:rotate(67.5deg) translateY(-105px)}.fundb-wheel-labels span:nth-child(3){transform:rotate(112.5deg) translateY(-105px)}.fundb-wheel-labels span:nth-child(4){transform:rotate(157.5deg) translateY(-105px)}.fundb-wheel-labels span:nth-child(5){transform:rotate(202.5deg) translateY(-105px)}.fundb-wheel-labels span:nth-child(6){transform:rotate(247.5deg) translateY(-105px)}.fundb-wheel-labels span:nth-child(7){transform:rotate(292.5deg) translateY(-105px)}.fundb-wheel-labels span:nth-child(8){transform:rotate(337.5deg) translateY(-105px)}}
+@media(prefers-reduced-motion:reduce){.fundb-wheel,.fundb-training-runner{transition:none;animation:none}}
+</style></head>
 <body>
 <section id="fundbIntro" aria-label="FundB loading screen">
   <div class="auth-wrap"><div class="auth-card" style="text-align:center">
@@ -1019,6 +1071,12 @@ body{background:var(--fb-canvas)!important;color:var(--fb-ink)!important}
 </section>
 <div id="appShell" hidden>
 <header class="fundb-app-header"><img class="logo" src="assets/fundb-logo.png" alt="FundB logo"><div><div class="brand">FundB</div><div class="sub">MINE • PARTICIPATE • GROW</div></div><div class="fundb-header-actions"><button type="button" id="fundbLanguageBtn" aria-label="Language and translations" title="Language">🌐</button><button type="button" id="fundbNotificationBtn" aria-label="Notifications" title="Notifications">🔔</button><button type="button" id="fundbMenuBtn" aria-label="Open More menu" title="More">☰</button></div></header>
+<div class="fundb-resource-bar" id="fundbResourceBar" aria-label="FundB preview resources">
+ <button type="button" class="fundb-resource-back" id="fundbResourceBack" hidden aria-label="Back to previous FundB screen">←</button>
+ <span class="fundb-resource-pill"><small>PREVIEW FUNDB</small><strong>FUNDB $0.00</strong></span>
+ <span class="fundb-resource-pill"><small>GAME XP TODAY</small><strong id="fundbTopXp">0 / 500</strong></span>
+ <span class="fundb-resource-pill"><small>DAILY SPINS</small><strong id="fundbTopSpins">1 available</strong></span>
+</div>
 <main>
 
 <div id="globalMemberBar" class="global-member-bar" aria-label="Your FundB profile picture">
@@ -1112,6 +1170,23 @@ body{background:var(--fb-canvas)!important;color:var(--fb-ink)!important}
  <div class="card"><div class="eyebrow">FundB Games · Touch friendly</div><h2>Play, learn and compete</h2><p class="muted">Earn Preview Game XP for play tracking only. XP is not cash, has no market value and is not a guaranteed FUNDB token allocation. Daily Preview Game XP is capped at 500 per device per day (local preview tracking, not server-verified).</p>
  <div class="two"><button class="primary" type="button" id="zombieOpen">🧟 Zombie Highway Run</button><button class="secondary" type="button" id="penaltyOpen">⚽ World Penalty Shootout</button></div>
  <div class="grid" style="margin-top:12px"><div class="stat"><span class="eyebrow">Today's Preview Game XP</span><strong id="gamesDailyXp">0 / 500</strong></div><div class="stat"><span class="eyebrow">Unlocked Zombie Level</span><strong id="zombieSavedLevel">1 / 2000</strong></div></div>
+ </div>
+ <div class="fundb-arcade-card" id="fundbPrizeWheelCard">
+  <div class="fundb-arcade-heading"><span class="fundb-arcade-icon">🎡</span><div><div class="eyebrow">Daily reward · Preview only</div><h2>Daily Free Prize Wheel</h2></div><span class="fundb-live-dot">FREE</span></div>
+  <p class="muted">One free spin every 24 hours. Preview XP and preview-only boosts do not represent cash, tokens or guaranteed rewards.</p>
+  <div class="fundb-wheel-stage"><div class="fundb-wheel-pointer" aria-hidden="true"></div><div class="fundb-wheel-arrow" aria-hidden="true">↻</div><div class="fundb-wheel" id="fundbPrizeWheel" role="img" aria-label="Eight-slice daily prize wheel"><div class="fundb-wheel-labels"><span>+50 XP</span><span>+100 XP</span><span>+15%<small>Mining Boost*</small></span><span>+15 XP</span><span>+5 XP</span><span>2×<small>Mission XP*</small></span><span>+25 XP</span><span>SPIN<br>AGAIN</span></div><div class="fundb-wheel-hub">FUN<br>B</div></div></div>
+  <div class="fundb-wheel-result" id="fundbWheelResult" role="status">Your free spin is ready.</div>
+  <div class="fundb-wheel-cooldown" id="fundbWheelCooldown">Next free spin: Available now</div>
+  <button type="button" class="primary fundb-wheel-spin" id="fundbWheelSpin">Spin for Free!</button>
+  <p class="fundb-wheel-footnote">*Preview-only effect. No mining rate or mission ledger is changed.</p>
+ </div>
+ <div class="fundb-arcade-card" id="fundbTrainingCard">
+  <div class="fundb-arcade-heading"><span class="fundb-arcade-icon">⚡</span><div><div class="eyebrow">Skill drill · 30 seconds</div><h2>Striker Speed Training</h2></div><span class="fundb-live-dot">DRILL</span></div>
+  <div class="fundb-training-stats"><div><small>TIME</small><strong id="fundbTrainingTime">0:30</strong></div><div><small>DRILL SCORE</small><strong id="fundbTrainingScore">0</strong></div><div><small>PREVIEW XP</small><strong id="fundbTrainingXp">0</strong></div></div>
+  <div class="fundb-training-track"><span id="fundbTrainingProgress"></span></div>
+  <div class="fundb-training-stadium" id="fundbTrainingTapZone" role="button" tabindex="0" aria-label="Tap rapidly to train your striker"><div class="fundb-training-lights"></div><div class="fundb-training-runner">🏃‍♂️</div><strong>SPRINT DRILL</strong><small>Tap rapidly to accelerate</small></div>
+  <div class="row"><button type="button" class="primary" id="fundbTrainingStart">Start 30-second drill</button><button type="button" class="secondary" id="fundbTrainingReset">Reset</button></div>
+  <p class="muted" id="fundbTrainingStatus" role="status">Complete a short sprint drill to earn capped Preview Game XP.</p>
  </div>
  <div class="card fundb-game-panel" id="zombiePanel" hidden><div class="row"><h2>🧟 Zombie Highway Run</h2><button class="ghost" type="button" data-game-close>Close</button></div>
  <p class="muted">Swipe left/right to change lanes, swipe up or tap Jump to leap. Collect Shield, Nitro and 2× XP pickups. Desktop: ← → and ↑ / Space.</p>
@@ -2741,4 +2816,5 @@ byId('resetPasswordBtn').addEventListener('click', async()=>{
 (()=>{const add=()=>{const links=document.querySelector('#fundbMoreDrawer .fundb-drawer-links');if(!links||links.querySelector('[data-tab="games"]'))return;const b=document.createElement('button');b.type='button';b.dataset.tab='games';b.textContent='🎮 FundB Games';b.addEventListener('click',()=>{document.getElementById('fundbMoreOverlay')?.classList.remove('open');document.getElementById('fundbMoreOverlay')?.setAttribute('aria-hidden','true');window.showTab?.('games');});links.append(b);};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();})();
 </script>
 <script src="fundb-games.js" defer></script>
+<script src="fundb-arcade-upgrade.js" defer></script>
 </body></html>
