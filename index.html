@@ -837,6 +837,23 @@ body{background:var(--fb-canvas)!important;color:var(--fb-ink)!important}
 #returnToMiningBox:focus-visible{outline:3px solid #FDE68A;outline-offset:3px}
 @media(max-width:360px){#returnToMiningBox{gap:8px;padding:9px 10px}#returnToMiningBox .fundb-return-copy strong{font-size:11px}#returnToMiningBox .fundb-return-copy small{font-size:9px}}
 </style>
+
+<style id="fundb-games-ui">
+#appShell #games .fundb-game-panel{border:1px solid #80612d}
+.fundb-game-hud{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:10px 0}
+.fundb-game-hud span{padding:9px 6px;text-align:center;border:1px solid #51432a;border-radius:10px;background:#101722;color:#ffe39a;font-size:11px;font-weight:900}
+#zombieCanvas,#penaltyCanvas{display:block;width:100%;height:auto;aspect-ratio:900/480;background:#101722;border:1px solid #80612d;border-radius:15px;touch-action:none}
+#penaltyCanvas{aspect-ratio:900/520}
+.fundb-game-controls{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.fundb-game-controls button,.fundb-game-panel button{min-height:44px}
+.fundb-striker-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.fundb-striker{display:flex;align-items:center;gap:8px;text-align:left;background:#151d2a;border:1px solid #51432a;color:#fff;padding:8px;border-radius:12px}
+.fundb-striker[aria-pressed=true]{border:2px solid #f5c85e;background:#292216}
+.fundb-striker svg{width:42px;height:48px;flex:0 0 42px}
+.fundb-striker small{display:block;color:#c7b98f;font-size:10px}
+#games input[type=range]{accent-color:#e8b83e}
+@media(max-width:430px){.fundb-game-hud{grid-template-columns:repeat(2,1fr)}.fundb-striker-grid{grid-template-columns:1fr}}
+</style>
 </head>
 <body>
 <section id="fundbIntro" aria-label="FundB loading screen">
@@ -1063,6 +1080,28 @@ body{background:var(--fb-canvas)!important;color:var(--fb-ink)!important}
 <div class="card"><h2>Creator and platform revenue</h2><p class="muted">FundB Media can build sustainable revenue through several transparent channels:</p><div class="item"><h3>1. Brand sponsorships</h3><p class="muted">Charge businesses for clearly labelled sponsored community posts, campaigns and creator partnerships.</p></div><div class="item"><h3>2. Non-incentivized advertising</h3><p class="muted">Earn from approved display or video ad placements that are not tied to account balances, clicks or required viewing. Follow each provider's policies.</p></div><div class="item"><h3>3. Premium memberships</h3><p class="muted">Optional paid creator tools, profile customization, larger community rooms or advanced features. Core safety and airdrop eligibility must not depend on payment.</p></div><div class="item"><h3>4. Creator subscriptions and gifts</h3><p class="muted">Allow voluntary fan subscriptions or gifts through a compliant payment provider, with transparent platform fees and creator payout rules.</p></div><div class="item"><h3>5. Ticketed events</h3><p class="muted">Host paid workshops, competitions or special streams with clear pricing and refund terms.</p></div><p class="notice">Revenue is not active yet. Payment processing, tax handling, creator verification, fraud prevention and terms must be configured before accepting money. Never ask users to pay to unlock a promised airdrop.</p></div>
 </div></section>
 
+
+<section id="games" hidden>
+ <div class="card"><div class="eyebrow">FundB Games · Touch friendly</div><h2>Play, learn and compete</h2><p class="muted">Earn Preview Game XP for play tracking only. XP is not cash, has no market value and is not a guaranteed FUNDB token allocation. Daily XP is capped at 500 points per device.</p>
+ <div class="two"><button class="primary" type="button" id="zombieOpen">🧟 Zombie Highway Run</button><button class="secondary" type="button" id="penaltyOpen">⚽ Global Penalty Shootout</button></div>
+ <div class="grid" style="margin-top:12px"><div class="stat"><span class="eyebrow">Today's Preview Game XP</span><strong id="gamesDailyXp">0 / 500</strong></div><div class="stat"><span class="eyebrow">Unlocked Zombie Level</span><strong id="zombieSavedLevel">1 / 2000</strong></div></div>
+ </div>
+ <div class="card fundb-game-panel" id="zombiePanel" hidden><div class="row"><h2>🧟 Zombie Highway Run</h2><button class="ghost" type="button" data-game-close>Close</button></div>
+ <p class="muted">Swipe left/right to change lanes, swipe up or tap Jump to leap. Collect Shield, Nitro and 2× XP pickups. Desktop: ← → and ↑ / Space.</p>
+ <div class="fundb-game-hud"><span id="zLevel">Level 1 / 2000</span><span id="zDistance">Distance 0 m</span><span id="zDodged">Dodged 0</span><span id="zXp">Preview XP 0</span></div>
+ <canvas id="zombieCanvas" width="900" height="480" aria-label="Zombie Highway Run game canvas"></canvas>
+ <div class="fundb-game-controls"><button type="button" data-zmove="-1">◀ Left</button><button type="button" data-zjump>⬆ Jump</button><button type="button" data-zmove="1">Right ▶</button></div>
+ <div class="row"><button class="primary" type="button" id="zombieStart">Start / Restart</button><button class="secondary" type="button" id="zombiePause">Pause</button></div><p class="muted" id="zombieStatus" role="status">Complete the distance goal to unlock the next level.</p></div>
+ <div class="card fundb-game-panel" id="penaltyPanel" hidden><div class="row"><h2>⚽ Global Penalty Shootout</h2><button class="ghost" type="button" data-game-close>Close</button></div>
+ <p class="muted">Choose an original striker archetype, then tap or drag on the goal to aim. Set shot power and curve before kicking. Five kicks per match.</p>
+ <div id="strikerSelect" class="fundb-striker-grid"></div>
+ <div class="fundb-game-hud"><span id="pGoals">Goals 0</span><span id="pShots">Shots 0 / 5</span><span id="pStreak">Streak 0</span><span id="pXp">Preview XP 0</span></div>
+ <canvas id="penaltyCanvas" width="900" height="520" aria-label="Global Penalty Shootout goal and goalkeeper"></canvas>
+ <label for="shotPower">Shot power</label><input id="shotPower" type="range" min="25" max="100" value="72">
+ <label for="shotCurve">Curve</label><input id="shotCurve" type="range" min="-100" max="100" value="0">
+ <div class="row"><button class="primary" type="button" id="penaltyKick">Shoot</button><button class="secondary" type="button" id="penaltyRestart">New 5-kick match</button></div><p class="muted" id="penaltyStatus" role="status">Select a striker and aim inside the goal.</p></div>
+ <p class="muted">Preview Game XP is locally tracked on this device with a daily cap. It is not connected to the FUNDB reward ledger or wallet.</p>
+</section>
 <section id="mining" hidden>
 <div class="card">
  <div class="eyebrow">FundB mining preview</div><h2>24-hour Mining</h2>
@@ -1089,22 +1128,7 @@ body{background:var(--fb-canvas)!important;color:var(--fb-ink)!important}
 
 <section id="wallet" hidden>
 <div class="card"><div class="eyebrow">FundB Wallet · Preview</div><h2>FundB Wallet (Preview)</h2><div class="balance" id="walletBalance">FUNDB $0.00</div><p class="fundb-wallet-network">Network: BNB Smart Chain (BEP-20)</p><div class="fundb-wallet-actions"><button type="button" disabled title="Wallet transfers open after security audit and mainnet launch">Receive</button><button type="button" disabled title="Wallet transfers open after security audit and mainnet launch">Send</button><button type="button" disabled title="Wallet transfers open after security audit and mainnet launch">Withdraw</button></div>
-<div class="fundb-buyback-card" aria-labelledby="fundbBuybackTitle">
- <div class="fundb-buyback-heading"><div><div class="eyebrow">Ecosystem liquidity plan</div><h3 id="fundbBuybackTitle">FUNDB Ecosystem Buyback &amp; Swap</h3></div><span class="fundb-buyback-status">Planned · Post-Mainnet<br>(Dec 2028 Target)</span></div>
- <p class="muted">A future, revenue-funded liquidity concept for eligible FUNDB holders. This is a plan only—not an active exchange, buyback programme, or promise of liquidity.</p>
- <div class="fundb-swap-preview" aria-label="Non-functional swap preview">
-  <div class="fundb-swap-row"><span>From</span><strong>FUNDB <small>(BEP-20)</small></strong></div><div class="fundb-swap-arrow" aria-hidden="true">↓</div>
-  <div class="fundb-swap-row"><span>To</span><strong>USDT / BNB <small>(BNB Smart Chain)</small></strong></div>
-  <button type="button" disabled aria-disabled="true">Buyback &amp; DEX Swap Opens After Mainnet</button>
-  <small class="fundb-swap-caption">Preview only · No live quotes, swaps, token price or liquidity are available.</small>
- </div>
- <h4>How the planned reserve may work</h4>
- <ol class="fundb-buyback-steps">
-  <li><strong>Revenue-Funded Reserve</strong><p>After a mainnet launch, a published share of net revenue from FundB Media ads, brand sponsorships and ecosystem services is proposed to be allocated to an on-chain BNB Smart Chain liquidity and buyback pool. The share, accounting method and activation conditions will be published before the programme begins.</p></li>
-  <li><strong>Market-Rate Liquidity — No Fixed Price</strong><p>Any future buybacks and swaps would execute at live decentralized market rates, subject to available pool liquidity, published eligibility rules and anti-bot limits. FundB does not promise a guaranteed, fixed or cash redemption price.</p></li>
-  <li><strong>Security &amp; Audit First</strong><p>Token distribution, DEX liquidity and buyback contracts will remain inactive until independent smart-contract audits are completed and FundB makes an official announcement. The December 2028 date is a target, not a guarantee.</p></li>
- </ol>
-</div><div class="item fundb-buyback-reserve" id="fundbBuybackReserve" style="margin-top:16px;border:1px solid #D8E1EB;border-radius:16px;padding:16px;background:linear-gradient(145deg,#FFFFFF,#F8FAFC)">
+<div class="item fundb-buyback-reserve" id="fundbBuybackReserve" style="margin-top:16px;border:1px solid #D8E1EB;border-radius:16px;padding:16px;background:linear-gradient(145deg,#FFFFFF,#F8FAFC)">
 <div class="row" style="align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><div class="eyebrow">FundB ecosystem reserve</div><h3 style="margin:4px 0">FUNDB Ecosystem Buyback &amp; Swap</h3></div><span class="pill" style="background:#FEF3C7;color:#92400E;border-color:#FCD34D">Planned · Post-Mainnet (Dec 2028 Target)</span></div>
 <p class="muted" style="margin-top:6px">This is a future proposal only. No buyback, swap, liquidity pool or token market is active today; December 2028 is a target, not a guaranteed launch date.</p>
 <div style="border:1px solid #CBD5E1;border-radius:14px;padding:14px;background:#F1F5F9;margin:12px 0"><div class="eyebrow">Swap interface · Preview only</div><div class="row" style="align-items:center;justify-content:space-between;gap:8px;margin-top:10px"><div style="flex:1;background:#fff;border:1px solid #D8E1EB;border-radius:11px;padding:11px"><small class="muted">From</small><strong style="display:block">FUNDB</strong><small class="muted">BEP-20 · BNB Smart Chain</small></div><strong aria-hidden="true">→</strong><div style="flex:1;background:#fff;border:1px solid #D8E1EB;border-radius:11px;padding:11px"><small class="muted">To</small><strong style="display:block">USDT / BNB</strong><small class="muted">BNB Smart Chain</small></div></div><button type="button" disabled aria-disabled="true" style="width:100%;margin-top:12px;opacity:.58">Buyback &amp; DEX Swap Opens After Mainnet</button><small class="muted">Disabled preview · no connected DEX, no live quote and no token exchange.</small></div>
@@ -2637,4 +2661,8 @@ byId('resetPasswordBtn').addEventListener('click', async()=>{
  const active=shell.querySelector('main>section[id]:not([hidden])'),id=active?.id||'home';back.style.display=(!shell.hidden&&document.getElementById('authGate')?.hidden!==false&&id!=='home'&&id!=='mining')?'flex':'none';
 })();
 </script>
+<script id="fundb-games-drawer-link">
+(()=>{const add=()=>{const links=document.querySelector('#fundbMoreDrawer .fundb-drawer-links');if(!links||links.querySelector('[data-tab="games"]'))return;const b=document.createElement('button');b.type='button';b.dataset.tab='games';b.textContent='🎮 FundB Games';b.addEventListener('click',()=>{document.getElementById('fundbMoreOverlay')?.classList.remove('open');document.getElementById('fundbMoreOverlay')?.setAttribute('aria-hidden','true');window.showTab?.('games');});links.append(b);};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();})();
+</script>
+<script src="fundb-games.js" defer></script>
 </body></html>
