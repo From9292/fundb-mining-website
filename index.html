@@ -376,6 +376,7 @@ button:disabled{filter:saturate(.45)}
 
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style id="fundb-global-civic-design">
+#appShell[hidden] .nav{display:none!important}.bottom-nav[hidden]{display:none!important}
 :root{color-scheme:light;--fundb-bg:#F4F6F2;--fundb-green:#174B3A;--fundb-green-dark:#103629;--fundb-gold:#D6A84B;--fundb-text:#25332E;--fundb-muted:#65736C;--fundb-line:#E2E8E2;--fundb-panel:#FFFFFF}
 html,body{background:var(--fundb-bg)!important;color:var(--fundb-text)!important;font-family:'DM Sans',system-ui,-apple-system,sans-serif!important}
 body{min-height:100vh;background-image:radial-gradient(ellipse at 50% -15%,rgba(214,168,75,.11),transparent 45%),linear-gradient(180deg,#F8FAF7 0%,#F1F4EF 100%)!important;padding-bottom:94px!important}
@@ -410,7 +411,7 @@ input:focus,textarea:focus,select:focus,button:focus-visible{outline:3px solid r
 .grid,.two{gap:12px!important}
 .item{background:#F8FAF7!important;border:1px solid #E8EDE8!important;border-radius:13px!important;padding:14px!important;margin:10px 0!important}
 a{color:var(--fundb-green);font-weight:700}
-.nav.fundb-global-drawer{display:block!important;position:fixed!important;z-index:120;left:0;top:0;bottom:0;width:min(360px,88vw);height:100dvh;overflow-y:auto;overscroll-behavior:contain;padding:22px 16px 32px!important;margin:0!important;background:#fff!important;border:0!important;border-right:1px solid #E1E8E1!important;border-radius:0 20px 20px 0!important;box-shadow:12px 0 40px rgba(20,50,34,.14)!important;transform:translateX(-110%);transition:transform .24s ease}
+#fundbGlobalDrawer{display:block!important;position:fixed!important;z-index:120;left:0;top:0;bottom:0;width:min(360px,88vw);height:100dvh;overflow-y:auto;overscroll-behavior:contain;padding:22px 16px 32px!important;margin:0!important;background:#fff!important;border:0!important;border-right:1px solid #E1E8E1!important;border-radius:0 20px 20px 0!important;box-shadow:12px 0 40px rgba(20,50,34,.14)!important;transform:translateX(-110%);transition:transform .24s ease}
 .nav.fundb-global-drawer.open{transform:translateX(0)}
 .fundb-drawer-head{display:flex;justify-content:space-between;align-items:flex-start;padding:8px 4px 18px;border-bottom:1px solid #E8EDE8;margin-bottom:12px}
 .fundb-drawer-head h2{margin:5px 0;font-size:23px!important}.fundb-drawer-head p{margin:0;color:#758178;font-size:12px}
@@ -559,7 +560,7 @@ a{color:var(--fundb-green);font-weight:700}
 <div id="appShell" hidden>
 <header class="fundb-global-header"><button type="button" class="fundb-menu-toggle" id="fundbMenuToggle" aria-label="Open all FundB pages" aria-expanded="false">☰</button><img class="logo" src="assets/fundb-logo.png" alt="FundB logo"><div class="fundb-brand-copy"><div class="brand">FundB</div><div class="sub">GLOBAL COMMUNITY NETWORK</div></div><span class="fundb-global-pill">GLOBAL COMMUNITY</span><button type="button" class="fundb-language-shortcut" id="fundbLanguageShortcut">EN · Language</button></header>
 <main>
-<nav class="nav fundb-global-drawer" id="fundbGlobalDrawer" aria-label="All FundB pages" aria-hidden="true">
+<nav class="nav" id="fundbGlobalDrawer" aria-label="All FundB pages" aria-hidden="true">
 <div class="fundb-drawer-head"><div><span class="fundb-kicker">FUNDB GLOBAL</span><h2>Explore FundB</h2><p>Every feature, one clear place.</p></div><button type="button" class="fundb-drawer-close" id="fundbDrawerClose" aria-label="Close menu">×</button></div>
 <div class="fundb-drawer-group"><h3>Home &amp; participation</h3>
 <button class="active" data-tab="home"><span>⌂</span><span><b>Home dashboard</b><small>Your overview and quick access</small></span></button>
