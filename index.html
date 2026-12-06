@@ -759,6 +759,20 @@ body{background:var(--fb-bg)!important;color:var(--fb-text)!important;font-famil
 #appShell #media>div:first-child p,#appShell #media>div:first-child label,#appShell #media>div:first-child button{font-size:11px}
 #appShell #media>div:first-child select{padding:8px!important}
 </style>
+<style id="fundb-wallet-card-styles">
+#appShell .fundb-checkin-preview{display:block;width:100%;margin-top:12px;min-height:42px}
+#appShell .fundb-community-ping:disabled{opacity:1!important;cursor:not-allowed}
+#appShell #wallet>.card{background:#fff!important}
+#appShell #wallet #walletBalance{margin:10px 0 0;padding:24px 18px;border-radius:18px;background:linear-gradient(135deg,#13283f,#294b6a)!important;color:#ffe39a!important;font-size:30px;box-shadow:0 12px 24px #142a421f}
+#appShell .fundb-wallet-network{margin:0;padding:12px 15px 0;color:#dfeaf5!important;background:#294b6a;font-size:11px}
+#appShell .fundb-wallet-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px 12px 14px;background:#294b6a;border-radius:0 0 18px 18px}
+#appShell .fundb-wallet-actions button{min-height:40px;padding:8px 4px;background:#ffffff18!important;color:#fff!important;border:1px solid #ffffff38!important;font-size:11px}
+#appShell .fundb-wallet-actions button:disabled{opacity:.65}
+#appShell .fundb-wallet-lock-note{margin:10px 0;padding:10px 12px;border-radius:12px;background:#fff6e4;color:#765619!important;font-size:11px}
+#appShell .fundb-wallet-details{margin-top:14px;border:1px solid #e5eaf0;border-radius:14px;padding:13px;background:#fafbfd}
+#appShell .fundb-wallet-details summary{font-weight:800;color:#334457;cursor:pointer;font-size:13px}
+#appShell .fundb-wallet-details .item{margin-top:10px}
+</style>
 </head>
 <body>
 <section id="fundbIntro" aria-label="FundB loading screen">
@@ -919,7 +933,7 @@ body{background:var(--fb-bg)!important;color:var(--fb-text)!important;font-famil
  <p class="fundb-announcement-footnote">This preview rotates verified information already published in FundB. Live server-pushed announcements are not connected yet.</p>
 </div>
 <div class="fundb-scroll-hint" hidden></div>
-<div class="card"><div class="eyebrow">Your FUNDB Balance</div><div class="balance" id="balance">FUNDB $0.00</div><div class="unit">Preview display only · no cash value or withdrawals</div><div class="progress"><div class="bar" id="progress"></div></div><div class="row"><span class="muted" id="mineStatus">Mining is locked</span><span class="muted" id="timeLeft">24:00:00</span></div><p class="muted" id="adStatus" role="status">Mining will open when eligible ad verification, reward rules and account safeguards are ready. Standard website ads are separate and never affect your FUNDB balance.</p><button class="primary fundb-mining-launch" type="button" aria-label="Open FundB Mining page" onclick="showTab('mining')"><span class="fundb-mining-badge" aria-hidden="true"><span class="fundb-mining-ring"></span><span class="fundb-mining-pick">⛏</span></span><span class="fundb-mining-launch-copy"><strong>Open FundB Mining</strong><small>View mining status, eligibility and programme details</small></span><span class="fundb-mining-launch-arrow" aria-hidden="true">›</span></button></div>
+<div class="card"><div class="eyebrow">Your FUNDB Balance</div><div class="balance" id="balance">FUNDB $0.00</div><div class="unit">Preview display only · no cash value or withdrawals</div><button class="secondary fundb-checkin-preview" type="button" disabled aria-disabled="true" title="Daily check-ins are not active in this preview">✓ Daily Check-In · Coming Soon</button><div class="progress"><div class="bar" id="progress"></div></div><div class="row"><span class="muted" id="mineStatus">Mining is locked</span><span class="muted" id="timeLeft">24:00:00</span></div><p class="muted" id="adStatus" role="status">Mining will open when eligible ad verification, reward rules and account safeguards are ready. Standard website ads are separate and never affect your FUNDB balance.</p><button class="primary fundb-mining-launch" type="button" aria-label="Open FundB Mining page" onclick="showTab('mining')"><span class="fundb-mining-badge" aria-hidden="true"><span class="fundb-mining-ring"></span><span class="fundb-mining-pick">⛏</span></span><span class="fundb-mining-launch-copy"><strong>Open FundB Mining</strong><small>View mining status, eligibility and programme details</small></span><span class="fundb-mining-launch-arrow" aria-hidden="true">›</span></button></div>
 <div class="grid"><div class="stat"><span class="eyebrow">Today's FUNDB</span><strong id="today">0.00</strong></div><div class="stat"><span class="eyebrow">Daily check-ins</span><strong id="streak">0</strong></div><div class="stat"><span class="eyebrow">Ad progress</span><strong id="adCount">0 / 10</strong></div></div>
 <div class="card fundb-community-team-card" id="fundb-community-team-card" aria-labelledby="fundb-community-title">
  <div class="fundb-community-invite-banner"><span class="fundb-invite-icon">✦</span><div><strong>Invite friends and grow together</strong><small>Community bonus rules will be published before activation</small></div><button id="fundb-community-invite" type="button">Invite Now ›</button></div>
@@ -932,7 +946,7 @@ body{background:var(--fb-bg)!important;color:var(--fb-text)!important;font-famil
   </div>
   <div class="fundb-community-right">
    <button class="fundb-community-team" id="fundb-community-team" type="button"><span class="fundb-team-mascot">👥<i></i></span><strong>Team</strong><small id="fundb-community-team-count">Open your invited team</small></button>
-   <button class="fundb-community-ping" id="fundb-community-ping" type="button"><span class="fundb-ping-ribbon">PING</span>Remind your team ›</button>
+   <button class="fundb-community-ping" id="fundb-community-ping" type="button" disabled aria-disabled="true" title="Team reminders are not connected yet"><span class="fundb-ping-ribbon">SOON</span>Team reminders coming soon</button>
    <small class="fundb-community-inactive-label">Inactive team: <strong id="fundb-community-inactive">—</strong></small>
   </div>
  </div>
@@ -1016,7 +1030,7 @@ body{background:var(--fb-bg)!important;color:var(--fb-text)!important;font-famil
 </section>
 
 <section id="wallet" hidden>
-<div class="card"><div class="eyebrow">FundB Wallet · Preview</div><h2>FundB Wallet (Preview)</h2><div class="balance" id="walletBalance">FUNDB $0.00</div><p class="muted">A visual preview only. No live wallet address, deposits, transfers or withdrawals are available.</p><div class="grid"><div class="stat"><span class="eyebrow">Custody status</span><strong>Not active</strong></div><div class="stat"><span class="eyebrow">Network target</span><strong>BNB Smart Chain</strong></div></div><div class="item"><h3>Custody and key protection plan</h3><p class="muted">Before activation, FundB must complete a documented custody model, threat assessment, secure key generation and storage design, recovery process, transaction signing controls, independent security testing and legal review. The app must never ask you to paste a seed phrase or private key into a website form or support chat.</p></div>
+<div class="card"><div class="eyebrow">FundB Wallet · Preview</div><h2>FundB Wallet (Preview)</h2><div class="balance" id="walletBalance">FUNDB $0.00</div><p class="fundb-wallet-network">Network: BNB Smart Chain (BEP-20)</p><div class="fundb-wallet-actions"><button type="button" disabled title="Wallet transfers open after security audit and mainnet launch">Receive</button><button type="button" disabled title="Wallet transfers open after security audit and mainnet launch">Send</button><button type="button" disabled title="Wallet transfers open after security audit and mainnet launch">Withdraw</button></div><p class="fundb-wallet-lock-note">Wallet transfers open after security audit &amp; mainnet launch.</p><p class="muted">A visual preview only. No live wallet address, deposits, transfers or withdrawals are available.</p><div class="grid"><div class="stat"><span class="eyebrow">Custody status</span><strong>Not active</strong></div><div class="stat"><span class="eyebrow">Network target</span><strong>BNB Smart Chain</strong></div></div><div class="item"><h3>Custody and key protection plan</h3><p class="muted">Before activation, FundB must complete a documented custody model, threat assessment, secure key generation and storage design, recovery process, transaction signing controls, independent security testing and legal review. The app must never ask you to paste a seed phrase or private key into a website form or support chat.</p></div>
 <div class="notice"><strong>Wallet transfers are not active.</strong> Wallet transfers open after security audit and mainnet launch. Do not send cryptocurrency to an address claiming to be your FundB wallet.</div>
 <div class="item"><h3>1. Receive address</h3><p class="muted">The FundB wallet is being prepared for secure token services. The public token contract and deposit address are not live. Do not send cryptocurrency to an unverified address.</p><button class="secondary" type="button" disabled aria-disabled="true">Receive address unavailable</button></div>
 <div class="item"><h3>2. Withdrawal address</h3><p class="muted">Target network: BNB Smart Chain (BEP-20), chain ID 56. Withdrawals remain disabled because FUNDB is not currently a live or withdrawable cryptocurrency and no verified token, payout signer/provider, fee policy or compliance checks are active. A future address form must validate BSC addresses and require an explicit network confirmation. Never enter a recovery phrase or private key.</p><button class="secondary" type="button" disabled aria-disabled="true">Add withdrawal address unavailable</button></div>
@@ -2454,6 +2468,14 @@ byId('resetPasswordBtn').addEventListener('click', async()=>{
  if(typeof window.enterMedia==='function'&&lang){try{if(!lang.value)lang.value='English';window.enterMedia();}catch(_){}}
  const mediaNav=document.querySelector('.bottom-nav [data-tab="media"]');
  mediaNav?.addEventListener('click',()=>{if(inside.hidden){if(lang&&!lang.value)lang.value='English';window.enterMedia?.();}});
+})();
+</script>
+<script id="fundb-wallet-details-collapse">
+(() => {
+ const root=document.querySelector('#wallet>.card');if(!root||root.dataset.compact==='1')return;root.dataset.compact='1';
+ const history=[...root.querySelectorAll('.item')].find(el=>el.querySelector('#transactionHistoryList'));
+ const items=[...root.querySelectorAll(':scope>.item')].filter(el=>el!==history);
+ if(items.length){const details=document.createElement('details');details.className='fundb-wallet-details';details.innerHTML='<summary>Security, custody and transfer information</summary>';items.forEach(el=>details.append(el));const notice=root.querySelector('.notice');if(notice)details.prepend(notice);root.insertBefore(details,history||root.lastElementChild);}
 })();
 </script>
 </body></html>
