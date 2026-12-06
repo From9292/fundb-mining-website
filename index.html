@@ -1101,7 +1101,7 @@ body{background:var(--fb-canvas)!important;color:var(--fb-ink)!important}
 
 <section id="games" hidden>
  <div class="card"><div class="eyebrow">FundB Games · Touch friendly</div><h2>Play, learn and compete</h2><p class="muted">Earn Preview Game XP for play tracking only. XP is not cash, has no market value and is not a guaranteed FUNDB token allocation. Daily Preview Game XP is capped at 500 per device per day (local preview tracking, not server-verified).</p>
- <div class="two"><button class="primary" type="button" id="zombieOpen">🧟 Zombie Highway Run</button><button class="secondary" type="button" id="penaltyOpen">⚽ Global Penalty Shootout</button></div>
+ <div class="two"><button class="primary" type="button" id="zombieOpen">🧟 Zombie Highway Run</button><button class="secondary" type="button" id="penaltyOpen">⚽ World Penalty Shootout</button></div>
  <div class="grid" style="margin-top:12px"><div class="stat"><span class="eyebrow">Today's Preview Game XP</span><strong id="gamesDailyXp">0 / 500</strong></div><div class="stat"><span class="eyebrow">Unlocked Zombie Level</span><strong id="zombieSavedLevel">1 / 2000</strong></div></div>
  </div>
  <div class="card fundb-game-panel" id="zombiePanel" hidden><div class="row"><h2>🧟 Zombie Highway Run</h2><button class="ghost" type="button" data-game-close>Close</button></div>
@@ -1110,14 +1110,13 @@ body{background:var(--fb-canvas)!important;color:var(--fb-ink)!important}
  <canvas id="zombieCanvas" width="900" height="480" aria-label="Zombie Highway Run game canvas"></canvas>
  <div class="fundb-game-controls"><button type="button" data-zmove="-1">◀ Left</button><button type="button" data-zjump>⬆ Jump</button><button type="button" data-zmove="1">Right ▶</button></div>
  <div class="row"><button class="primary" type="button" id="zombieStart">Start / Restart</button><button class="secondary" type="button" id="zombiePause">Pause</button></div><p class="muted" id="zombieStatus" role="status">Complete the distance goal to unlock the next level.</p><div id="zombieCompleteModal" hidden role="dialog" aria-modal="true" aria-labelledby="zombieCompleteTitle" style="position:relative;margin-top:12px;padding:18px;border:2px solid #e8b83e;border-radius:16px;background:#101722;text-align:center"><h3 id="zombieCompleteTitle">🏆 Level Complete!</h3><p class="muted">Distance goal reached. Your next level is unlocked.</p><button type="button" class="primary" id="zombieNextLevel">Continue to Next Level</button></div></div>
- <div class="card fundb-game-panel" id="penaltyPanel" hidden><div class="row"><h2>⚽ Global Penalty Shootout</h2><button class="ghost" type="button" data-game-close>Close</button></div>
- <p class="muted">Choose an original striker archetype, then tap or drag on the goal to aim. Set shot power and curve before kicking. Five kicks per match.</p>
+ <div class="card fundb-game-panel" id="penaltyPanel" hidden><div class="row"><h2>⚽ World Penalty Shootout</h2><button class="ghost" type="button" data-game-close>Close</button></div>
+ <p class="muted">Choose your striker, then swipe from the football upward toward any point in the goal. Swipe speed controls shot power; bending your finger during the swipe adds curl. Five kicks per match.</p>
  <div id="strikerSelect" class="fundb-striker-grid"></div>
  <div class="fundb-game-hud"><span id="pGoals">Goals 0</span><span id="pShots">Shots 0 / 5</span><span id="pStreak">Streak 0</span><span id="pXp">Preview XP 0</span></div>
  <canvas id="penaltyCanvas" width="900" height="520" aria-label="Global Penalty Shootout goal and goalkeeper"></canvas>
- <label for="shotPower">Shot power</label><input id="shotPower" type="range" min="25" max="100" value="72">
- <label for="shotCurve">Curve</label><input id="shotCurve" type="range" min="-100" max="100" value="0">
- <div class="row"><button class="primary" type="button" id="penaltyKick">Shoot</button><button class="secondary" type="button" id="penaltyRestart">New 5-kick match</button></div><p class="muted" id="penaltyStatus" role="status">Select a striker and aim inside the goal.</p></div>
+ <p class="muted">Swipe directly on the pitch from the ball to the goal. For keyboard or switch access, use the standard-power shot button.</p>
+ <div class="row"><button class="primary" type="button" id="penaltyKick">Take standard shot</button><button class="secondary" type="button" id="penaltyRestart">New 5-kick match</button></div><p class="muted" id="penaltyStatus" role="status">Select a striker and aim inside the goal.</p></div>
  <p class="muted">Preview Game XP is locally tracked on this device with a daily cap. It is not connected to the FUNDB reward ledger or wallet.</p>
 </section>
 <section id="mining" hidden>
