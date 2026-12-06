@@ -864,6 +864,14 @@ body{background:var(--fb-canvas)!important;color:var(--fb-ink)!important}
 #appShell #mining .fundb-mining-shortcut-grid button small{font-size:10px;line-height:1.4;color:#E2E8F0}
 @media(min-width:640px){#appShell #mining .fundb-mining-shortcut-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
+<style id="fundb-single-view-navigation-fix">
+#appShell.fundb-full-page-mode main>section.fundb-fullscreen-section[hidden],
+#appShell.fundb-full-page-mode main>section.fundb-fullscreen-section[aria-hidden="true"]{display:none!important}
+#appShell.fundb-full-page-mode main>section.fundb-fullscreen-section:not([hidden]):not([aria-hidden="true"]){display:block!important}
+.fundb-return-mining-pill{position:fixed!important;left:50%!important;bottom:calc(76px + env(safe-area-inset-bottom))!important;transform:translateX(-50%)!important;z-index:999!important;min-height:48px!important;max-width:calc(100vw - 28px)!important;white-space:nowrap!important;align-items:center!important;justify-content:center!important;padding:12px 20px!important;border:1px solid #f2c66d!important;border-radius:999px!important;background:linear-gradient(135deg,#f5c45d,#d18b21)!important;color:#17130b!important;font-size:14px!important;font-weight:900!important;box-shadow:0 8px 28px #0008!important}
+.fundb-return-mining-pill:focus-visible{outline:3px solid #fff!important;outline-offset:3px!important}
+@media(prefers-reduced-motion:no-preference){.fundb-return-mining-pill{transition:filter .15s ease,box-shadow .15s ease}.fundb-return-mining-pill:active{filter:brightness(1.1);box-shadow:0 3px 12px #0008!important}}
+</style>
 </head>
 <body>
 <section id="fundbIntro" aria-label="FundB loading screen">
@@ -1084,7 +1092,7 @@ body{background:var(--fb-canvas)!important;color:var(--fb-ink)!important}
 </div>
 <div class="grid"><div class="stat"><span class="eyebrow">Community</span><strong>Global members</strong></div><div class="stat"><span class="eyebrow">Your language</span><strong id="chosenLanguage">—</strong></div></div>
 <div class="card"><h2>Community lounge</h2><p class="muted">Messages are saved only in this browser on this device; they are not shared with other members. Global messaging, friend requests and shared feeds need the secure community service.</p><label for="communityPost">Write a community message</label><textarea id="communityPost" placeholder="Introduce yourself, ask a question or share a learning tip..."></textarea><button class="secondary" onclick="postCommunity()">Post message</button><p class="muted" id="communityPostStatus" role="status">Posts are private to this browser and device; this is not global chat.</p><div id="communityFeed" class="item" aria-live="polite"></div><p class="muted">Global chat, private messages, friend requests, groups, blocking and reporting: backend integration required.</p></div>
-<div class="card"><h2>FundB Games</h2><div class="item"><h3>🎡 Community spin wheel</h3><p class="muted">A multiplayer spin wheel is planned. The multiplayer wheel is being prepared. No paid spins or rewards are active yet.</p><button class="secondary" disabled>Multiplayer wheel — coming soon</button></div><div class="item"><h3>🧠 FundB learning quiz</h3><p class="muted">Answer these 10 starter questions about online safety, account protection and responsible crypto use. Progress is saved on this device only.</p><div class="progress"><div class="bar" id="quizBar" style="width:0%"></div></div><p class="muted" id="quizLevel">Question 1 of 10</p><h4 id="quizQuestion">Loading your question…</h4><div id="quizAnswers" class="two"></div><p class="muted" id="quizStatus" role="status">Choose an answer. This learning quiz does not issue FUNDB tokens or financial rewards.</p><button class="secondary" id="quizNextBtn" onclick="nextQuiz()" disabled>Next question</button></div><div class="item"><h3>🏎️ FundB car racing</h3><p class="muted">A planned level-based racing game for community participation and skill-based play.</p><button class="secondary" disabled>Racing game — game engine integration required</button></div></div>
+<div class="card"><h2>Community Learning Quiz</h2><div class="item"><h3>🧠 FundB learning quiz</h3><p class="muted">Answer these 10 starter questions about online safety, account protection and responsible crypto use. Progress is saved on this device only.</p><div class="progress"><div class="bar" id="quizBar" style="width:0%"></div></div><p class="muted" id="quizLevel">Question 1 of 10</p><h4 id="quizQuestion">Loading your question…</h4><div id="quizAnswers" class="two"></div><p class="muted" id="quizStatus" role="status">Choose an answer. This learning quiz does not issue FUNDB tokens or financial rewards.</p><button class="secondary" id="quizNextBtn" onclick="nextQuiz()" disabled>Next question</button></div></div>
 <div class="card"><h2>Live streaming</h2><p class="muted">Creator livestream rooms are part of the FundB community roadmap. Streaming access will open after the service, moderation and participant-safety systems are ready. No streaming rewards are currently issued.</p><div class="balance" id="streamClock" style="font-size:28px">01:00:00</div><button class="secondary" disabled>Start live stream — streaming provider not connected</button><p class="muted">Live streaming and creator features will be announced through official FundB channels when available.</p></div>
 <div class="card"><h2>Audio & video calls</h2><p class="muted">One-to-one audio and video calls with optional AI speech translation are planned. Translation availability and quality will depend on supported languages and connected speech services.</p><div class="two"><button class="secondary" disabled>Start audio call</button><button class="secondary" disabled>Start video call</button></div><p class="muted">Real-time calls require a secure calling provider, user permissions, moderation/reporting and privacy controls.</p></div>
 <div class="card"><h2>Creator and platform revenue</h2><p class="muted">FundB Media can build sustainable revenue through several transparent channels:</p><div class="item"><h3>1. Brand sponsorships</h3><p class="muted">Charge businesses for clearly labelled sponsored community posts, campaigns and creator partnerships.</p></div><div class="item"><h3>2. Non-incentivized advertising</h3><p class="muted">Earn from approved display or video ad placements that are not tied to account balances, clicks or required viewing. Follow each provider's policies.</p></div><div class="item"><h3>3. Premium memberships</h3><p class="muted">Optional paid creator tools, profile customization, larger community rooms or advanced features. Core safety and airdrop eligibility must not depend on payment.</p></div><div class="item"><h3>4. Creator subscriptions and gifts</h3><p class="muted">Allow voluntary fan subscriptions or gifts through a compliant payment provider, with transparent platform fees and creator payout rules.</p></div><div class="item"><h3>5. Ticketed events</h3><p class="muted">Host paid workshops, competitions or special streams with clear pricing and refund terms.</p></div><p class="notice">Revenue is not active yet. Payment processing, tax handling, creator verification, fraud prevention and terms must be configured before accepting money. Never ask users to pay to unlock a promised airdrop.</p></div>
@@ -1498,12 +1506,35 @@ const isHome=id==='home';
 shell.classList.toggle('fundb-full-page-mode',!isHome);
 document.body.classList.toggle('fundb-full-page-open',!isHome);
 if(quickNav)quickNav.hidden=false;
-document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));const pageSections=shell.querySelectorAll('main>section[id]');pageSections.forEach(section=>{const isActive=section===valid;section.hidden=!isActive;section.style.display=isActive?'block':'none';});const returnBox=document.getElementById('returnToMiningBox');if(returnBox)returnBox.style.display=(id==='home'||id==='mining')?'none':'flex';
+document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));
+const pageSections=shell.querySelectorAll('main>section[id]');
+pageSections.forEach(section=>{
+ const isActive=section===valid;
+ section.hidden=!isActive;
+ section.setAttribute('aria-hidden',isActive?'false':'true');
+ section.style.setProperty('display',isActive?'block':'none','important');
+ section.inert=!isActive;
+});
+let miningPill=document.getElementById('returnToMiningPill');
+if(!miningPill){
+ miningPill=document.createElement('button');
+ miningPill.id='returnToMiningPill';miningPill.type='button';
+ miningPill.className='fundb-return-mining-pill';
+ miningPill.textContent='⛏ Return to Mining Dashboard ↑';
+ miningPill.setAttribute('aria-label','Return to Mining Dashboard');
+ miningPill.addEventListener('click',()=>showTab('mining'));
+ shell.appendChild(miningPill);
+}
+miningPill.hidden=(id==='home'||id==='mining');
+miningPill.style.display=miningPill.hidden?'none':'inline-flex';
+const returnBox=document.getElementById('returnToMiningBox');if(returnBox)returnBox.style.display=(id==='home'||id==='mining')?'none':'flex';
 if(id==='wifiSecurity'&&typeof runFundBWifiCheck==='function')runFundBWifiCheck();
 if(id==='media'){const mediaRoot=document.getElementById('fundbMediaPlatform');if(mediaRoot&&typeof showFundBMediaPanel==='function')showFundBMediaPanel('home');}
 window.scrollTo({top:0,behavior:'instant'});
 }
 window.showTab=showTab;
+window.fundbShowOnlyScreen=showTab;
+
 
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
 const runFundBWifiCheck=()=>{
