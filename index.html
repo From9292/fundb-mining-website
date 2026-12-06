@@ -410,6 +410,14 @@ label{color:#c8d8d7!important}.notice{background:rgba(255,183,3,.075)!important;
 .bottom-nav{left:18px;top:50%;bottom:auto;transform:translateY(-50%);width:96px;grid-template-columns:1fr;grid-template-rows:repeat(4,1fr);gap:8px;padding:10px;border-radius:22px}.bottom-nav button{min-height:76px;font-size:10px}}
 @media(max-width:520px){header{padding-left:13px;padding-right:13px}.brand{font-size:19px}.fundb-top-meta{gap:5px}.fundb-country-pill{padding:7px;font-size:10px}.fundb-top-language{max-width:96px!important;font-size:10px!important}.global-member-avatar-button{width:48px;height:48px;flex-basis:48px}.fundb-share-grid{grid-template-columns:1fr 1fr 1fr}}
 @media(prefers-reduced-motion:reduce){.fundb-energy-ring,.fundb-energy-ring:before{animation:none!important}}
+
+.nav{display:none!important}
+@media(min-width:900px){
+ .nav{display:grid!important;position:fixed;z-index:99;left:18px;top:50%;bottom:auto;transform:translateY(-50%);width:96px;grid-template-columns:1fr;gap:8px;padding:10px;background:rgba(10,15,21,.9)!important;border:1px solid rgba(0,245,212,.22)!important;border-radius:22px;box-shadow:0 16px 48px rgba(0,0,0,.65);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
+ .nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:76px;width:100%;padding:6px 3px;background:transparent!important;color:#9caeaf!important;border:0!important;border-radius:15px;font-size:10px;white-space:normal}
+ .nav button.active{background:linear-gradient(145deg,rgba(0,245,212,.2),rgba(0,245,212,.07))!important;color:var(--teal)!important;box-shadow:inset 0 0 0 1px rgba(0,245,212,.28)!important}
+ .bottom-nav{display:none!important}
+}
 </style>
 </head>
 <body>
@@ -536,6 +544,9 @@ label{color:#c8d8d7!important}.notice{background:rgba(255,183,3,.075)!important;
 <div id="appShell" hidden>
 <header><img class="logo" src="assets/fundb-logo.png" alt="FundB logo"><div><div class="brand">FundB Mining</div><div class="sub">MINE • PARTICIPATE • GROW</div></div><span style="margin-left:auto" class="pill">GLOBAL COMMUNITY</span></header>
 <main>
+<nav class="nav" aria-label="Main navigation">
+<button class="active" data-tab="home">Mine</button><button data-tab="tasks">Missions</button><button data-tab="referral">Squad</button><button data-tab="account">Profile &amp; Trust</button>
+</nav>
 
 <div id="globalMemberBar" class="global-member-bar" aria-label="Your FundB profile picture">
  <button type="button" class="global-member-avatar-button" id="openMyProfileBtn" aria-label="Open your FundB account profile">
