@@ -372,52 +372,68 @@ button:disabled{filter:saturate(.45)}
 }
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-<style id="fundb-obsidian-eclipse-system">
-:root{--bg:#07090E;--panel:rgba(18,22,31,.78);--panel2:#10151c;--gold:#FFB703;--gold2:#ffd166;--teal:#00F5D4;--muted:#aab6bd;--line:rgba(255,255,255,.09);--green:#00F5D4;color-scheme:dark}
-html,body{background:#07090E!important;color:#f3f7f7;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
-body{background-image:radial-gradient(ellipse at 8% 0%,rgba(13,31,34,.95),transparent 42%),radial-gradient(ellipse at 92% 22%,rgba(255,183,3,.07),transparent 30%),linear-gradient(rgba(255,255,255,.018) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.018) 1px,transparent 1px)!important;background-size:auto,auto,34px 34px,34px 34px!important;padding-bottom:112px}
-header{max-width:1160px;gap:14px}.brand,h1,h2,h3{font-family:'Space Grotesk','Plus Jakarta Sans',sans-serif;letter-spacing:-.025em}
-.sub,.eyebrow,.unit,.balance,#timeLeft,#timeLeft2,.stat strong{font-variant-numeric:tabular-nums;font-family:'JetBrains Mono',monospace}
-.card{background:linear-gradient(145deg,rgba(23,29,39,.92),rgba(12,16,23,.88))!important;border:1px solid rgba(255,255,255,.09)!important;border-radius:22px!important;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:0 18px 48px rgba(0,0,0,.34),inset 0 1px rgba(255,255,255,.07)!important}
-#home>.card:first-child{background:radial-gradient(circle at 50% 0,rgba(0,245,212,.13),transparent 58%),linear-gradient(145deg,rgba(18,32,36,.96),rgba(12,16,23,.92))!important;border-color:rgba(0,245,212,.28)!important}
-.balance{color:var(--teal)!important;text-shadow:0 0 26px rgba(0,245,212,.16);font-size:clamp(36px,7vw,54px)}
-.eyebrow{color:#9bb7b7!important;letter-spacing:.12em}.unit{color:#a8c9c5!important}.muted{color:#aab6bd!important}
-.stat{background:rgba(9,14,20,.78)!important;border:1px solid rgba(255,255,255,.08)!important;border-radius:17px!important}
-.stat strong{color:var(--teal)!important}button,.btn{font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;border-radius:14px;min-height:46px}
-.primary{background:linear-gradient(135deg,#00F5D4,#69ffe8)!important;color:#07100f!important;border:0!important;box-shadow:0 8px 24px rgba(0,245,212,.18)!important}
-.secondary{background:rgba(255,183,3,.09)!important;color:#ffd166!important;border:1px solid rgba(255,183,3,.34)!important}
-.ghost{background:rgba(255,255,255,.055)!important;color:#e8f1f1!important;border:1px solid rgba(255,255,255,.12)!important}
-input,textarea,select{background:rgba(5,10,15,.9)!important;color:#f3f7f7!important;border:1px solid rgba(255,255,255,.14)!important;border-radius:13px!important}
-label{color:#c8d8d7!important}.notice{background:rgba(255,183,3,.075)!important;border-color:rgba(255,183,3,.25)!important;color:#f4dca1!important}
-.pill{border-color:rgba(255,183,3,.38)!important;color:#ffd166!important}.progress{background:rgba(255,255,255,.08)!important}.bar{background:linear-gradient(90deg,#00bfa9,#00F5D4)!important}
-.logo{border-color:var(--teal)!important;box-shadow:0 0 0 5px rgba(0,245,212,.09),0 8px 24px #0008}
-.bottom-nav{position:fixed;z-index:100;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(94%,540px);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:8px;background:rgba(10,15,21,.9)!important;border:1px solid rgba(0,245,212,.22)!important;border-radius:22px;box-shadow:0 16px 48px rgba(0,0,0,.65);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
-.bottom-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:58px;padding:5px 2px;background:transparent!important;color:#9caeaf!important;border:0!important;border-radius:15px;font-size:10px;font-weight:900}
-.bottom-nav button.active{background:linear-gradient(145deg,rgba(0,245,212,.2),rgba(0,245,212,.07))!important;color:var(--teal)!important;box-shadow:inset 0 0 0 1px rgba(0,245,212,.28)!important}
-.bottom-nav .nav-icon{font-size:20px;line-height:1.1}.global-member-bar{margin-left:auto!important;order:8}.fundb-top-meta{display:flex;align-items:center;gap:8px;margin-left:auto}
-.fundb-country-pill{display:inline-flex;align-items:center;gap:6px;padding:8px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.045);font-size:11px;font-weight:800;white-space:nowrap}
-.fundb-top-language{width:auto!important;max-width:124px;margin:0!important;padding:8px 9px!important;font-size:11px!important}
-.global-member-avatar-button{border-color:var(--teal)!important}
-.fundb-energy-ring{width:min(72vw,310px);aspect-ratio:1;margin:18px auto 22px;display:grid;place-items:center;position:relative;border-radius:50%;background:conic-gradient(from 0deg,rgba(0,245,212,.9),rgba(0,245,212,.08) 28%,rgba(255,183,3,.6) 48%,rgba(0,245,212,.12) 68%,rgba(0,245,212,.9));padding:3px;box-shadow:0 0 34px rgba(0,245,212,.11);animation:fundb-ring-breathe 5s ease-in-out infinite}
-.fundb-energy-ring:before{content:"";position:absolute;inset:9px;border:1px dashed rgba(0,245,212,.35);border-radius:50%;animation:fundb-ring-spin 32s linear infinite}
-.fundb-energy-core{width:100%;height:100%;display:grid;align-content:center;justify-items:center;text-align:center;border-radius:50%;background:radial-gradient(circle at 50% 18%,rgba(0,245,212,.11),transparent 56%),#0a1016;border:1px solid rgba(255,255,255,.08);padding:20px}
-.fundb-energy-core .balance{font-size:clamp(26px,6vw,42px);margin:6px 0}.fundb-energy-caption{font:10px 'JetBrains Mono',monospace;letter-spacing:.12em;color:#8daead;text-transform:uppercase}
-@keyframes fundb-ring-spin{to{transform:rotate(360deg)}}@keyframes fundb-ring-breathe{50%{filter:brightness(1.18);box-shadow:0 0 46px rgba(0,245,212,.2)}}
-.fundb-trust-accordions details{border-top:1px solid rgba(255,255,255,.09);padding:14px 0}.fundb-trust-accordions summary{font-weight:800;cursor:pointer;color:#e8f5f3}
-.fundb-trust-accordions details p{margin:12px 0}.fundb-share-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}.fundb-share-grid .btn{display:flex;align-items:center;justify-content:center}
-.fundb-wallet-binder input{font-family:'JetBrains Mono',monospace}#media,#wallet,#wifiSecurity{display:none!important}
-@media(min-width:900px){body{padding-bottom:28px!important}main{max-width:1120px!important;margin-left:136px!important;margin-right:28px!important;padding-top:22px!important}header{margin-left:136px!important;margin-right:28px!important;max-width:none!important}
-.bottom-nav{left:18px;top:50%;bottom:auto;transform:translateY(-50%);width:96px;grid-template-columns:1fr;grid-template-rows:repeat(4,1fr);gap:8px;padding:10px;border-radius:22px}.bottom-nav button{min-height:76px;font-size:10px}}
-@media(max-width:520px){header{padding-left:13px;padding-right:13px}.brand{font-size:19px}.fundb-top-meta{gap:5px}.fundb-country-pill{padding:7px;font-size:10px}.fundb-top-language{max-width:96px!important;font-size:10px!important}.global-member-avatar-button{width:48px;height:48px;flex-basis:48px}.fundb-share-grid{grid-template-columns:1fr 1fr 1fr}}
-@media(prefers-reduced-motion:reduce){.fundb-energy-ring,.fundb-energy-ring:before{animation:none!important}}
 
-.nav{display:none!important}
-@media(min-width:900px){
- .nav{display:grid!important;position:fixed;z-index:99;left:18px;top:50%;bottom:auto;transform:translateY(-50%);width:96px;grid-template-columns:1fr;gap:8px;padding:10px;background:rgba(10,15,21,.9)!important;border:1px solid rgba(0,245,212,.22)!important;border-radius:22px;box-shadow:0 16px 48px rgba(0,0,0,.65);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
- .nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:76px;width:100%;padding:6px 3px;background:transparent!important;color:#9caeaf!important;border:0!important;border-radius:15px;font-size:10px;white-space:normal}
- .nav button.active{background:linear-gradient(145deg,rgba(0,245,212,.2),rgba(0,245,212,.07))!important;color:var(--teal)!important;box-shadow:inset 0 0 0 1px rgba(0,245,212,.28)!important}
- .bottom-nav{display:none!important}
-}
+
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style id="fundb-global-civic-design">
+#appShell[hidden] .nav{display:none!important}.bottom-nav[hidden]{display:none!important}
+:root{color-scheme:light;--fundb-bg:#F4F6F2;--fundb-green:#174B3A;--fundb-green-dark:#103629;--fundb-gold:#D6A84B;--fundb-text:#25332E;--fundb-muted:#65736C;--fundb-line:#E2E8E2;--fundb-panel:#FFFFFF}
+html,body{background:var(--fundb-bg)!important;color:var(--fundb-text)!important;font-family:'DM Sans',system-ui,-apple-system,sans-serif!important}
+body{min-height:100vh;background-image:radial-gradient(ellipse at 50% -15%,rgba(214,168,75,.11),transparent 45%),linear-gradient(180deg,#F8FAF7 0%,#F1F4EF 100%)!important;padding-bottom:94px!important}
+#appShell{max-width:100%;margin:0 auto}
+#appShell>header.fundb-global-header{position:sticky;top:0;z-index:80;max-width:none;width:100%;min-height:76px;margin:0;padding:12px clamp(14px,3vw,38px);display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.96)!important;border-bottom:1px solid var(--fundb-line);box-shadow:0 3px 16px rgba(23,54,39,.045);backdrop-filter:blur(14px)}
+.fundb-global-header .logo{width:44px;height:44px;border:0!important;box-shadow:none!important}
+.fundb-brand-copy{display:grid;gap:1px}.fundb-global-header .brand{font:800 21px/1.1 'Manrope',sans-serif!important;color:var(--fundb-green)!important;letter-spacing:-.04em}
+.fundb-global-header .sub{font-size:9px!important;letter-spacing:.13em;color:#77847C!important;font-weight:800}
+.fundb-menu-toggle{width:42px;height:42px;border-radius:12px;background:#F0F4EF!important;color:var(--fundb-green)!important;border:1px solid #E0E8E0!important;font-size:21px;min-height:42px;padding:0}
+.fundb-global-pill{margin-left:auto;padding:8px 12px;border-radius:999px;background:#EDF5EF;color:var(--fundb-green);font-size:10px;font-weight:800;letter-spacing:.07em;white-space:nowrap}
+.fundb-language-shortcut{min-height:38px;padding:7px 10px;border:1px solid #DCE5DD!important;border-radius:11px;background:#fff!important;color:var(--fundb-green)!important;font-size:11px;font-weight:800}
+#globalMemberBar{margin:0!important;order:10}.global-member-avatar-button{width:44px!important;height:44px!important;border:2px solid #DCE8DF!important;background:#fff!important}
+.global-member-avatar{width:100%;height:100%;object-fit:cover;border-radius:50%}
+main{width:min(100% - 28px,920px)!important;max-width:920px!important;margin:24px auto 44px!important;padding:0!important}
+main>section{scroll-margin-top:92px}
+h1,h2,h3,h4,.brand{font-family:'Manrope','DM Sans',sans-serif!important;color:var(--fundb-green)!important;letter-spacing:-.025em}
+h1{font-size:clamp(27px,5vw,38px)!important;line-height:1.15!important}h2{font-size:clamp(21px,3.5vw,27px)!important;line-height:1.25!important}h3{font-size:17px!important}
+p,li,label,summary{line-height:1.65}.muted,.sub{color:var(--fundb-muted)!important}.eyebrow{color:#6C7C70!important;font-size:11px!important;letter-spacing:.1em;font-weight:800}
+.card{background:#fff!important;color:var(--fundb-text)!important;border:1px solid #E4EAE4!important;border-radius:18px!important;box-shadow:0 5px 22px rgba(28,57,40,.055)!important;padding:clamp(17px,3vw,24px)!important}
+#home>.card:first-child{background:linear-gradient(145deg,#fff 0%,#F8FBF7 100%)!important;border:1px solid #DCE8DD!important}
+.balance{color:var(--fundb-green)!important;font:800 clamp(30px,6vw,46px)/1.2 'Manrope',sans-serif!important;font-variant-numeric:tabular-nums}
+.unit{color:#68786E!important}.stat{background:#F8FAF7!important;border:1px solid #E5EBE5!important;border-radius:15px!important;padding:15px!important}.stat strong{color:var(--fundb-green)!important}
+button,.btn{font-family:'DM Sans',sans-serif!important;font-weight:800!important;border-radius:12px!important;min-height:44px}
+.primary{background:var(--fundb-green)!important;color:#fff!important;border:1px solid var(--fundb-green)!important;box-shadow:0 5px 12px rgba(23,75,58,.13)!important}
+.secondary{background:#F1F6F1!important;color:var(--fundb-green)!important;border:1px solid #DCE7DD!important}
+.ghost{background:#fff!important;color:#4C5C53!important;border:1px solid #E1E7E1!important}
+input,textarea,select{background:#fff!important;color:#25332E!important;border:1px solid #D9E2D9!important;border-radius:11px!important;min-height:44px}
+input:focus,textarea:focus,select:focus,button:focus-visible{outline:3px solid rgba(23,75,58,.18)!important;outline-offset:2px}
+.notice{background:#FBF6E9!important;border:1px solid #EAD9AD!important;color:#665027!important;border-radius:13px!important}
+.pill{background:#EDF5EF!important;border:1px solid #D7E7D9!important;color:var(--fundb-green)!important}
+.progress{background:#E8EEE8!important}.bar{background:var(--fundb-green)!important}
+.grid,.two{gap:12px!important}
+.item{background:#F8FAF7!important;border:1px solid #E8EDE8!important;border-radius:13px!important;padding:14px!important;margin:10px 0!important}
+a{color:var(--fundb-green);font-weight:700}
+#fundbGlobalDrawer{display:block!important;position:fixed!important;z-index:120;left:0;top:0;bottom:0;width:min(360px,88vw);height:100dvh;overflow-y:auto;overscroll-behavior:contain;padding:22px 16px 32px!important;margin:0!important;background:#fff!important;border:0!important;border-right:1px solid #E1E8E1!important;border-radius:0 20px 20px 0!important;box-shadow:12px 0 40px rgba(20,50,34,.14)!important;transform:translateX(-110%);transition:transform .24s ease}
+.nav.fundb-global-drawer.open{transform:translateX(0)}
+.fundb-drawer-head{display:flex;justify-content:space-between;align-items:flex-start;padding:8px 4px 18px;border-bottom:1px solid #E8EDE8;margin-bottom:12px}
+.fundb-drawer-head h2{margin:5px 0;font-size:23px!important}.fundb-drawer-head p{margin:0;color:#758178;font-size:12px}
+.fundb-kicker{color:#9A7936;font-size:10px;letter-spacing:.13em;font-weight:900}
+.fundb-drawer-close{width:38px;min-height:38px;padding:0;border:1px solid #E3E9E3!important;background:#F6F8F5!important;color:#45564B!important;font-size:24px}
+.fundb-drawer-group{padding:9px 0 12px;border-bottom:1px solid #EEF1EE}
+.fundb-drawer-group h3{font-size:10px!important;letter-spacing:.11em;text-transform:uppercase;color:#87948A!important;margin:5px 8px 8px}
+.fundb-drawer-group button{width:100%;display:flex;align-items:center;gap:12px;text-align:left;padding:10px 11px;margin:3px 0;min-height:56px;background:transparent!important;border:1px solid transparent!important;color:#314239!important;border-radius:12px!important}
+.fundb-drawer-group button>span:first-child{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:10px;background:#F0F5F0;color:var(--fundb-green);font-size:18px}
+.fundb-drawer-group button>span:last-child{display:grid;gap:2px}.fundb-drawer-group button b{font-size:13px}.fundb-drawer-group button small{font-size:10px;color:#7A877E;font-weight:500}
+.fundb-drawer-group button.active{background:#EEF5EF!important;border-color:#DCE9DE!important;color:var(--fundb-green)!important}
+.fundb-drawer-scrim{position:fixed;inset:0;z-index:110;background:rgba(19,35,25,.32);backdrop-filter:blur(2px)}
+.bottom-nav{position:fixed!important;z-index:100;left:50%!important;right:auto!important;bottom:max(9px,env(safe-area-inset-bottom))!important;top:auto!important;transform:translateX(-50%)!important;width:min(96%,520px)!important;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:7px!important;background:rgba(255,255,255,.97)!important;border:1px solid #DCE6DD!important;border-radius:18px!important;box-shadow:0 8px 30px rgba(25,55,37,.14)!important;backdrop-filter:blur(14px)}
+.bottom-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:54px;padding:4px 2px;background:transparent!important;color:#758178!important;border:0!important;border-radius:12px!important;font-size:10px!important;font-weight:800}
+.bottom-nav button.active{background:#EDF5EF!important;color:var(--fundb-green)!important}
+.bottom-nav .nav-icon{font-size:19px;line-height:1.1}
+.fundb-fullscreen-section{min-height:calc(100dvh - 145px)}
+.fundb-page-back{display:inline-flex;align-items:center;gap:8px;margin:0 0 14px;padding:9px 12px;min-height:38px;background:#EDF5EF!important;color:var(--fundb-green)!important;border:1px solid #DCE8DD!important;border-radius:10px!important;font-size:12px}
+#toast{background:#174B3A!important;color:#fff!important}
+@media(min-width:760px){main{width:min(100% - 48px,920px)!important;margin-top:30px!important}.bottom-nav{width:min(520px,58vw)!important}.fundb-global-header{padding-left:max(24px,calc((100vw - 1100px)/2))!important;padding-right:max(24px,calc((100vw - 1100px)/2))!important}}
+@media(max-width:520px){#appShell>header.fundb-global-header{min-height:66px;padding:9px 10px;gap:8px}.fundb-global-header .logo{width:36px;height:36px}.fundb-global-header .brand{font-size:18px!important}.fundb-global-header .sub{font-size:8px!important}.fundb-global-pill{display:none}.fundb-language-shortcut{font-size:10px;min-height:36px;padding:6px 8px}#globalMemberBar{margin-left:auto!important}.global-member-avatar-button{width:38px!important;height:38px!important}main{width:calc(100% - 20px)!important;margin:16px auto 30px!important}}
+@media(prefers-reduced-motion:reduce){.nav.fundb-global-drawer{transition:none}}
 </style>
 </head>
 <body>
@@ -542,11 +558,39 @@ label{color:#c8d8d7!important}.notice{background:rgba(255,183,3,.075)!important;
 </div>
 </section>
 <div id="appShell" hidden>
-<header><img class="logo" src="assets/fundb-logo.png" alt="FundB logo"><div><div class="brand">FundB Mining</div><div class="sub">MINE • PARTICIPATE • GROW</div></div><span style="margin-left:auto" class="pill">GLOBAL COMMUNITY</span></header>
+<header class="fundb-global-header"><button type="button" class="fundb-menu-toggle" id="fundbMenuToggle" aria-label="Open all FundB pages" aria-expanded="false">☰</button><img class="logo" src="assets/fundb-logo.png" alt="FundB logo"><div class="fundb-brand-copy"><div class="brand">FundB</div><div class="sub">GLOBAL COMMUNITY NETWORK</div></div><span class="fundb-global-pill">GLOBAL COMMUNITY</span><button type="button" class="fundb-language-shortcut" id="fundbLanguageShortcut">EN · Language</button></header>
 <main>
-<nav class="nav" aria-label="Main navigation">
-<button class="active" data-tab="home">Mine</button><button data-tab="tasks">Missions</button><button data-tab="referral">Squad</button><button data-tab="account">Profile &amp; Trust</button>
+<nav class="nav" id="fundbGlobalDrawer" aria-label="All FundB pages" aria-hidden="true">
+<div class="fundb-drawer-head"><div><span class="fundb-kicker">FUNDB GLOBAL</span><h2>Explore FundB</h2><p>Every feature, one clear place.</p></div><button type="button" class="fundb-drawer-close" id="fundbDrawerClose" aria-label="Close menu">×</button></div>
+<div class="fundb-drawer-group"><h3>Home &amp; participation</h3>
+<button class="active" data-tab="home"><span>⌂</span><span><b>Home dashboard</b><small>Your overview and quick access</small></span></button>
+<button data-tab="mining"><span>ϟ</span><span><b>Mining</b><small>Mining status and 24-hour session</small></span></button>
+<button data-tab="tasks"><span>✓</span><span><b>Missions &amp; learning</b><small>Community missions and safety quiz</small></span></button>
+<button data-tab="referral"><span>↗</span><span><b>Squad &amp; referrals</b><small>Invite friends and referral tracking</small></span></button>
+</div>
+<div class="fundb-drawer-group"><h3>Community &amp; ecosystem</h3>
+<button data-tab="media"><span>▣</span><span><b>FundB Media</b><small>Community media and creator features</small></span></button>
+<button data-tab="inbox"><span>✉</span><span><b>Inbox</b><small>Messages and notices</small></span></button>
+<button data-tab="support"><span>?</span><span><b>Help &amp; support</b><small>Support information and guidance</small></span></button>
+<button data-tab="stats"><span>▥</span><span><b>Activity &amp; statistics</b><small>Your participation overview</small></span></button>
+<button data-tab="rankings"><span>★</span><span><b>Community rankings</b><small>Leaderboard and community standing</small></span></button>
+</div>
+<div class="fundb-drawer-group"><h3>Account &amp; security</h3>
+<button data-tab="account"><span>◉</span><span><b>My profile &amp; settings</b><small>Account, photo, language and preferences</small></span></button>
+<button data-tab="passport"><span>▤</span><span><b>Identity &amp; passport</b><small>Verification information</small></span></button>
+<button data-tab="wallet"><span>◇</span><span><b>Wallet information</b><small>BNB Smart Chain status and safety</small></span></button>
+<button data-tab="wifiSecurity"><span>⌁</span><span><b>Connection security</b><small>Browser and network safety check</small></span></button>
+</div>
+<div class="fundb-drawer-group"><h3>Learn &amp; trust</h3>
+<button data-tab="how"><span>◎</span><span><b>How FundB works</b><small>Understand the project</small></span></button>
+<button data-tab="gettingStarted"><span>➜</span><span><b>Getting started</b><small>New member guide</small></span></button>
+<button data-tab="whitepaper"><span>▤</span><span><b>Whitepaper</b><small>Project vision and token direction</small></span></button>
+<button data-tab="roadmap"><span>⌖</span><span><b>Roadmap</b><small>Development milestones</small></span></button>
+<button data-tab="trustCenter"><span>✓</span><span><b>Trust Center</b><small>Preview status and safeguards</small></span></button>
+<button data-tab="privacy"><span>♧</span><span><b>Privacy policy</b><small>Your information and privacy</small></span></button>
+</div>
 </nav>
+<div class="fundb-drawer-scrim" id="fundbDrawerScrim" hidden></div>
 
 <div id="globalMemberBar" class="global-member-bar" aria-label="Your FundB profile picture">
  <button type="button" class="global-member-avatar-button" id="openMyProfileBtn" aria-label="Open your FundB account profile">
@@ -761,13 +805,8 @@ label{color:#c8d8d7!important}.notice{background:rgba(255,183,3,.075)!important;
  <div class="item"><h3>Profile photo storage</h3><p class="muted">Photos are resized before being saved to your signed-in Appwrite account preferences. Use a picture you have permission to use; avoid sensitive documents or private information.</p></div>
 </div>
 </div>
-<div class="card fundb-wallet-binder"><div class="eyebrow">Self-custody address reference</div><h2>BNB Smart Chain · BEP-20 address</h2><p class="muted">Save a public wallet address for your own reference. FundB does not create or control this wallet, hold private keys, or process deposits or withdrawals. Never enter a seed phrase or private key.</p><label for="fundbPublicWalletAddress">Public wallet address</label><input id="fundbPublicWalletAddress" inputmode="text" autocomplete="off" spellcheck="false" placeholder="0x followed by 40 hexadecimal characters" maxlength="42"><button class="secondary" id="saveFundbWalletAddress" type="button">Save public address on this device</button><p class="muted" id="fundbWalletAddressStatus" role="status">No address saved.</p></div>
-<div class="card fundb-trust-accordions"><div class="eyebrow">Project information</div><h2>Profile &amp; Trust</h2>
-<details><summary>Season 1 roadmap</summary><p class="muted">Review the staged development plan and the December 2028 target, which remains a target and is not guaranteed.</p><button class="secondary" type="button" data-open-fundb-page="roadmap">Open roadmap</button></details>
-<details><summary>Full FundB whitepaper</summary><p class="muted">Read the current project overview, proposed token design and risk disclosures.</p><button class="secondary" type="button" data-open-fundb-page="whitepaper">Open whitepaper</button></details>
-<details><summary>Trust Center</summary><p class="muted">See which account, mission, mining and reward capabilities are actually enabled.</p><button class="secondary" type="button" data-open-fundb-page="trustCenter">Open Trust Center</button></details>
-<details><summary>Privacy policy</summary><p class="muted">Read the current privacy notice and data-request information.</p><a class="btn secondary" href="./privacy.html">Open Privacy Policy</a></details>
-<details><summary>Terms of use</summary><p class="muted">Review the terms governing use of the FundB preview.</p><a class="btn secondary" href="./terms.html">Open Terms of Use</a></details></div>
+
+
 </section>
 <section id="roadmap" hidden>
 <div class="card"><div class="eyebrow">FundB Mining &amp; Media · Global development plan</div><h2>Our global roadmap</h2><p class="muted">This roadmap separates what is present in the current preview from work that must be built and tested before release. A roadmap item is not a promise of a launch date, token allocation, income or reward.</p><div class="notice"><b>Our commitment:</b> free and fair access to eligible community participation, transparent status, privacy by design and no payment to unlock a promised reward.</div></div>
@@ -825,11 +864,11 @@ label{color:#c8d8d7!important}.notice{background:rgba(255,183,3,.075)!important;
 </section>
 <section id="gettingStarted" hidden><div class="card"><div class="eyebrow">New member guide</div><h2>Getting Started with FundB</h2><p class="muted">Learn how to join for free, explore available features and protect your account.</p><iframe title="FundB Getting Started guide" src="./getting-started.html" loading="lazy" style="display:block;width:100%;min-height:78vh;border:1px solid #51432a;border-radius:14px;background:#090a0e"></iframe><p class="muted">If the guide does not load inside the app, <a href="./getting-started.html" target="_blank" rel="noopener">open it separately</a>.</p></div></section>\n<section id="privacy" hidden><div class="card"><div class="eyebrow">Your information and choices</div><h2>FundB Privacy Notice</h2><p class="muted">Review what information the current preview processes, how it is used and how to submit a privacy request.</p><iframe title="FundB Privacy Notice" src="./privacy.html" loading="lazy" style="display:block;width:100%;min-height:82vh;border:1px solid #51432a;border-radius:14px;background:#090a0e"></iframe><p class="muted">If the notice does not load inside the app, <a href="./privacy.html" target="_blank" rel="noopener">open it separately</a>.</p></div></section>\n<div class="footer">FundB Mining · Mine. Participate. Grow. · <a href="./privacy.html">Privacy notice</a> · <a href="./terms.html">Terms of use</a></div>
 </main>
-<nav class="bottom-nav" hidden aria-label="FundB main navigation">
-<button class="active" data-tab="home" aria-label="Mine"><span class="nav-icon">⛏</span><span>Mine</span></button>
-<button data-tab="tasks" aria-label="Missions"><span class="nav-icon">✦</span><span>Missions</span></button>
-<button data-tab="referral" aria-label="Squad"><span class="nav-icon">↗</span><span>Squad</span></button>
-<button data-tab="account" aria-label="Profile and Trust"><span class="nav-icon">◉</span><span>Profile</span></button>
+<nav class="bottom-nav" hidden aria-label="FundB quick navigation">
+<button class="active" data-tab="home"><span class="nav-icon">⌂</span><span>Home</span></button>
+<button data-tab="mining"><span class="nav-icon">ϟ</span><span>Mining</span></button>
+<button data-tab="tasks"><span class="nav-icon">✓</span><span>Missions</span></button>
+<button type="button" id="fundbDockMenu"><span class="nav-icon">☰</span><span>All pages</span></button>
 </nav>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -1824,74 +1863,23 @@ byId('resetPasswordBtn').addEventListener('click', async()=>{
   window.addEventListener('fundb-auth-ready', finishIntro, { once: true });
 })();;
 </script>
-<script type="module" src="./guardian-v2.mjs"></script><script id="fundb-orbit-dashboard-init">
-(() => {
- const nav=document.querySelector('#appShell main>.nav');
- if(!nav)return;
- nav.classList.add('fundb-orbit-nav');
- const buttons=[...nav.querySelectorAll('button[data-tab]')];
- buttons.forEach((button,index)=>{
-   button.style.setProperty('--orbit-index',String(index));
-   const label=button.textContent.trim();
-   button.setAttribute('aria-label',label);
-   button.title=label;
- });
-})();
-</script>
-<script id="fundb-orbit-navigation-labels">
-(() => {
- const nav=document.querySelector('#appShell main>.nav');
- if(!nav)return;
- const items={
-  home:['Home','Main dashboard: FUNDB balance, mining status and daily overview','⌂'],
-  stats:['Stats','View your mining activity and account statistics','▥'],
-  rankings:['Rankings','See community leaderboard positions','♛'],
-  passport:['Passport','View your FundB member passport','▣'],
-  media:['Media','Explore FundB videos and community media','▶'],
-  mining:['Mining','Read mining status, eligibility and participation details','⛏'],
-  wallet:['Wallet','View wallet information; custody functions are not yet activated','◈'],
-  wifiSecurity:['Wi-Fi','Check connection and device security information','⌁'],
-  tasks:['Tasks','Explore available missions and submit eligible tasks','✓'],
-  inbox:['Inbox','View messages and account notifications','✉'],
-  support:['Support','Get help or contact FundB support','?'],
-  referral:['Invite','View your referral code and invitation information','↗'],
-  how:['Guide','Learn how FundB works and how to get started','ⓘ'],
-  whitepaper:['Whitepaper','Read the FundB project overview and documentation','▤'],
-  account:['Account','Manage your profile and account settings','♙'],
-  gettingStarted:['Get Started','Follow the new-member setup and introduction','➜'],
-  privacy:['Privacy','Read privacy information and available controls','▣'],
-  trustCenter:['Trust Center','Review FundB safety and trust information','✓'],
-  roadmap:['Roadmap','Explore planned FundB development milestones','⌖']
- };
- nav.querySelectorAll('button[data-tab]').forEach(button=>{
-  const key=button.dataset.tab, item=items[key];
-  if(!item)return;
-  button.dataset.orbitLabel=item[0];
-  button.dataset.orbitDescription=item[1];
-  button.dataset.orbitIcon=item[2];
-  button.setAttribute('aria-label',item[0]+'. '+item[1]);
-  button.title=item[0]+' — '+item[1];
- });
-})();
-</script>
+<script type="module" src="./guardian-v2.mjs"></script>
 
 
-<script id="fundb-obsidian-command-center-init">
+
+
+
+<script id="fundb-global-navigation-runtime">
 (function(){
- const $=id=>document.getElementById(id),header=document.querySelector('#appShell>header'),memberBar=$('globalMemberBar');
- if(header&&memberBar)header.appendChild(memberBar);
- if(header&&!$('fundbTopMeta')){const meta=document.createElement('div');meta.id='fundbTopMeta';meta.className='fundb-top-meta';meta.innerHTML='<span class="fundb-country-pill" id="fundbCountryPill">🌍 Global</span><select class="fundb-top-language" id="fundbTopLanguageSelect" aria-label="Choose language"><option value="auto">Auto</option><option value="en">English</option><option value="ha">Hausa</option><option value="ig">Igbo</option><option value="yo">Yoruba</option><option value="fr">Français</option><option value="es">Español</option><option value="ar">العربية</option><option value="pt">Português</option><option value="sw">Kiswahili</option><option value="hi">हिन्दी</option><option value="zh-CN">中文</option><option value="de">Deutsch</option></select>';header.appendChild(meta);const original=$('fundbLanguageSelect'),top=$('fundbTopLanguageSelect');if(original&&top){top.value=original.value||'auto';top.addEventListener('change',()=>{original.value=top.value;original.dispatchEvent(new Event('change',{bubbles:true}));});original.addEventListener('change',()=>{top.value=original.value;});}}
- const country=$('guardianCountry'),pill=$('fundbCountryPill'),flag=code=>/^[A-Z]{2}$/.test(code||'')?String.fromCodePoint(...code.split('').map(c=>127397+c.charCodeAt(0))):'🌍';
- const updateCountry=()=>{if(pill){const code=country?.value||'',label=country?.selectedOptions?.[0]?.textContent?.trim()||'';pill.textContent=code?flag(code)+' '+label:'🌍 Global';}};country?.addEventListener('change',updateCountry);updateCountry();
- const quiz=$('quiz'),missions=$('tasks'),quizCard=quiz?.closest('.item');if(quizCard&&missions&&!missions.contains(quizCard)){quizCard.classList.add('fundb-quiz-card');missions.appendChild(quizCard);}
- const balance=$('balance');if(balance&&!balance.closest('.fundb-energy-ring')){const ring=document.createElement('div');ring.className='fundb-energy-ring';const core=document.createElement('div');core.className='fundb-energy-core';const caption=document.createElement('div');caption.className='fundb-energy-caption';caption.textContent='FUNDB · COMMUNITY BALANCE';balance.parentNode.insertBefore(ring,balance);ring.appendChild(core);core.append(caption,balance);}
- document.querySelectorAll('[data-open-fundb-page]').forEach(b=>b.addEventListener('click',()=>window.showTab?.(b.dataset.openFundbPage)));
- const address=$('fundbPublicWalletAddress'),saveAddress=$('saveFundbWalletAddress'),addressStatus=$('fundbWalletAddressStatus');if(address){try{address.value=localStorage.getItem('fundb_public_bep20_address_v1')||'';if(address.value&&addressStatus)addressStatus.textContent='Public address loaded from this device.';}catch(_){}}
- saveAddress?.addEventListener('click',()=>{const value=(address?.value||'').trim();if(value&&!/^0x[a-fA-F0-9]{40}$/.test(value)){if(addressStatus)addressStatus.textContent='Enter a valid 42-character 0x public address, or leave it blank to clear.';return;}try{if(value)localStorage.setItem('fundb_public_bep20_address_v1',value);else localStorage.removeItem('fundb_public_bep20_address_v1');if(addressStatus)addressStatus.textContent=value?'Public address saved on this device only.':'Saved public address cleared.';}catch(_){if(addressStatus)addressStatus.textContent='This browser could not save the address.';}});
- const inviteUrl=()=>{const code=($('refCode')?.textContent||'').trim(),url=new URL(location.href);url.search='';url.hash='';if(code&&code!=='FUNDB----'&&!code.startsWith('Sign in'))url.searchParams.set('ref',code);return url.toString();},shareText='Join me in the FundB global community. Participation is free.';
- const refreshShare=()=>{const url=inviteUrl(),encoded=encodeURIComponent(url),message=encodeURIComponent(shareText+' '+url);const wa=$('fundbShareWhatsApp'),tg=$('fundbShareTelegram'),x=$('fundbShareX');if(wa)wa.href='https://wa.me/?text='+message;if(tg)tg.href='https://t.me/share/url?url='+encoded+'&text='+encodeURIComponent(shareText);if(x)x.href='https://twitter.com/intent/tweet?text='+encodeURIComponent(shareText)+'&url='+encoded;};refreshShare();
- $('copyFundbInviteLink')?.addEventListener('click',async()=>{const status=$('fundbSquadShareStatus');try{await navigator.clipboard.writeText(inviteUrl());if(status)status.textContent='Your FundB invitation link was copied.';}catch(_){if(status)status.textContent='Copy is unavailable here. Copy this link: '+inviteUrl();}});
- const ref=$('refCode');if(ref&&window.MutationObserver)new MutationObserver(refreshShare).observe(ref,{childList:true,subtree:true,characterData:true});
+ const $=id=>document.getElementById(id),drawer=$('fundbGlobalDrawer'),scrim=$('fundbDrawerScrim'),header=document.querySelector('#appShell>header'),profile=$('globalMemberBar');
+ if(header&&profile)header.appendChild(profile);
+ function openMenu(){drawer?.classList.add('open');drawer?.setAttribute('aria-hidden','false');if(scrim)scrim.hidden=false;$('fundbMenuToggle')?.setAttribute('aria-expanded','true');document.body.style.overflow='hidden';}
+ function closeMenu(){drawer?.classList.remove('open');drawer?.setAttribute('aria-hidden','true');if(scrim)scrim.hidden=true;$('fundbMenuToggle')?.setAttribute('aria-expanded','false');document.body.style.overflow='';}
+ $('fundbMenuToggle')?.addEventListener('click',openMenu);$('fundbDockMenu')?.addEventListener('click',openMenu);$('fundbDrawerClose')?.addEventListener('click',closeMenu);scrim?.addEventListener('click',closeMenu);
+ drawer?.querySelectorAll('button[data-tab]').forEach(b=>b.addEventListener('click',closeMenu));
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu();});
+ $('fundbLanguageShortcut')?.addEventListener('click',()=>{window.showTab?.('account');closeMenu();setTimeout(()=>{$('languageSettings')?.scrollIntoView({behavior:'smooth',block:'start'});$('fundbLanguageSelect')?.focus({preventScroll:true});},120);});
+ window.fundbOpenAllPages=openMenu;
 })();
 </script>
 </body></html>
