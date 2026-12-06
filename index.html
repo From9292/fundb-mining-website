@@ -933,6 +933,22 @@ body{background:radial-gradient(ellipse at 50% -12%,#242a3a 0,#12141a 55%)!impor
 .fundb-striker{background:#1a2230!important;border:1px solid #354257!important;color:#fff!important;border-radius:16px!important}.fundb-striker img{width:54px;height:62px;object-fit:cover;border-radius:12px;background:#2c3443}.fundb-striker svg{width:54px;height:62px}
 @media(max-width:430px){.fundb-resource-bar{gap:5px;padding:7px 9px}.fundb-resource-pill{padding:7px 6px}.fundb-resource-pill strong{font-size:10px}.fundb-wheel-labels span{font-size:10px}.fundb-wheel-labels span:nth-child(n){transform-origin:50% 12px}.fundb-wheel-labels span:nth-child(1){transform:rotate(22.5deg) translateY(-105px)}.fundb-wheel-labels span:nth-child(2){transform:rotate(67.5deg) translateY(-105px)}.fundb-wheel-labels span:nth-child(3){transform:rotate(112.5deg) translateY(-105px)}.fundb-wheel-labels span:nth-child(4){transform:rotate(157.5deg) translateY(-105px)}.fundb-wheel-labels span:nth-child(5){transform:rotate(202.5deg) translateY(-105px)}.fundb-wheel-labels span:nth-child(6){transform:rotate(247.5deg) translateY(-105px)}.fundb-wheel-labels span:nth-child(7){transform:rotate(292.5deg) translateY(-105px)}.fundb-wheel-labels span:nth-child(8){transform:rotate(337.5deg) translateY(-105px)}}
 @media(prefers-reduced-motion:reduce){.fundb-wheel,.fundb-training-runner{transition:none;animation:none}}
+</style><style id="fundb-native-dark-redesign-v2">
+#appShell .fundb-game-panel:not([hidden]){position:fixed!important;inset:0!important;z-index:1200!important;overflow-y:auto!important;overscroll-behavior:contain;background:radial-gradient(ellipse at 50% 0,#263047,#12141a 60%)!important;border:0!important;border-radius:0!important;margin:0!important;padding:86px 14px calc(28px + env(safe-area-inset-bottom))!important;box-shadow:none!important}
+body.fundb-game-active #appShell .bottom-nav,body.fundb-game-active #appShell .fundb-return-mining-pill{display:none!important}
+body.fundb-game-active #appShell .fundb-resource-bar{position:fixed!important;top:0!important;left:0!important;right:0!important;z-index:1300!important;width:100%!important;max-width:none!important;padding-top:max(8px,env(safe-area-inset-top))!important;background:rgba(18,20,26,.96)!important}
+body.fundb-game-active #appShell .fundb-resource-back{display:block!important}
+#appShell .fundb-striker-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+#appShell .fundb-striker{display:flex!important;align-items:center!important;gap:9px!important;text-align:left!important;padding:10px!important;min-width:0!important}
+#appShell .fundb-striker span{min-width:0!important;display:flex!important;flex-direction:column!important;gap:3px!important}
+#appShell .fundb-striker small{font-size:9px!important;line-height:1.35!important}
+#appShell .fundb-game-hud{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}
+#appShell .fundb-game-hud span{background:#202a3a!important;border:1px solid #39475e!important;border-radius:12px!important;padding:9px!important;color:#fbbf24!important;font-size:11px!important;font-weight:900!important}
+#appShell #zombieCanvas,#appShell #penaltyCanvas{display:block!important;width:100%!important;height:auto!important;border-radius:18px!important;border:1px solid #46546b!important;background:#0e1722!important;touch-action:none!important}
+#appShell .fundb-wheel-stage{max-width:350px}
+#appShell .fundb-wheel-labels span{color:#20180c!important}
+#appShell .fundb-training-stats{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+@media(max-width:390px){#appShell .fundb-striker-grid{grid-template-columns:1fr!important}#appShell .fundb-training-stats strong{font-size:15px}}
 </style></head>
 <body>
 <section id="fundbIntro" aria-label="FundB loading screen">
@@ -1182,7 +1198,7 @@ body{background:radial-gradient(ellipse at 50% -12%,#242a3a 0,#12141a 55%)!impor
  </div>
  <div class="fundb-arcade-card" id="fundbTrainingCard">
   <div class="fundb-arcade-heading"><span class="fundb-arcade-icon">⚡</span><div><div class="eyebrow">Skill drill · 30 seconds</div><h2>Striker Speed Training</h2></div><span class="fundb-live-dot">DRILL</span></div>
-  <div class="fundb-training-stats"><div><small>TIME</small><strong id="fundbTrainingTime">0:30</strong></div><div><small>DRILL SCORE</small><strong id="fundbTrainingScore">0</strong></div><div><small>PREVIEW XP</small><strong id="fundbTrainingXp">0</strong></div></div>
+  <div class="fundb-training-stats"><div><small>TIME</small><strong id="fundbTrainingTime">0:30</strong></div><div><small>DRILL SCORE</small><strong id="fundbTrainingScore">0</strong></div><div><small>TRAINING LVL</small><strong id="fundbTrainingLevel">1</strong></div><div><small>PREVIEW XP</small><strong id="fundbTrainingXp">0</strong></div></div>
   <div class="fundb-training-track"><span id="fundbTrainingProgress"></span></div>
   <div class="fundb-training-stadium" id="fundbTrainingTapZone" role="button" tabindex="0" aria-label="Tap rapidly to train your striker"><div class="fundb-training-lights"></div><div class="fundb-training-runner">🏃‍♂️</div><strong>SPRINT DRILL</strong><small>Tap rapidly to accelerate</small></div>
   <div class="row"><button type="button" class="primary" id="fundbTrainingStart">Start 30-second drill</button><button type="button" class="secondary" id="fundbTrainingReset">Reset</button></div>
