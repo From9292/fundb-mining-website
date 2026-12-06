@@ -2639,7 +2639,7 @@ byId('resetPasswordBtn').addEventListener('click', async()=>{
  ['Live streaming','Audio & video calls','Creator and platform revenue','FundB Games'].forEach(hideByHeading);
  const platform=document.getElementById('fundbMediaPlatform');if(platform)platform.hidden=true;
  if(!inside.querySelector('#fundbMediaRoadmapBanner')){
-  const banner=document.createElement('div');banner.className='card';banner.id='fundbMediaRoadmapBanner';banner.innerHTML='<div class="eyebrow">FundB ecosystem</div><strong>🚀 Ecosystem Roadmap — Coming Soon</strong><p class="muted">Car racing, Spin Wheel, live streaming, audio/video calls and video uploads will appear here when their services, moderation and safety controls are ready.</p><button type="button" class="secondary" id="fundbMediaRoadmapLink">View roadmap</button>';
+  const banner=document.createElement('div');banner.className='card';banner.id='fundbMediaRoadmapBanner';banner.innerHTML='<div class="eyebrow">FundB ecosystem</div><strong>🚀 Ecosystem Roadmap — Coming Soon</strong><p class="muted">Zombie Highway Run and Global Penalty Shootout are playable preview games in the FundB Games menu. Preview Game XP is device-local tracking only, capped daily and has no cash or token value. Streaming, audio/video calls and video uploads remain on the roadmap.</p><button type="button" class="secondary" id="fundbMediaRoadmapLink">View roadmap</button>';
   inside.insertBefore(banner,inside.firstChild);
   banner.querySelector('button').addEventListener('click',()=>window.showTab?.('roadmap'));
  }
