@@ -778,6 +778,65 @@ body{background:var(--fb-bg)!important;color:var(--fb-text)!important;font-famil
 #appShell #media>div:first-child h2,#appShell #media>div:first-child p:not(#mediaLanguageStatus),#appShell #media>div:first-child label,#appShell #media>div:first-child button{display:none!important}
 #appShell #media>div:first-child select{margin:0!important;background:#fff!important;color:#263748!important}
 </style>
+<style id="fundb-global-color-system-v2">
+:root{
+ --fb-canvas:#F8FAFC;--fb-surface:#FFFFFF;--fb-border:#E2E8F0;--fb-shadow:0 4px 12px rgba(15,23,42,.05);
+ --fb-amber:#F59E0B;--fb-amber-hover:#D97706;--fb-amber-soft:#FEF3C7;
+ --fb-ink:#0F172A;--fb-body:#475569;--fb-emerald:#10B981;--fb-emerald-soft:#D1FAE5;
+ --fb-blue:#3B82F6;--fb-indigo:#4F46E5;--fb-reading:#F1F5F9;--fb-disabled:#94A3B8;
+}
+body{background:var(--fb-canvas)!important;color:var(--fb-ink)!important}
+#appShell{color:var(--fb-ink)}
+#appShell .card,#appShell .item,#appShell .stat{background:var(--fb-surface)!important;color:var(--fb-ink)!important;border:1px solid var(--fb-border)!important;border-radius:16px!important;box-shadow:var(--fb-shadow)!important}
+#appShell .card{padding:16px!important}
+#appShell h1,#appShell h2,#appShell h3,#appShell strong{color:var(--fb-ink)}
+#appShell p,#appShell .muted,#appShell .unit{color:var(--fb-body)!important}
+#appShell .eyebrow{color:#64748B!important}
+#appShell .primary{background:var(--fb-amber)!important;border-color:var(--fb-amber)!important;color:#1F2937!important;box-shadow:none!important}
+#appShell .primary:hover{background:var(--fb-amber-hover)!important}
+#appShell .secondary{background:#fff!important;color:#334155!important;border:1px solid var(--fb-border)!important}
+#appShell .notice{background:#FFFBEB!important;border:1px solid #FDE68A!important;color:#78350F!important}
+#appShell .progress .bar,#appShell .fundb-progress-fill{background:var(--fb-emerald)!important}
+#appShell #fundb-preview-status{background:#FFFBEB;border-color:#FDE68A;color:#78350F}
+#appShell #fundb-preview-status small{color:#92400E}
+#appShell #home>.card:has(#balance){background:linear-gradient(135deg,#0F172A 0%,#1E293B 100%)!important;border:1px solid rgba(245,158,11,.4)!important;color:#fff!important}
+#appShell #home>.card:has(#balance) .eyebrow,#appShell #home>.card:has(#balance) .unit{color:#CBD5E1!important}
+#appShell #home #balance{color:var(--fb-amber)!important}
+#appShell #home>.card:has(#balance) .fundb-checkin-preview{background:var(--fb-amber)!important;color:#1F2937!important}
+#appShell #fundb-community-team-card .fundb-community-invite-banner{background:var(--fb-amber-soft)!important;border-color:#FCD34D}
+#appShell #fundb-community-team-card .fundb-community-invite-banner button{color:var(--fb-amber-hover)!important}
+#appShell #fundb-community-team-card .fundb-community-left,#appShell #fundb-community-team-card .fundb-community-right{background:#fff!important;border-color:var(--fb-border)!important}
+#appShell #fundb-community-team-card .fundb-team-mascot{color:var(--fb-blue)}
+#appShell #tasks .card .progress .bar,#appShell #tasks .progress .bar{background:var(--fb-emerald)!important}
+#appShell #tasks .pill{background:var(--fb-emerald-soft);color:#065F46;border-color:#A7F3D0}
+#appShell #media .card,#appShell #mediaInside .card{background:#fff!important}
+#appShell #fundbOriginalBlockchainGuides article{background:var(--fb-reading)!important}
+#appShell #fundbOriginalBlockchainGuides .eyebrow,#appShell #fundbMediaRoadmapBanner .eyebrow{color:var(--fb-indigo)!important}
+#appShell #wallet #walletBalance{background:#0F172A!important;border:1px solid rgba(245,158,11,.4);color:var(--fb-amber)!important}
+#appShell .fundb-wallet-actions{background:#0F172A}
+#appShell .fundb-wallet-actions button{color:var(--fb-disabled)!important;border-color:#475569!important;background:#334155!important}
+#appShell #trustCenter .card,#appShell #whitepaper .card,#appShell #wifiSecurity .card,#appShell #account .card,#appShell #privacy .card{background:#fff!important}
+#appShell #trustCenter .notice,#appShell #whitepaper .notice,#appShell #wifiSecurity .notice,#appShell #account .notice,#appShell #privacy .notice{background:#FFFBEB!important}
+#appShell #trustCenter .pill{background:var(--fb-emerald-soft);color:#065F46}
+#appShell .fundb-page-directory{display:none!important}
+#appShell .fundb-page-back{display:none!important}
+@media(prefers-color-scheme:dark){
+ :root:not([data-fundb-theme]){--fb-canvas:#0F172A;--fb-surface:#172235;--fb-border:#334155;--fb-ink:#F8FAFC;--fb-body:#CBD5E1;--fb-reading:#1E293B}
+ :root:not([data-fundb-theme]) body{background:var(--fb-canvas)!important;color:var(--fb-ink)!important}
+ :root:not([data-fundb-theme]) #appShell .card,:root:not([data-fundb-theme]) #appShell .item,:root:not([data-fundb-theme]) #appShell .stat{background:var(--fb-surface)!important;color:var(--fb-ink)!important}
+ :root:not([data-fundb-theme]) #appShell h1,:root:not([data-fundb-theme]) #appShell h2,:root:not([data-fundb-theme]) #appShell h3,:root:not([data-fundb-theme]) #appShell strong{color:var(--fb-ink)}
+}
+</style>
+<style id="fundb-return-mining-box-styles">
+#fundbReturnMiningDashboard{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);width:calc(100% - 32px);max-width:440px;min-height:66px;z-index:900;display:none;align-items:center;gap:11px;padding:10px 13px;border:1.5px solid #F59E0B;border-radius:14px;background:#0F172A;color:#fff;box-shadow:0 10px 25px rgba(15,23,42,.22);text-align:left;cursor:pointer}
+#fundbReturnMiningDashboard .fundb-return-icon{display:grid;place-items:center;width:40px;height:40px;flex:0 0 40px;border-radius:50%;background:#FEF3C7;color:#D97706;font-size:23px}
+#fundbReturnMiningDashboard .fundb-return-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+#fundbReturnMiningDashboard .fundb-return-copy strong{font-size:13px;line-height:1.25;color:#fff!important}
+#fundbReturnMiningDashboard .fundb-return-copy small{font-size:10px;line-height:1.3;color:#F59E0B}
+#fundbReturnMiningDashboard .fundb-return-arrow{font-size:24px;font-weight:900;color:#F59E0B}
+#fundbReturnMiningDashboard:focus-visible{outline:3px solid #FDE68A;outline-offset:3px}
+@media(max-width:360px){#fundbReturnMiningDashboard{gap:8px;padding:9px 10px}#fundbReturnMiningDashboard .fundb-return-copy strong{font-size:11px}#fundbReturnMiningDashboard .fundb-return-copy small{font-size:9px}}
+</style>
 </head>
 <body>
 <section id="fundbIntro" aria-label="FundB loading screen">
@@ -985,13 +1044,7 @@ body{background:var(--fb-bg)!important;color:var(--fb-text)!important;font-famil
   <div id="fbmCapturePreview" class="fbm-capture-preview" hidden aria-live="polite"><img id="fbmCaptureImage" alt="Photo preview" hidden><video id="fbmCaptureVideo" controls playsinline hidden></video><p id="fbmCaptureStatus" class="fbm-muted"></p><button type="button" class="secondary" onclick="clearFundBMediaCapture()">Clear preview</button></div>
   <p class="fbm-muted">Camera access depends on your browser and phone permissions. Nothing is uploaded or published by these buttons.</p>
  </div>
- <div class="fbm-charge-card">
-  <div class="fbm-charge-heading"><span class="fbm-charge-symbol" aria-hidden="true">⚡</span><div><h3>Phone charging participation</h3><p>Check whether your phone reports that it is connected to power.</p></div></div>
-  <div class="fbm-charge-rate">0.001 FUNDB <span>per verified charging hour · proposed rate</span></div>
-  <button type="button" id="fbmChargeCheckButton" class="fbm-charge-button" onclick="checkFundBChargingStatus()">⚡ Check charging status</button>
-  <p id="fbmChargeStatus" class="fbm-charge-status" role="status">Not checked. Charging rewards are not active and no FUNDB will be credited.</p>
-  <p class="fbm-charge-note">A browser charging indicator is not proof of a full verified hour. Any future rewards require server-side verification, anti-fraud controls and a funded reward reserve. This pilot does not earn or credit tokens.</p>
- </div>
+
  <div class="fbm-grid"><div class="fbm-tile"><strong>▶ Watch videos</strong><span class="fbm-muted">Long-form and short-form video feeds</span></div><div class="fbm-tile"><strong>＋ Create</strong><span class="fbm-muted">Upload original videos and manage drafts</span></div><div class="fbm-tile"><strong>♡ Follow creators</strong><span class="fbm-muted">Build a personal subscriptions feed</span></div><div class="fbm-tile"><strong>▥ Creator Studio</strong><span class="fbm-muted">Manage content and verified analytics</span></div></div><div class="fbm-status" style="margin-top:12px" role="status">Media platform setup preview: global publishing, playback, comments, likes, subscriptions and live analytics will activate after secure video hosting and the shared media database are connected. No fake public posts or view counts are displayed.</div><div class="item"><h3>Prepare your first video</h3><p class="fbm-muted">Select a video to preview on this device and save its details as a private draft. The video itself is not uploaded in this preview.</p><button type="button" class="primary" onclick="showFundBMediaPanel('upload')">Prepare a video</button></div></section>
  <section class="fbm-panel" id="fbmPanelExplore" hidden><div class="item"><h3>Explore FundB Media</h3><label for="fbmExploreSearch">Search videos and creators</label><input id="fbmExploreSearch" type="search" placeholder="Search titles, topics or channels" style="width:100%;padding:12px;border:1px solid #d7c9e5;border-radius:10px" oninput="document.getElementById('fbmExploreStatus').textContent=this.value?'Search will run when the public media index is connected.':'Browse categories when the media index is connected.'"><p class="fbm-muted" id="fbmExploreStatus">The public video catalogue is not connected yet. No sample videos are presented as real uploads.</p></div><div class="fbm-grid"><div class="fbm-tile">Learning & tutorials</div><div class="fbm-tile">Technology</div><div class="fbm-tile">Culture & lifestyle</div><div class="fbm-tile">Gaming</div><div class="fbm-tile">News & discussion</div><div class="fbm-tile">Music & creativity</div></div></section>
  <section class="fbm-panel" id="fbmPanelShorts" hidden><div class="item"><h3>Short videos</h3><p class="fbm-muted">A vertical swipe feed will be enabled with the video delivery service. Creators will be able to publish short clips alongside full-length videos.</p></div></section>
@@ -1156,7 +1209,106 @@ body{background:var(--fb-bg)!important;color:var(--fb-text)!important;font-famil
   <label for="fundbLanguageSelect">🌍 Select your language</label>
   <select id="fundbLanguageSelect" aria-label="Select FundB display language" style="width:100%;padding:13px;background:#090909;border:1px solid #8a6b30;border-radius:14px;color:#ffe39a;font-size:15px;margin:8px 0 10px">
    <option value="auto">🌐 Automatic — use my device language</option>
-   <option value="en">🌐 </option>293<option value="af">🌐 </option>333<option value="sq">🌐 </option>370<option value="am">🌐 </option>414<option value="ar">🌐 </option>456<option value="hy">🌐 </option>500<option value="az">🌐 </option>546<option value="eu">🌐 </option>598<option value="be">🌐 </option>642<option value="bn">🌐 </option>693<option value="bs">🌐 </option>736<option value="bg">🌐 </option>782<option value="my">🌐 </option>831<option value="ca">🌐 </option>875<option value="zh-CN">🌐 </option>919<option value="zh-TW">🌐 </option>977<option value="hr">🌐 </option>1036<option value="cs">🌐 </option>1083<option value="da">🌐 </option>1126<option value="nl">🌐 </option>1168<option value="et">🌐 </option>1214<option value="tl">🌐 </option>1258<option value="fi">🌐 </option>1305<option value="fr">🌐 </option>1348<option value="gl">🌐 </option>1393<option value="ka">🌐 </option>1438<option value="de">🌐 </option>1484<option value="el">🌐 </option>1528<option value="gu">🌐 </option>1572<option value="ht">🌐 </option>1618<option value="ha">🌐 </option>1677<option value="he">🌐 </option>1710<option value="hi">🌐 </option>1752<option value="hu">🌐 </option>1794<option value="is">🌐 </option>1840<option value="ig">🌐 </option>1888<option value="id">🌐 </option>1920<option value="ga">🌐 </option>1964<option value="it">🌐 </option>2007<option value="ja">🌐 </option>2053<option value="jv">🌐 </option>2095<option value="kn">🌐 </option>2143<option value="kk">🌐 </option>2186<option value="km">🌐 </option>2230<option value="rw">🌐 </option>2271<option value="ko">🌐 </option>2325<option value="ku">🌐 </option>2365<option value="ky">🌐 </option>2408<option value="lo">🌐 </option>2453<option value="la">🌐 </option>2490<option value="lv">🌐 </option>2523<option value="lt">🌐 </option>2569<option value="lb">🌐 </option>2618<option value="mk">🌐 </option>2676<option value="mg">🌐 </option>2727<option value="ms">🌐 </option>2763<option value="ml">🌐 </option>2812<option value="mt">🌐 </option>2858<option value="mi">🌐 </option>2901<option value="mr">🌐 </option>2949<option value="mn">🌐 </option>2992<option value="ne">🌐 </option>3038<option value="no">🌐 </option>3081<option value="or">🌐 </option>3126<option value="ps">🌐 </option>3166<option value="fa">🌐 </option>3207<option value="pl">🌐 </option>3250<option value="pt">🌐 </option>3293<option value="pa">🌐 </option>3343<option value="ro">🌐 </option>3387<option value="ru">🌐 </option>3432<option value="sm">🌐 </option>3477<option value="gd">🌐 </option>3526<option value="sr">🌐 </option>3580<option value="st">🌐 </option>3624<option value="sn">🌐 </option>3669<option value="sd">🌐 </option>3713<option value="si">🌐 </option>3754<option value="sk">🌐 </option>3797<option value="sl">🌐 </option>3844<option value="so">🌐 </option>3895<option value="es">🌐 </option>3940<option value="su">🌐 </option>3985<option value="sw">🌐 </option>4035<option value="sv">🌐 </option>4082<option value="tg">🌐 </option>4127<option value="ta">🌐 </option>4169<option value="tt">🌐 </option>4210<option value="te">🌐 </option>4253<option value="th">🌐 </option>4296<option value="tr">🌐 </option>4334<option value="tk">🌐 </option>4378<option value="uk">🌐 </option>4425<option value="ur">🌐 </option>4475<option value="uz">🌐 </option>4514<option value="vi">🌐 </option>4556<option value="cy">🌐 </option>4607<option value="xh">🌐 </option>4650<option value="yo">🌐 </option>4694<option value="zu">🌐 </option>4737
+   <option value="en">English</option>
+   <option value="af">Afrikaans</option>
+   <option value="sq">Albanian</option>
+   <option value="am">Amharic</option>
+   <option value="ar">العربية (Arabic)</option>
+   <option value="hy">Armenian</option>
+   <option value="az">Azerbaijani</option>
+   <option value="eu">Basque</option>
+   <option value="be">Belarusian</option>
+   <option value="bn">বাংলা (Bengali)</option>
+   <option value="bs">Bosnian</option>
+   <option value="bg">Bulgarian</option>
+   <option value="my">Burmese</option>
+   <option value="ca">Catalan</option>
+   <option value="zh-CN">简体中文 (Chinese Simplified)</option>
+   <option value="zh-TW">繁體中文 (Chinese Traditional)</option>
+   <option value="hr">Croatian</option>
+   <option value="cs">Czech</option>
+   <option value="da">Danish</option>
+   <option value="nl">Dutch</option>
+   <option value="et">Estonian</option>
+   <option value="tl">Filipino</option>
+   <option value="fi">Finnish</option>
+   <option value="fr">Français</option>
+   <option value="gl">Galician</option>
+   <option value="ka">Georgian</option>
+   <option value="de">Deutsch</option>
+   <option value="el">Greek</option>
+   <option value="gu">Gujarati</option>
+   <option value="ht">Haitian Creole</option>
+   <option value="ha">Hausa</option>
+   <option value="he">עברית (Hebrew)</option>
+   <option value="hi">हिन्दी (Hindi)</option>
+   <option value="hu">Hungarian</option>
+   <option value="is">Icelandic</option>
+   <option value="ig">Igbo</option>
+   <option value="id">Indonesian</option>
+   <option value="ga">Irish</option>
+   <option value="it">Italiano</option>
+   <option value="ja">日本語 (Japanese)</option>
+   <option value="jv">Javanese</option>
+   <option value="kn">Kannada</option>
+   <option value="kk">Kazakh</option>
+   <option value="km">Khmer</option>
+   <option value="rw">Kinyarwanda</option>
+   <option value="ko">한국어 (Korean)</option>
+   <option value="ku">Kurdish</option>
+   <option value="ky">Kyrgyz</option>
+   <option value="lo">Lao</option>
+   <option value="la">Latin</option>
+   <option value="lv">Latvian</option>
+   <option value="lt">Lithuanian</option>
+   <option value="lb">Luxembourgish</option>
+   <option value="mk">Macedonian</option>
+   <option value="mg">Malagasy</option>
+   <option value="ms">Malay</option>
+   <option value="ml">Malayalam</option>
+   <option value="mt">Maltese</option>
+   <option value="mi">Māori</option>
+   <option value="mr">Marathi</option>
+   <option value="mn">Mongolian</option>
+   <option value="ne">Nepali</option>
+   <option value="no">Norwegian</option>
+   <option value="or">Odia</option>
+   <option value="ps">Pashto</option>
+   <option value="fa">فارسی (Persian)</option>
+   <option value="pl">Polski</option>
+   <option value="pt">Português</option>
+   <option value="pa">Punjabi</option>
+   <option value="ro">Romanian</option>
+   <option value="ru">Русский</option>
+   <option value="sm">Samoan</option>
+   <option value="gd">Scots Gaelic</option>
+   <option value="sr">Serbian</option>
+   <option value="st">Sesotho</option>
+   <option value="sn">Shona</option>
+   <option value="sd">Sindhi</option>
+   <option value="si">Sinhala</option>
+   <option value="sk">Slovak</option>
+   <option value="sl">Slovenian</option>
+   <option value="so">Somali</option>
+   <option value="es">Español</option>
+   <option value="su">Sundanese</option>
+   <option value="sw">Kiswahili</option>
+   <option value="sv">Swedish</option>
+   <option value="tg">Tajik</option>
+   <option value="ta">தமிழ் (Tamil)</option>
+   <option value="tt">Tatar</option>
+   <option value="te">తెలుగు (Telugu)</option>
+   <option value="th">ไทย (Thai)</option>
+   <option value="tr">Türkçe</option>
+   <option value="tk">Turkmen</option>
+   <option value="uk">Українська</option>
+   <option value="ur">اردو (Urdu)</option>
+   <option value="uz">Uzbek</option>
+   <option value="vi">Tiếng Việt</option>
+   <option value="cy">Welsh</option>
+   <option value="xh">Xhosa</option>
+   <option value="yo">Yorùbá</option>
+   <option value="zu">Zulu</option>
   </select>
   <p class="muted" id="fundbLanguageStatus" role="status" aria-live="polite">English is the original FundB language. Translation is provided by Google Translate and may not be perfect. Please check important safety, privacy and financial information carefully.</p>
   <div id="google_translate_element" aria-hidden="true" style="position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden"></div>
@@ -1355,18 +1507,6 @@ function previewFundBMediaCapture(input,kind){
  if(kind==='photo'){video.hidden=true;video.pause();video.removeAttribute('src');img.src=fundbMediaCaptureUrl;img.hidden=false}
  else{img.hidden=true;img.removeAttribute('src');video.src=fundbMediaCaptureUrl;video.hidden=false}
  status.textContent=file.name+' · '+(file.size/1048576).toFixed(1)+' MB · private local preview only. Not uploaded.';
-}
-async function checkFundBChargingStatus(){
- const status=document.getElementById('fbmChargeStatus'),button=document.getElementById('fbmChargeCheckButton');
- if(!status||!button)return;
- button.disabled=true;button.textContent='Checking phone status…';
- try{
-  if(!navigator.getBattery){status.textContent='Your browser does not expose a charging-status sensor. No charging session or reward has started.';return}
-  const battery=await navigator.getBattery();
-  const percent=Math.round(battery.level*100);
-  status.textContent=(battery.charging?'Your phone reports that it is connected to power':'Your phone does not currently report charging')+' · battery '+percent+'%. This is a device reading only; verified hours and FUNDB credits are not active.';
- }catch(error){status.textContent='Charging status is unavailable on this device or browser. No session or reward has started.'}
- finally{button.disabled=false;button.textContent='⚡ Check charging status'}
 }
 const FUNDB_MEDIA_DRAFTS_KEY='fundb_media_video_drafts_v1';const FUNDB_MEDIA_CHANNEL_KEY='fundb_media_channel_v1';let fundbMediaPreviewUrl='';
 function showFundBMediaPanel(name){
@@ -2457,10 +2597,10 @@ byId('resetPasswordBtn').addEventListener('click', async()=>{
   gameCard.remove();
  }
  const hideByHeading=(heading)=>{[...inside.querySelectorAll('.card')].filter(card=>card.querySelector('h2')?.textContent.trim().toLowerCase()===heading.toLowerCase()).forEach(card=>card.hidden=true);};
- ['Live streaming','Audio & video calls','Creator and platform revenue'].forEach(hideByHeading);
+ ['Live streaming','Audio & video calls','Creator and platform revenue','FundB Games'].forEach(hideByHeading);
  const platform=document.getElementById('fundbMediaPlatform');if(platform)platform.hidden=true;
  if(!inside.querySelector('#fundbMediaRoadmapBanner')){
-  const banner=document.createElement('div');banner.className='card';banner.id='fundbMediaRoadmapBanner';banner.innerHTML='<div class="eyebrow">FundB ecosystem</div><strong>🚀 Ecosystem Roadmap — Coming Soon</strong><p class="muted">Video publishing, live streaming, creator tools, multiplayer games and audio/video calls will appear here when their services and safety controls are ready.</p><button type="button" class="secondary" id="fundbMediaRoadmapLink">View roadmap</button>';
+  const banner=document.createElement('div');banner.className='card';banner.id='fundbMediaRoadmapBanner';banner.innerHTML='<div class="eyebrow">FundB ecosystem</div><strong>🚀 Ecosystem Roadmap — Coming Soon</strong><p class="muted">Car racing, Spin Wheel, live streaming, audio/video calls and video uploads will appear here when their services, moderation and safety controls are ready.</p><button type="button" class="secondary" id="fundbMediaRoadmapLink">View roadmap</button>';
   inside.insertBefore(banner,inside.firstChild);
   banner.querySelector('button').addEventListener('click',()=>window.showTab?.('roadmap'));
  }
@@ -2481,6 +2621,20 @@ byId('resetPasswordBtn').addEventListener('click', async()=>{
  const history=[...root.querySelectorAll('.item')].find(el=>el.querySelector('#transactionHistoryList'));
  const items=[...root.querySelectorAll(':scope>.item')].filter(el=>el!==history);
  if(items.length){const details=document.createElement('details');details.className='fundb-wallet-details';details.innerHTML='<summary>Security, custody and transfer information</summary>';items.forEach(el=>details.append(el));const notice=root.querySelector('.notice');if(notice)details.prepend(notice);root.insertBefore(details,history||root.lastElementChild);}
+})();
+</script>
+<script id="fundb-global-return-and-page-theme">
+(() => {
+ const shell=document.getElementById('appShell');if(!shell)return;
+ let back=document.getElementById('fundbReturnMiningDashboard');
+ if(!back){back=document.createElement('button');back.type='button';back.id='fundbReturnMiningDashboard';back.className='fundb-return-mining';back.innerHTML='<span class="fundb-return-icon" aria-hidden="true">⛏</span><span class="fundb-return-copy"><strong>Return to Mining Dashboard</strong><small>Tap to view 24h session &amp; FUNDB balance</small></span><span class="fundb-return-arrow" aria-hidden="true">→</span>';back.addEventListener('click',()=>{window.showTab?.('home');window.scrollTo({top:0,behavior:'smooth'});});document.body.append(back);}
+ const original=window.showTab;
+ if(typeof original==='function'&&!original.__fundbReturnWrapped){
+  const wrapped=function(id){const result=original(id);const isDashboard=id==='home'||id==='mining';back.style.display=isDashboard?'none':'flex';shell.dataset.pageTheme=id||'home';return result;};
+  wrapped.__fundbReturnWrapped=true;window.showTab=wrapped;
+ }
+ const active=document.querySelector('main>section:not([hidden])');
+ const current=active?.id||'home';back.style.display=(current==='home'||current==='mining'||document.getElementById('authGate')?.hidden===false)?'none':'flex';shell.dataset.pageTheme=current;
 })();
 </script>
 </body></html>
