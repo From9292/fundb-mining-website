@@ -713,6 +713,38 @@ body{background:var(--fb-bg)!important;color:var(--fb-text)!important;font-famil
 @media(min-width:700px){#appShell main{padding-left:24px;padding-right:24px}#appShell>header{padding-left:24px;padding-right:24px}}
 @media(max-width:380px){#appShell .fundb-highlight-grid{grid-template-columns:1fr}#appShell #mining .fundb-mining-preview-ring{width:190px;height:190px}}
 </style>
+<style id="fundb-clean-community-and-preview-mining">
+#appShell .fundb-community-team-card{padding:12px!important;overflow:hidden}
+#appShell .fundb-community-invite-banner{display:flex;align-items:center;gap:10px;padding:12px;background:#fff5df;border:1px solid #f1dfb9;border-radius:15px}
+#appShell .fundb-invite-icon{display:grid;place-items:center;width:40px;height:40px;flex:0 0 40px;border-radius:50%;background:#ffe8b6;color:#a36a09;font-size:20px}
+#appShell .fundb-community-invite-banner>div{min-width:0;flex:1}
+#appShell .fundb-community-invite-banner strong{display:block;font-size:13px;color:#493718}
+#appShell .fundb-community-invite-banner small{display:block;font-size:10px;line-height:1.4;color:#806d4c;margin-top:3px}
+#appShell .fundb-community-invite-banner button{padding:8px 10px;min-height:36px;background:transparent!important;color:#bd7610!important;white-space:nowrap;font-size:12px}
+#appShell .fundb-community-bottom{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}
+#appShell .fundb-community-left,#appShell .fundb-community-right{position:relative;min-width:0;padding:12px;border:1px solid #e7ebef;border-radius:15px;background:#fafbfd}
+#appShell .fundb-community-member{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+#appShell #fundb-community-avatar{width:42px;height:42px;flex:0 0 42px;border:2px solid #e4c26d}
+#appShell .fundb-community-member strong{font-size:12px;color:#253445}
+#appShell .fundb-verified-mark{display:inline-grid;place-items:center;width:15px;height:15px;margin-left:4px;border-radius:50%;background:#e4ebf0;color:#728091;font-size:10px}
+#appShell .fundb-community-mini-stat{display:flex;align-items:center;gap:7px;margin:7px 0;color:#718091}
+#appShell .fundb-community-mini-stat>span{font-size:16px}
+#appShell .fundb-community-mini-stat strong{font-size:12px;color:#263748}
+#appShell .fundb-community-mini-stat small{font-size:10px;color:#82909d}
+#appShell .fundb-community-greeting{display:block;font-size:10px;color:#718091;line-height:1.4;margin-top:8px}
+#appShell .fundb-community-right{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+#appShell .fundb-community-team{display:flex;flex-direction:column;align-items:center;gap:3px;width:100%;padding:4px;background:transparent!important;border:0!important;color:#263748!important}
+#appShell .fundb-team-mascot{position:relative;font-size:30px}
+#appShell .fundb-team-mascot i{position:absolute;right:-2px;top:0;width:9px;height:9px;border-radius:50%;background:#e05252;border:2px solid white}
+#appShell .fundb-community-team strong{font-size:14px}
+#appShell .fundb-community-team small{font-size:10px;color:#758291}
+#appShell .fundb-community-ping{position:relative;width:100%;min-height:36px;padding:8px;background:#fff1e6!important;border:1px solid #f3ddc9!important;color:#9d571d!important;font-size:10px}
+#appShell .fundb-ping-ribbon{position:absolute;right:-1px;top:-1px;padding:3px 6px;border-radius:0 10px 0 8px;background:#df704d;color:white;font-size:8px;font-weight:900}
+#appShell .fundb-community-inactive-label{font-size:10px;color:#7b8793}
+#appShell .fundb-community-inactive-label strong{color:#344354}
+#appShell .fundb-community-footnote{margin:9px 2px 0;font-size:9px;color:#87929e!important}
+@media(max-width:360px){#appShell .fundb-community-invite-banner{gap:6px;padding:9px}#appShell .fundb-community-invite-banner strong{font-size:11px}#appShell .fundb-community-invite-banner button{font-size:10px;padding:6px}}
+</style>
 </head>
 <body>
 <section id="fundbIntro" aria-label="FundB loading screen">
@@ -876,24 +908,22 @@ body{background:var(--fb-bg)!important;color:var(--fb-text)!important;font-famil
 <div class="card"><div class="eyebrow">Your FUNDB Balance</div><div class="balance" id="balance">FUNDB $0.00</div><div class="unit">Preview display only · no cash value or withdrawals</div><div class="progress"><div class="bar" id="progress"></div></div><div class="row"><span class="muted" id="mineStatus">Mining is locked</span><span class="muted" id="timeLeft">24:00:00</span></div><p class="muted" id="adStatus" role="status">Mining will open when eligible ad verification, reward rules and account safeguards are ready. Standard website ads are separate and never affect your FUNDB balance.</p><button class="primary fundb-mining-launch" type="button" aria-label="Open FundB Mining page" onclick="showTab('mining')"><span class="fundb-mining-badge" aria-hidden="true"><span class="fundb-mining-ring"></span><span class="fundb-mining-pick">⛏</span></span><span class="fundb-mining-launch-copy"><strong>Open FundB Mining</strong><small>View mining status, eligibility and programme details</small></span><span class="fundb-mining-launch-arrow" aria-hidden="true">›</span></button></div>
 <div class="grid"><div class="stat"><span class="eyebrow">Today's FUNDB</span><strong id="today">0.00</strong></div><div class="stat"><span class="eyebrow">Daily check-ins</span><strong id="streak">0</strong></div><div class="stat"><span class="eyebrow">Ad progress</span><strong id="adCount">0 / 10</strong></div></div>
 <div class="card fundb-community-team-card" id="fundb-community-team-card" aria-labelledby="fundb-community-title">
- <div class="fundb-community-heading">
-  <div class="fundb-community-member">
-   <img id="fundb-community-avatar" src="assets/fundb-logo.png" alt="Your FundB profile picture" loading="lazy">
-   <div><div class="eyebrow">Your FundB community</div><h2 id="fundb-community-title">Grow your team together</h2><p class="muted" id="fundb-community-greeting">Invite people you know and follow your community activity.</p></div>
+ <div class="fundb-community-invite-banner"><span class="fundb-invite-icon">✦</span><div><strong>Invite friends and grow together</strong><small>Community bonus rules will be published before activation</small></div><button id="fundb-community-invite" type="button">Invite Now ›</button></div>
+ <div class="fundb-community-bottom">
+  <div class="fundb-community-left">
+   <div class="fundb-community-member"><img id="fundb-community-avatar" src="assets/fundb-logo.png" alt="Your FundB profile picture" loading="lazy"><div><strong id="fundb-community-title">Your community</strong><span class="fundb-verified-mark" aria-label="Account status is not verified">✓</span></div></div>
+   <div class="fundb-community-mini-stat"><span>▦</span><strong id="fundb-community-streak">0 days</strong><small>Streak</small></div>
+   <div class="fundb-community-mini-stat"><span>⛏</span><strong id="fundb-community-mining">—</strong><small>Mining count</small></div>
+   <small class="fundb-community-greeting" id="fundb-community-greeting">Welcome to your FundB community</small>
   </div>
-  <button class="primary fundb-community-invite" id="fundb-community-invite" type="button">＋ Invite Now</button>
+  <div class="fundb-community-right">
+   <button class="fundb-community-team" id="fundb-community-team" type="button"><span class="fundb-team-mascot">👥<i></i></span><strong>Team</strong><small id="fundb-community-team-count">Open your invited team</small></button>
+   <button class="fundb-community-ping" id="fundb-community-ping" type="button"><span class="fundb-ping-ribbon">PING</span>Remind your team ›</button>
+   <small class="fundb-community-inactive-label">Inactive team: <strong id="fundb-community-inactive">—</strong></small>
+  </div>
  </div>
- <div class="fundb-community-metrics" aria-label="Your FundB community statistics">
-  <div class="fundb-community-metric"><span>Bonus rate</span><strong id="fundb-community-bonus">Not active</strong></div>
-  <div class="fundb-community-metric"><span>Daily streak</span><strong id="fundb-community-streak">0 days</strong></div>
-  <div class="fundb-community-metric"><span>Mining count</span><strong id="fundb-community-mining">—</strong></div>
-  <div class="fundb-community-metric"><span>Inactive team</span><strong id="fundb-community-inactive">—</strong></div>
- </div>
- <div class="fundb-community-actions">
-  <button class="fundb-community-team" id="fundb-community-team" type="button"><span class="fundb-community-team-icon" aria-hidden="true">👥</span><span><strong>Team</strong><small id="fundb-community-team-count">View your invited community</small></span><span class="fundb-community-chevron" aria-hidden="true">&gt;</span></button>
-  <button class="fundb-community-ping" id="fundb-community-ping" type="button"><span aria-hidden="true">🔔</span><span><strong>Ping</strong><small>Open notifications</small></span><span class="fundb-community-chevron" aria-hidden="true">&gt;</span></button>
- </div>
- <p class="fundb-community-footnote" id="fundb-community-data-note">Values appear when verified account data is available. Bonus rewards and mining are not active in this preview.</p>
+ <p class="fundb-community-footnote" id="fundb-community-data-note">Only profile data returned by FundB is shown. Unavailable metrics are not estimated.</p>
+ <span id="fundb-community-bonus" hidden>Not active</span>
 </div>
 <div class="card fundb-quick-highlights"><div class="eyebrow">Quick highlights</div><div class="fundb-highlight-grid"><button type="button" onclick="showTab('gettingStarted')"><strong>🌍 Welcome to FundB</strong><small>Learn, participate and grow with the community</small></button><button type="button" onclick="showTab('roadmap')"><strong>🗺️ December 2028 roadmap</strong><small>View the proposed launch target and milestones</small></button></div></div>
 
@@ -949,42 +979,26 @@ body{background:var(--fb-bg)!important;color:var(--fb-text)!important;font-famil
 
 <section id="mining" hidden>
 <div class="card">
-  <div class="eyebrow">FUNDB mining programme</div>
-  <h2>24-hour mining</h2>
-  <div class="notice" role="note"><b>Testnet status — development phase</b><br>The BNB Smart Chain testnet token is a developer-testing asset, not the live FUNDB mainnet token. Users are not currently mining or receiving on-chain FUNDB tokens. The app's current balance is a community display only.</div>
-  <p class="muted">During the test phase, eligible participation records may be retained for review under a future community distribution policy. Keeping a record does not guarantee eligibility, an allocation, a token conversion or a 1:1 exchange. Any mainnet programme will have published rules, a defined snapshot period, anti-fraud checks and an appeal process before distribution.</p>
-  <p class="muted">An early design concept is 3 FUNDB for a verified 24-hour session, subject to change or cancellation. This is not a promised reward or an entitlement. Mining and reward crediting are disabled. No rate or eligibility rule becomes active until a compliant rewarded-ad provider, server-side verification, anti-fraud protection, a secure ledger and final published programme terms are ready and tested.</p>
-  <div class="grid">
-    <div class="stat"><span class="eyebrow">Verified ad completions</span><strong id="adCount2">0 / 10</strong></div>
-    <div class="stat"><span class="eyebrow">Mining eligibility</span><strong>10 verified ads</strong></div>
-  </div>
-  <div class="progress" role="progressbar" aria-label="Verified rewarded-ad completions" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0"><div class="bar" id="adProgress"></div></div>
-  <div class="notice" role="status"><b>Rewarded ads are not connected.</b> Rewarded ads are not yet available. Eligible completions will count only after a trusted provider sends a signed server confirmation and the FundB service records it securely.</div>
-  <button class="secondary" style="width:100%" disabled aria-disabled="true">Rewarded-ad programme · coming soon</button>
+ <div class="eyebrow">FundB mining preview</div><h2>24-hour Mining</h2>
+ <div class="fundb-mining-preview-ring" role="img" aria-label="Mining preview timer, 24 hours"><div><strong>24:00:00</strong><small>Preview timer · not running</small></div></div>
+ <div class="fundb-row fundb-mining-status-row"><span class="pill">Mining Preview</span><span class="muted">Launching Soon</span></div>
+ <button class="primary" type="button" disabled aria-disabled="true" style="width:100%;margin-top:12px">Mining Preview — Launching Soon</button>
+ <div class="fundb-mining-stats">
+  <div class="stat"><span class="eyebrow">Proposed rate</span><strong>3 FUNDB / 24h</strong></div>
+  <div class="stat"><span class="eyebrow">Ad eligibility</span><strong id="adCount2">0 / 10</strong></div>
+  <div class="stat"><span class="eyebrow">Network</span><strong>BSC Testnet</strong></div>
+ </div>
+ <div class="progress" role="progressbar" aria-label="Verified ad eligibility preview" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0"><div class="bar" id="adProgress"></div></div>
+ <p class="muted" id="mineStatus">Mining is not active yet</p><span class="muted" id="timeLeft2">24:00:00</span>
+ <button class="primary" id="mineBtn" disabled aria-disabled="true" style="display:none">Mining unavailable</button>
+ <div id="sessionLabel" hidden>Not started</div><div id="miningBalance" hidden>FUNDB $0.00</div><div id="progress2" hidden></div>
 </div>
-
-<div class="card">
-  <div class="eyebrow">Advertising · separate from rewards</div>
-  <h2>Google AdSense website ads</h2>
-  <p class="muted">FundB has an AdSense publisher account and its publisher verification ID is included in the website. This confirms the publisher identifier only; it does not confirm that Google has approved the site or enabled ad serving.</p>
-  <div class="grid">
-    <div class="stat"><span class="eyebrow">Site approval</span><strong>Not confirmed</strong></div>
-    <div class="stat"><span class="eyebrow">Live ad serving</span><strong>Not active</strong></div>
-  </div>
-  <p class="muted">The AdSense publisher verification script is present, but no ad units are installed and live ad serving is not confirmed. If the site is approved, standard display ads can be added only in suitable content areas and must remain ordinary, non-incentivized ads.</p>
-  <div class="notice" role="note"><b>Important:</b> Viewing or clicking ordinary website ads will never increase mining progress or FUNDB balances. Never click your own ads or ask anyone to click them.</div>
-  <span class="pill">AdSense · approval and ad serving pending</span>
-</div>
-
-<div class="card">
-  <div class="eyebrow">FUNDB Balance</div>
-  <h2>Mining session</h2>
-  <div class="balance" id="miningBalance">FUNDB $0.00</div>
-  <div class="progress" role="progressbar" aria-label="Mining session progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="bar" id="progress2"></div></div>
-  <div class="row"><span class="muted" id="sessionLabel">Mining is not active</span><span class="muted" id="timeLeft2">Not started</span></div>
-  <button class="primary" id="mineBtn" style="width:100%" disabled aria-disabled="true">Mining unavailable · secure rewards not enabled</button>
-  <p class="muted">A future session must use server-authoritative timestamps and ledger entries. Browser timers, ad impressions and client-side counters are not proof of eligible activity.</p>
-</div>
+<details class="card"><summary><strong>How Mining Works</strong></summary>
+ <p class="muted">The 3 FUNDB per 24-hour session figure is a proposed design rate only. It is not active, guaranteed or an entitlement. Mining and reward crediting remain disabled.</p>
+ <p class="muted">The BNB Smart Chain testnet is for development and testing. Testnet assets have no promised market value or cash value. The displayed FUNDB balance is a preview value only.</p>
+ <p class="muted">Before any mining programme opens, FundB must complete provider verification, server-side ad validation, anti-fraud safeguards, secure reward accounting and publish final eligibility rules. Standard website ads are separate and never increase the FUNDB balance.</p>
+ <p class="muted">The proposed mainnet launch target is December 2028. This is a roadmap target, not a guarantee of launch, listing, price or distribution.</p>
+</details>
 </section>
 
 <section id="wallet" hidden>
