@@ -176,13 +176,14 @@ test('duplicate submission retries return the existing deterministic row without
   assert.equal(calls.filter(call => call.method === 'GET' && /\/rows\/[a-f0-9]{32}$/.test(call.path)).length, 1);
 });
 
-test('accepts only the five published mission IDs', async () => {
+test('accepts five published missions and the digital-safety quiz result record', async () => {
   const allowed = [
     'digital-safety-checklist',
     'community-contribution',
     'scam-awareness',
     'learning-reflection',
-    'product-feedback'
+    'product-feedback',
+    'digital-safety-quiz'
   ];
   for (const missionId of allowed) {
     installMock();
