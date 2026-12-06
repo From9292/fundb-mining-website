@@ -23,7 +23,7 @@ function zPickup(){z.objects.push({type:['shield','nitro','double'][Math.floor(M
 function zMove(d){if(!z.running)return;z.lane=Math.max(0,Math.min(2,z.lane+d))}
 function zJump(){if(z.running&&z.jump<=0)z.jump=.72}
 function zDraw(){
- if(!zctx)return;const w=zc.width,h=zc.height,c=levelCfg(z.level),scene=c.scene,phase=(z.dist*2.6)%80;
+ if(!zctx)return;const w=zc.width,h=zc.height;zctx.clearRect(0,0,w,h);const c=levelCfg(z.level),scene=c.scene,phase=(z.dist*2.6)%80;
  const sets=[{sky1:'#142b47',sky2:'#536879',road:'#292f38',light:'#d9e9ff'},{sky1:'#b45c37',sky2:'#e7a36b',road:'#403431',light:'#ffd59a'},{sky1:'#080f22',sky2:'#18243c',road:'#222a36',light:'#d9edff'}],pal=sets[scene%3],hz=h*.29;
  const sky=zctx.createLinearGradient(0,0,0,hz);sky.addColorStop(0,pal.sky1);sky.addColorStop(1,pal.sky2);zctx.fillStyle=sky;zctx.fillRect(0,0,w,hz);
  // distant silhouettes and the highway's vanishing point
