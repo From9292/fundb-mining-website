@@ -773,6 +773,11 @@ body{background:var(--fb-bg)!important;color:var(--fb-text)!important;font-famil
 #appShell .fundb-wallet-details summary{font-weight:800;color:#334457;cursor:pointer;font-size:13px}
 #appShell .fundb-wallet-details .item{margin-top:10px}
 </style>
+<style id="fundb-media-language-compact">
+#appShell #media>div:first-child{margin-bottom:8px!important;padding:9px 12px!important}
+#appShell #media>div:first-child h2,#appShell #media>div:first-child p:not(#mediaLanguageStatus),#appShell #media>div:first-child label,#appShell #media>div:first-child button{display:none!important}
+#appShell #media>div:first-child select{margin:0!important;background:#fff!important;color:#263748!important}
+</style>
 </head>
 <body>
 <section id="fundbIntro" aria-label="FundB loading screen">
@@ -1999,8 +2004,7 @@ const showSignedIn = async (user, referralCode = '') => {
   window.fundbGuardianPassed = true;
   byId('guardianGate').hidden = true;
   byId('authGate').hidden=true;
-  // Guardian is a separate full-screen onboarding page, outside the dashboard DOM.
-  // The main app stays hidden until all three tasks pass.
+  // Guardian is optional and can be opened from Earn; it never blocks account access.
   if (window.fundbGuardianPassed) {
     byId('guardianGate').hidden=true;
     byId('appShell').hidden=false;
@@ -2420,7 +2424,7 @@ byId('resetPasswordBtn').addEventListener('click', async()=>{
  overlay.addEventListener('click',e=>{if(e.target===overlay)close();});
  document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
  document.getElementById('fundbNotificationBtn')?.addEventListener('click',()=>window.showTab?.('inbox'));
- document.getElementById('fundbLanguageBtn')?.addEventListener('click',()=>window.showTab?.('media'));
+ document.getElementById('fundbLanguageBtn')?.addEventListener('click',()=>{window.showTab?.('media');const picker=document.querySelector('#media>div:first-child');if(picker)picker.hidden=false;document.getElementById('mediaLanguage')?.focus();});
  document.getElementById('fundbStatusDetails')?.addEventListener('click',()=>window.showTab?.('trustCenter'));
  const guardian=document.getElementById('guardianGate');
  const tasks=document.getElementById('tasks');
@@ -2465,7 +2469,8 @@ byId('resetPasswordBtn').addEventListener('click', async()=>{
   inside.insertBefore(guides,inside.firstChild?.nextSibling||null);
  }
  const enter=()=>{if(lang&&!inside.hidden)return;if(lang&&!lang.value)lang.value='English';if(typeof window.enterMedia==='function')window.enterMedia();};
- if(typeof window.enterMedia==='function'&&lang){try{if(!lang.value)lang.value='English';window.enterMedia();}catch(_){}}
+ if(typeof window.enterMedia==='function'&&lang){try{if(!lang.value)lang.value='English';window.enterMedia();const picker=document.querySelector('#media>div:first-child');if(picker)picker.hidden=true;}catch(_){}}
+ if(lang&&!lang.dataset.fundbLanguageBound){lang.dataset.fundbLanguageBound='1';lang.addEventListener('change',()=>{if(typeof window.enterMedia==='function'){window.enterMedia();const picker=document.querySelector('#media>div:first-child');if(picker)picker.hidden=true;}});}
  const mediaNav=document.querySelector('.bottom-nav [data-tab="media"]');
  mediaNav?.addEventListener('click',()=>{if(inside.hidden){if(lang&&!lang.value)lang.value='English';window.enterMedia?.();}});
 })();
