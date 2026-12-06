@@ -5,6 +5,7 @@ let xpData={day:DAY(),xp:0};try{xpData=JSON.parse(localStorage.getItem(KEY))||xp
 if(xpData.day!==DAY())xpData={day:DAY(),xp:0};
 const saveXp=()=>{xpData.xp=Math.min(CAP,Math.max(0,xpData.xp));try{localStorage.setItem(KEY,JSON.stringify(xpData))}catch(_){};updateXp()};
 function award(n){const before=xpData.xp;xpData.xp=Math.min(CAP,xpData.xp+Math.max(0,Math.floor(n)));saveXp();return xpData.xp-before}
+window.fundbAwardPreviewXp=award;window.fundbGetPreviewGameXp=()=>({day:xpData.day,xp:xpData.xp,cap:CAP});
 function updateXp(){const e=$('gamesDailyXp');if(e)e.textContent=xpData.xp+' / '+CAP}
 let unlocked=1;try{unlocked=Math.max(1,Math.min(2000,Number(localStorage.getItem(LEVELKEY))||1))}catch(_){}
 const saveLevel=()=>{try{localStorage.setItem(LEVELKEY,String(unlocked))}catch(_){};if($('zombieSavedLevel'))$('zombieSavedLevel').textContent=unlocked+' / 2000';try{if(typeof window.fundbSaveGamePreferences==='function')window.fundbSaveGamePreferences({fundbZombieLevel:unlocked})}catch(_){}};
