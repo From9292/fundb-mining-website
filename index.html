@@ -433,6 +433,22 @@ a{color:var(--fundb-green);font-weight:700}
 @media(min-width:760px){main{width:min(100% - 48px,920px)!important;margin-top:30px!important}.bottom-nav{width:min(520px,58vw)!important}.fundb-global-header{padding-left:max(24px,calc((100vw - 1100px)/2))!important;padding-right:max(24px,calc((100vw - 1100px)/2))!important}}
 @media(max-width:520px){#appShell>header.fundb-global-header{min-height:66px;padding:9px 10px;gap:8px}.fundb-global-header .logo{width:36px;height:36px}.fundb-global-header .brand{font-size:18px!important}.fundb-global-header .sub{font-size:8px!important}.fundb-global-pill{display:none}.fundb-language-shortcut{font-size:10px;min-height:36px;padding:6px 8px}#globalMemberBar{margin-left:auto!important}.global-member-avatar-button{width:38px!important;height:38px!important}main{width:calc(100% - 20px)!important;margin:16px auto 30px!important}}
 @media(prefers-reduced-motion:reduce){.nav.fundb-global-drawer{transition:none}}
+
+/* FundB page directory: visible on Home, with direct links to every main section. */
+.fundb-page-directory{margin:22px 0 28px;padding:clamp(16px,3vw,24px);background:#fff;border:1px solid #DCE7DD;border-radius:20px;box-shadow:0 8px 28px rgba(24,58,38,.06)}
+.fundb-directory-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.fundb-directory-heading h2{margin:5px 0!important}.fundb-directory-heading p{margin:4px 0!important;font-size:13px}
+.fundb-directory-group{padding:13px 0 15px;border-top:1px solid #EDF1ED}
+.fundb-directory-group h3{font-size:11px!important;letter-spacing:.1em;text-transform:uppercase;color:#718176!important;margin:0 0 10px!important}
+.fundb-directory-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.fundb-directory-grid button{display:grid;grid-template-columns:34px minmax(0,1fr);grid-template-rows:auto auto;align-items:center;column-gap:10px;row-gap:2px;min-height:70px;padding:11px!important;text-align:left!important;white-space:normal!important;background:#F8FAF7!important;border:1px solid #E5ECE5!important;border-radius:13px!important;color:#294335!important}
+.fundb-directory-grid button>span{grid-row:1/3;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#EAF2EB;color:#174B3A;font-size:18px;font-weight:900}
+.fundb-directory-grid button b{font-size:12px;line-height:1.25}
+.fundb-directory-grid button small{font-size:10px;line-height:1.35;color:#77847A;font-weight:500}
+.fundb-directory-grid button:active,.fundb-directory-grid button:focus-visible{outline:2px solid #D6A84B;outline-offset:2px;background:#EEF5EF!important}
+.fundb-open-menu-inline{min-height:40px!important;white-space:nowrap}
+@media(min-width:700px){.fundb-directory-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:390px){.fundb-directory-grid{grid-template-columns:1fr}.fundb-directory-heading h2{font-size:21px!important}}
 </style>
 </head>
 <body>
@@ -550,6 +566,36 @@ a{color:var(--fundb-green);font-weight:700}
 <div class="card"><div class="eyebrow">Your FUNDB Balance</div><div class="balance" id="balance">FUNDB $0.00</div><div class="unit">Preview display only · no cash value or withdrawals</div><div class="progress"><div class="bar" id="progress"></div></div><div class="row"><span class="muted" id="mineStatus">Mining is locked</span><span class="muted" id="timeLeft">24:00:00</span></div><p class="muted" id="adStatus" role="status">Mining will open when eligible ad verification, reward rules and account safeguards are ready. Standard website ads are separate and never affect your FUNDB balance.</p><button class="primary" style="width:100%" onclick="showTab('mining')">Go to mining</button></div>
 <div class="grid"><div class="stat"><span class="eyebrow">Today's FUNDB</span><strong id="today">0.00</strong></div><div class="stat"><span class="eyebrow">Daily check-ins</span><strong id="streak">0</strong></div><div class="stat"><span class="eyebrow">Ad progress</span><strong id="adCount">0 / 10</strong></div></div>
 <div class="card"><div class="eyebrow">Quick access</div><div class="two" style="margin-top:12px"><button class="primary" onclick="showTab('tasks')">✦ Explore missions</button><button class="secondary" onclick="showTab('referral')">↗ Open your Squad</button><button class="secondary" onclick="showTab('referral')">↗ Invite friends</button><button class="secondary" onclick="showTab('account')">♙ My account</button></div></div>
+<section class="fundb-page-directory" aria-labelledby="fundbPageDirectoryTitle">
+ <div class="fundb-directory-heading"><div><div class="eyebrow">FUNDB GLOBAL NAVIGATION</div><h2 id="fundbPageDirectoryTitle">Explore all FundB pages</h2><p class="muted">Every main feature is listed below. Tap any page to open it.</p></div><button type="button" class="secondary fundb-open-menu-inline" onclick="window.fundbOpenAllPages?.()">Open full menu ☰</button></div>
+ <div class="fundb-directory-group"><h3>01 · Home &amp; participation</h3><div class="fundb-directory-grid">
+ <button data-tab="home"><span>⌂</span><b>Home dashboard</b><small>Overview and quick access</small></button>
+ <button data-tab="mining"><span>ϟ</span><b>Mining</b><small>24-hour session and eligibility</small></button>
+ <button data-tab="tasks"><span>✓</span><b>Tasks &amp; Guardian</b><small>AI verification, missions and learning</small></button>
+ <button data-tab="referral"><span>↗</span><b>Squad &amp; referrals</b><small>Invite friends and track referrals</small></button>
+ </div></div>
+ <div class="fundb-directory-group"><h3>02 · Community &amp; ecosystem</h3><div class="fundb-directory-grid">
+ <button data-tab="media"><span>▶</span><b>FundB Media</b><small>Explore, Shorts and creator studio</small></button>
+ <button data-tab="inbox"><span>✉</span><b>Inbox</b><small>Messages and notices</small></button>
+ <button data-tab="support"><span>?</span><b>Help &amp; support</b><small>Support and project guidance</small></button>
+ <button data-tab="stats"><span>▥</span><b>Activity &amp; statistics</b><small>Participation overview</small></button>
+ <button data-tab="rankings"><span>★</span><b>Community rankings</b><small>Leaderboard and standing</small></button>
+ </div></div>
+ <div class="fundb-directory-group"><h3>03 · Account &amp; security</h3><div class="fundb-directory-grid">
+ <button data-tab="account"><span>◉</span><b>My profile &amp; settings</b><small>Profile, photo and preferences</small></button>
+ <button data-tab="passport"><span>▤</span><b>Identity &amp; passport</b><small>Verification information</small></button>
+ <button data-tab="wallet"><span>◇</span><b>Wallet information</b><small>Blockchain and wallet status</small></button>
+ <button data-tab="wifiSecurity"><span>⌁</span><b>Connection security</b><small>Network and browser safety</small></button>
+ </div></div>
+ <div class="fundb-directory-group"><h3>04 · Learn &amp; transparency</h3><div class="fundb-directory-grid">
+ <button data-tab="how"><span>◎</span><b>How FundB works</b><small>Understand participation</small></button>
+ <button data-tab="gettingStarted"><span>➜</span><b>Getting started</b><small>New member guide</small></button>
+ <button data-tab="whitepaper"><span>▤</span><b>Whitepaper</b><small>Project vision and token plan</small></button>
+ <button data-tab="roadmap"><span>⌖</span><b>Roadmap</b><small>Development milestones</small></button>
+ <button data-tab="trustCenter"><span>✓</span><b>Trust Center</b><small>Preview status and safeguards</small></button>
+ <button data-tab="privacy"><span>♧</span><b>Privacy policy</b><small>How information is handled</small></button>
+ </div></div>
+</section>
 <div class="card"><h2>Welcome to FundB Mining</h2><p class="muted">Welcome to FundB Mining — a global community built around learning, useful activities, community learning and the proposed FundB ecosystem. Explore missions, mining information, games and FundB Media to connect with members worldwide. Our goal is to make participation accessible and easy to understand.</p></div>
 
 </section>
@@ -907,7 +953,7 @@ const isHome=id==='home';
 shell.classList.toggle('fundb-full-page-mode',!isHome);
 document.body.classList.toggle('fundb-full-page-open',!isHome);
 if(quickNav)quickNav.hidden=false;
-const activeTab=id==='mining'?'home':id;document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===activeTab));document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==id);
+const activeTab=id;document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===activeTab));document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==id);
 if(id==='wifiSecurity'&&typeof runFundBWifiCheck==='function')runFundBWifiCheck();
 if(id==='media'){const mediaRoot=document.getElementById('fundbMediaPlatform');if(mediaRoot&&typeof showFundBMediaPanel==='function')showFundBMediaPanel('home');}
 window.scrollTo({top:0,behavior:'instant'});
