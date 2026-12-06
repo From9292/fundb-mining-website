@@ -433,6 +433,60 @@ a{color:var(--fundb-green);font-weight:700}
 @media(min-width:760px){main{width:min(100% - 48px,920px)!important;margin-top:30px!important}.bottom-nav{width:min(520px,58vw)!important}.fundb-global-header{padding-left:max(24px,calc((100vw - 1100px)/2))!important;padding-right:max(24px,calc((100vw - 1100px)/2))!important}}
 @media(max-width:520px){#appShell>header.fundb-global-header{min-height:66px;padding:9px 10px;gap:8px}.fundb-global-header .logo{width:36px;height:36px}.fundb-global-header .brand{font-size:18px!important}.fundb-global-header .sub{font-size:8px!important}.fundb-global-pill{display:none}.fundb-language-shortcut{font-size:10px;min-height:36px;padding:6px 8px}#globalMemberBar{margin-left:auto!important}.global-member-avatar-button{width:38px!important;height:38px!important}main{width:calc(100% - 20px)!important;margin:16px auto 30px!important}}
 @media(prefers-reduced-motion:reduce){.nav.fundb-global-drawer{transition:none}}
+
+/* FundB global app shell v3: five primary destinations, compact secondary drawer, and three supported themes. */
+html[data-fundb-theme="original"]{color-scheme:dark;--fundb-bg:#0B1210;--fundb-green:#D7B66B;--fundb-green-dark:#A98743;--fundb-gold:#D7B66B;--fundb-text:#F1F4F0;--fundb-muted:#AAB6AE;--fundb-line:#2A3931;--fundb-panel:#141D18}
+html[data-fundb-theme="original"] body{background:radial-gradient(ellipse at 50% -15%,rgba(215,182,107,.15),transparent 42%),#0B1210!important;color:#F1F4F0!important}
+html[data-fundb-theme="original"] .card{background:#141D18!important;color:#F1F4F0!important;border-color:#2A3931!important}
+html[data-fundb-theme="original"] .stat,html[data-fundb-theme="original"] input,html[data-fundb-theme="original"] textarea,html[data-fundb-theme="original"] select{background:#0E1712!important;color:#F1F4F0!important;border-color:#34483B!important}
+html[data-fundb-theme="original"] h1,html[data-fundb-theme="original"] h2,html[data-fundb-theme="original"] h3,html[data-fundb-theme="original"] .brand,html[data-fundb-theme="original"] .balance{color:#E5C77F!important}
+html[data-fundb-theme="purple"]{color-scheme:light;--fundb-bg:#F7F5FB;--fundb-green:#6541A5;--fundb-green-dark:#4B2D84;--fundb-gold:#B99AE8;--fundb-text:#30283D;--fundb-muted:#756C82;--fundb-line:#E8E0F1;--fundb-panel:#FFFFFF}
+html[data-fundb-theme="purple"] body{background:linear-gradient(180deg,#FBF9FE,#F3EFF9)!important;color:#30283D!important}
+html[data-fundb-theme="purple"] .card{background:#fff!important;border-color:#E8E0F1!important;color:#30283D!important}
+html[data-fundb-theme="purple"] h1,html[data-fundb-theme="purple"] h2,html[data-fundb-theme="purple"] h3,html[data-fundb-theme="purple"] .brand,html[data-fundb-theme="purple"] .balance{color:#6541A5!important}
+html[data-fundb-theme="green-ash"]{color-scheme:light;--fundb-bg:#F2F5F1;--fundb-green:#174B3A;--fundb-green-dark:#103629;--fundb-gold:#D6A84B;--fundb-text:#25332E;--fundb-muted:#65736C;--fundb-line:#E2E8E2;--fundb-panel:#FFFFFF}
+.fundb-global-header{gap:10px!important}
+.fundb-connection-badge{display:inline-flex;align-items:center;gap:6px;margin-left:auto;padding:7px 10px;border-radius:999px;background:#EDF5EF;color:#174B3A;font-size:10px;font-weight:800;white-space:nowrap}
+.fundb-connection-badge i,.fundb-live-label i{width:7px;height:7px;border-radius:50%;background:#269B63;display:inline-block}
+.fundb-connection-badge[data-state="offline"]{background:#FFF1E9;color:#9B4B24}.fundb-connection-badge[data-state="offline"] i{background:#D97745}
+.fundb-top-language-label{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.fundb-top-language{width:58px;min-width:58px;min-height:38px;padding:5px!important;border:1px solid #DCE5DD!important;border-radius:10px!important;background:#fff!important;color:#174B3A!important;font-size:11px;font-weight:900}
+.fundb-notification-button{width:40px;min-width:40px;min-height:40px;padding:0!important;border:1px solid #DCE5DD!important;border-radius:12px!important;background:#F5F8F4!important;color:#174B3A!important;font-size:20px}
+.fundb-section-intro{padding:10px 2px 18px}.fundb-section-intro h1{margin:8px 0!important}.fundb-kicker{font-size:10px;letter-spacing:.14em;font-weight:900;color:var(--fundb-gold)}
+.fundb-live-label{display:inline-flex;align-items:center;gap:7px;margin-top:10px;padding:7px 10px;border:1px solid #D6E7D9;border-radius:999px;background:#F0F7F1;color:#174B3A;font-size:10px;font-weight:900}
+.fundb-learning-grid{display:grid;grid-template-columns:1fr;gap:12px;margin:8px 0 18px}
+.fundb-learning-card{background:var(--fundb-panel,#fff);border:1px solid var(--fundb-line);border-radius:17px;overflow:hidden;box-shadow:0 5px 20px rgba(28,57,40,.045)}
+.fundb-learning-card summary{display:flex;align-items:center;gap:13px;list-style:none;padding:17px;cursor:pointer}.fundb-learning-card summary::-webkit-details-marker{display:none}
+.fundb-learning-card summary>span:last-child{display:grid;gap:3px}.fundb-learning-card summary b{font-size:15px}.fundb-learning-card summary small{font-size:11px;color:var(--fundb-muted)}
+.fundb-learning-icon{display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;border-radius:13px;background:#EDF5EF;color:#174B3A;font-size:22px}
+.fundb-learning-body{padding:0 17px 16px;color:var(--fundb-text);font-size:13px;line-height:1.65}.fundb-learning-body p{margin:8px 0}.fundb-learning-body ul{padding-left:20px}
+.fundb-quiz-answers{display:grid;grid-template-columns:1fr;gap:8px;margin:12px 0}
+.fundb-quiz-answers button{width:100%;text-align:left;white-space:normal;line-height:1.4;background:#F1F6F1!important;color:#174B3A!important;border:1px solid #DCE7DD!important}
+.fundb-quiz-answers button:disabled{opacity:.72}
+.fundb-quiz-card #quizNextBtn{width:100%}
+.fundb-creator-card form{display:grid;gap:5px}.fundb-creator-card label{font-size:12px;font-weight:800}.fundb-creator-card button{width:100%;margin-top:8px}
+.fundb-drawer-legal-link{display:block;margin:14px 8px 4px;padding:12px;border-radius:12px;background:#F3F6F2;color:#174B3A;text-decoration:none;font-weight:850;font-size:13px}
+.bottom-nav{grid-template-columns:repeat(5,minmax(0,1fr))!important;width:min(97%,620px)!important}
+.bottom-nav button{min-width:0!important;font-size:9px!important;line-height:1.15!important}
+.bottom-nav .nav-icon{font-size:18px!important}
+#appShell:not(.fundb-full-page-mode) main{padding-bottom:12px!important}
+#appShell.fundb-full-page-mode .bottom-nav{display:grid!important}
+#guardianTaskNumber{white-space:normal}
+@media(max-width:520px){
+ #appShell>header.fundb-global-header{gap:6px!important;padding:8px 8px!important}
+ .fundb-global-header .logo{width:32px!important;height:32px!important}
+ .fundb-global-header .brand{font-size:16px!important}
+ .fundb-global-header .sub{font-size:7px!important;letter-spacing:.08em!important}
+ .fundb-connection-badge{font-size:0;padding:8px!important;gap:0}
+ .fundb-connection-badge i{width:8px;height:8px}
+ .fundb-top-language{width:49px;min-width:49px;min-height:36px;font-size:10px}
+ .fundb-notification-button{width:35px;min-width:35px;min-height:36px;font-size:18px}
+ .bottom-nav{width:calc(100% - 12px)!important;gap:2px!important;padding:5px!important}
+ .bottom-nav button{min-height:51px!important;font-size:8px!important;padding:3px 0!important}
+ .bottom-nav .nav-icon{font-size:17px!important}
+}
+@media(min-width:760px){.fundb-learning-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.fundb-learning-card summary{align-items:flex-start}.fundb-learning-body{padding-top:0}}
+@media(prefers-reduced-motion:reduce){.fundb-learning-card,.bottom-nav button{transition:none!important}}
 </style>
 </head>
 <body>
@@ -501,7 +555,17 @@ a{color:var(--fundb-green);font-weight:700}
 </div></section>
 
 <div id="appShell" hidden>
-<header class="fundb-global-header"><button type="button" class="fundb-menu-toggle" id="fundbMenuToggle" aria-label="Open all FundB pages" aria-expanded="false">☰</button><img class="logo" src="assets/fundb-logo.png" alt="FundB logo"><div class="fundb-brand-copy"><div class="brand">FundB</div><div class="sub">GLOBAL COMMUNITY NETWORK</div></div><span class="fundb-global-pill">GLOBAL COMMUNITY</span><button type="button" class="fundb-language-shortcut" id="fundbLanguageShortcut">EN · Language</button></header>
+<header class="fundb-global-header">
+<button type="button" class="fundb-menu-toggle" id="fundbMenuToggle" aria-label="Open secondary pages" aria-expanded="false">☰</button>
+<img class="logo" src="assets/fundb-logo.png" alt="FundB logo">
+<div class="fundb-brand-copy"><div class="brand">FundB</div><div class="sub">GLOBAL COMMUNITY NETWORK</div></div>
+<span class="fundb-connection-badge" id="fundbConnectionBadge" role="status"><i></i><span>Checking connection</span></span>
+<label class="fundb-top-language-label" for="fundbTopLanguage">Language</label>
+<select id="fundbTopLanguage" class="fundb-top-language" aria-label="Choose display language">
+<option value="en">EN</option><option value="ha">HA</option><option value="yo">YO</option><option value="ig">IG</option><option value="fr">FR</option><option value="es">ES</option><option value="pt">PT</option><option value="ar">AR</option><option value="sw">SW</option><option value="zh-CN">中文</option>
+</select>
+<button type="button" class="fundb-notification-button" id="fundbNotificationBell" aria-label="Open notifications and inbox" title="Notifications" onclick="showTab('inbox')">♧</button>
+</header>
 <main>
 <nav class="nav" id="fundbGlobalDrawer" aria-label="All FundB pages" aria-hidden="true">
 <div class="fundb-drawer-head"><div><span class="fundb-kicker">FUNDB GLOBAL</span><h2>Explore FundB</h2><p>Every feature, one clear place.</p></div><button type="button" class="fundb-drawer-close" id="fundbDrawerClose" aria-label="Close menu">×</button></div>
@@ -541,7 +605,7 @@ a{color:var(--fundb-green);font-weight:700}
  </button>
 </div>
 
-<!-- Four-tab navigation is rendered in the responsive dock below. -->
+<!-- Primary destinations are in the five-tab dock; secondary destinations remain in the drawer. -->
 
 
 
@@ -554,50 +618,42 @@ a{color:var(--fundb-green);font-weight:700}
 
 </section>
 
-<section id="media" hidden>
-<div class="card"><div class="eyebrow">Global community · Learn · Create · Connect</div><h2>Welcome to FundB Media</h2><p class="muted">A multilingual community space for members around the world. Choose your preferred language to continue. Your selection is saved on this device.</p><label for="mediaLanguage">Choose your language</label><select id="mediaLanguage" style="width:100%;padding:12px;background:#090909;color:white;border:1px solid #504329;border-radius:10px;margin:8px 0 12px"><option value="">Select language to continue</option><option>English</option><option>Hausa</option><option>Yoruba</option><option>Igbo</option><option>French</option><option>Arabic</option><option>Spanish</option><option>Portuguese</option><option>Swahili</option><option>Amharic</option><option>German</option><option>Chinese (Simplified)</option><option>Chinese (Traditional)</option><option>Japanese</option><option>Korean</option><option>Hindi</option><option>Urdu</option><option>Bengali</option><option>Indonesian</option><option>Malay</option><option>Russian</option><option>Turkish</option><option>Italian</option><option>Dutch</option><option>Thai</option><option>Vietnamese</option><option>Filipino</option><option>Persian</option><option>Zulu</option><option>Other / request a language</option></select><button class="primary" style="width:100%" onclick="enterMedia()">Continue to FundB Media</button><p class="muted" id="mediaLanguageStatus">Select a language first. More languages can be added as translations are reviewed.</p></div>
-<div id="mediaInside" hidden>
-<div class="card" id="fundbMediaPlatform">
- <div class="fbm-hero"><div class="eyebrow" style="color:#e9d8ff">FUND B MEDIA · WATCH · CREATE · CONNECT</div><h2 style="margin:8px 0">Your global video community</h2><p>Discover creators, share original videos, follow channels and build an audience. Long-form video is part of the design; there is no artificial short-video-only limit.</p></div>
- <nav class="fbm-tabs" aria-label="FundB Media sections">
-  <button type="button" class="active" data-fbm-panel="home" aria-label="Home" onclick="showFundBMediaPanel('home')"><span class="fbm-tab-icon" aria-hidden="true">⌂</span><span class="fbm-tab-label">Home</span></button><button type="button" data-fbm-panel="explore" aria-label="Explore" onclick="showFundBMediaPanel('explore')"><span class="fbm-tab-icon" aria-hidden="true">⌕</span><span class="fbm-tab-label">Explore</span></button><button type="button" data-fbm-panel="shorts" aria-label="Short videos" onclick="showFundBMediaPanel('shorts')"><span class="fbm-tab-icon" aria-hidden="true">▣</span><span class="fbm-tab-label">Shorts</span></button><button type="button" data-fbm-panel="subscriptions" aria-label="Following" onclick="showFundBMediaPanel('subscriptions')"><span class="fbm-tab-icon" aria-hidden="true">♡</span><span class="fbm-tab-label">Following</span></button><button type="button" data-fbm-panel="library" aria-label="Library" onclick="showFundBMediaPanel('library')"><span class="fbm-tab-icon" aria-hidden="true">▤</span><span class="fbm-tab-label">Library</span></button><button type="button" data-fbm-panel="upload" aria-label="Upload" onclick="showFundBMediaPanel('upload')"><span class="fbm-tab-icon" aria-hidden="true">＋</span><span class="fbm-tab-label">Upload</span></button><button type="button" data-fbm-panel="channel" aria-label="Channel" onclick="showFundBMediaPanel('channel')"><span class="fbm-tab-icon" aria-hidden="true">♙</span><span class="fbm-tab-label">Channel</span></button><button type="button" data-fbm-panel="studio" aria-label="Creator Studio" onclick="showFundBMediaPanel('studio')"><span class="fbm-tab-icon" aria-hidden="true">▥</span><span class="fbm-tab-label">Studio</span></button><button type="button" data-fbm-panel="revenue" aria-label="Revenue" onclick="showFundBMediaPanel('revenue')"><span class="fbm-tab-icon" aria-hidden="true">＄</span><span class="fbm-tab-label">Revenue</span></button>
- </nav>
- <section class="fbm-panel" id="fbmPanelHome">
- <div class="fbm-capture-card">
-  <div class="fbm-capture-heading"><span class="fbm-capture-symbol" aria-hidden="true">📷</span><div><h3>Capture & create</h3><p>Use your phone camera to take a picture or record a video. Preview stays on this device.</p></div></div>
-  <div class="fbm-capture-actions">
-   <button type="button" class="fbm-capture-button fbm-photo-button" onclick="document.getElementById('fbmPhotoCaptureInput').click()"><span aria-hidden="true">📸</span><strong>Take a picture</strong><small>Open camera</small></button>
-   <button type="button" class="fbm-capture-button fbm-video-button" onclick="document.getElementById('fbmCameraVideoInput').click()"><span aria-hidden="true">🎥</span><strong>Record video</strong><small>Open camera</small></button>
-  </div>
-  <input id="fbmPhotoCaptureInput" type="file" accept="image/*" capture="environment" hidden onchange="previewFundBMediaCapture(this,'photo')">
-  <input id="fbmCameraVideoInput" type="file" accept="video/mp4,.mp4" capture="environment" hidden onchange="previewFundBMediaCapture(this,'video')">
-  <div id="fbmCapturePreview" class="fbm-capture-preview" hidden aria-live="polite"><img id="fbmCaptureImage" alt="Photo preview" hidden><video id="fbmCaptureVideo" controls playsinline hidden></video><p id="fbmCaptureStatus" class="fbm-muted"></p><button type="button" class="secondary" onclick="clearFundBMediaCapture()">Clear preview</button></div>
-  <p class="fbm-muted">Camera access depends on your browser and phone permissions. Nothing is uploaded or published by these buttons.</p>
- </div>
- <div class="fbm-charge-card">
-  <div class="fbm-charge-heading"><span class="fbm-charge-symbol" aria-hidden="true">⚡</span><div><h3>Phone charging participation</h3><p>Check whether your phone reports that it is connected to power.</p></div></div>
-  <div class="fbm-charge-rate">0.001 FUNDB <span>per verified charging hour · proposed rate</span></div>
-  <button type="button" id="fbmChargeCheckButton" class="fbm-charge-button" onclick="checkFundBChargingStatus()">⚡ Check charging status</button>
-  <p id="fbmChargeStatus" class="fbm-charge-status" role="status">Not checked. Charging rewards are not active and no FUNDB will be credited.</p>
-  <p class="fbm-charge-note">A browser charging indicator is not proof of a full verified hour. Any future rewards require server-side verification, anti-fraud controls and a funded reward reserve. This pilot does not earn or credit tokens.</p>
- </div>
- <div class="fbm-grid"><div class="fbm-tile"><strong>▶ Watch videos</strong><span class="fbm-muted">Long-form and short-form video feeds</span></div><div class="fbm-tile"><strong>＋ Create</strong><span class="fbm-muted">Upload original videos and manage drafts</span></div><div class="fbm-tile"><strong>♡ Follow creators</strong><span class="fbm-muted">Build a personal subscriptions feed</span></div><div class="fbm-tile"><strong>▥ Creator Studio</strong><span class="fbm-muted">Manage content and verified analytics</span></div></div><div class="fbm-status" style="margin-top:12px" role="status">Media platform setup preview: global publishing, playback, comments, likes, subscriptions and live analytics will activate after secure video hosting and the shared media database are connected. No fake public posts or view counts are displayed.</div><div class="item"><h3>Prepare your first video</h3><p class="fbm-muted">Select a video to preview on this device and save its details as a private draft. The video itself is not uploaded in this preview.</p><button type="button" class="primary" onclick="showFundBMediaPanel('upload')">Prepare a video</button></div></section>
- <section class="fbm-panel" id="fbmPanelExplore" hidden><div class="item"><h3>Explore FundB Media</h3><label for="fbmExploreSearch">Search videos and creators</label><input id="fbmExploreSearch" type="search" placeholder="Search titles, topics or channels" style="width:100%;padding:12px;border:1px solid #d7c9e5;border-radius:10px" oninput="document.getElementById('fbmExploreStatus').textContent=this.value?'Search will run when the public media index is connected.':'Browse categories when the media index is connected.'"><p class="fbm-muted" id="fbmExploreStatus">The public video catalogue is not connected yet. No sample videos are presented as real uploads.</p></div><div class="fbm-grid"><div class="fbm-tile">Learning & tutorials</div><div class="fbm-tile">Technology</div><div class="fbm-tile">Culture & lifestyle</div><div class="fbm-tile">Gaming</div><div class="fbm-tile">News & discussion</div><div class="fbm-tile">Music & creativity</div></div></section>
- <section class="fbm-panel" id="fbmPanelShorts" hidden><div class="item"><h3>Short videos</h3><p class="fbm-muted">A vertical swipe feed will be enabled with the video delivery service. Creators will be able to publish short clips alongside full-length videos.</p></div></section>
- <section class="fbm-panel" id="fbmPanelSubscriptions" hidden><div class="item"><h3>Following feed</h3><p class="fbm-muted">Followed channels and new uploads will appear here after channel subscriptions are connected to the FundB account backend.</p></div></section>
- <section class="fbm-panel" id="fbmPanelLibrary" hidden><div class="item"><h3>Your library</h3><p class="fbm-muted">Watch history, saved videos, playlists and liked videos will appear here when the media account service is active.</p></div></section>
- <section class="fbm-panel" id="fbmPanelUpload" hidden><div class="item"><h3>Upload a video</h3><p class="fbm-muted">Pilot file rules: MP4 video only, maximum 500 MB per file. This step previews the video and saves draft details on this device only; public upload is not enabled yet.</p><form class="fbm-form" onsubmit="return saveFundBMediaDraft(event)"><label for="fbmVideoTitle">Video title</label><input id="fbmVideoTitle" maxlength="120" required placeholder="Give your video a clear title"><label for="fbmVideoDescription">Description</label><textarea id="fbmVideoDescription" rows="4" maxlength="5000" placeholder="Tell viewers what your video is about"></textarea><label for="fbmVideoVisibility">Visibility</label><select id="fbmVideoVisibility"><option value="public">Public (planned)</option><option value="unlisted">Unlisted (planned)</option><option value="private">Private (planned)</option></select><label for="fbmVideoFile">Choose video from your device</label><input id="fbmVideoFile" type="file" accept="video/mp4,.mp4" required onchange="previewFundBMediaVideo(this)"><video id="fbmVideoPreview" class="fbm-preview" controls playsinline hidden></video><p class="fbm-muted" id="fbmVideoFileStatus" role="status">Choose a video to preview it locally. The file stays on your device.</p><button class="secondary" type="submit">Save video details as a local draft</button></form><div class="fbm-status" style="margin-top:12px">Live publishing is not enabled yet. The file is not uploaded or shared with other users. A secure server-issued, one-time upload URL and video processing service must be connected before publishing can be turned on.</div><button type="button" class="primary" disabled style="width:100%;margin-top:10px">Publish video · hosting connection required</button></div><div class="item"><h3>Draft details on this device</h3><p class="fbm-muted">Drafts store title, description and file information only. They do not store the video file and cannot be seen by other members.</p><div id="fbmDraftList" aria-live="polite"></div></div></section>
- <section class="fbm-panel" id="fbmPanelChannel" hidden><div class="item"><h3>Your creator channel</h3><form class="fbm-form" onsubmit="return saveFundBMediaChannel(event)"><label for="fbmChannelName">Channel name</label><input id="fbmChannelName" maxlength="60" placeholder="Your creator name"><label for="fbmChannelAbout">About your channel</label><textarea id="fbmChannelAbout" rows="3" maxlength="1000" placeholder="What will you share with the community?"></textarea><button class="secondary" type="submit">Save channel details on this device</button></form><p class="fbm-muted" id="fbmChannelStatus" role="status">Channel details are local until the shared creator profile service is connected.</p></div></section>
- <section class="fbm-panel" id="fbmPanelStudio" hidden><div class="item"><h3>Creator Studio</h3><div class="fbm-grid"><div class="fbm-tile"><strong>Published videos</strong><span class="fbm-muted">Not connected</span></div><div class="fbm-tile"><strong>Valid video views</strong><span class="fbm-muted">Not connected</span></div><div class="fbm-tile"><strong>Unique viewers</strong><span class="fbm-muted">Not connected</span></div><div class="fbm-tile"><strong>Moderation</strong><span class="fbm-muted">Setup required</span></div></div><div class="fbm-status" style="margin-top:12px"><strong>Monthly creator achievement · planned rules</strong><p>At least one of your videos must reach 700 valid video views and 500 unique viewer accounts during the same calendar month. If your creator account qualifies, the planned reward is 250 FUNDB once for that month, after server-side fraud checks.</p><p>This target counts genuine video viewing only. Ad impressions, ad clicks and rewarded-ad activity never count toward eligibility. No watch-hour target is required.</p><p><strong>Current status: Not active.</strong> Live uploads, verified analytics, automated eligibility checks and reward credits require the production media backend and funded reward reserve. This preview does not award tokens.</p></div><p class="fbm-muted">Only server-verified analytics will count. Repeat loops, bots, creator self-views and suspicious traffic will be excluded. Views and audience totals will never be fabricated.</p></div></section>
- <section class="fbm-panel" id="fbmPanelRevenue" hidden><div class="item"><h3>Creator & FundB revenue</h3><p class="fbm-muted">No creator earnings or platform revenue are currently active. The 250 FUNDB monthly creator achievement is a separate, planned FundB-funded reward—not a share of Google ad earnings and not a reward for watching or clicking ads.</p><div class="fbm-grid"><div class="fbm-tile"><strong>Creator share</strong><span class="fbm-muted">A published share of eligible net ad revenue after fees and fraud checks</span></div><div class="fbm-tile"><strong>FundB platform share</strong><span class="fbm-muted">A clearly disclosed service fee from eligible monetized activity</span></div><div class="fbm-tile"><strong>Brand sponsorships</strong><span class="fbm-muted">Clearly labelled sponsored videos and campaigns</span></div><div class="fbm-tile"><strong>Fan support</strong><span class="fbm-muted">Optional subscriptions and gifts through an approved payment provider</span></div></div><p class="fbm-status">Before payments begin, FundB needs provider approval, creator eligibility rules, identity and tax checks where required, payout processing, chargeback controls, copyright review and a public revenue-share policy. No payment is required to mine or join FundB.</p></div></section>
+<section id="media" hidden aria-labelledby="fundbLearnTitle">
+<div class="fundb-section-intro">
+ <span class="fundb-kicker">FUND B LEARN · MEDIA V1</span>
+ <h1 id="fundbLearnTitle">Learn, understand, and grow</h1>
+ <p class="muted">Practical blockchain and digital-safety education, designed for a global community and low-bandwidth connections.</p>
+ <span class="fundb-live-label"><i></i> LIVE PREVIEW · LEARNING CONTENT</span>
 </div>
-<div class="grid"><div class="stat"><span class="eyebrow">Community</span><strong>Global members</strong></div><div class="stat"><span class="eyebrow">Your language</span><strong id="chosenLanguage">—</strong></div></div>
-<div class="card"><h2>Community lounge</h2><p class="muted">Messages are saved only in this browser on this device; they are not shared with other members. Global messaging, friend requests and shared feeds need the secure community service.</p><label for="communityPost">Write a community message</label><textarea id="communityPost" placeholder="Introduce yourself, ask a question or share a learning tip..."></textarea><button class="secondary" onclick="postCommunity()">Post message</button><p class="muted" id="communityPostStatus" role="status">Posts are private to this browser and device; this is not global chat.</p><div id="communityFeed" class="item" aria-live="polite"></div><p class="muted">Global chat, private messages, friend requests, groups, blocking and reporting: backend integration required.</p></div>
-<div class="card"><h2>FundB Games</h2><div class="item"><h3>🎡 Community spin wheel</h3><p class="muted">A multiplayer spin wheel is planned. The multiplayer wheel is being prepared. No paid spins or rewards are active yet.</p><button class="secondary" disabled>Multiplayer wheel — coming soon</button></div><div class="item"><h3>🧠 FundB learning quiz</h3><p class="muted">Answer these 10 starter questions about online safety, account protection and responsible crypto use. Progress is saved on this device only.</p><div class="progress"><div class="bar" id="quizBar" style="width:0%"></div></div><p class="muted" id="quizLevel">Question 1 of 10</p><h4 id="quizQuestion">Loading your question…</h4><div id="quizAnswers" class="two"></div><p class="muted" id="quizStatus" role="status">Choose an answer. This learning quiz does not issue FUNDB tokens or financial rewards.</p><button class="secondary" id="quizNextBtn" onclick="nextQuiz()" disabled>Next question</button></div><div class="item"><h3>🏎️ FundB car racing</h3><p class="muted">A planned level-based racing game for community participation and skill-based play.</p><button class="secondary" disabled>Racing game — game engine integration required</button></div></div>
-<div class="card"><h2>Live streaming</h2><p class="muted">Creator livestream rooms are part of the FundB community roadmap. Streaming access will open after the service, moderation and participant-safety systems are ready. No streaming rewards are currently issued.</p><div class="balance" id="streamClock" style="font-size:28px">01:00:00</div><button class="secondary" disabled>Start live stream — streaming provider not connected</button><p class="muted">Live streaming and creator features will be announced through official FundB channels when available.</p></div>
-<div class="card"><h2>Audio & video calls</h2><p class="muted">One-to-one audio and video calls with optional AI speech translation are planned. Translation availability and quality will depend on supported languages and connected speech services.</p><div class="two"><button class="secondary" disabled>Start audio call</button><button class="secondary" disabled>Start video call</button></div><p class="muted">Real-time calls require a secure calling provider, user permissions, moderation/reporting and privacy controls.</p></div>
-<div class="card"><h2>Creator and platform revenue</h2><p class="muted">FundB Media can build sustainable revenue through several transparent channels:</p><div class="item"><h3>1. Brand sponsorships</h3><p class="muted">Charge businesses for clearly labelled sponsored community posts, campaigns and creator partnerships.</p></div><div class="item"><h3>2. Non-incentivized advertising</h3><p class="muted">Earn from approved display or video ad placements that are not tied to account balances, clicks or required viewing. Follow each provider's policies.</p></div><div class="item"><h3>3. Premium memberships</h3><p class="muted">Optional paid creator tools, profile customization, larger community rooms or advanced features. Core safety and airdrop eligibility must not depend on payment.</p></div><div class="item"><h3>4. Creator subscriptions and gifts</h3><p class="muted">Allow voluntary fan subscriptions or gifts through a compliant payment provider, with transparent platform fees and creator payout rules.</p></div><div class="item"><h3>5. Ticketed events</h3><p class="muted">Host paid workshops, competitions or special streams with clear pricing and refund terms.</p></div><p class="notice">Revenue is not active yet. Payment processing, tax handling, creator verification, fraud prevention and terms must be configured before accepting money. Never ask users to pay to unlock a promised airdrop.</p></div>
-</div></section>
+<div class="fundb-learning-grid">
+ <details class="fundb-learning-card" open><summary><span class="fundb-learning-icon">◇</span><span><b>Blockchain basics</b><small>What a blockchain is and how it works</small></span></summary><div class="fundb-learning-body"><p>A blockchain is a shared digital record maintained by a network of computers. Transactions are grouped into blocks and linked in order, making the record independently checkable.</p><ul><li>Wallets manage keys that authorize transactions.</li><li>Validators help secure many modern networks.</li><li>Public transactions can be checked with a block explorer.</li></ul></div></details>
+ <details class="fundb-learning-card"><summary><span class="fundb-learning-icon">⌁</span><span><b>Testnet vs. mainnet</b><small>Understand the two network environments</small></span></summary><div class="fundb-learning-body"><p>A testnet is a practice environment for testing applications and smart contracts. Testnet tokens are not mainnet assets and have no guaranteed cash value.</p><p>Mainnet is the live network. A project should publish its verified contract address, network details, audits and user-facing risks before asking people to interact with a token.</p></div></details>
+ <details class="fundb-learning-card"><summary><span class="fundb-learning-icon">♙</span><span><b>Wallet & seed-phrase security</b><small>Protect your digital assets and account</small></span></summary><div class="fundb-learning-body"><p>A recovery phrase can give full control of a self-custody wallet. Keep it private and offline. Never paste it into a website, chat, support form or verification page.</p><ul><li>FundB's current preview does not request or store seed phrases or private keys.</li><li>Use a unique password and protect one-time codes.</li><li>Check the network and destination before any future transaction.</li></ul></div></details>
+</div>
+<div class="card fundb-quiz-card">
+ <div class="row"><div><span class="eyebrow">INTERACTIVE LEARNING</span><h2>Digital Safety & Blockchain Quiz</h2></div><span class="pill">10 questions</span></div>
+ <p class="muted">Answer each question to receive instant feedback. Your score is shown at the end. Quiz progress in this preview is saved on this device; server-side quiz records will be enabled when the dedicated Appwrite quiz endpoint and table are deployed.</p>
+ <div class="progress"><div class="bar" id="quizBar" style="width:0%"></div></div><p class="muted" id="quizLevel">Question 1 of 10</p>
+ <h3 id="quizQuestion">Loading your question…</h3><div id="quizAnswers" class="fundb-quiz-answers"></div>
+ <p class="muted" id="quizStatus" role="status" aria-live="polite">Choose an answer to begin.</p>
+ <button class="primary" id="quizNextBtn" type="button" onclick="nextQuiz()" disabled>Next question</button>
+ </div>
+<div class="card fundb-creator-card">
+ <span class="eyebrow">CREATOR PROGRAMME · ROADMAP</span><h2>FundB Media Creator Pre-Registration</h2>
+ <p class="muted">Tell us you are interested in becoming a creator. This form prepares an email request to FundB support; it does not create an account, publish content or guarantee monetization.</p>
+ <form id="fundbCreatorWaitlistForm">
+  <label for="creatorWaitlistName">Your name or creator name</label><input id="creatorWaitlistName" name="name" maxlength="80" autocomplete="name" required placeholder="Enter your name">
+  <label for="creatorWaitlistEmail">Email address</label><input id="creatorWaitlistEmail" name="email" type="email" maxlength="160" autocomplete="email" required placeholder="you@example.com">
+  <label for="creatorWaitlistInterest">What would you like to create?</label><select id="creatorWaitlistInterest" name="interest"><option>Educational videos</option><option>Technology and tutorials</option><option>Community stories</option><option>Culture and creativity</option><option>Other</option></select>
+  <button class="primary" type="submit">Prepare creator interest request</button>
+ </form>
+ <p class="muted" id="creatorWaitlistStatus" role="status" aria-live="polite">Your email app will open with a pre-filled message. Nothing is sent automatically.</p>
+</div>
+<div class="card">
+ <div class="row"><h2>FundB Media roadmap</h2><span class="pill">Planned</span></div>
+ <p class="muted">Public video feeds, secure uploads, creator channels, moderation and analytics will be added only after media hosting, database permissions, copyright controls and safety review are ready. No empty feeds, fake views or local-only publishing tools are shown as live.</p>
+</div>
+</section>
 
 <section id="mining" hidden>
 <div class="card">
@@ -640,7 +696,7 @@ a{color:var(--fundb-green);font-weight:700}
 </section>
 
 <section id="wallet" hidden>
-<div class="card"><div class="eyebrow">FundB secure asset services</div><h2>FundB Custody Wallet · in development</h2><div class="balance" id="walletBalance">FUNDB $0.00</div><p class="muted">This is the in-app custody-wallet information centre. It is not an active wallet and does not create, hold or control cryptocurrency.</p><div class="grid"><div class="stat"><span class="eyebrow">Custody status</span><strong>Not active</strong></div><div class="stat"><span class="eyebrow">Network target</span><strong>BNB Smart Chain</strong></div></div><div class="item"><h3>Custody and key protection plan</h3><p class="muted">Before activation, FundB must complete a documented custody model, threat assessment, secure key generation and storage design, recovery process, transaction signing controls, independent security testing and legal review. The app must never ask you to paste a seed phrase or private key into a website form or support chat.</p></div>
+<div class="card"><div class="eyebrow">FundB secure asset services</div><h2>FundB Custody Wallet · in development</h2><div class="balance" id="walletBalance">FUNDB $0.00</div><p class="muted">This is the in-app custody-wallet information centre. It is not an active wallet and does not create, hold or control cryptocurrency.</p><div class="grid"><div class="stat"><span class="eyebrow">Custody status</span><strong>Not active</strong></div><div class="stat"><span class="eyebrow">Network readiness</span><strong>BNB Smart Chain · Chain ID 56</strong></div></div><div class="notice"><b>Seed-phrase safety:</b> FundB does not request or store your seed phrase or private key in this preview. Never enter either into this website, a chat or a support form.</div><div class="item"><h3>Custody and key protection plan</h3><p class="muted">Before activation, FundB must complete a documented custody model, threat assessment, secure key generation and storage design, recovery process, transaction signing controls, independent security testing and legal review. The app must never ask you to paste a seed phrase or private key into a website form or support chat.</p></div>
 <div class="notice"><strong>Wallet services are not yet open.</strong> FUNDB deposits, transfers and withdrawals are unavailable. No live deposit address is issued. Never send BNB or tokens to an address claiming to be your FundB wallet.</div>
 <div class="item"><h3>1. Receive address</h3><p class="muted">The FundB wallet is being prepared for secure token services. The public token contract and deposit address are not live. Do not send cryptocurrency to an unverified address.</p><button class="secondary" type="button" disabled aria-disabled="true">Receive address unavailable</button></div>
 <div class="item"><h3>2. Withdrawal address</h3><p class="muted">Target network: BNB Smart Chain (BEP-20), chain ID 56. Withdrawals remain disabled because FUNDB is not currently a live or withdrawable cryptocurrency and no verified token, payout signer/provider, fee policy or compliance checks are active. A future address form must validate BSC addresses and require an explicit network confirmation. Never enter a recovery phrase or private key.</p><button class="secondary" type="button" disabled aria-disabled="true">Add withdrawal address unavailable</button></div>
@@ -682,7 +738,7 @@ a{color:var(--fundb-green);font-weight:700}
   <button class="secondary" id="guardianStartBtn" hidden>Generate current-affairs question</button>
 </div>
 <div id="guardianCurrentStep" class="card" hidden>
-  <div class="row"><h3>AI Country Verification · Tasks 1 &amp; 2</h3><span class="pill" id="guardianTaskNumber">Task 1 of 300</span></div>
+  <div class="row"><h3>AI Country Verification · Tasks 1 &amp; 2</h3><span class="pill" id="guardianTaskNumber">Verification task 1 of 3 · Country question 1</span></div>
   <p class="muted" id="guardianQuestionTopic"></p>
   <p id="guardianQuestionText" role="heading" aria-level="4" aria-live="polite" style="font-size:18px;font-weight:900;line-height:1.6;color:#78e6a2;background:#10251a;border:1px solid #34794d;border-radius:12px;padding:14px;margin:12px 0;white-space:normal;overflow-wrap:anywhere"></p><button class="secondary" id="guardianQuestionReplay" type="button">🔊 Play question aloud</button>
   <div id="guardianQuestionSources" class="muted"></div>
@@ -866,11 +922,12 @@ a{color:var(--fundb-green);font-weight:700}
 </section>
 <section id="gettingStarted" hidden><div class="card"><div class="eyebrow">New member guide</div><h2>Getting Started with FundB</h2><p class="muted">Learn how to join for free, explore available features and protect your account.</p><iframe title="FundB Getting Started guide" src="./getting-started.html" loading="lazy" style="display:block;width:100%;min-height:78vh;border:1px solid #51432a;border-radius:14px;background:#090a0e"></iframe><p class="muted">If the guide does not load inside the app, <a href="./getting-started.html" target="_blank" rel="noopener">open it separately</a>.</p></div></section>\n<section id="privacy" hidden><div class="card"><div class="eyebrow">Your information and choices</div><h2>FundB Privacy Notice</h2><p class="muted">Review what information the current preview processes, how it is used and how to submit a privacy request.</p><iframe title="FundB Privacy Notice" src="./privacy.html" loading="lazy" style="display:block;width:100%;min-height:82vh;border:1px solid #51432a;border-radius:14px;background:#090a0e"></iframe><p class="muted">If the notice does not load inside the app, <a href="./privacy.html" target="_blank" rel="noopener">open it separately</a>.</p></div></section>\n<div class="footer">FundB Mining · Mine. Participate. Grow. · <a href="./privacy.html">Privacy notice</a> · <a href="./terms.html">Terms of use</a></div>
 </main>
-<nav class="bottom-nav" hidden aria-label="FundB quick navigation">
-<button class="active" data-tab="home"><span class="nav-icon">⌂</span><span>Home</span></button>
-<button data-tab="mining"><span class="nav-icon">ϟ</span><span>Mining</span></button>
-<button data-tab="tasks"><span class="nav-icon">✓</span><span>Missions</span></button>
-<button type="button" id="fundbDockMenu"><span class="nav-icon">☰</span><span>All pages</span></button>
+<nav class="bottom-nav" hidden aria-label="Primary FundB navigation">
+<button class="active" data-tab="home" aria-label="Home and mining"><span class="nav-icon">⌂</span><span data-i18n="homeMine">Home / Mine</span></button>
+<button data-tab="tasks" aria-label="Missions and Guardian AI"><span class="nav-icon">✓</span><span data-i18n="missions">Missions</span></button>
+<button data-tab="media" aria-label="FundB Learn and Media"><span class="nav-icon">◇</span><span data-i18n="learnMedia">Learn / Media</span></button>
+<button data-tab="referral" aria-label="Squad and referrals"><span class="nav-icon">↗</span><span data-i18n="squad">Squad</span></button>
+<button data-tab="account" aria-label="Account and trust"><span class="nav-icon">♙</span><span data-i18n="accountTrust">Account</span></button>
 </nav>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -907,9 +964,9 @@ const isHome=id==='home';
 shell.classList.toggle('fundb-full-page-mode',!isHome);
 document.body.classList.toggle('fundb-full-page-open',!isHome);
 if(quickNav)quickNav.hidden=false;
-const activeTab=id==='mining'?'home':id;document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===activeTab));document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==id);
+const activeTab=['home','mining'].includes(id)?'home':id==='tasks'?'tasks':id==='media'?'media':id==='referral'?'referral':['account','trustCenter','passport','wallet','wifiSecurity'].includes(id)?'account':id;document.querySelectorAll('.bottom-nav [data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===activeTab));document.querySelectorAll('#fundbGlobalDrawer [data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==id);
 if(id==='wifiSecurity'&&typeof runFundBWifiCheck==='function')runFundBWifiCheck();
-if(id==='media'){const mediaRoot=document.getElementById('fundbMediaPlatform');if(mediaRoot&&typeof showFundBMediaPanel==='function')showFundBMediaPanel('home');}
+if(id==='media'){}
 window.scrollTo({top:0,behavior:'instant'});
 }
 window.showTab=showTab;
@@ -993,18 +1050,6 @@ function previewFundBMediaCapture(input,kind){
  else{img.hidden=true;img.removeAttribute('src');video.src=fundbMediaCaptureUrl;video.hidden=false}
  status.textContent=file.name+' · '+(file.size/1048576).toFixed(1)+' MB · private local preview only. Not uploaded.';
 }
-async function checkFundBChargingStatus(){
- const status=document.getElementById('fbmChargeStatus'),button=document.getElementById('fbmChargeCheckButton');
- if(!status||!button)return;
- button.disabled=true;button.textContent='Checking phone status…';
- try{
-  if(!navigator.getBattery){status.textContent='Your browser does not expose a charging-status sensor. No charging session or reward has started.';return}
-  const battery=await navigator.getBattery();
-  const percent=Math.round(battery.level*100);
-  status.textContent=(battery.charging?'Your phone reports that it is connected to power':'Your phone does not currently report charging')+' · battery '+percent+'%. This is a device reading only; verified hours and FUNDB credits are not active.';
- }catch(error){status.textContent='Charging status is unavailable on this device or browser. No session or reward has started.'}
- finally{button.disabled=false;button.textContent='⚡ Check charging status'}
-}
 const FUNDB_MEDIA_DRAFTS_KEY='fundb_media_video_drafts_v1';const FUNDB_MEDIA_CHANNEL_KEY='fundb_media_channel_v1';let fundbMediaPreviewUrl='';
 function showFundBMediaPanel(name){
  const root=document.getElementById('fundbMediaPlatform');
@@ -1065,9 +1110,9 @@ function nextQuiz(){
  renderQuiz();
 }
 
-try{const savedLanguage=localStorage.getItem('fundb_media_language');if(savedLanguage){$('mediaLanguage').value=savedLanguage;$('chosenLanguage').textContent=savedLanguage;$('mediaInside').hidden=false;$('mediaLanguageStatus').textContent='Saved language: '+savedLanguage}}catch(e){}
 
-load();render();renderQuiz();renderCommunityFeed();showTab('account');setInterval(render,1000);
+
+load();render();renderQuiz();showTab('home');setInterval(render,1000);
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script>
 <script>
@@ -1872,6 +1917,57 @@ byId('resetPasswordBtn').addEventListener('click', async()=>{
  document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu();});
  $('fundbLanguageShortcut')?.addEventListener('click',()=>{window.showTab?.('account');closeMenu();setTimeout(()=>{$('languageSettings')?.scrollIntoView({behavior:'smooth',block:'start'});$('fundbLanguageSelect')?.focus({preventScroll:true});},120);});
  window.fundbOpenAllPages=openMenu;
+})();
+</script>
+
+<script id="fundb-global-i18n-runtime">
+(function(){
+ const dictionaries={
+  en:{homeMine:"Home / Mine",missions:"Missions",learnMedia:"Learn / Media",squad:"Squad",accountTrust:"Account"},
+  fr:{homeMine:"Accueil / Mine",missions:"Missions",learnMedia:"Apprendre / Média",squad:"Équipe",accountTrust:"Compte"},
+  es:{homeMine:"Inicio / Minería",missions:"Misiones",learnMedia:"Aprender / Media",squad:"Equipo",accountTrust:"Cuenta"},
+  pt:{homeMine:"Início / Mineração",missions:"Missões",learnMedia:"Aprender / Mídia",squad:"Equipe",accountTrust:"Conta"},
+  ha:{homeMine:"Gida / Hako",missions:"Ayyuka",learnMedia:"Koyo / Media",squad:"Tawaga",accountTrust:"Asusu"},
+  yo:{homeMine:"Ile / Iwakusa",missions:"Awọn iṣẹ",learnMedia:"Kẹkọ / Media",squad:"Ẹgbẹ",accountTrust:"Akọọlẹ"},
+  ig:{homeMine:"Ụlọ / Ngwuputa",missions:"Ọrụ",learnMedia:"Mụta / Media",squad:"Otu",accountTrust:"Akaụntụ"},
+  sw:{homeMine:"Nyumbani / Uchimbaji",missions:"Misheni",learnMedia:"Jifunze / Media",squad:"Kikundi",accountTrust:"Akaunti"},
+  ar:{homeMine:"الرئيسية / التعدين",missions:"المهام",learnMedia:"التعلم / الإعلام",squad:"الفريق",accountTrust:"الحساب"}
+ };
+ const top=document.getElementById('fundbTopLanguage'),settings=document.getElementById('fundbLanguageSelect');
+ function apply(code){
+  const selected=dictionaries[code]?code:'en',dictionary=dictionaries[selected];
+  document.documentElement.lang=selected;
+  document.querySelectorAll('[data-i18n]').forEach(el=>{const key=el.getAttribute('data-i18n');el.textContent=dictionary[key]||dictionaries.en[key]||el.textContent});
+  if(top&&top.value!==selected)top.value=selected;
+  try{localStorage.setItem('fundb_display_language_v1',selected)}catch(_){}
+  if(settings&&settings.value!==selected){settings.value=selected;settings.dispatchEvent(new Event('change',{bubbles:true}))}
+ }
+ let saved='en';try{saved=localStorage.getItem('fundb_display_language_v1')||'en'}catch(_){}
+ apply(saved);
+ top?.addEventListener('change',()=>apply(top.value));
+ const badge=document.getElementById('fundbConnectionBadge');
+ function connection(){
+  if(!badge)return;
+  const secure=window.isSecureContext&&location.protocol==='https:',online=navigator.onLine;
+  const state=online&&secure?'secure':online?'online':'offline';
+  badge.dataset.state=state;
+  badge.querySelector('span').textContent=!online?'Offline':secure?'Secure connection':'Online';
+  badge.setAttribute('aria-label',!online?'No internet connection':secure?'HTTPS secure connection':'Online; HTTPS not confirmed');
+ }
+ connection();window.addEventListener('online',connection);window.addEventListener('offline',connection);
+ const waitlist=document.getElementById('fundbCreatorWaitlistForm');
+ waitlist?.addEventListener('submit',event=>{
+  event.preventDefault();
+  const name=document.getElementById('creatorWaitlistName').value.trim();
+  const email=document.getElementById('creatorWaitlistEmail').value.trim();
+  const interest=document.getElementById('creatorWaitlistInterest').value;
+  const status=document.getElementById('creatorWaitlistStatus');
+  if(!name||!email){status.textContent='Please enter your name and a valid email address.';return}
+  const subject=encodeURIComponent('FundB Media creator pre-registration interest');
+  const body=encodeURIComponent('Creator name: '+name+'\nEmail: '+email+'\nContent interest: '+interest+'\n\nI would like to receive information about FundB Media creator registration.');
+  status.textContent='Your email app should open with the request. Send the email to contact FundB support; this preview does not store a waitlist record.';
+  location.href='mailto:support@fundb.network?subject='+subject+'&body='+body;
+ });
 })();
 </script>
 </body></html>
