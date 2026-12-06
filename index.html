@@ -872,6 +872,15 @@ body{background:var(--fb-canvas)!important;color:var(--fb-ink)!important}
 .fundb-return-mining-pill:focus-visible{outline:3px solid #fff!important;outline-offset:3px!important}
 @media(prefers-reduced-motion:no-preference){.fundb-return-mining-pill{transition:filter .15s ease,box-shadow .15s ease}.fundb-return-mining-pill:active{filter:brightness(1.1);box-shadow:0 3px 12px #0008!important}}
 </style>
+<style id="fundb-final-dashboard-navigation-fix">
+#appShell .bottom-nav,#appShell.fundb-full-page-mode>.bottom-nav,#appShell:not(.fundb-full-page-mode) .bottom-nav{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;position:fixed!important;left:50%!important;bottom:max(8px,env(safe-area-inset-bottom))!important;transform:translateX(-50%)!important;width:min(96%,620px)!important;z-index:1000!important;visibility:visible!important;opacity:1!important}
+#appShell .bottom-nav[hidden]{display:none!important}
+#appShell.fundb-full-page-mode main>section.fundb-fullscreen-section:not([hidden]){padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
+#appShell.fundb-full-page-mode main>section.fundb-fullscreen-section[hidden],#appShell.fundb-full-page-mode main>section.fundb-fullscreen-section[aria-hidden="true"]{display:none!important}
+#appShell.fundb-full-page-mode main>section.fundb-fullscreen-section:not([hidden]):not([aria-hidden="true"]){display:block!important}
+#appShell .bottom-nav button{min-width:0!important;padding-left:1px!important;padding-right:1px!important;font-size:clamp(8px,2.2vw,11px)!important}
+#appShell .bottom-nav .nav-icon{font-size:clamp(16px,4vw,21px)!important}
+</style>
 </head>
 <body>
 <section id="fundbIntro" aria-label="FundB loading screen">
@@ -1465,6 +1474,7 @@ body{background:var(--fb-canvas)!important;color:var(--fb-ink)!important}
   <button data-tab="tasks" aria-label="Earn"><span class="nav-icon">✦</span><span>Earn</span></button>
   <button data-tab="media" aria-label="FundB Media"><span class="nav-icon">◎</span><span>Media</span></button>
   <button data-tab="wallet" aria-label="Wallet"><span class="nav-icon">◈</span><span>Wallet</span></button>
+  <button data-tab="games" aria-label="FundB Games"><span class="nav-icon">🎮</span><span>Games</span></button>
 </nav>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -1505,7 +1515,7 @@ const isHome=id==='home';
 shell.classList.toggle('fundb-full-page-mode',!isHome);
 document.body.classList.toggle('fundb-full-page-open',!isHome);
 if(quickNav)quickNav.hidden=false;
-document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));
+document.querySelectorAll('[data-tab]').forEach(b=>{const selected=b.dataset.tab===id;b.classList.toggle('active',selected);if(selected)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
 const pageSections=shell.querySelectorAll('main>section[id]');
 pageSections.forEach(section=>{
  const isActive=section===valid;
@@ -2665,7 +2675,7 @@ byId('resetPasswordBtn').addEventListener('click', async()=>{
 <script id="fundb-mobile-first-navigation-v1">
 (() => {
  const shell=document.getElementById('appShell');if(!shell||document.getElementById('fundbMoreOverlay'))return;
- const menuItems=[['Home','home'],['Mining Dashboard','mining'],['Earn','tasks'],['Missions','tasks'],['FundB Media','media'],['FundB Games','games'],['Wallet Preview','wallet'],['AI Assistant','assistant'],['Platform Statistics','stats'],['Global Rankings','rankings'],['Member Passport','passport'],['Wi-Fi Security','wifiSecurity'],['Inbox & Notifications','inbox'],['Support','support'],['Community Team & Referrals','referral'],['How FundB Works','how'],['Whitepaper','whitepaper'],['FundB Games','games'],['Settings & Account','account'],['Getting Started','gettingStarted'],['Privacy Notice','privacy'],['Trust Center','trustCenter'],['Roadmap','roadmap'],['Terms of Use','terms']];
+ const menuItems=[['Home','home'],['Mining Dashboard','mining'],['Earn','tasks'],['Missions','tasks'],['FundB Media','media'],['FundB Games','games'],['Wallet Preview','wallet'],['AI Assistant','assistant'],['Platform Statistics','stats'],['Global Rankings','rankings'],['Member Passport','passport'],['Wi-Fi Security','wifiSecurity'],['Inbox & Notifications','inbox'],['Support','support'],['Community Team & Referrals','referral'],['How FundB Works','how'],['Whitepaper','whitepaper'],['Settings & Account','account'],['Getting Started','gettingStarted'],['Privacy Notice','privacy'],['Trust Center','trustCenter'],['Roadmap','roadmap'],['Terms of Use','terms']];
  const overlay=document.createElement('div');overlay.id='fundbMoreOverlay';overlay.innerHTML='<aside id="fundbMoreDrawer" role="dialog" aria-modal="true" aria-label="FundB navigation menu"><button type="button" class="fundb-drawer-close" id="fundbDrawerClose" aria-label="Close menu">✕</button><h2>All FundB Pages</h2><p>Quick links to every available FundB section, including Games.</p><div class="fundb-drawer-links"></div></aside>';document.body.append(overlay);
  const links=overlay.querySelector('.fundb-drawer-links'),close=()=>{overlay.classList.remove('open');document.getElementById('fundbMenuBtn')?.focus();};
  menuItems.forEach(([label,id])=>{const b=document.createElement('button');b.type='button';b.dataset.tab=id;b.textContent=label;b.addEventListener('click',()=>{close();if(id==='terms'){const el=document.querySelector('#terms, [data-page="terms"]');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});else window.open('./terms.html','_blank','noopener');return;}window.showTab?.(id);});links.append(b);});
