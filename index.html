@@ -966,7 +966,7 @@ function fundbPrepareFullScreenSections(){
 }
 function showTab(id){
 const shell=document.getElementById('appShell');
-const quickNav=shell?.querySelector('.bottom-nav');
+const quickNav=document.querySelector('.bottom-nav');
 if(!shell||shell.hidden||document.getElementById('authGate')?.hidden===false){if(quickNav)quickNav.hidden=true;return;}
 fundbPrepareFullScreenSections();
 const valid=shell.querySelector('main>section#'+CSS.escape(id));
@@ -1648,7 +1648,7 @@ const showSignedIn = async (user, referralCode = '') => {
   byId('authGate').hidden=true;
   byId('guardianGate').hidden=false;
   byId('appShell').hidden=false;
-  byId('appShell').querySelector('.bottom-nav')?.removeAttribute('hidden');
+  document.querySelector('.bottom-nav')?.removeAttribute('hidden');
   showTab('home');
   byId('authForm').hidden=true; byId('signedInPanel').hidden=false;
   byId('authStatus').textContent='Your existing FundB account is signed in.';
