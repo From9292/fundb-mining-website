@@ -854,6 +854,16 @@ body{background:var(--fb-canvas)!important;color:var(--fb-ink)!important}
 #games input[type=range]{accent-color:#e8b83e}
 @media(max-width:430px){.fundb-game-hud{grid-template-columns:repeat(2,1fr)}.fundb-striker-grid{grid-template-columns:1fr}}
 </style>
+<style id="fundb-mining-shortcut-boxes">
+#appShell #mining .fundb-mining-shortcuts{margin-top:14px}
+#appShell #mining .fundb-mining-shortcut-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#appShell #mining .fundb-mining-shortcut-grid button{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:6px;min-width:0;min-height:116px;padding:13px;border:1.5px solid #D9A441;border-radius:15px;background:linear-gradient(145deg,#172638,#263C50);color:#fff;text-align:left;box-shadow:0 5px 14px rgba(15,23,42,.10)}
+#appShell #mining .fundb-mining-shortcut-grid button:focus-visible{outline:3px solid #F59E0B;outline-offset:2px}
+#appShell #mining .fundb-mining-shortcut-grid button>span{font-size:23px;line-height:1}
+#appShell #mining .fundb-mining-shortcut-grid button strong{font-size:13px;line-height:1.2;color:#fff!important;font-weight:900}
+#appShell #mining .fundb-mining-shortcut-grid button small{font-size:10px;line-height:1.4;color:#E2E8F0}
+@media(min-width:640px){#appShell #mining .fundb-mining-shortcut-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
 </head>
 <body>
 <section id="fundbIntro" aria-label="FundB loading screen">
@@ -1129,6 +1139,19 @@ body{background:var(--fb-canvas)!important;color:var(--fb-ink)!important}
  <p class="muted">Before any mining programme opens, FundB must complete provider verification, server-side ad validation, anti-fraud safeguards, secure reward accounting and publish final eligibility rules. Standard website ads are separate and never increase the FUNDB balance.</p>
  <p class="muted">The proposed mainnet launch target is December 2028. This is a roadmap target, not a guarantee of launch, listing, price or distribution.</p>
 </details>
+<div class="card fundb-mining-shortcuts" aria-label="FundB dashboard shortcuts">
+ <div class="eyebrow">Explore FundB</div>
+ <h2 style="margin:5px 0 4px">Your FundB quick-access boxes</h2>
+ <p class="muted" style="margin:0 0 12px">Tap a box to open that feature. These shortcuts stay below the mining panel so they never cover your mining status.</p>
+ <div class="fundb-mining-shortcut-grid">
+  <button type="button" onclick="window.showTab?.('tasks')" aria-label="Open Earn and Missions"><span>🎯</span><strong>Earn &amp; Missions</strong><small>Tasks, check-ins and participation</small></button>
+  <button type="button" onclick="window.showTab?.('games')" aria-label="Open FundB Games"><span>🎮</span><strong>FundB Games</strong><small>Zombie Highway and Penalty Shootout</small></button>
+  <button type="button" onclick="window.showTab?.('media')" aria-label="Open FundB Media"><span>▶️</span><strong>FundB Media</strong><small>Watch, create and connect</small></button>
+  <button type="button" onclick="window.showTab?.('wallet')" aria-label="Open Wallet Preview"><span>👛</span><strong>Wallet Preview</strong><small>View FUNDB testnet preview balance</small></button>
+  <button type="button" onclick="window.showTab?.('assistant')" aria-label="Open AI Assistant"><span>🤖</span><strong>AI Assistant</strong><small>Help and community guidance</small></button>
+  <button type="button" onclick="window.showTab?.('referral')" aria-label="Open Community and Referrals"><span>🌍</span><strong>Community &amp; Referrals</strong><small>Invite and connect with members</small></button>
+ </div>
+</div>
 </section>
 
 <section id="wallet" hidden>
