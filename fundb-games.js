@@ -40,9 +40,35 @@ function zDraw(){
  z.objects.forEach(o=>{const depth=Math.max(.08,Math.min(1,(o.y-hz)/(h-hz))),x=zLane(o.lane),scale=.28+depth*1.04;zctx.save();zctx.translate(x,o.y);zctx.scale(scale,scale);
   if(['shield','nitro','double'].includes(o.type)){zctx.shadowBlur=22;zctx.shadowColor=o.type==='shield'?'#54d8ff':o.type==='nitro'?'#ff9f43':'#ffe36b';zctx.fillStyle=o.type==='shield'?'#54d8ff':o.type==='nitro'?'#ff9f43':'#ffe36b';zctx.beginPath();zctx.arc(0,0,19,0,Math.PI*2);zctx.fill();zctx.fillStyle='#14202b';zctx.font='bold 17px sans-serif';zctx.textAlign='center';zctx.fillText(o.type==='shield'?'S':o.type==='nitro'?'N':'2×',0,6)}
   else if(o.type==='barricade'){zctx.fillStyle='#c87932';zctx.fillRect(-29,-12,58,25);zctx.strokeStyle='#ffe0a5';zctx.lineWidth=5;zctx.beginPath();zctx.moveTo(-20,-8);zctx.lineTo(-8,8);zctx.moveTo(2,-8);zctx.lineTo(14,8);zctx.stroke()}
-  else{const bob=Math.sin(performance.now()/135+o.lane*2)*3;zctx.translate(0,bob);zctx.fillStyle=o.type==='armored'?'#65798b':o.type==='sprinter'?'#c15b50':'#6b9c70';zctx.beginPath();zctx.ellipse(0,-12,17,24,0,0,Math.PI*2);zctx.fill();zctx.fillStyle='#d7b99b';zctx.beginPath();zctx.arc(0,-39,13,0,Math.PI*2);zctx.fill();zctx.fillStyle='#18212a';zctx.fillRect(-8,-42,5,3);zctx.fillRect(4,-42,5,3);zctx.strokeStyle='#c7d0d5';zctx.lineWidth=4;zctx.beginPath();zctx.moveTo(-13,-1);zctx.lineTo(-23,15);zctx.moveTo(13,-1);zctx.lineTo(23,15);zctx.stroke();if(o.type==='armored'){zctx.strokeStyle='#dce5ee';zctx.lineWidth=4;zctx.strokeRect(-22,-31,44,49)}}
+  else{
+   const bob=Math.sin(performance.now()/125+o.lane*2)*3;zctx.translate(0,bob);
+   zctx.fillStyle='#080d12';zctx.beginPath();zctx.ellipse(0,5,25,7,0,0,Math.PI*2);zctx.fill();
+   const skin=zctx.createLinearGradient(-13,-56,14,-20);skin.addColorStop(0,'#d1b59a');skin.addColorStop(1,'#718b6e');
+   zctx.strokeStyle=o.type==='armored'?'#8195a5':'#526c50';zctx.lineWidth=8;zctx.lineCap='round';zctx.beginPath();zctx.moveTo(-10,-17);zctx.lineTo(-15,4);zctx.lineTo(-20,13);zctx.moveTo(10,-17);zctx.lineTo(15,4);zctx.lineTo(20,13);zctx.stroke();
+   zctx.fillStyle=o.type==='armored'?'#526b7e':o.type==='sprinter'?'#9c5149':'#486d50';zctx.beginPath();zctx.moveTo(-15,-29);zctx.quadraticCurveTo(-22,-19,-14,-4);zctx.lineTo(13,-4);zctx.quadraticCurveTo(22,-19,14,-29);zctx.quadraticCurveTo(0,-38,-15,-29);zctx.fill();
+   zctx.strokeStyle=skin;zctx.lineWidth=7;zctx.beginPath();zctx.moveTo(-13,-25);zctx.lineTo(-25,-10);zctx.lineTo(-30,0);zctx.moveTo(13,-25);zctx.lineTo(25,-10);zctx.lineTo(30,0);zctx.stroke();
+   zctx.fillStyle=skin;zctx.beginPath();zctx.arc(0,-43,13,0,Math.PI*2);zctx.fill();
+   zctx.fillStyle='#263329';zctx.beginPath();zctx.moveTo(-13,-46);zctx.quadraticCurveTo(-12,-61,3,-57);zctx.quadraticCurveTo(15,-56,13,-43);zctx.lineTo(8,-49);zctx.lineTo(-7,-48);zctx.fill();
+   zctx.fillStyle='#ef4444';zctx.shadowColor='#ef4444';zctx.shadowBlur=5;zctx.fillRect(-8,-45,4,3);zctx.fillRect(4,-45,4,3);zctx.shadowBlur=0;
+   zctx.strokeStyle='#392b28';zctx.lineWidth=2;zctx.beginPath();zctx.moveTo(-5,-35);zctx.lineTo(5,-34);zctx.stroke();
+   if(o.type==='armored'){zctx.fillStyle='#9eafbd';zctx.beginPath();zctx.arc(0,-48,15,Math.PI,Math.PI*2);zctx.fill();zctx.fillRect(-17,-48,34,5);zctx.strokeStyle='#dce5ee';zctx.lineWidth=3;zctx.strokeRect(-18,-30,36,30);zctx.fillStyle='#e2e8f0';zctx.fillRect(-13,-22,26,3)}
+   if(o.type==='sprinter'){zctx.strokeStyle='#d6e6d4';zctx.lineWidth=3;zctx.beginPath();zctx.moveTo(-18,-17);zctx.lineTo(-28,-26);zctx.moveTo(18,-17);zctx.lineTo(28,-26);zctx.stroke()}
+  }
   zctx.restore()});
- const px=zLane(z.lane),py=h-65-(z.jump>0?Math.sin((.72-z.jump)/.72*Math.PI)*105:0);zctx.save();zctx.translate(px,py);zctx.fillStyle='#111820';zctx.beginPath();zctx.moveTo(-28,22);zctx.lineTo(-22,-20);zctx.lineTo(-12,-37);zctx.lineTo(12,-37);zctx.lineTo(22,-20);zctx.lineTo(28,22);zctx.closePath();zctx.fill();zctx.fillStyle=pal.light;zctx.shadowBlur=24;zctx.shadowColor=pal.light;zctx.fillRect(-19,-28,10,7);zctx.fillRect(9,-28,10,7);zctx.restore();
+ const px=zLane(z.lane),py=h-65-(z.jump>0?Math.sin((.72-z.jump)/.72*Math.PI)*105:0);zctx.save();if(z.shake>0)zctx.translate((Math.random()-.5)*z.shake*18,(Math.random()-.5)*z.shake*12);zctx.translate(px,py);
+ // Hero vehicle: rear-facing rally van with tires, bodywork, rear glass, bumper and bright headlights.
+ zctx.fillStyle='#080b10';zctx.beginPath();zctx.ellipse(0,23,39,10,0,0,Math.PI*2);zctx.fill();
+ zctx.fillStyle='#080b10';zctx.fillRect(-31,-2,9,29);zctx.fillRect(22,-2,9,29);
+ const body=zctx.createLinearGradient(-30,-38,30,27);body.addColorStop(0,'#f4b942');body.addColorStop(.42,'#bd781e');body.addColorStop(1,'#533713');
+ zctx.fillStyle=body;zctx.beginPath();zctx.moveTo(-28,24);zctx.lineTo(-24,-21);zctx.quadraticCurveTo(-22,-37,-13,-40);zctx.lineTo(13,-40);zctx.quadraticCurveTo(22,-37,24,-21);zctx.lineTo(28,24);zctx.quadraticCurveTo(0,31,-28,24);zctx.fill();
+ zctx.fillStyle='#162b3c';zctx.beginPath();zctx.moveTo(-17,-31);zctx.lineTo(17,-31);zctx.lineTo(20,-8);zctx.lineTo(-20,-8);zctx.closePath();zctx.fill();
+ zctx.strokeStyle='#a8c8d9';zctx.lineWidth=2;zctx.beginPath();zctx.moveTo(0,-30);zctx.lineTo(0,-9);zctx.stroke();
+ zctx.fillStyle='#d8e5ed';zctx.fillRect(-22,-5,44,4);zctx.fillStyle='#ef4444';zctx.fillRect(-21,5,9,5);zctx.fillRect(12,5,9,5);
+ zctx.fillStyle='#e5e7eb';zctx.fillRect(-22,18,44,5);zctx.fillStyle='#f59e0b';zctx.fillRect(-7,19,14,3);
+ zctx.fillStyle='#111827';zctx.fillRect(-13,9,26,7);zctx.fillStyle='#fbbf24';zctx.font='bold 8px system-ui';zctx.textAlign='center';zctx.fillText('FUNDB',0,15);
+ zctx.fillStyle=pal.light;zctx.shadowBlur=30;zctx.shadowColor=pal.light;zctx.fillRect(-25,-24,8,8);zctx.fillRect(17,-24,8,8);zctx.shadowBlur=0;
+ // trailing dust and sparks on the road
+ for(let i=0;i<9;i++){const drift=Math.sin(performance.now()/180+i*2)*18;zctx.globalAlpha=.18+(i%3)*.08;zctx.fillStyle=i%2?'#d6c5a0':'#9ca3af';zctx.beginPath();zctx.arc(drift+(i-4)*5,28+(i%4)*7,2+(i%3),0,Math.PI*2);zctx.fill()}zctx.globalAlpha=1;zctx.restore();
  zctx.fillStyle='#fff';zctx.font='bold 18px system-ui';zctx.fillText('HIGHWAY '+(scene+1),24,34);zctx.font='14px system-ui';zctx.fillText('Level '+z.level+' / 2000 · '+c.goal+' m',24,57);
 }function zAward(n){return award(z.double>0?n*2:n)}
 function zEnd(win){if(z.done)return;z.running=false;z.done=true;if(win){const gain=zAward(20+Math.min(20,Math.floor(z.level/25)));z.xp+=gain;z.status='Level complete! +'+gain+' Preview Game XP. XP is preview-only.';if(z.level<2000){unlocked=Math.max(unlocked,z.level+1);saveLevel();} $('zombieStatus').textContent=z.status;if($('zombieCompleteModal'))$('zombieCompleteModal').hidden=false;$('zombieStart').textContent=z.level>=2000?'Replay Level 2000':'Advance to Level '+Math.min(2000,z.level+1);$('zombieStart').dataset.advance='1';}else{if($('zombieCompleteModal'))$('zombieCompleteModal').hidden=true;$('zombieStatus').textContent='Run ended. Tap Start / Restart to try again.';$('zombieStart').dataset.advance='0';}zHud();zDraw()}
