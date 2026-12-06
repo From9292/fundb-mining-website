@@ -2630,11 +2630,11 @@ byId('resetPasswordBtn').addEventListener('click', async()=>{
  if(!back){back=document.createElement('button');back.type='button';back.id='fundbReturnMiningDashboard';back.className='fundb-return-mining';back.innerHTML='<span class="fundb-return-icon" aria-hidden="true">⛏</span><span class="fundb-return-copy"><strong>Return to Mining Dashboard</strong><small>Tap to view 24h session &amp; FUNDB balance</small></span><span class="fundb-return-arrow" aria-hidden="true">→</span>';back.addEventListener('click',()=>{window.showTab?.('home');window.scrollTo({top:0,behavior:'smooth'});});document.body.append(back);}
  const original=window.showTab;
  if(typeof original==='function'&&!original.__fundbReturnWrapped){
-  const wrapped=function(id){const result=original(id);const isDashboard=id==='home'||id==='mining';back.style.display=isDashboard?'none':'flex';shell.dataset.pageTheme=id||'home';return result;};
+  const wrapped=function(id){const result=original(id);const isDashboard=id==='home'||id==='mining';back.style.display=(shell.hidden||document.getElementById('authGate')?.hidden===false||isDashboard)?'none':'flex';shell.dataset.pageTheme=id||'home';return result;};
   wrapped.__fundbReturnWrapped=true;window.showTab=wrapped;
  }
  const active=document.querySelector('main>section:not([hidden])');
- const current=active?.id||'home';back.style.display=(current==='home'||current==='mining'||document.getElementById('authGate')?.hidden===false)?'none':'flex';shell.dataset.pageTheme=current;
+ const current=active?.id||'home';back.style.display=(shell.hidden||current==='home'||current==='mining'||document.getElementById('authGate')?.hidden===false)?'none':'flex';shell.dataset.pageTheme=current;
 })();
 </script>
 </body></html>
