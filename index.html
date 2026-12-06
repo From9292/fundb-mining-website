@@ -837,6 +837,119 @@ body{background:var(--fb-canvas)!important;color:var(--fb-ink)!important}
 #returnToMiningBox:focus-visible{outline:3px solid #FDE68A;outline-offset:3px}
 @media(max-width:360px){#returnToMiningBox{gap:8px;padding:9px 10px}#returnToMiningBox .fundb-return-copy strong{font-size:11px}#returnToMiningBox .fundb-return-copy small{font-size:9px}}
 </style>
+
+<style id="fundb-world-class-page-surfaces">
+/* Page-level visual system: consistent layout, with a distinct identity for every section. */
+#appShell > main > section[id]:not([hidden]){
+  --fb-page-accent:#d9a441;
+  --fb-page-tint:rgba(217,164,65,.12);
+  position:relative;
+  isolation:isolate;
+  min-height:54vh;
+  margin:14px 0 26px;
+  padding:clamp(14px,2.2vw,24px);
+  border:1px solid color-mix(in srgb,var(--fb-page-accent) 34%,var(--fb-border,#dbe2ea));
+  border-radius:26px;
+  scroll-margin-top:18px;
+  background:
+    radial-gradient(ellipse at 92% 4%,var(--fb-page-tint),transparent 42%),
+    linear-gradient(145deg,#ffffff 0%,#f7f9fc 58%,#f1f5f9 100%);
+  box-shadow:0 14px 34px rgba(15,23,42,.07);
+}
+#appShell > main > section[id][hidden]{display:none!important}
+#appShell > main > section[id]:not([hidden])::before{
+  content:"";position:absolute;z-index:-1;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(125deg,color-mix(in srgb,var(--fb-page-accent) 5%,transparent),transparent 46%);
+}
+#appShell > main > section#home{--fb-page-accent:#e3ad3d;--fb-page-tint:rgba(227,173,61,.18)}
+#appShell > main > section#media{--fb-page-accent:#db72ad;--fb-page-tint:rgba(219,114,173,.15)}
+#appShell > main > section#mining{--fb-page-accent:#d69b2e;--fb-page-tint:rgba(214,155,46,.18)}
+#appShell > main > section#wallet{--fb-page-accent:#36a982;--fb-page-tint:rgba(54,169,130,.15)}
+#appShell > main > section#wifiSecurity{--fb-page-accent:#35a8ce;--fb-page-tint:rgba(53,168,206,.15)}
+#appShell > main > section#tasks{--fb-page-accent:#65ad62;--fb-page-tint:rgba(101,173,98,.15)}
+#appShell > main > section#inbox{--fb-page-accent:#6497d4;--fb-page-tint:rgba(100,151,212,.15)}
+#appShell > main > section#assistant{--fb-page-accent:#b18be5;--fb-page-tint:rgba(177,139,229,.16)}
+#appShell > main > section#support{--fb-page-accent:#df916e;--fb-page-tint:rgba(223,145,110,.15)}
+#appShell > main > section#referral{--fb-page-accent:#c17bc6;--fb-page-tint:rgba(193,123,198,.15)}
+#appShell > main > section#how{--fb-page-accent:#c5a04c;--fb-page-tint:rgba(197,160,76,.15)}
+#appShell > main > section#whitepaper{--fb-page-accent:#8392a6;--fb-page-tint:rgba(131,146,166,.15)}
+#appShell > main > section#stats{--fb-page-accent:#4ba9b8;--fb-page-tint:rgba(75,169,184,.15)}
+#appShell > main > section#rankings{--fb-page-accent:#d3a04b;--fb-page-tint:rgba(211,160,75,.15)}
+#appShell > main > section#passport{--fb-page-accent:#8b80d5;--fb-page-tint:rgba(139,128,213,.15)}
+#appShell > main > section#account{--fb-page-accent:#688bd2;--fb-page-tint:rgba(104,139,210,.15)}
+#appShell > main > section#roadmap{--fb-page-accent:#c59a56;--fb-page-tint:rgba(197,154,86,.15)}
+#appShell > main > section#trustCenter{--fb-page-accent:#3ba99a;--fb-page-tint:rgba(59,169,154,.15)}
+#appShell > main > section#gettingStarted{--fb-page-accent:#5aa98e;--fb-page-tint:rgba(90,169,142,.15)}
+#appShell > main > section#privacy{--fb-page-accent:#729b80;--fb-page-tint:rgba(114,155,128,.15)}
+
+/* Original obsidian theme uses rich, low-glare page canvases; content cards stay readable. */
+:root[data-fundb-theme="original"] #appShell > main > section[id]:not([hidden]){
+  background:
+    radial-gradient(ellipse at 92% 4%,var(--fb-page-tint),transparent 43%),
+    linear-gradient(145deg,#1b2431 0%,#121a25 58%,#0e141e 100%);
+  border-color:color-mix(in srgb,var(--fb-page-accent) 42%,#344155);
+  box-shadow:0 16px 38px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.035);
+}
+:root[data-fundb-theme="original"] #appShell > main > section[id]:not([hidden])::before{
+  background:linear-gradient(125deg,color-mix(in srgb,var(--fb-page-accent) 9%,transparent),transparent 50%);
+}
+:root[data-fundb-theme="purple"] #appShell > main > section[id]:not([hidden]){
+  background:radial-gradient(ellipse at 92% 4%,var(--fb-page-tint),transparent 43%),linear-gradient(145deg,#fff 0%,#faf7ff 62%,#f1eafa 100%);
+  border-color:color-mix(in srgb,var(--fb-page-accent) 30%,#e3d9ef);
+}
+:root[data-fundb-theme="green-ash"] #appShell > main > section[id]:not([hidden]){
+  background:radial-gradient(ellipse at 92% 4%,var(--fb-page-tint),transparent 43%),linear-gradient(145deg,#fff 0%,#f4f8f4 62%,#eaf1eb 100%);
+  border-color:color-mix(in srgb,var(--fb-page-accent) 28%,#d8e5da);
+}
+
+/* Header controls and More drawer: larger touch targets, clear hierarchy, safe-area spacing. */
+#appShell .fundb-app-header{gap:12px}
+#appShell .fundb-header-actions{display:flex;align-items:center;gap:8px;margin-left:auto}
+#appShell .fundb-header-actions button{
+  width:46px;height:46px;min-height:46px;padding:0;display:grid;place-items:center;
+  border:1px solid #d6dee8;border-radius:15px;background:#fff;color:#26364a;
+  box-shadow:0 4px 12px rgba(15,23,42,.08);font-size:19px;
+}
+:root[data-fundb-theme="original"] #appShell .fundb-header-actions button{
+  background:linear-gradient(145deg,#253348,#182333);color:#ffe39a;border-color:#52617a;
+}
+#fundbMoreDrawer{
+  width:min(90vw,390px);padding:calc(20px + env(safe-area-inset-top)) 18px max(30px,env(safe-area-inset-bottom));
+  border-left:1px solid #dbe2ea;border-radius:24px 0 0 24px;
+  background:linear-gradient(160deg,#fff 0%,#f6f8fc 100%);
+  box-shadow:-18px 0 48px rgba(15,23,42,.22);
+}
+#fundbMoreDrawer .fundb-drawer-links{gap:9px}
+#fundbMoreDrawer .fundb-drawer-links button{
+  min-height:50px;padding:12px 14px;border-radius:14px;background:#fff;
+  border:1px solid #e1e7ef;color:#253449;font-size:13px;font-weight:850;
+  box-shadow:0 3px 10px rgba(15,23,42,.045);
+}
+#fundbMoreDrawer .fundb-drawer-links button:focus-visible,
+#fundbMoreDrawer .fundb-drawer-close:focus-visible,
+#appShell .fundb-header-actions button:focus-visible{
+  outline:3px solid #e5b64e;outline-offset:3px;
+}
+:root[data-fundb-theme="original"] #fundbMoreDrawer{
+  color:#f4f6fa;background:linear-gradient(160deg,#1c2939 0%,#101a28 100%);border-color:#3c4b60;
+}
+:root[data-fundb-theme="original"] #fundbMoreDrawer h2{color:#ffe39a}
+:root[data-fundb-theme="original"] #fundbMoreDrawer p{color:#c2ccda}
+:root[data-fundb-theme="original"] #fundbMoreDrawer .fundb-drawer-links button{
+  background:linear-gradient(145deg,#253449,#182536);border-color:#43546c;color:#f3f6fb;
+}
+:root[data-fundb-theme="purple"] #fundbMoreDrawer{background:linear-gradient(160deg,#fff,#f5effb);border-color:#e3d9ef}
+:root[data-fundb-theme="green-ash"] #fundbMoreDrawer{background:linear-gradient(160deg,#fff,#edf4ee);border-color:#d6e4d8}
+#fundbMoreOverlay{backdrop-filter:blur(3px)}
+@media(max-width:520px){
+  #appShell > main > section[id]:not([hidden]){min-height:58vh;padding:13px;margin:12px 0 22px;border-radius:21px}
+  #appShell .fundb-header-actions{gap:6px}
+  #appShell .fundb-header-actions button{width:42px;height:42px;min-height:42px;border-radius:13px}
+}
+@media(prefers-reduced-motion:reduce){
+  #appShell .fundb-header-actions button{transition:none!important}
+}
+</style>
 </head>
 <body>
 <section id="fundbIntro" aria-label="FundB loading screen">
