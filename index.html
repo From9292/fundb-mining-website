@@ -949,6 +949,8 @@ body.fundb-game-active #appShell .fundb-resource-back{display:block!important}
 #appShell .fundb-wheel-labels span{color:#20180c!important}
 #appShell .fundb-training-stats{grid-template-columns:repeat(4,minmax(0,1fr))!important}
 @media(max-width:390px){#appShell .fundb-striker-grid{grid-template-columns:1fr!important}#appShell .fundb-training-stats strong{font-size:15px}}
+/* Never let a delayed script or cached startup state cover the sign-in screen. */
+#fundbIntro{display:none!important}
 </style></head>
 <body>
 <section id="fundbIntro" aria-label="FundB loading screen" hidden>
