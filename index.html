@@ -828,7 +828,7 @@ body{background:var(--fb-canvas)!important;color:var(--fb-ink)!important}
 }
 </style>
 <style id="fundb-return-mining-box-styles">
-#returnToMiningBox{position:fixed;left:50%;bottom:78px;transform:translateX(-50%);width:calc(100% - 32px);max-width:440px;min-height:66px;z-index:999;display:none;align-items:center;gap:11px;padding:10px 13px;border:1.5px solid #F59E0B;border-radius:14px;background:#0F172A;color:#fff;box-shadow:0 10px 25px rgba(15,23,42,.25);text-align:left;cursor:pointer}
+#returnToMiningBox{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);width:calc(100% - 32px);max-width:440px;min-height:66px;z-index:999;display:none;align-items:center;gap:11px;padding:10px 13px;border:1.5px solid #F59E0B;border-radius:14px;background:#0F172A;color:#fff;box-shadow:0 10px 25px rgba(15,23,42,.25);text-align:left;cursor:pointer}
 #returnToMiningBox .fundb-return-icon{display:grid;place-items:center;width:40px;height:40px;flex:0 0 40px;border-radius:50%;background:#FEF3C7;color:#D97706;font-size:23px}
 #returnToMiningBox .fundb-return-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
 #returnToMiningBox .fundb-return-copy strong{font-size:13px;line-height:1.25;color:#fff!important}
@@ -1527,7 +1527,7 @@ if(!miningPill){
 }
 miningPill.hidden=(id==='home'||id==='mining');
 miningPill.style.display=miningPill.hidden?'none':'inline-flex';
-const returnBox=document.getElementById('returnToMiningBox');if(returnBox)returnBox.style.display=(id==='home'||id==='mining')?'none':'flex';
+const returnBox=document.getElementById('returnToMiningBox');if(returnBox)returnBox.style.display='none';
 if(id==='wifiSecurity'&&typeof runFundBWifiCheck==='function')runFundBWifiCheck();
 if(id==='media'){const mediaRoot=document.getElementById('fundbMediaPlatform');if(mediaRoot&&typeof showFundBMediaPanel==='function')showFundBMediaPanel('home');}
 window.scrollTo({top:0,behavior:'instant'});
@@ -2725,7 +2725,7 @@ byId('resetPasswordBtn').addEventListener('click', async()=>{
 (() => {
  const shell=document.getElementById('appShell');if(!shell)return;let back=document.getElementById('returnToMiningBox');
  if(!back){back=document.createElement('button');back.type='button';back.id='returnToMiningBox';back.className='fundb-return-mining';back.setAttribute('aria-label','Return to Mining Dashboard');back.innerHTML='<span class="fundb-return-icon" aria-hidden="true">⛏️</span><span class="fundb-return-copy"><strong>Return to Mining Dashboard</strong><small>Tap to view 24h session &amp; FUNDB balance</small></span><span class="fundb-return-arrow" aria-hidden="true">→</span>';back.addEventListener('click',()=>{window.showTab?.('mining');requestAnimationFrame(()=>window.scrollTo({top:0,behavior:'smooth'}));});document.body.append(back);}
- const active=shell.querySelector('main>section[id]:not([hidden])'),id=active?.id||'home';back.style.display=(!shell.hidden&&document.getElementById('authGate')?.hidden!==false&&id!=='home'&&id!=='mining')?'flex':'none';
+ const active=shell.querySelector('main>section[id]:not([hidden])'),id=active?.id||'home';back.style.display='none';
 })();
 </script>
 <script id="fundb-games-drawer-link">
