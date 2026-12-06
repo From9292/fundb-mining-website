@@ -617,22 +617,17 @@ async function finish() {
     status('Your FundB sign-in could not be confirmed. Please sign in again before opening the dashboard.', true);
     return;
   }
-  status('All three Guardian tasks passed. You can now continue to your FundB dashboard.');
+  status('All three Guardian tasks passed. Your verification result is saved for this session.');
   $('guardianCompleteStep').querySelector('[data-guardian-continue]')?.remove();
   const continueButton = document.createElement('button');
   continueButton.dataset.guardianContinue = 'true';
   continueButton.className = 'primary';
-  continueButton.textContent = 'Continue to FundB dashboard';
+  continueButton.textContent = 'Continue to FundB tasks';
   continueButton.addEventListener('click', () => {
     window.fundbGuardianGateActive = false;
     window.fundbGuardianPassed = true;
-    const gate = document.getElementById('guardianGate');
-    const shell = document.getElementById('appShell');
-    if (gate) gate.hidden = true;
-    if (shell) shell.hidden = false;
-    const quickNav = shell?.querySelector('.bottom-nav');
-    if (quickNav) quickNav.hidden = false;
-    if (typeof window.showTab === 'function') window.showTab('home');
+    if (typeof window.showTab === 'function') window.showTab('tasks');
+    document.getElementById('missionProof1')?.scrollIntoView({behavior:'smooth',block:'start'});
   });
   $('guardianCompleteStep').append(continueButton);
 }

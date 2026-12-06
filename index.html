@@ -80,9 +80,8 @@ input,textarea,select{border-radius:14px!important}
 @media(max-width:380px){.nav{gap:8px}.nav button{width:100%;min-height:88px;font-size:11px}.auth-card{padding:21px 17px}}
 
 
-/* Guardian is a standalone onboarding gate, never a dashboard tab. */
-#guardianGate[hidden]{display:none!important}
-#guardianGate{position:fixed;inset:0;z-index:9000;overflow:auto;overscroll-behavior:contain;padding:18px 12px max(28px,env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% 0%,#4a3516 0,#17130d 34%,#090a0e 78%)}
+/* Guardian verification lives inside the signed-in Tasks page. */
+#guardianGate{position:relative;z-index:1;width:100%;overflow:visible;overscroll-behavior:auto;padding:0;margin:0;background:transparent}
 #guardianGate .guardian-shell{width:min(100%,820px);margin:0 auto}
 #guardianGate .card{margin:10px 0}
 
@@ -500,63 +499,7 @@ a{color:var(--fundb-green);font-weight:700}
 </div>
 
 </div></section>
-<section id="guardianGate" hidden>
-<div class="guardian-shell">
-<div class="card">
-  <div class="row"><span class="pill" style="color:#78e6a2;border-color:#34794d">OPTIONAL LIVE VOICE</span><span class="eyebrow">FundB AI Live Verification</span></div>
-  <h2>Welcome to FundB AI 3 Task Verification</h2>
-  <p id="guardianStatus" class="muted" role="status" aria-live="polite">Choose your country to begin.</p>
-  <div id="guardianSpeechText" class="guardian-speech" role="status" aria-live="polite">Welcome to FundB AI three-task verification. Please select your country.</div>
-  <div class="row" style="margin-top:10px"><button class="secondary" id="guardianCountryReplay" type="button">🔊 Play country confirmation</button><button class="ghost" id="guardianVoiceStart" type="button" disabled>Start live AI voice</button><button class="ghost" id="guardianVoiceStop" type="button" hidden>Stop voice</button></div>
-  <p class="muted">Live AI voice is optional and starts only when you tap the button and allow microphone access. Spoken task replays and typed answers remain available.</p>
-  <button class="ghost" id="guardianSignOutBtn" type="button" hidden>Sign out of FundB</button>
-  <p id="guardianVoiceTranscript" class="muted" aria-live="polite" hidden></p>
-</div>
-<div id="guardianCountryStep" class="card">
-  <h3>Choose your country</h3>
-  <label for="guardianCountry">Choose your country</label>
-  <select id="guardianCountry" style="width:100%;padding:12px;background:#090909;border:1px solid #504329;border-radius:10px;color:white;margin:8px 0 14px">
-    <option value="">Select country</option>
-    <option value="NG">Nigeria</option><option value="GH">Ghana</option><option value="KE">Kenya</option><option value="ZA">South Africa</option><option value="UG">Uganda</option><option value="TZ">Tanzania</option><option value="US">United States</option><option value="GB">United Kingdom</option><option value="CA">Canada</option><option value="IN">India</option><option value="AU">Australia</option>
-  </select>
 
-  <button class="primary" id="guardianConfirmCountry">Confirm country and continue</button>
-  <button class="secondary" id="guardianStartBtn" hidden>Generate current-affairs question</button>
-</div>
-<div id="guardianCurrentStep" class="card" hidden>
-  <div class="row"><h3>AI Country Verification · Tasks 1 &amp; 2</h3><span class="pill" id="guardianTaskNumber">Task 1 of 300</span></div>
-  <p class="muted" id="guardianQuestionTopic"></p>
-  <p id="guardianQuestionText" role="heading" aria-level="4" aria-live="polite" style="font-size:18px;font-weight:900;line-height:1.6;color:#78e6a2;background:#10251a;border:1px solid #34794d;border-radius:12px;padding:14px;margin:12px 0;white-space:normal;overflow-wrap:anywhere"></p><button class="secondary" id="guardianQuestionReplay" type="button">🔊 Play question aloud</button>
-  <div id="guardianQuestionSources" class="muted"></div>
-  <label for="guardianCurrentAnswer">Your answer (type or use speech input)</label>
-  <textarea id="guardianCurrentAnswer" maxlength="1200" rows="3" placeholder="Enter your answer..." ></textarea>
-  <div class="row"><button class="secondary" id="guardianCurrentSpeak">Speak answer</button><button class="primary" id="guardianCurrentSubmit">Submit answer</button></div>
-  <div id="guardianCurrentResult" hidden>
-    <p class="pill" id="guardianCurrentVerdict"></p>
-    <p class="muted" id="guardianCurrentFindings"></p>
-    <p class="muted" id="guardianCurrentCorrection"></p>
-    <div id="guardianAnswerSources"></div>
-  </div>
-  <button class="primary" id="guardianCurrentContinue" hidden>Continue to sentence task</button>
-</div>
-<div id="guardianSentenceStep" class="card" hidden>
-  <h3>Task 3 of 3 · Sentence Verification</h3>
-  <p id="guardianSentenceInstruction" style="font-size:18px;font-weight:900;line-height:1.6;color:#78e6a2;background:#10251a;border:1px solid #34794d;border-radius:12px;padding:14px;margin:12px 0">Read this task: Write one clear, meaningful sentence that uses the exact green word shown below. You can type your sentence or use the Speak sentence button. When you are ready, tap Check sentence. There is no time limit.</p><button class="secondary" id="guardianSentenceReplay" type="button">🔊 Play sentence instructions</button>
-  <p id="guardianRequiredWord" role="heading" aria-level="4" aria-live="polite" style="font-size:26px;font-weight:900;color:#78e6a2;background:#10251a;border:1px solid #34794d;border-radius:12px;padding:14px;margin:12px 0;overflow-wrap:anywhere"></p>
-  <label for="guardianSentenceInput">Your sentence</label>
-  <textarea id="guardianSentenceInput" maxlength="700" rows="3" placeholder="Write a meaningful sentence..."></textarea>
-  <div class="row"><button class="secondary" id="guardianSentenceSpeak">Speak sentence</button><button class="primary" id="guardianSentenceSubmit">Check sentence</button></div>
-  <div id="guardianSentenceResult" hidden><p class="pill" id="guardianSentenceVerdict"></p><p class="muted" id="guardianSentenceFeedback"></p></div>
-  <button class="secondary" id="guardianSentenceRetryBtn" hidden>Try another word</button>
-  <button class="primary" id="guardianFinishBtn" hidden>Finish verification</button>
-</div>
-<div id="guardianCompleteStep" class="card" hidden>
-  <h3>Guardian practice complete</h3>
-  <button class="primary" id="guardianRestartBtn">Start another practice cycle</button>
-</div>
-
-</div>
-</section>
 <div id="appShell" hidden>
 <header class="fundb-global-header"><button type="button" class="fundb-menu-toggle" id="fundbMenuToggle" aria-label="Open all FundB pages" aria-expanded="false">☰</button><img class="logo" src="assets/fundb-logo.png" alt="FundB logo"><div class="fundb-brand-copy"><div class="brand">FundB</div><div class="sub">GLOBAL COMMUNITY NETWORK</div></div><span class="fundb-global-pill">GLOBAL COMMUNITY</span><button type="button" class="fundb-language-shortcut" id="fundbLanguageShortcut">EN · Language</button></header>
 <main>
@@ -714,6 +657,65 @@ a{color:var(--fundb-green);font-weight:700}
 </section>
 
 <section id="tasks" hidden>
+<div class="card"><h2>Guardian AI verification</h2><p class="muted">Complete the three guided checks here. Guardian is part of Tasks and does not block sign-in or access to the rest of FundB.</p></div>
+<div id="guardianGate">
+<div class="guardian-shell">
+<div class="card">
+  <div class="row"><span class="pill" style="color:#78e6a2;border-color:#34794d">OPTIONAL LIVE VOICE</span><span class="eyebrow">FundB AI Live Verification</span></div>
+  <h2>Welcome to FundB AI 3 Task Verification</h2>
+  <p id="guardianStatus" class="muted" role="status" aria-live="polite">Choose your country to begin.</p>
+  <div id="guardianSpeechText" class="guardian-speech" role="status" aria-live="polite">Welcome to FundB AI three-task verification. Please select your country.</div>
+  <div class="row" style="margin-top:10px"><button class="secondary" id="guardianCountryReplay" type="button">🔊 Play country confirmation</button><button class="ghost" id="guardianVoiceStart" type="button" disabled>Start live AI voice</button><button class="ghost" id="guardianVoiceStop" type="button" hidden>Stop voice</button></div>
+  <p class="muted">Live AI voice is optional and starts only when you tap the button and allow microphone access. Spoken task replays and typed answers remain available.</p>
+  <button class="ghost" id="guardianSignOutBtn" type="button" hidden>Sign out of FundB</button>
+  <p id="guardianVoiceTranscript" class="muted" aria-live="polite" hidden></p>
+</div>
+<div id="guardianCountryStep" class="card">
+  <h3>Choose your country</h3>
+  <label for="guardianCountry">Choose your country</label>
+  <select id="guardianCountry" style="width:100%;padding:12px;background:#090909;border:1px solid #504329;border-radius:10px;color:white;margin:8px 0 14px">
+    <option value="">Select country</option>
+    <option value="NG">Nigeria</option><option value="GH">Ghana</option><option value="KE">Kenya</option><option value="ZA">South Africa</option><option value="UG">Uganda</option><option value="TZ">Tanzania</option><option value="US">United States</option><option value="GB">United Kingdom</option><option value="CA">Canada</option><option value="IN">India</option><option value="AU">Australia</option>
+  </select>
+
+  <button class="primary" id="guardianConfirmCountry">Confirm country and continue</button>
+  <button class="secondary" id="guardianStartBtn" hidden>Generate current-affairs question</button>
+</div>
+<div id="guardianCurrentStep" class="card" hidden>
+  <div class="row"><h3>AI Country Verification · Tasks 1 &amp; 2</h3><span class="pill" id="guardianTaskNumber">Task 1 of 300</span></div>
+  <p class="muted" id="guardianQuestionTopic"></p>
+  <p id="guardianQuestionText" role="heading" aria-level="4" aria-live="polite" style="font-size:18px;font-weight:900;line-height:1.6;color:#78e6a2;background:#10251a;border:1px solid #34794d;border-radius:12px;padding:14px;margin:12px 0;white-space:normal;overflow-wrap:anywhere"></p><button class="secondary" id="guardianQuestionReplay" type="button">🔊 Play question aloud</button>
+  <div id="guardianQuestionSources" class="muted"></div>
+  <label for="guardianCurrentAnswer">Your answer (type or use speech input)</label>
+  <textarea id="guardianCurrentAnswer" maxlength="1200" rows="3" placeholder="Enter your answer..." ></textarea>
+  <div class="row"><button class="secondary" id="guardianCurrentSpeak">Speak answer</button><button class="primary" id="guardianCurrentSubmit">Submit answer</button></div>
+  <div id="guardianCurrentResult" hidden>
+    <p class="pill" id="guardianCurrentVerdict"></p>
+    <p class="muted" id="guardianCurrentFindings"></p>
+    <p class="muted" id="guardianCurrentCorrection"></p>
+    <div id="guardianAnswerSources"></div>
+  </div>
+  <button class="primary" id="guardianCurrentContinue" hidden>Continue to sentence task</button>
+</div>
+<div id="guardianSentenceStep" class="card" hidden>
+  <h3>Task 3 of 3 · Sentence Verification</h3>
+  <p id="guardianSentenceInstruction" style="font-size:18px;font-weight:900;line-height:1.6;color:#78e6a2;background:#10251a;border:1px solid #34794d;border-radius:12px;padding:14px;margin:12px 0">Read this task: Write one clear, meaningful sentence that uses the exact green word shown below. You can type your sentence or use the Speak sentence button. When you are ready, tap Check sentence. There is no time limit.</p><button class="secondary" id="guardianSentenceReplay" type="button">🔊 Play sentence instructions</button>
+  <p id="guardianRequiredWord" role="heading" aria-level="4" aria-live="polite" style="font-size:26px;font-weight:900;color:#78e6a2;background:#10251a;border:1px solid #34794d;border-radius:12px;padding:14px;margin:12px 0;overflow-wrap:anywhere"></p>
+  <label for="guardianSentenceInput">Your sentence</label>
+  <textarea id="guardianSentenceInput" maxlength="700" rows="3" placeholder="Write a meaningful sentence..."></textarea>
+  <div class="row"><button class="secondary" id="guardianSentenceSpeak">Speak sentence</button><button class="primary" id="guardianSentenceSubmit">Check sentence</button></div>
+  <div id="guardianSentenceResult" hidden><p class="pill" id="guardianSentenceVerdict"></p><p class="muted" id="guardianSentenceFeedback"></p></div>
+  <button class="secondary" id="guardianSentenceRetryBtn" hidden>Try another word</button>
+  <button class="primary" id="guardianFinishBtn" hidden>Finish verification</button>
+</div>
+<div id="guardianCompleteStep" class="card" hidden>
+  <h3>Guardian practice complete</h3>
+  <button class="primary" id="guardianRestartBtn">Start another practice cycle</button>
+</div>
+
+</div>
+</div>
+
 <div class="card"><h2>FundB missions</h2><p class="muted">Complete a mission and submit your evidence securely for review. You must be signed in. Your genuine participation helps support the FundB community. Mission submissions are saved for review; FUNDB rewards are not yet enabled.</p><div class="notice"><b>Community missions:</b> Share genuine learning, ideas and helpful contributions. Your submissions are saved in the secure FundB review queue. The community reward programme and its eligibility rules will be published before any FUNDB rewards are issued. Mission participation never requires clicking or viewing ordinary advertisements.</div>
 <div class="item"><div class="row"><h3>Mission 1 · Digital safety checklist</h3><span class="pill">Community contribution</span></div><p class="muted">Describe three ways you protect your online accounts and avoid scams.</p><label for="missionProof1">Your response / evidence</label><textarea id="missionProof1" maxlength="2000" placeholder="Write your response here..."></textarea><button class="secondary" id="submitMissionBtn1" onclick="submitMissionLive(1)">Submit for review</button><p id="missionStatus1" class="muted" role="status"></p></div>
 <div class="item"><div class="row"><h3>Mission 2 · Community contribution</h3><span class="pill">Community contribution</span></div><p class="muted">Suggest one practical improvement for FundB or explain a helpful community contribution.</p><label for="missionProof2">Your response / evidence</label><textarea id="missionProof2" maxlength="2000" placeholder="Share your idea or contribution..."></textarea><button class="secondary" id="submitMissionBtn2" onclick="submitMissionLive(2)">Submit for review</button><p id="missionStatus2" class="muted" role="status"></p></div>
@@ -897,10 +899,6 @@ function fundbPrepareFullScreenSections(){
 function showTab(id){
 const shell=document.getElementById('appShell');
 const quickNav=shell?.querySelector('.bottom-nav');
-if(window.fundbGuardianGateActive&&!window.fundbGuardianPassed){
-const gate=document.getElementById('guardianGate');
-if(gate)gate.hidden=false;if(shell)shell.hidden=true;if(quickNav)quickNav.hidden=true;return;
-}
 if(!shell||shell.hidden||document.getElementById('authGate')?.hidden===false){if(quickNav)quickNav.hidden=true;return;}
 fundbPrepareFullScreenSections();
 const valid=shell.querySelector('main>section#'+CSS.escape(id));
@@ -1637,7 +1635,9 @@ byId('openPrivacyFromSettings').addEventListener('click',()=>showTab('privacy'))
 const showSignedIn = async (user, referralCode = '') => {
   byId('dashboardProfilePanels').hidden = false;
   loadMemberSettings(user);
-  window.fundbGuardianGateActive = true;
+  // Guardian is an optional verification workflow inside the Tasks page.
+  // It never creates a second sign-in screen or blocks the signed-in dashboard.
+  window.fundbGuardianGateActive = false;
   try {
     const guardianKey = 'fundb_guardian_passed_' + user.$id;
     const guardianExpiry = Number(localStorage.getItem(guardianKey) || 0);
@@ -1645,18 +1645,10 @@ const showSignedIn = async (user, referralCode = '') => {
     if (guardianExpiry && guardianExpiry <= Date.now()) localStorage.removeItem(guardianKey);
   } catch (_) { window.fundbGuardianPassed = false; }
   byId('authGate').hidden=true;
-  // Guardian is a separate full-screen onboarding page, outside the dashboard DOM.
-  // The main app stays hidden until all three tasks pass.
-  if (window.fundbGuardianPassed) {
-    byId('guardianGate').hidden=true;
-    byId('appShell').hidden=false;
-    byId('appShell').querySelector('.bottom-nav')?.removeAttribute('hidden');
-    showTab('home');
-  } else {
-    byId('appShell').hidden=true;
-    byId('appShell').querySelector('.bottom-nav')?.setAttribute('hidden', '');
-    byId('guardianGate').hidden=false;
-  }
+  byId('guardianGate').hidden=false;
+  byId('appShell').hidden=false;
+  byId('appShell').querySelector('.bottom-nav')?.removeAttribute('hidden');
+  showTab('home');
   byId('authForm').hidden=true; byId('signedInPanel').hidden=false;
   byId('authStatus').textContent='Your existing FundB account is signed in.';
   byId('accountDetails').textContent=`Signed in as ${user.name || 'FundB member'} · ${user.email}`;

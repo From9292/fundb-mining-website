@@ -97,8 +97,15 @@ jobs:
               raise SystemExit("Quick dashboard navigation must be explicitly hidden on first sign-in.")
           if "querySelector('.bottom-nav')?.setAttribute('hidden', '')" not in html:
               raise SystemExit("Quick dashboard navigation must be explicitly hidden on sign-out.")
-          if html.index('id="guardianGate"') > html.index('id="appShell"'):
-              raise SystemExit("Guardian gate must be a separate page outside the dashboard shell.")
+          tasks_start = html.index('<section id="tasks" hidden>')
+          guardian_start = html.index('id="guardianGate"')
+          mission_start = html.index('id="missionProof1"')
+          if not (tasks_start < guardian_start < mission_start):
+              raise SystemExit("Guardian verification must appear inside the main Tasks page before community missions.")
+          if html.index('id="guardianGate"') < html.index('id="appShell"'):
+              raise SystemExit("Guardian verification must be part of the signed-in app shell, not a separate pre-login page.")
+          if html.count('id="authGate"') != 1:
+              raise SystemExit("FundB must expose exactly one welcome/sign-in gate.")
           required_js = [
               "account.get()", "guardianQuestion", "guardianAnswer",
               "guardianSentenceWord", "guardianSentenceCheck", "guardianVoiceToken", "RTCPeerConnection",
@@ -116,9 +123,9 @@ jobs:
               raise SystemExit("Guardian must not explicitly assign an unrelated language voice.")
           if "No installed " in js or "Trying the browser default speech voice" in js or 'id="guardianSpeechText"' not in html:
               raise SystemExit("Internal speech fallback diagnostics must not be displayed in the Guardian transcript.")
-          if "quickNav.hidden = false" not in js:
-              raise SystemExit("Guardian completion must reveal dashboard navigation.")
-          print("Guardian three-task UI is wired to the existing authenticated FundB account; speech fallback and dashboard navigation are gated on sign-in.")
+          if "window.showTab('tasks')" not in js or "Continue to FundB tasks" not in js:
+              raise SystemExit("Guardian completion must return members to the main Tasks page.")
+          print("Guardian three-task UI is embedded in the signed-in Tasks page; the single auth gate and speech fallback are preserved.")
           PY
       - name: Verify every selectable country has a translated confirmation
         run: |
