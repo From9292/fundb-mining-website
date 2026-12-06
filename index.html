@@ -2633,7 +2633,7 @@ byId('resetPasswordBtn').addEventListener('click', async()=>{
 <script id="fundb-global-return-and-page-theme">
 (() => {
  const shell=document.getElementById('appShell');if(!shell)return;let back=document.getElementById('returnToMiningBox');
- if(!back){back=document.createElement('button');back.type='button';back.id='returnToMiningBox';back.className='fundb-return-mining';back.innerHTML='<span class="fundb-return-icon" aria-hidden="true">⛏️</span><span class="fundb-return-copy"><strong>Return to Mining Dashboard</strong><small>Tap to view 24h session &amp; FUNDB balance</small></span><span class="fundb-return-arrow" aria-hidden="true">→</span>';back.addEventListener('click',()=>{window.showTab?.('home');requestAnimationFrame(()=>window.scrollTo({top:0,behavior:'smooth'}));});document.body.append(back);}
+ if(!back){back=document.createElement('button');back.type='button';back.id='returnToMiningBox';back.className='fundb-return-mining';back.setAttribute('aria-label','Return to Mining Dashboard');back.innerHTML='<span class="fundb-return-icon" aria-hidden="true">⛏️</span><span class="fundb-return-copy"><strong>Return to Mining Dashboard</strong><small>Tap to view 24h session &amp; FUNDB balance</small></span><span class="fundb-return-arrow" aria-hidden="true">→</span>';back.addEventListener('click',()=>{window.showTab?.('home');requestAnimationFrame(()=>window.scrollTo({top:0,behavior:'smooth'}));});document.body.append(back);}
  const active=shell.querySelector('main>section[id]:not([hidden])'),id=active?.id||'home';back.style.display=(!shell.hidden&&document.getElementById('authGate')?.hidden!==false&&id!=='home'&&id!=='mining')?'flex':'none';
 })();
 </script>
