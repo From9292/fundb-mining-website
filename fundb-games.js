@@ -16,7 +16,7 @@ document.querySelectorAll('[data-game-close]').forEach(b=>b.addEventListener('cl
 const zc=$('zombieCanvas'),zctx=zc?.getContext('2d',{alpha:false});
 const z={running:false,last:0,lane:1,jump:0,dist:0,dodged:0,xp:0,objects:[],spawn:0,shield:0,nitro:0,double:0,level:unlocked,goal:0,scene:0,done:false};
 const levelCfg=L=>({goal:Math.round(550+L*19),speed:170+Math.min(390,L*0.28),spawn:Math.max(.38,1.25-L*.00035),fast:Math.min(.65,.08+L*.00028),armored:Math.min(.42,.015+L*.0002),barricades:Math.min(.7,.12+L*.00025),scene:Math.floor((L-1)/25)});
-function zHud(){$('zLevel').textContent='Level '+z.level+' / 2000';$('zDistance').textContent='Distance '+Math.floor(z.dist)+' m';$('zDodged').textContent='Dodged '+z.dodged;$('zXp').textContent='Preview XP '+z.xp}
+function zHud(){$('zLevel').textContent='Level '+z.level+' / 2000';$('zDistance').textContent='Distance '+Math.floor(z.dist)+' m';$('zDodged').textContent='Dodged '+z.dodged;$('zXp').textContent='Preview Game XP '+z.xp}
 function zLane(x){return [zc.width*.32,zc.width*.5,zc.width*.68][x]}
 function zSpawn(){const c=levelCfg(z.level),r=Math.random(),type=r<c.armored?'armored':r<c.armored+c.fast?'sprinter':r<.8?'walker':'barricade';const lane=Math.floor(Math.random()*3);z.objects.push({type,lane,y:-45,hp:type==='armored'?2:1,passed:false});}
 function zPickup(){z.objects.push({type:['shield','nitro','double'][Math.floor(Math.random()*3)],lane:Math.floor(Math.random()*3),y:-35,passed:false})}
