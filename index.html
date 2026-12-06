@@ -609,6 +609,32 @@ button:disabled{filter:saturate(.45)}
  #appShell:not(.fundb-full-page-mode) main>section:not(#home):not([hidden]){padding:3px 0 14px;border-radius:15px}
 }
 </style>
+<style id="fundb-community-team-card-styles">
+.fundb-community-team-card{width:100%;max-width:none!important;padding:clamp(15px,2.3vw,24px)!important;border:1px solid #52657b!important;background:linear-gradient(135deg,#1b2734 0%,#121a25 58%,#151a23 100%)!important}
+.fundb-community-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.fundb-community-member{display:flex;align-items:center;gap:13px;min-width:0;flex:1}
+#fundb-community-avatar{width:58px;height:58px;flex:0 0 58px;border-radius:50%;object-fit:cover;border:2px solid #83c7dc;background:#101722}
+.fundb-community-member h2{font-size:clamp(16px,2vw,20px);margin:3px 0;color:#f2f7ff}
+.fundb-community-member .muted{margin:3px 0 0}
+.fundb-community-invite{min-width:142px;min-height:48px}
+.fundb-community-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:17px 0 12px}
+.fundb-community-metric{min-width:0;padding:12px;border:1px solid #39495b;border-radius:14px;background:#0d1520}
+.fundb-community-metric span{display:block;color:#aebed0;font-size:11px;font-weight:750;line-height:1.35}
+.fundb-community-metric strong{display:block;margin-top:7px;color:#f2d38b;font-size:clamp(16px,2.3vw,21px);font-weight:950;overflow-wrap:anywhere}
+.fundb-community-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fundb-community-actions button{display:flex;align-items:center;gap:10px;min-width:0;min-height:62px;padding:10px 13px;border:1px solid #46586c;border-radius:15px;background:#182331;color:#eef5ff;text-align:left}
+.fundb-community-actions button>span:first-child{display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;border-radius:11px;background:#ffffff12;color:#9bd6e8;font-size:19px}
+.fundb-community-actions button>span:nth-child(2){display:flex;flex:1;flex-direction:column;min-width:0}
+.fundb-community-actions button strong{font-size:14px;font-weight:950}
+.fundb-community-actions button small{margin-top:3px;color:#b5c2d1;font-size:10px;line-height:1.35}
+.fundb-community-chevron{color:#b8c4d1;font-size:22px;font-weight:800}
+.fundb-community-actions button:focus-visible,.fundb-community-invite:focus-visible{outline:3px solid #a8e6f4;outline-offset:3px}
+.fundb-community-footnote{margin:12px 2px 0;color:#aab8c7;font-size:10px;line-height:1.5}
+:root[data-fundb-theme="purple"] .fundb-community-team-card{background:linear-gradient(135deg,#2b203d,#1a1727 70%)!important;border-color:#765c9b!important}
+:root[data-fundb-theme="green-ash"] .fundb-community-team-card{background:linear-gradient(135deg,#20372d,#18251f 70%)!important;border-color:#648c72!important}
+@media(max-width:560px){.fundb-community-heading{align-items:stretch}.fundb-community-invite{width:100%}.fundb-community-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.fundb-community-metric{padding:11px}.fundb-community-actions{grid-template-columns:1fr}.fundb-community-actions button{min-height:58px}}
+@media(prefers-reduced-motion:reduce){.fundb-community-actions button{transition:none!important}}
+</style>
 </head>
 <body>
 <section id="fundbIntro" aria-label="FundB loading screen">
@@ -772,6 +798,26 @@ button:disabled{filter:saturate(.45)}
 <div class="fundb-scroll-hint" role="note" aria-label="More FundB pages are available below"><span class="fundb-scroll-hint-icon" aria-hidden="true">↓</span><span><strong>More FundB pages below</strong><small>Scroll down to explore and open all 19 pages</small></span></div>
 <div class="card"><div class="eyebrow">Your FUNDB Balance</div><div class="balance" id="balance">FUNDB $0.00</div><div class="unit">Preview display only · no cash value or withdrawals</div><div class="progress"><div class="bar" id="progress"></div></div><div class="row"><span class="muted" id="mineStatus">Mining is locked</span><span class="muted" id="timeLeft">24:00:00</span></div><p class="muted" id="adStatus" role="status">Mining will open when eligible ad verification, reward rules and account safeguards are ready. Standard website ads are separate and never affect your FUNDB balance.</p><button class="primary fundb-mining-launch" type="button" aria-label="Open FundB Mining page" onclick="showTab('mining')"><span class="fundb-mining-badge" aria-hidden="true"><span class="fundb-mining-ring"></span><span class="fundb-mining-pick">⛏</span></span><span class="fundb-mining-launch-copy"><strong>Open FundB Mining</strong><small>View mining status, eligibility and programme details</small></span><span class="fundb-mining-launch-arrow" aria-hidden="true">›</span></button></div>
 <div class="grid"><div class="stat"><span class="eyebrow">Today's FUNDB</span><strong id="today">0.00</strong></div><div class="stat"><span class="eyebrow">Daily check-ins</span><strong id="streak">0</strong></div><div class="stat"><span class="eyebrow">Ad progress</span><strong id="adCount">0 / 10</strong></div></div>
+<section class="card fundb-community-team-card" id="fundb-community-team-card" aria-labelledby="fundb-community-title">
+ <div class="fundb-community-heading">
+  <div class="fundb-community-member">
+   <img id="fundb-community-avatar" src="assets/fundb-logo.png" alt="Your FundB profile picture" loading="lazy">
+   <div><div class="eyebrow">Your FundB community</div><h2 id="fundb-community-title">Grow your team together</h2><p class="muted" id="fundb-community-greeting">Invite people you know and follow your community activity.</p></div>
+  </div>
+  <button class="primary fundb-community-invite" id="fundb-community-invite" type="button">＋ Invite Now</button>
+ </div>
+ <div class="fundb-community-metrics" aria-label="Your FundB community statistics">
+  <div class="fundb-community-metric"><span>Bonus rate</span><strong id="fundb-community-bonus">Not active</strong></div>
+  <div class="fundb-community-metric"><span>Daily streak</span><strong id="fundb-community-streak">0 days</strong></div>
+  <div class="fundb-community-metric"><span>Mining count</span><strong id="fundb-community-mining">—</strong></div>
+  <div class="fundb-community-metric"><span>Inactive team</span><strong id="fundb-community-inactive">—</strong></div>
+ </div>
+ <div class="fundb-community-actions">
+  <button class="fundb-community-team" id="fundb-community-team" type="button"><span class="fundb-community-team-icon" aria-hidden="true">👥</span><span><strong>Team</strong><small id="fundb-community-team-count">View your invited community</small></span><span class="fundb-community-chevron" aria-hidden="true">&gt;</span></button>
+  <button class="fundb-community-ping" id="fundb-community-ping" type="button"><span aria-hidden="true">🔔</span><span><strong>Ping</strong><small>Open notifications</small></span><span class="fundb-community-chevron" aria-hidden="true">&gt;</span></button>
+ </div>
+ <p class="fundb-community-footnote" id="fundb-community-data-note">Values appear when verified account data is available. Bonus rewards and mining are not active in this preview.</p>
+</section>
 <div class="card"><div class="eyebrow">Quick access</div><div class="two" style="margin-top:12px"><button class="primary" onclick="showTab('tasks')">✦ Explore missions</button><button class="secondary" onclick="showTab('media')">◎ Open FundB Media</button><button class="secondary" onclick="showTab('referral')">↗ Invite friends</button><button class="secondary" onclick="showTab('account')">♙ My account</button><button class="primary fundb-assistant-shortcut" onclick="showTab('assistant')">✦ FundB AI Assistant · Get help</button></div></div>
 
 <div class="card"><h2>Welcome to FundB Mining</h2><p class="muted">Welcome to FundB Mining — a global community built around learning, useful activities, community learning and the proposed FundB ecosystem. Explore missions, mining information, games and FundB Media to connect with members worldwide. Our goal is to make participation accessible and easy to understand.</p></div>
@@ -1464,6 +1510,7 @@ const syncCloudProfile = async (referralCodeOverride = '') => {
     byId('copyBtn').disabled = !result.profile.referralCode;
     byId('copyBtn').textContent = result.profile.referralCode ? 'Copy invite link' : 'Referral code unavailable';
     byId('cloudReferrals').textContent = String(result.profile.totalReferrals ?? 0);
+    if (typeof window.updateFundBCommunityCard === 'function') window.updateFundBCommunityCard(result.profile, await account.get());
     byId('cloudReferralStatus').textContent = result.profile.referralLinked ? 'Referral status: Linked to an inviter.' : (referralCode ? 'Referral status: invitation code received, but no matching inviter was saved. Check the code and try again.' : 'Referral status: No inviter linked to this account.');
     if (referralCode && result.profile.referralLinked) { try { sessionStorage.removeItem(REFERRAL_SESSION_KEY); } catch (_) {} }
     cloudStatus.textContent = 'Saved cloud profile loaded. Reward earning is not enabled yet.';
@@ -1776,6 +1823,7 @@ const loadMemberSettings = user => {
  const prefs=user.prefs&&typeof user.prefs==='object'?user.prefs:{};
  byId('memberSettingsCard').hidden=true;byId('toggleMemberSettingsBtn').setAttribute('aria-expanded','false');byId('toggleMemberSettingsBtn').querySelector('.profile-settings-chevron').textContent='›';
  updateGlobalMemberBar(user);
+ if (typeof window.updateFundBCommunityCard === 'function') window.updateFundBCommunityCard({}, user);
  byId('settingsRecoveryEmail').value=typeof user.email==='string'?user.email:'';
  byId('memberRealName').value=user.name||'';
  byId('memberUsername').value=typeof prefs.fundbUsername==='string'?prefs.fundbUsername:'';
@@ -2190,6 +2238,55 @@ byId('resetPasswordBtn').addEventListener('click', async()=>{
  card?.addEventListener('mouseenter',()=>{paused=true;stop()});card?.addEventListener('mouseleave',()=>{paused=false;start()});
  card?.addEventListener('focusin',()=>{paused=true;stop()});card?.addEventListener('focusout',event=>{if(!card.contains(event.relatedTarget)){paused=false;start()}});
  document.addEventListener('visibilitychange',start);paint();start();
+})();
+</script>
+<script id="fundb-community-team-card-behavior">
+(() => {
+ const root=document.getElementById('fundb-community-team-card');
+ if(!root||root.dataset.ready)return;
+ root.dataset.ready='1';
+ const byId=id=>document.getElementById(id);
+ const safeCount=value=>{
+  const n=Number(value);
+  return Number.isFinite(n)&&n>=0?Math.floor(n).toLocaleString():null;
+ };
+ const setMetric=(id,value,suffix='')=>{
+  const el=byId(id);if(!el)return;
+  el.textContent=value===null||value===undefined||value===''?'—':String(value)+suffix;
+ };
+ window.updateFundBCommunityCard=(profile={},user=null)=>{
+  const p=profile&&typeof profile==='object'?profile:{};
+  const prefs=user&&user.prefs&&typeof user.prefs==='object'?user.prefs:{};
+  const avatar=typeof prefs.fundbAvatarDataUrl==='string'&&prefs.fundbAvatarDataUrl.startsWith('data:image/jpeg;base64,')?prefs.fundbAvatarDataUrl:'assets/fundb-logo.png';
+  byId('fundb-community-avatar').src=avatar;
+  const displayName=(user&&typeof user.name==='string'&&user.name.trim())||'FundB member';
+  byId('fundb-community-greeting').textContent='Welcome, '+displayName+'. Invite people you know and grow your community together.';
+  const bonus=typeof p.bonusRate==='number'&&Number.isFinite(p.bonusRate)&&p.bonusRate>=0?p.bonusRate:null;
+  setMetric('fundb-community-bonus',bonus===null?'Not active':bonus+'%');
+  const streak=safeCount(p.streakDays)??safeCount(byId('streak')?.textContent);
+  setMetric('fundb-community-streak',streak===null?'—':streak,' days');
+  setMetric('fundb-community-mining',safeCount(p.miningCount));
+  setMetric('fundb-community-inactive',safeCount(p.inactiveTeamCount));
+  const total=safeCount(p.totalReferrals);
+  byId('fundb-community-team-count').textContent=total===null?'Open your referral team':'Your invited team · '+total+' member'+(total===1?'':'s');
+  byId('fundb-community-data-note').textContent=(bonus===null||p.miningCount===undefined||p.inactiveTeamCount===undefined)
+   ?'Some metrics are not yet provided by the FundB profile service and are shown as unavailable. No bonus or mining activity is being estimated.'
+   :'Values reflect fields returned by your FundB profile service. Bonus rewards remain subject to published programme rules.';
+ };
+ byId('fundb-community-invite').addEventListener('click',()=>{
+  const copy=byId('copyBtn');
+  if(copy&&!copy.disabled){copy.click();return;}
+  if(typeof window.toast==='function')window.toast('Your invite link will be available after your cloud profile loads.');
+  else if(typeof window.showFundBToast==='function')window.showFundBToast('Your invite link will be available after your cloud profile loads.');
+  else alert('Your invite link will be available after your cloud profile loads.');
+ });
+ byId('fundb-community-team').addEventListener('click',()=>{
+  if(typeof window.showTab==='function')window.showTab('referral');
+ });
+ byId('fundb-community-ping').addEventListener('click',()=>{
+  if(typeof window.showTab==='function')window.showTab('inbox');
+ });
+ window.updateFundBCommunityCard({},null);
 })();
 </script>
 </body></html>
