@@ -1,4 +1,4 @@
-const CACHE = 'fundb-mining-v2-8-22';
+const CACHE = 'fundb-mining-v2-8-23';
 const FILES = ['./', './index.html', './manifest.webmanifest', './assets/fundb-logo.png', './guardian-v2.mjs', './getting-started.html', './privacy.html', './terms.html'];
 
 self.addEventListener('install', event => {
@@ -7,6 +7,10 @@ self.addEventListener('install', event => {
       .then(cache => cache.addAll(FILES))
       .then(() => self.skipWaiting())
   );
+});
+
+self.addEventListener('message', event => {
+  if (event.data === 'SKIP_WAITING') self.skipWaiting();
 });
 
 self.addEventListener('activate', event => {
