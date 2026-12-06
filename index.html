@@ -953,16 +953,7 @@ body.fundb-game-active #appShell .fundb-resource-back{display:block!important}
 #fundbIntro{display:none!important}
 </style></head>
 <body>
-<section id="fundbIntro" aria-label="FundB loading screen" hidden>
-  <div class="auth-wrap"><div class="auth-card" style="text-align:center">
-    <img src="assets/fundb-logo.png" alt="FundB logo" style="width:92px;height:92px;object-fit:contain">
-    <h1>Earn FundB Together. Powered by BNB Smart Chain.</h1>
-    <p class="muted">Preparing your secure FundB experience</p>
-    <div id="fundbIntroCount" class="balance" style="font-size:clamp(42px,12vw,68px)">100</div>
-    <div class="progress"><div id="fundbIntroBar" class="bar" style="width:0%"></div></div>
-    <p class="muted">Please wait while FundB loads</p>
-  </div></div>
-</section>
+
 <section id="authGate" aria-labelledby="gateTitle">
 <div class="auth-wrap">
 <div class="auth-brand"><img src="assets/fundb-logo.png" alt="FundB logo"><div><div class="brand">FundB Mining</div></div></div>
@@ -976,7 +967,7 @@ body.fundb-game-active #appShell .fundb-resource-back{display:block!important}
 <button class="primary" id="gateRegisterBtn" type="button">Create account with email</button>
 <button class="secondary" id="gateLoginBtn" type="button">Sign in with email</button>
 <button class="ghost" id="gateResetBtn" type="button">Forgot password?</button>
-<p id="gateAuthStatus" class="notice" role="status" aria-live="polite">Checking secure connection…</p>
+<p id="gateAuthStatus" class="notice" role="status" aria-live="polite">Ready to sign in</p>
 </div>
 
 <div class="public-info" hidden>
@@ -2451,40 +2442,7 @@ const enforceFundBSessionLifetime = async () => {
   }
   return session;
 };
-try {
- // Bound the initial Appwrite session check so a slow network cannot hold
- // the entire page and delay registration of the sign-in event handlers.
- const user = await Promise.race([
-  (async () => {
-   await enforceFundBSessionLifetime();
-   return await account.get();
-  })(),
-  new Promise((_, reject) => setTimeout(() => {
-   const error = new Error('FundB sign-in is taking longer than expected.');
-   error.code = 'FUNDB_BOOTSTRAP_TIMEOUT';
-   reject(error);
-  }, 12000))
- ]);
- await showSignedIn(user);
-} catch(e){
- showSignedOut();
- const networkBlocked=e?.message==='Failed to fetch'||e?.name==='TypeError';
- const timedOut=e?.code==='FUNDB_BOOTSTRAP_TIMEOUT';
- const hostname=location.hostname;
- const message=e?.message?.startsWith('Your 30-day FundB sign-in period')
-  ? e.message
-  : (timedOut
-  ? 'FundB could not finish checking your saved session within 12 seconds. You can still try signing in below. Your account and password have not been changed.'
-  : (networkBlocked
-  ? 'FundB cannot reach Appwrite from '+hostname+'. Add this exact hostname as a Web platform in Appwrite Console. Your account and password have not been changed.'
-  : (googleFailed
-    ? 'Google sign-in did not complete. Check that Google is enabled in Appwrite Auth settings and that its authorized redirect URI matches the URI shown by Appwrite.'
-    : 'No active FundB session was found. You can sign in with your existing account.')));
- status(message,networkBlocked||timedOut);
- byId('gateAuthStatus').textContent=message;
-}
-window.fundbAuthResolutionComplete = true;
-window.dispatchEvent(new Event('fundb-auth-ready'));
+
 const gateStatus=(message,bad=false)=>{const el=byId('gateAuthStatus');el.textContent=message;el.style.borderColor=bad?'#9b4545':'#6b5423';};
 const gateBusy=busy=>['gateGoogleBtn','gateRegisterBtn','gateLoginBtn','gateResetBtn'].forEach(id=>byId(id).disabled=busy);
 byId('gateGoogleBtn').addEventListener('click',async()=>{
@@ -2559,6 +2517,41 @@ byId('resetPasswordBtn').addEventListener('click', async()=>{
   const email=byId('authEmail').value.trim(); if(!email){status('Enter your email address first.',true);return;}
   try{await account.createRecovery(email,location.origin+location.pathname);status('Password reset email requested. Check your inbox and spam folder.');}catch(e){status(getError(e),true);}
 });
+
+try {
+ // Resolve the saved session only after sign-in handlers are attached.
+ // A timeout affects session restoration only; it never blocks the sign-in form.
+ const user = await Promise.race([
+  (async () => {
+   await enforceFundBSessionLifetime();
+   return await account.get();
+  })(),
+  new Promise((_, reject) => setTimeout(() => {
+   const error = new Error('FundB sign-in is taking longer than expected.');
+   error.code = 'FUNDB_BOOTSTRAP_TIMEOUT';
+   reject(error);
+  }, 2000))
+ ]);
+ await showSignedIn(user);
+} catch(e){
+ showSignedOut();
+ const networkBlocked=e?.message==='Failed to fetch'||e?.name==='TypeError';
+ const timedOut=e?.code==='FUNDB_BOOTSTRAP_TIMEOUT';
+ const hostname=location.hostname;
+ const message=e?.message?.startsWith('Your 30-day FundB sign-in period')
+  ? e.message
+  : (timedOut
+  ? 'FundB could not finish checking your saved session within 2 seconds. You can still try signing in below. Your account and password have not been changed.'
+  : (networkBlocked
+  ? 'FundB cannot reach Appwrite from '+hostname+'. Add this exact hostname as a Web platform in Appwrite Console. Your account and password have not been changed.'
+  : (googleFailed
+    ? 'Google sign-in did not complete. Check that Google is enabled in Appwrite Auth settings and that its authorized redirect URI matches the URI shown by Appwrite.'
+    : 'No active FundB session was found. You can sign in with your existing account.')));
+ status(message,networkBlocked||timedOut);
+ byId('gateAuthStatus').textContent=message;
+}
+window.fundbAuthResolutionComplete = true;
+window.dispatchEvent(new Event('fundb-auth-ready'));
 </script>
 <script>
 (() => {
@@ -2863,4 +2856,19 @@ byId('resetPasswordBtn').addEventListener('click', async()=>{
 </script>
 <script src="fundb-games.js" defer></script>
 <script src="fundb-arcade-upgrade.js" defer></script>
+
+<script id="fundb-emergency-unlock">
+(function forceUnlockApp(){
+  try {
+    document.querySelectorAll('[id*="load"],[class*="load"],[id*="splash"],[class*="splash"],[id*="preload"],[class*="preload"]').forEach(function(el){
+      if(el!==document.body&&el.innerText&&el.innerText.includes('Please wait while FundB loads')) el.remove();
+    });
+    document.body.style.overflow='auto';
+    document.body.style.pointerEvents='auto';
+    var intro=document.getElementById('fundbIntro'); if(intro) intro.remove();
+    var auth=document.getElementById('authGate'); if(auth) auth.hidden=false;
+    var status=document.getElementById('gateAuthStatus'); if(status&&status.textContent.trim()==='Checking secure connection…') status.textContent='Ready to sign in';
+  } catch(_) {}
+})();
+</script>
 </body></html>
