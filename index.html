@@ -485,6 +485,8 @@ html[data-fundb-theme="green-ash"]{color-scheme:light;--fundb-bg:#F2F5F1;--fundb
 }
 @media(min-width:760px){.fundb-learning-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.fundb-learning-card summary{align-items:flex-start}.fundb-learning-body{padding-top:0}}
 @media(prefers-reduced-motion:reduce){.fundb-learning-card,.bottom-nav button{transition:none!important}}
+
+.fundb-status-table-wrap{overflow-x:auto;margin:14px 0 18px;border:1px solid var(--fundb-line);border-radius:14px;background:var(--fundb-panel,#fff)}.fundb-status-table{width:100%;border-collapse:collapse;font-size:12px;text-align:left}.fundb-status-table th,.fundb-status-table td{padding:12px 13px;border-bottom:1px solid var(--fundb-line);vertical-align:middle}.fundb-status-table thead th{background:#F4F7F3;color:#64756A;font-size:10px;letter-spacing:.08em;text-transform:uppercase}.fundb-status-table tbody th{font-weight:800;color:var(--fundb-text);min-width:135px}.fundb-status-tag{display:inline-block;padding:5px 8px;border-radius:999px;font-size:10px;font-weight:850;line-height:1.3}.fundb-status-tag.live{background:#E9F5EC;color:#17613C}.fundb-status-tag.planned{background:#F3EFFA;color:#6541A5}.fundb-status-tag.locked{background:#F8EEE8;color:#98522E}html[data-fundb-theme="original"] .fundb-status-table{background:#141D18;color:#F1F4F0}html[data-fundb-theme="original"] .fundb-status-table thead th{background:#1C2A22;color:#D7B66B}html[data-fundb-theme="original"] .fundb-status-table tbody th{color:#F1F4F0}html[data-fundb-theme="original"] .fundb-status-tag.live{background:#183B2A;color:#8CE1A8}html[data-fundb-theme="original"] .fundb-status-tag.planned{background:#30243F;color:#C8A8F5}html[data-fundb-theme="original"] .fundb-status-tag.locked{background:#42291F;color:#F0B18C}
 </style>
 </head>
 <body>
@@ -878,7 +880,21 @@ html[data-fundb-theme="green-ash"]{color-scheme:light;--fundb-bg:#F2F5F1;--fundb
   <div class="notice"><b>Our rule:</b> no member should have to pay to unlock participation, share a password or recovery phrase, click an ordinary advertisement, or trust an unverified balance.</div>
 </div>
 <div class="card">
-  <h2>Live capability status</h2>
+  <h2>Live capability status</h2><div class="fundb-status-table-wrap" role="region" aria-label="FundB feature status overview" tabindex="0">
+<table class="fundb-status-table">
+<thead><tr><th scope="col">Capability</th><th scope="col">Current status</th></tr></thead>
+<tbody>
+<tr><th scope="row">Appwrite sign-in</th><td><span class="fundb-status-tag live">Preview available</span></td></tr>
+<tr><th scope="row">Profile &amp; referrals</th><td><span class="fundb-status-tag live">Existing server workflow</span></td></tr>
+<tr><th scope="row">Guardian AI</th><td><span class="fundb-status-tag live">Three-step preview</span></td></tr>
+<tr><th scope="row">Community missions</th><td><span class="fundb-status-tag live">Server submissions · pending review</span></td></tr>
+<tr><th scope="row">Digital safety quiz</th><td><span class="fundb-status-tag planned">Function deployment required</span></td></tr>
+<tr><th scope="row">Mining &amp; reward credits</th><td><span class="fundb-status-tag locked">Locked · not active</span></td></tr>
+<tr><th scope="row">Rewarded advertisements</th><td><span class="fundb-status-tag locked">Provider callback not connected</span></td></tr>
+<tr><th scope="row">Wallet custody &amp; transfers</th><td><span class="fundb-status-tag locked">Not available · read-only information</span></td></tr>
+<tr><th scope="row">BSC mainnet token</th><td><span class="fundb-status-tag planned">Target December 2028 · not launched</span></td></tr>
+<tr><th scope="row">Public video hosting</th><td><span class="fundb-status-tag planned">Roadmap</span></td></tr>
+</tbody></table></div>
   <div class="item"><div class="row"><h3>Account sign-in</h3><span class="pill">Available in configured preview</span></div><p class="muted">FundB uses Appwrite authentication for account sign-in and registration. Availability still depends on the website hostname and Appwrite platform configuration. Keep your password private and use the official FundB website.</p></div>
   <div class="item"><div class="row"><h3>Profile and device integrity</h3><span class="pill">Limited backend support</span></div><p class="muted">The API supports authenticated profile synchronization and privacy-conscious device registration using a server-side HMAC digest. Device signals are not proof of identity, and a shared family or community device must not automatically be treated as fraud. A member must have a way to request human review.</p></div>
   <div class="item"><div class="row"><h3>Community missions</h3><span class="pill">Submissions for review</span></div><p class="muted">The current preview accepts authenticated submissions for the listed missions and supports a restricted reviewer queue. Submission is not approval, and no FUNDB reward or payment is issued by this workflow.</p></div>
@@ -1943,7 +1959,7 @@ byId('resetPasswordBtn').addEventListener('click', async()=>{
  const top=document.getElementById('fundbTopLanguage'),settings=document.getElementById('fundbLanguageSelect');
  function apply(code){
   const selected=dictionaries[code]?code:'en',dictionary=dictionaries[selected];
-  document.documentElement.lang=selected;
+  document.documentElement.lang=selected;document.documentElement.dir=selected==='ar'?'rtl':'ltr';
   document.querySelectorAll('[data-i18n]').forEach(el=>{const key=el.getAttribute('data-i18n');el.textContent=dictionary[key]||dictionaries.en[key]||el.textContent});
   if(top&&top.value!==selected)top.value=selected;
   try{localStorage.setItem('fundb_display_language_v1',selected)}catch(_){}
