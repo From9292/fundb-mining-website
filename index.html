@@ -745,6 +745,20 @@ body{background:var(--fb-bg)!important;color:var(--fb-text)!important;font-famil
 #appShell .fundb-community-footnote{margin:9px 2px 0;font-size:9px;color:#87929e!important}
 @media(max-width:360px){#appShell .fundb-community-invite-banner{gap:6px;padding:9px}#appShell .fundb-community-invite-banner strong{font-size:11px}#appShell .fundb-community-invite-banner button{font-size:10px;padding:6px}}
 </style>
+<style id="fundb-media-earn-curation-styles">
+#appShell #fundbMediaRoadmapBanner{background:linear-gradient(135deg,#fff9ea,#fff)!important;border-color:#efdfba!important}
+#appShell #fundbMediaRoadmapBanner strong{color:#6f5016;font-size:14px}
+#appShell .fundb-guide-list{display:grid;gap:8px}
+#appShell .fundb-guide-list article{padding:12px;border:1px solid #e8edf1;border-radius:13px;background:#fafbfd}
+#appShell .fundb-guide-list article strong{font-size:13px;color:#273747}
+#appShell .fundb-guide-list article p{margin:5px 0 0}
+#appShell .fundb-quiz-card .item{border:0;padding:0}
+#appShell .fundb-quiz-card #quizAnswers button{min-height:44px;background:#f6f8fa;color:#273747;border:1px solid #e3e9ee}
+#appShell .fundb-quiz-card #quizAnswers button:focus{outline:2px solid #d9a23b}
+#appShell #media>div:first-child{padding:10px 12px!important}
+#appShell #media>div:first-child p,#appShell #media>div:first-child label,#appShell #media>div:first-child button{font-size:11px}
+#appShell #media>div:first-child select{padding:8px!important}
+</style>
 </head>
 <body>
 <section id="fundbIntro" aria-label="FundB loading screen">
@@ -2408,6 +2422,38 @@ byId('resetPasswordBtn').addEventListener('click', async()=>{
  const oldDirectory=document.querySelector('.fundb-page-directory');if(oldDirectory)oldDirectory.hidden=true;
  const oldWelcome=document.querySelector('.fundb-legacy-welcome');if(oldWelcome)oldWelcome.hidden=true;
  const oldHint=document.querySelector('.fundb-scroll-hint');if(oldHint)oldHint.hidden=true;
+})();
+</script>
+<script id="fundb-earn-media-curation-v1">
+(() => {
+ const media=document.getElementById('media'),inside=document.getElementById('mediaInside'),tasks=document.getElementById('tasks');
+ if(!media||!inside||!tasks||media.dataset.curated)return;media.dataset.curated='1';
+ const lang=document.getElementById('mediaLanguage');
+ if(lang){let saved='';try{saved=localStorage.getItem('fundb_media_language')||''}catch(_){}if(!saved)saved='English';if([...lang.options].some(o=>o.textContent===saved||o.value===saved))lang.value=saved;else lang.value='English';}
+ const lounge=[...inside.querySelectorAll('.card')].find(card=>card.querySelector('h2')?.textContent.trim().toLowerCase()==='community lounge');
+ if(lounge)inside.insertBefore(lounge,inside.firstChild);
+ const gameCard=[...inside.querySelectorAll('.card')].find(card=>card.querySelector('h2')?.textContent.trim()==='FundB Games');
+ if(gameCard){
+  const quiz=[...gameCard.querySelectorAll('.item')].find(item=>item.querySelector('#quizQuestion'));
+  if(quiz){const quizCard=document.createElement('div');quizCard.className='card fundb-quiz-card';quizCard.innerHTML='<div class="eyebrow">Earn · Knowledge check</div><h2>Safety & Crypto Quiz</h2><p class="muted">Answer 10 questions about online safety, account protection and responsible crypto use. Your progress is saved on this device; this quiz does not issue tokens or financial rewards.</p>';quizCard.append(quiz);tasks.append(quizCard);}
+  gameCard.remove();
+ }
+ const hideByHeading=(heading)=>{[...inside.querySelectorAll('.card')].filter(card=>card.querySelector('h2')?.textContent.trim().toLowerCase()===heading.toLowerCase()).forEach(card=>card.hidden=true);};
+ ['Live streaming','Audio & video calls','Creator and platform revenue'].forEach(hideByHeading);
+ const platform=document.getElementById('fundbMediaPlatform');if(platform)platform.hidden=true;
+ if(!inside.querySelector('#fundbMediaRoadmapBanner')){
+  const banner=document.createElement('div');banner.className='card';banner.id='fundbMediaRoadmapBanner';banner.innerHTML='<div class="eyebrow">FundB ecosystem</div><strong>🚀 Ecosystem Roadmap — Coming Soon</strong><p class="muted">Video publishing, live streaming, creator tools, multiplayer games and audio/video calls will appear here when their services and safety controls are ready.</p><button type="button" class="secondary" id="fundbMediaRoadmapLink">View roadmap</button>';
+  inside.insertBefore(banner,inside.firstChild);
+  banner.querySelector('button').addEventListener('click',()=>window.showTab?.('roadmap'));
+ }
+ if(!inside.querySelector('#fundbOriginalBlockchainGuides')){
+  const guides=document.createElement('div');guides.className='card';guides.id='fundbOriginalBlockchainGuides';guides.innerHTML='<div class="eyebrow">FundB Academy</div><h2>Blockchain Guides</h2><div class="fundb-guide-list"><article><strong>Blockchain in plain language</strong><p class="muted">A shared digital record, maintained by a network, that lets participants verify transactions.</p></article><article><strong>Testnet vs mainnet</strong><p class="muted">A testnet is for development and practice. Testnet tokens are not live assets or money.</p></article><article><strong>Protect your digital account</strong><p class="muted">Use a unique password and never share recovery phrases, private keys or one-time codes.</p></article></div>';
+  inside.insertBefore(guides,inside.firstChild?.nextSibling||null);
+ }
+ const enter=()=>{if(lang&&!inside.hidden)return;if(lang&&!lang.value)lang.value='English';if(typeof window.enterMedia==='function')window.enterMedia();};
+ if(typeof window.enterMedia==='function'&&lang){try{if(!lang.value)lang.value='English';window.enterMedia();}catch(_){}}
+ const mediaNav=document.querySelector('.bottom-nav [data-tab="media"]');
+ mediaNav?.addEventListener('click',()=>{if(inside.hidden){if(lang&&!lang.value)lang.value='English';window.enterMedia?.();}});
 })();
 </script>
 </body></html>
