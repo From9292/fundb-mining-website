@@ -331,3 +331,14 @@ body{
  #appShell .fundb-app-header{grid-template-columns:auto minmax(0,1fr) auto!important}
  #fundbGlobalPageTitle{max-width:42%!important}
 }
+
+/* Catch legacy inline light surfaces (including preview reserve tiles) without touching their IDs or handlers. */
+#appShell [style*="background:#fff" i],#appShell [style*="background: #fff" i],
+#appShell [style*="background:#FFFFFF" i],#appShell [style*="background: #FFFFFF" i],
+#appShell [style*="background:#F1F5F9" i],#appShell [style*="background: #F1F5F9" i],
+#appShell [style*="background:#F8FAFC" i],#appShell [style*="background: #F8FAFC" i],
+#appShell [style*="background:#FEF3C7" i],#appShell [style*="background: #FEF3C7" i],
+#appShell [style*="background:#f1f5f9" i],#appShell [style*="background: #f1f5f9" i]{
+ background:#141820!important;color:#F1F5F9!important;border-color:rgba(247,212,122,.25)!important;
+}
+#appShell .fundb-buyback-reserve[hidden],#appShell [hidden]{display:none!important}
