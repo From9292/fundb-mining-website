@@ -1124,15 +1124,14 @@ body{
 #appShell #how,#appShell #gettingStarted,#appShell #stats,#appShell #rankings{display:none!important}
 #appShell #wallet .fundb-buyback-reserve,#appShell #wallet #fundbBuybackReserve{display:none!important}
 #appShell #media{display:flex!important;flex-direction:column!important;gap:10px!important}
-#appShell #media .card:has(#quizQuestion){order:-1!important}
+#appShell #media .card:has(#quizQuestion){display:flex!important;flex-direction:column!important;order:-1!important}
 #appShell #media .card:has(#quizQuestion) .item:has(#quizQuestion){order:-1!important}
 #appShell #media #fbmPanelUpload,#appShell #media #fbmPanelDrafts,#appShell #media #fbmPanelDraft,
 #appShell #media #fbmPanelLibrary,#appShell #media #fbmPanelSubscriptions,
 #appShell #media form.fbm-form,#appShell #media input[type=file],#appShell #media input[type=search],
 #appShell #media .fbm-search,#appShell #media #streamClock,
-#appShell #media .card:has(#streamClock),#appShell #media .card:has(.two button[disabled]){display:none!important}
+#appShell #media .card:has(#streamClock),#appShell #media .card:has(.two button[disabled]):not(:has(#quizQuestion)){display:none!important}
 #appShell #fundbThemeCard,#appShell .fundb-theme-card,#fundbSettingsV262 .fbs-themes,
-#fundbSettingsV262 .fbs-group:has(#fbsGuardian),#fundbSettingsV262 .fbs-group:has(#fbsWifi),
 #fundbSettingsV262 #fbsGuardian,#fundbSettingsV262 #fbsWifi{display:none!important}
 #appShell .stat:has(strong:empty),#appShell .item:has(strong:empty){display:none!important}
 #appShell table:has(td:empty){display:none!important}
