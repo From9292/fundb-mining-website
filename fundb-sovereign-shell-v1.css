@@ -1,0 +1,210 @@
+/* FundB v2.6.2 — Sovereign Gold + Pure Emerald full-screen shell.
+   Presentation-only layer: existing application state, IDs and listeners remain authoritative. */
+:root{
+ --fundb-obsidian:#0B0D11;
+ --fundb-charcoal:#141820;
+ --fundb-gold:#F7D47A;
+ --fundb-gold-deep:#D49B35;
+ --fundb-emerald:#10B981;
+ --fundb-emerald-soft:rgba(16,185,129,.16);
+ --fundb-silver:#F1F5F9;
+ --fundb-muted:#D5DCE5;
+ --fundb-border:rgba(244,200,104,.25);
+ --bg:var(--fundb-obsidian);
+ --panel:var(--fundb-charcoal);
+ --panel2:#10151D;
+ --gold:var(--fundb-gold-deep);
+ --gold2:var(--fundb-gold);
+ --muted:var(--fundb-muted);
+ --line:var(--fundb-border);
+ color-scheme:dark;
+}
+:root[data-fundb-theme="purple"]{
+ --fundb-obsidian:#171020;--fundb-charcoal:#24172F;--fundb-gold:#DCC4FF;
+ --fundb-gold-deep:#8B5BC5;--fundb-emerald:#B794F4;--fundb-emerald-soft:rgba(183,148,244,.16);
+ --fundb-silver:#FBF7FF;--fundb-muted:#E4D8F0;--fundb-border:rgba(220,196,255,.28);
+ --bg:#171020;--panel:#24172F;--panel2:#1D1428;--gold:#8B5BC5;--gold2:#DCC4FF;--muted:#E4D8F0;--line:var(--fundb-border);
+ color-scheme:dark;
+}
+:root[data-fundb-theme="green-ash"]{
+ --fundb-obsidian:#101713;--fundb-charcoal:#19251E;--fundb-gold:#D6E8B8;
+ --fundb-gold-deep:#739B62;--fundb-emerald:#65C98A;--fundb-emerald-soft:rgba(101,201,138,.16);
+ --fundb-silver:#F3F8F3;--fundb-muted:#D7E3D8;--fundb-border:rgba(161,210,157,.27);
+ --bg:#101713;--panel:#19251E;--panel2:#141E18;--gold:#739B62;--gold2:#D6E8B8;--muted:#D7E3D8;--line:var(--fundb-border);
+ color-scheme:dark;
+}
+html,body{width:100%;min-height:100%;margin:0}
+body{
+ min-height:100vh;min-height:100dvh;width:100%;
+ padding:0!important;overflow-x:hidden;
+ background:
+  radial-gradient(ellipse at 12% 0%,rgba(16,185,129,.14),transparent 38%),
+  radial-gradient(ellipse at 92% 7%,rgba(244,200,104,.10),transparent 34%),
+  var(--fundb-obsidian)!important;
+ color:var(--fundb-silver)!important;font-size:15px;
+}
+#appShell{width:100vw!important;max-width:none!important;min-height:100vh;min-height:100dvh;margin:0!important;border-radius:0!important;overflow:visible!important;background:transparent!important}
+#appShell>main{width:100%!important;max-width:960px!important;min-height:calc(100vh - 58px);margin:0 auto!important;padding:14px 16px calc(104px + env(safe-area-inset-bottom))!important}
+#appShell main>section[id]{width:100%;min-height:calc(100vh - 58px);margin:0 auto!important;padding-bottom:22px;scroll-margin-top:68px}
+#appShell main>section[id][hidden]{display:none!important}
+#appShell main>section[id]:not([hidden]){display:block!important}
+#appShell .fundb-page-back,.fbm-panel-back{display:none!important}
+
+/* Full-screen loading gate */
+#fundbIntro{
+ position:fixed!important;inset:0!important;z-index:99999!important;
+ width:100vw!important;height:100vh!important;height:100dvh!important;min-height:100vh!important;
+ display:grid!important;place-items:center!important;overflow:hidden!important;
+ padding:24px!important;background:
+ radial-gradient(circle at 20% 12%,rgba(16,185,129,.17),transparent 34%),
+ radial-gradient(circle at 82% 8%,rgba(244,200,104,.13),transparent 32%),
+ #0B0D11!important;
+}
+#fundbIntro[hidden]{display:none!important}
+#fundbIntro .auth-wrap{width:min(100%,440px)!important}
+#fundbIntro .auth-card{position:relative;overflow:hidden;background:rgba(20,24,32,.94)!important;border:1.5px solid var(--fundb-border)!important;border-radius:24px!important;box-shadow:0 24px 90px #000b!important}
+#fundbIntro .auth-card img{width:92px;height:92px;object-fit:contain;border-radius:50%;border:2px solid var(--fundb-gold);box-shadow:0 0 0 5px rgba(16,185,129,.16),0 0 30px rgba(244,200,104,.32);animation:fundbLogoPulse 2.2s ease-in-out infinite}
+#fundbIntro h1{color:#fff!important;font-weight:900!important}
+#fundbIntro p{color:var(--fundb-silver)!important;font-size:14px!important;font-weight:700!important}
+#fundbIntro .progress{height:10px;background:#25332F!important;border:1px solid rgba(16,185,129,.45)}
+#fundbIntro .bar{background:linear-gradient(90deg,#10B981,#F7D47A,#D49B35)!important;box-shadow:0 0 18px rgba(16,185,129,.35)}
+@keyframes fundbLogoPulse{0%,100%{box-shadow:0 0 0 4px rgba(16,185,129,.12),0 0 18px rgba(244,200,104,.22)}50%{box-shadow:0 0 0 9px rgba(16,185,129,.18),0 0 34px rgba(244,200,104,.45)}}
+
+/* Compact sticky top bar: Back | current page title | menu */
+#appShell .fundb-app-header{
+ position:sticky!important;top:0!important;z-index:1200!important;
+ width:100%!important;height:58px!important;min-height:58px!important;
+ padding:0 max(12px,calc((100vw - 960px)/2 + 16px))!important;margin:0!important;
+ display:grid!important;grid-template-columns:auto minmax(0,1fr) auto!important;align-items:center!important;gap:10px!important;
+ background:rgba(11,13,17,.94)!important;backdrop-filter:blur(14px)!important;
+ border:0!important;border-bottom:1px solid rgba(244,200,104,.20)!important;border-radius:0!important;
+}
+#appShell .fundb-app-header>.logo,#appShell .fundb-app-header>.brand,#appShell .fundb-app-header>.sub{display:none!important}
+#fundbGlobalBackBtn{
+ display:flex!important;align-items:center!important;gap:5px!important;min-height:36px!important;
+ padding:6px 11px!important;border:1px solid rgba(244,200,104,.45)!important;border-radius:999px!important;
+ background:rgba(244,200,104,.10)!important;color:#fff!important;font-size:14px!important;font-weight:900!important;white-space:nowrap!important;
+}
+#fundbGlobalBackBtn span{font-size:24px!important;color:var(--fundb-gold)!important}
+#fundbGlobalBackBtn[hidden]{display:none!important}
+#fundbGlobalPageTitle{position:absolute!important;left:50%!important;transform:translateX(-50%)!important;display:flex!important;align-items:center!important;gap:8px!important;max-width:48%!important;overflow:hidden!important;white-space:nowrap!important;text-overflow:ellipsis!important;color:#fff!important;font-size:15px!important;font-weight:950!important}
+#fundbGlobalPageTitle img{width:25px!important;height:25px!important;border:1.5px solid var(--fundb-gold)!important}
+#appShell .fundb-header-actions{display:flex!important;align-items:center!important;gap:6px!important;justify-self:end!important;margin:0!important}
+#appShell .fundb-header-actions button{width:40px!important;height:40px!important;min-height:40px!important;padding:0!important;border:1px solid rgba(244,200,104,.35)!important;border-radius:12px!important;background:rgba(20,24,32,.96)!important;color:#fff!important;font-size:18px!important}
+#appShell #fundbLanguageBtn,#appShell #fundbNotificationBtn,#appShell #fundbV262SettingsBtn{display:none!important}
+#appShell .fundb-v262-header-avatar{display:none!important}
+
+/* Elevated matte charcoal surfaces and crisp, high-contrast typography */
+#appShell .card,#appShell .stat,#appShell .item,#appShell .fundb-buyback-card,
+#appShell .auth-card,#guardianGate .card,#fundbMoreDrawer,#fundbSettingsV262 .fbs-card{
+ background:var(--fundb-charcoal)!important;color:var(--fundb-silver)!important;
+ border:1.5px solid var(--fundb-border)!important;border-radius:20px!important;
+ box-shadow:0 12px 30px rgba(0,0,0,.30)!important;
+}
+#appShell h1,#appShell h2,#appShell h3,#appShell h4,#appShell .balance,
+#guardianGate h1,#guardianGate h2,#guardianGate h3{
+ color:var(--fundb-gold)!important;font-weight:900!important;
+}
+#appShell p,#appShell li,#appShell label,#appShell small,#appShell .muted,
+#appShell .eyebrow,#appShell .unit,#appShell .footer,
+#guardianGate p,#guardianGate label,#guardianGate .muted,
+#fundbMoreDrawer p,#fundbMoreDrawer button{
+ color:var(--fundb-silver)!important;font-size:14px!important;font-weight:650!important;line-height:1.55;
+}
+#appShell .eyebrow{letter-spacing:.08em;text-transform:uppercase;color:var(--fundb-gold)!important}
+#appShell .balance{font-size:clamp(34px,8vw,46px)!important}
+#appShell .notice{background:rgba(16,185,129,.10)!important;border:1px solid rgba(16,185,129,.42)!important;color:#D1FAE5!important}
+#appShell .pill,#appShell .fundb-status-pill{background:var(--fundb-emerald-soft)!important;border:1px solid var(--fundb-emerald)!important;color:#6EE7B7!important;font-size:14px!important;font-weight:850!important}
+#appShell .progress{background:rgba(16,185,129,.15)!important;border:1px solid rgba(16,185,129,.34)!important}
+#appShell .progress .bar{background:linear-gradient(90deg,#10B981,#F7D47A)!important}
+
+/* Gold primary actions, emerald verified/secondary state */
+#appShell button,#appShell .btn,#guardianGate button{
+ font-size:14px!important;font-weight:850!important;min-height:44px;
+}
+#appShell .primary,#guardianGate .primary{
+ background:linear-gradient(135deg,#F7D47A 0%,#D49B35 100%)!important;
+ color:#0B0D11!important;font-weight:900!important;border:1px solid #F7D47A!important;
+}
+#appShell .secondary{
+ background:rgba(16,185,129,.16)!important;border:1px solid #10B981!important;color:#6EE7B7!important;
+}
+#appShell .ghost{background:#1B222D!important;border:1px solid rgba(241,245,249,.28)!important;color:#F1F5F9!important}
+#appShell input,#appShell select,#appShell textarea,#guardianGate input,#guardianGate textarea{
+ min-height:44px;background:#0E131B!important;border:1.5px solid rgba(244,200,104,.30)!important;border-radius:12px!important;color:#fff!important;font-size:15px!important;
+}
+#appShell input::placeholder,#appShell textarea::placeholder{color:#B9C4D1!important;opacity:1}
+
+/* Nine wide menu cards and slide-over drawer */
+#fundbMoreOverlay{z-index:15000!important;background:rgba(0,0,0,.78)!important;backdrop-filter:blur(10px)!important}
+#fundbMoreDrawer{width:min(92vw,440px)!important;height:100dvh!important;max-height:100dvh!important;overflow-y:auto!important;margin:0 0 0 auto!important;padding:20px 16px calc(28px + env(safe-area-inset-bottom))!important;background:linear-gradient(160deg,#19212A,#0B0D11)!important;border:0!important;border-left:1.5px solid var(--fundb-border)!important;border-radius:22px 0 0 22px!important}
+#fundbMoreDrawer h2{font-size:21px!important;color:var(--fundb-gold)!important;font-weight:950!important}
+#fundbMoreDrawer .fundb-drawer-links{display:grid!important;gap:10px!important}
+#fundbMoreDrawer .fundb-global-menu-item{width:100%!important;min-height:64px!important;display:flex!important;align-items:center!important;gap:12px!important;padding:10px 13px!important;background:#141820!important;border:1.5px solid var(--fundb-border)!important;border-radius:16px!important;color:#F1F5F9!important;font-size:14px!important;font-weight:900!important;text-align:left!important}
+#fundbMoreDrawer .fundb-menu-icon{width:42px!important;height:42px!important;flex:0 0 42px!important;border-radius:13px!important}
+#fundbMoreDrawer .fundb-menu-icon svg{width:22px!important;height:22px!important}
+#fundbMoreDrawer .fundb-global-menu-item>b{color:var(--fundb-gold)!important;font-size:23px!important}
+
+/* Five fixed bottom tabs: active tab is emerald, with gold emphasis */
+#appShell .bottom-nav{
+ position:fixed!important;z-index:1400!important;left:50%!important;bottom:max(8px,env(safe-area-inset-bottom))!important;
+ transform:translateX(-50%)!important;width:min(calc(100% - 20px),560px)!important;
+ display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:4px!important;
+ padding:7px!important;background:rgba(11,13,17,.96)!important;
+ border:1.5px solid var(--fundb-border)!important;border-radius:20px!important;
+ box-shadow:0 14px 40px #000b!important;backdrop-filter:blur(18px)!important;
+}
+#appShell .bottom-nav[hidden]{display:none!important}
+#appShell .bottom-nav button{
+ display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;
+ min-width:0!important;min-height:58px!important;padding:5px 2px!important;
+ border:1px solid transparent!important;border-radius:14px!important;background:transparent!important;
+ color:#F1F5F9!important;font-size:14px!important;font-weight:850!important;white-space:nowrap!important;
+}
+#appShell .bottom-nav button .nav-icon{font-size:20px!important;line-height:1.1!important;color:var(--fundb-gold)!important}
+#appShell .bottom-nav button.active{
+ background:rgba(16,185,129,.16)!important;border:1px solid #10B981!important;color:#6EE7B7!important;
+ box-shadow:0 0 0 1px rgba(16,185,129,.12),0 4px 14px rgba(16,185,129,.12)!important;
+}
+#appShell .bottom-nav button.active .nav-icon{color:#F7D47A!important}
+#appShell .bottom-nav button.active span:last-child{color:#6EE7B7!important}
+
+/* Every modal and Guardian overlay shares the same sovereign palette */
+.fundb-v262-modal-backdrop,.fundb-v262-sheet-backdrop,.fbs-overlay{
+ background:rgba(0,0,0,.82)!important;backdrop-filter:blur(9px)!important;
+}
+.fundb-v262-modal,.fundb-v262-sheet,.fbs-drawer,.fbs-card,.fbs-hero{
+ background:#141820!important;color:#F1F5F9!important;border:1.5px solid var(--fundb-border)!important;border-radius:20px!important;
+}
+.fundb-v262-modal h2,.fundb-v262-sheet h2,.fbs-drawer h2,.fbs-drawer b{color:var(--fundb-gold)!important}
+#guardianGate{
+ background:
+ radial-gradient(ellipse at 15% 0%,rgba(16,185,129,.14),transparent 38%),
+ radial-gradient(ellipse at 90% 4%,rgba(244,200,104,.10),transparent 34%),
+ #0B0D11!important;
+}
+#guardianGate .guardian-speech{background:rgba(16,185,129,.14)!important;border:1px solid #10B981!important;color:#6EE7B7!important}
+#authGate .public-info{display:none!important}
+#authGate .auth-card{background:#141820!important;border:1.5px solid var(--fundb-border)!important}
+#authGate h1,#authGate h2{color:var(--fundb-gold)!important}
+#authGate label,#authGate p{color:#F1F5F9!important;font-size:14px!important;font-weight:700!important}
+
+/* One consolidated About & Whitepaper destination; no legacy duplicate guide page */
+#fundbAboutContent{margin:0 0 16px}
+#fundbAboutContent>.card{margin-top:0}
+#fundbAboutContent h2{color:var(--fundb-gold)!important}
+#fundbAboutContent p{color:#F1F5F9!important}
+#fundbV262LegalLinks{display:none!important}
+#fundbComingSoonShowcase{margin:14px 0}
+#fundbComingSoonShowcase .fundb-coming-tile{background:#141820;border:1.5px solid var(--fundb-border);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:7px}
+#fundbComingSoonShowcase .fundb-coming-tile b{color:var(--fundb-gold);font-size:15px}
+#fundbComingSoonShowcase .fundb-coming-tile span{color:#F1F5F9;font-size:14px}
+#fundbComingSoonShowcase .fundb-coming-tile em{width:max-content;padding:5px 9px;border-radius:99px;background:rgba(16,185,129,.16);border:1px solid #10B981;color:#6EE7B7;font-style:normal;font-size:13px;font-weight:900}
+#media .fbm-panel-back{display:none!important}
+@media(max-width:420px){
+ #fundbGlobalPageTitle{max-width:43%!important;font-size:13px!important}
+ #fundbGlobalBackBtn{padding:5px 8px!important;font-size:13px!important}
+ #appShell .fundb-header-actions button{width:38px!important;height:38px!important}
+ #appShell .bottom-nav button{font-size:13px!important}
+}
+@media(prefers-reduced-motion:reduce){#fundbIntro .auth-card img{animation:none!important}}
