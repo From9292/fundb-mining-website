@@ -2556,7 +2556,7 @@ byId('resetPasswordBtn').addEventListener('click', async()=>{
       if (!window.fundbAuthResolutionComplete && status) status.textContent = 'Restoring your secure FundB session…';
       finishIntro();
     }
-  }, 35);
+  }, 15);
   window.addEventListener('fundb-auth-ready', finishIntro, { once: true });
 })();;
 </script>
