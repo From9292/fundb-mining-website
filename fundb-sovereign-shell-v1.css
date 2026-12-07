@@ -214,3 +214,120 @@ body{
 #fundbSettingsV262 #fbsGuardian,#fundbSettingsV262 #fbsWifi,#fundbSettingsV262 .fbs-badges span:nth-child(2){display:none!important}
 #fundbSettingsV262 .fbs-group>h3{font-size:12px!important;color:var(--fundb-gold)!important;letter-spacing:.08em}
 #fundbSettingsV262 .fbs-row{min-height:58px!important}
+
+/* v2.6.2 polish pass — enforce dark surfaces across all three theme presets and every route. */
+:root,
+:root[data-fundb-theme="original"]{
+ --fundb-obsidian:#0B0D11;--fundb-charcoal:#141820;--fundb-input:#0E1219;
+ --fundb-gold:#F7D47A;--fundb-gold-deep:#D49B35;--fundb-emerald:#10B981;
+ --fundb-silver:#F1F5F9;--fundb-muted:#D5DCE5;--fundb-border:rgba(247,212,122,.25);
+ --bg:#0B0D11;--panel:#141820;--panel2:#10151D;--gold:#D49B35;--gold2:#F7D47A;--muted:#D5DCE5;--line:rgba(247,212,122,.25);
+ color-scheme:dark;
+}
+:root[data-fundb-theme="purple"]{
+ --fundb-obsidian:#100D16;--fundb-charcoal:#191521;--fundb-input:#100D16;
+ --fundb-gold:#F7D47A;--fundb-gold-deep:#D49B35;--fundb-emerald:#10B981;
+ --fundb-silver:#F1F5F9;--fundb-muted:#D5DCE5;--fundb-border:rgba(247,212,122,.25);
+ --bg:#100D16;--panel:#191521;--panel2:#15111D;--gold:#D49B35;--gold2:#F7D47A;--muted:#D5DCE5;--line:rgba(247,212,122,.25);
+ color-scheme:dark;
+}
+:root[data-fundb-theme="green-ash"]{
+ --fundb-obsidian:#0B1210;--fundb-charcoal:#141D19;--fundb-input:#0D1511;
+ --fundb-gold:#F7D47A;--fundb-gold-deep:#D49B35;--fundb-emerald:#10B981;
+ --fundb-silver:#F1F5F9;--fundb-muted:#D5DCE5;--fundb-border:rgba(247,212,122,.25);
+ --bg:#0B1210;--panel:#141D19;--panel2:#101914;--gold:#D49B35;--gold2:#F7D47A;--muted:#D5DCE5;--line:rgba(247,212,122,.25);
+ color-scheme:dark;
+}
+html,body{background-color:#0B0D11!important;color:#F1F5F9!important}
+body{
+ background:
+  radial-gradient(ellipse at 12% 0%,rgba(16,185,129,.14),transparent 38%),
+  radial-gradient(ellipse at 92% 7%,rgba(247,212,122,.10),transparent 34%),
+  var(--fundb-obsidian)!important;
+}
+#authGate,#guardianGate,#appShell,#appShell main,#appShell main>section[id],
+#appShell .fundb-v262-modal,#fundbMoreDrawer,.fbs-drawer,.fundb-v262-sheet{
+ background-color:var(--fundb-obsidian)!important;color:#F1F5F9!important;
+}
+#authGate .auth-card,#authGate .card,#guardianGate .card,#appShell .card,
+#appShell .item,#appShell .stat,#appShell .fbm-tile,#appShell .fbm-draft,
+#appShell .fbm-status,#appShell .fundb-theme-card,#appShell .fundb-buyback-reserve,
+#appShell .fundb-buyback-card,#fundbMoreDrawer .fundb-global-menu-item,
+#fundbSettingsV262 .fbs-card,#fundbSettingsV262 .fbs-hero,
+#appShell .fundb-v262-modal,#appShell .fundb-v262-sheet,
+.fbs-drawer,.fundb-v262-modal,.fundb-v262-sheet{
+ background:#141820!important;color:#F1F5F9!important;
+ border:1.5px solid rgba(247,212,122,.25)!important;border-radius:20px!important;
+}
+#appShell .fbm-tile,#appShell .fbm-status,#appShell .fbm-draft{color:#F1F5F9!important}
+#appShell input,#appShell textarea,#appShell select,#authGate input,#authGate textarea,#authGate select,
+#guardianGate input,#guardianGate textarea,#guardianGate select,
+#fundbSettingsV262 input,#fundbSettingsV262 textarea,#fundbSettingsV262 select{
+ background:#0E1219!important;color:#FFFFFF!important;
+ border:1.5px solid rgba(247,212,122,.30)!important;border-radius:12px!important;
+ font-size:15px!important;font-weight:700!important;
+}
+#appShell select option,#authGate select option,#fundbSettingsV262 select option{
+ background:#0E1219!important;color:#FFFFFF!important;
+}
+#appShell button:not(.primary):not(.fundb-mining-launch):not(.active),
+#authGate button:not(.primary),#guardianGate button:not(.primary),
+#fundbSettingsV262 button:not(.fbs-signout){
+ color:#F1F5F9;
+}
+#appShell button.primary,#appShell .primary,#authGate button.primary,#guardianGate button.primary,
+#fundbSettingsV262 .fbs-signout{
+ background:linear-gradient(135deg,#F7D47A 0%,#D49B35 100%)!important;
+ color:#0B0D11!important;border:1.5px solid #F7D47A!important;font-weight:900!important;
+}
+#appShell .secondary,#guardianGate .secondary{
+ background:rgba(16,185,129,.16)!important;border:1px solid #10B981!important;color:#6EE7B7!important;
+}
+#appShell h1,#appShell h2,#appShell h3,#appShell h4,#authGate h1,#authGate h2,
+#guardianGate h1,#guardianGate h2,#guardianGate h3,#fundbSettingsV262 h2,#fundbSettingsV262 h3{
+ color:#F7D47A!important;font-weight:900!important;
+}
+#appShell p,#appShell label,#appShell li,#appShell small,#authGate p,#authGate label,
+#guardianGate p,#guardianGate label,#fundbSettingsV262 p,#fundbSettingsV262 label,
+#fundbSettingsV262 small{color:#F1F5F9!important;font-size:14px!important;font-weight:650!important}
+#appShell .muted,#appShell .fbm-muted,#appShell .unit,#appShell .eyebrow,
+#fundbSettingsV262 .fbs-group>h3{color:#D5DCE5!important}
+#appShell .pill,#appShell .fundb-status-pill,#appShell .fundb-announcement-status{
+ background:rgba(16,185,129,.16)!important;border:1px solid #10B981!important;color:#6EE7B7!important;
+}
+#appShell .progress{background:rgba(16,185,129,.16)!important;border:1px solid #10B981!important}
+#appShell .progress .bar{background:linear-gradient(90deg,#10B981 0%,#F7D47A 100%)!important}
+#fundbIntro{
+ position:fixed!important;inset:0!important;z-index:99999!important;
+ width:100vw!important;height:100vh!important;height:100dvh!important;
+ background:#0B0D11!important;overflow:hidden!important;
+}
+#fundbIntro .auth-card{background:#141820!important;border:1.5px solid rgba(247,212,122,.25)!important}
+#fundbIntro .auth-card>img{border:2px solid #F7D47A!important;box-shadow:0 0 0 6px rgba(16,185,129,.18),0 0 34px rgba(247,212,122,.4)!important}
+#fundbIntro .progress .bar{background:linear-gradient(90deg,#10B981,#F7D47A,#D49B35)!important}
+#appShell .fundb-app-header{
+ background:rgba(11,13,17,.95)!important;border-bottom:1.5px solid rgba(247,212,122,.25)!important;
+}
+#fundbGlobalBackBtn{border:1.5px solid #F7D47A!important;background:rgba(247,212,122,.14)!important;color:#fff!important}
+#fundbGlobalPageTitle{color:#fff!important;font-weight:950!important}
+#fundbMoreDrawer{background:#0B0D11!important}
+#fundbMoreDrawer .fundb-global-menu-item{background:#141820!important;border:1.5px solid rgba(247,212,122,.25)!important}
+#appShell .bottom-nav{background:rgba(11,13,17,.97)!important;border:1.5px solid rgba(247,212,122,.25)!important}
+#appShell .bottom-nav button.active{background:rgba(16,185,129,.16)!important;border:1px solid #10B981!important;color:#6EE7B7!important}
+#appShell .bottom-nav button.active .nav-icon{color:#F7D47A!important}
+#fundbSettingsV262 .fbs-themes button{background:#0E1219!important;border:1.5px solid rgba(247,212,122,.25)!important;color:#F1F5F9!important}
+#fundbSettingsV262 .fbs-themes small{color:#D5DCE5!important}
+#fundbSettingsV262 .fbs-themes .swatch{border:1px solid #F7D47A!important}
+#fundbSettingsV262 .fbs-row{background:#141820!important;color:#F1F5F9!important;border-color:rgba(247,212,122,.25)!important}
+#fundbSettingsV262 #fbsGuardian,#fundbSettingsV262 #fbsWifi{display:none!important}
+#authGate .public-info{display:none!important}
+#appShell main>section[id]{padding:14px 14px 92px!important;min-height:100vh;min-height:100dvh}
+#appShell main>section[id][hidden]{display:none!important}
+#appShell main>section[id]:not([hidden]){display:block!important}
+#appShell .fundb-app-header{scroll-margin-top:0}
+#appShell .fundb-app-header~main{padding-top:14px!important}
+@media(max-width:420px){
+ #appShell main>section[id]{padding-left:14px!important;padding-right:14px!important;padding-bottom:100px!important}
+ #appShell .fundb-app-header{grid-template-columns:auto minmax(0,1fr) auto!important}
+ #fundbGlobalPageTitle{max-width:42%!important}
+}
