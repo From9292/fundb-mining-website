@@ -6,7 +6,7 @@
  shell.dataset.v262UiReady='1';
  const nav=shell.querySelector('.bottom-nav');
  if(nav){
-  const labels={home:'Home',mining:'Mine',tasks:'Earn',media:'Hub',wallet:'Wallet'};
+  const labels={home:'Home',mining:'Mine',tasks:'Missions',media:'Hub',wallet:'Wallet'};
   nav.querySelectorAll('button[data-tab]').forEach(btn=>{
    const key=btn.dataset.tab;
    if(labels[key]){const span=btn.querySelector('span:last-child');if(span)span.textContent=labels[key];btn.setAttribute('aria-label',labels[key]);}
@@ -73,13 +73,6 @@
  if(actions&&!$('fundbV262SettingsBtn')){
   const b=document.createElement('button');b.id='fundbV262SettingsBtn';b.type='button';b.textContent='⚙';b.title='Settings';b.setAttribute('aria-label','Open account settings');
   b.addEventListener('click',()=>window.showTab?.('account'));actions.append(b);
- }
- // Existing legal documents remain available from Settings; this is a compact entry point, not a replacement.
- const accountSection=$('account');
- if(accountSection&&!$('fundbV262LegalLinks')){
-  const card=document.createElement('div');card.id='fundbV262LegalLinks';card.className='card';
-  card.innerHTML='<div class="eyebrow">LEGAL & WHITEPAPER</div><h2>Project information</h2><p class="muted">Read the official project disclosures and policies.</p><div class="fundb-v262-legal-links"><a href="./whitepaper.html">Public Whitepaper</a><a href="./privacy.html">Privacy Notice</a><a href="./terms.html">Terms of Use</a><button type="button">Trust Center</button></div>';
-  card.querySelector('button').addEventListener('click',()=>window.showTab?.('trustCenter'));accountSection.append(card);
  }
  // Move the existing working quiz node into Hub; its original event handlers and progress state stay attached.
  const mediaInside=$('mediaInside'),tasksRoot=$('tasks');
