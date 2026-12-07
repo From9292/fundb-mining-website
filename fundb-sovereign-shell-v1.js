@@ -17,9 +17,36 @@
    window.fundbSovereignShowTabWrapped=true;
    window.showTab=function(id){return originalShowTab(id==='how'?'whitepaper':id);};
   }
-  // Ensure only one Buyback & Swap card can be visible. Current source contains one.
+  // Keep one Buyback & Swap preview. Hide the duplicate reserve card without deleting its ID.
   const buybacks=[...shell.querySelectorAll('#wallet .fundb-buyback-card')];
   buybacks.slice(1).forEach(node=>{node.hidden=true;node.setAttribute('aria-hidden','true');});
+  const duplicateReserve=$('fundbBuybackReserve');
+  if(duplicateReserve){duplicateReserve.hidden=true;duplicateReserve.setAttribute('aria-hidden','true');}
+  // Move detailed Mining and Wallet explanations into About & Whitepaper to keep action pages concise.
+  const about=$('fundbAboutContent');
+  if(about){
+   const addInfoCard=(heading)=>{const card=document.createElement('div');card.className='card fundb-about-extra';const h=document.createElement('h3');h.textContent=heading;card.append(h);about.append(card);return card;};
+   const mineDetails=$('mining')?.querySelector('details');
+   if(mineDetails){const c=addInfoCard('Mining preview details');c.append(mineDetails);}
+   const wallet=$('wallet'),walletInfo=addInfoCard('Wallet, custody and liquidity planning');
+   const primaryBuyback=wallet?.querySelector('.fundb-buyback-card');
+   if(primaryBuyback){
+    const steps=primaryBuyback.querySelector('.fundb-buyback-steps');
+    const stepTitle=steps?.previousElementSibling;
+    if(stepTitle&&stepTitle.tagName==='H4')walletInfo.append(stepTitle);
+    if(steps)walletInfo.append(steps);
+   }
+   if(wallet){
+    [...wallet.querySelectorAll('.item')].forEach(item=>{
+     const heading=item.querySelector('h3')?.textContent?.trim()||'';
+     if(/custody and key protection|receive address|withdrawal address|transfer to another user/i.test(heading))walletInfo.append(item);
+    });
+    [...wallet.querySelectorAll(':scope > p.muted')].forEach(p=>{
+     if(/before wallet activation/i.test(p.textContent||''))walletInfo.append(p);
+    });
+   }
+   if(walletInfo.children.length===1)walletInfo.remove();
+  }
   // One concise Creator & Platform Revenue panel; no earnings or payments are live.
   const revenue=$('fbmPanelRevenue');
   if(revenue){
