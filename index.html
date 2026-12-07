@@ -144,6 +144,15 @@ button:disabled{filter:saturate(.45)}
 .profile-settings-launch:hover{filter:brightness(1.12);border-color:#75dce0}
 .profile-settings-launch:focus-visible{outline:3px solid #a7f0ed;outline-offset:3px}
 #memberSettingsCard[hidden]{display:none!important}
+/* Final specificity guard: hidden pages stay hidden; legacy light-surface rules cannot leak through. */
+#appShell #media[hidden]{display:none!important}
+#appShell #media:not([hidden]){display:flex!important;flex-direction:column!important;gap:10px!important}
+#appShell #wallet>.card,#appShell #media .card,#appShell #media .item,#appShell #mediaInside .card,
+#appShell .fundb-highlight-grid button,#fundbMoreDrawer .fundb-global-menu-item{
+ background-color:#141820!important;color:#F1F5F9!important;border-color:rgba(247,212,122,.25)!important;
+}
+#appShell #media>div:first-child select{background:#0E1219!important;color:#FFFFFF!important}
+#appShell .bottom-nav button.active{background:rgba(16,185,129,.16)!important;border:1px solid #10B981!important;color:#6EE7B7!important}
 @media(max-width:420px){.global-member-avatar-button{width:52px;height:52px;flex-basis:52px}.profile-settings-launch{min-height:86px;padding:13px}.profile-settings-icon{width:50px;height:50px;flex-basis:50px}}
 
 
@@ -1015,7 +1024,7 @@ body{background:var(--fb-canvas)!important;color:var(--fb-ink)!important}
 <link rel="stylesheet" href="fundb-settings-v262.css">
 <link rel="stylesheet" href="fundb-global-navigation-v3.css">
 <link rel="stylesheet" href="fundb-sovereign-shell-v1.css">
-<style id="fundb-unified-signature-v262">
+<style>
 /* FundB v2.6.2 — single Obsidian / Sovereign Gold / Pure Emerald identity */
 :root{
  color-scheme:dark!important;
