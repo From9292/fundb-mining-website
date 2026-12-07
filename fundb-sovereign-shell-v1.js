@@ -47,10 +47,17 @@
    }
    if(walletInfo.children.length===1)walletInfo.remove();
   }
-  // One concise Creator & Platform Revenue panel; no earnings or payments are live.
+  // Concise Creator & Platform Revenue card; update text only and retain all existing DOM nodes/listeners.
   const revenue=$('fbmPanelRevenue');
   if(revenue){
-   revenue.innerHTML='<div class="item"><h3>Creator & Platform Revenue</h3><p class="fbm-muted">Creator payouts and FundB platform revenue are not active in this preview.</p><p class="fbm-muted">Future options may include clearly labelled sponsorships, approved non-incentivized advertising and optional creator support. Provider approval, transparent fee rules, moderation, fraud controls and payment safeguards must be ready first.</p><span class="pill">Planned · Not active · No earnings promised</span></div>';
+   const heading=revenue.querySelector('h3');
+   const intro=revenue.querySelector('.item>p');
+   const tiles=revenue.querySelector('.fbm-grid');
+   const status=revenue.querySelector('.fbm-status');
+   if(heading)heading.textContent='Creator & Platform Revenue';
+   if(intro)intro.textContent='Creator payouts and FundB platform revenue are not active in this preview. Any future revenue model will be published transparently after provider approval, safety checks and payout safeguards.';
+   if(tiles)tiles.hidden=true;
+   if(status){status.hidden=true;}
   }
   // Hide unconfigured upload, creator-channel and studio forms; retain their IDs and handlers.
   ['fbmPanelUpload','fbmPanelChannel','fbmPanelStudio'].forEach(id=>{
