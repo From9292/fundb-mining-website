@@ -209,3 +209,8 @@ body{
  #appShell .bottom-nav button{font-size:13px!important}
 }
 @media(prefers-reduced-motion:reduce){#fundbIntro .auth-card img{animation:none!important}}
+
+/* Settings scope requested for v2.6.2: keep only identity, appearance, recovery/referral, support and sign-out. */
+#fundbSettingsV262 #fbsGuardian,#fundbSettingsV262 #fbsWifi,#fundbSettingsV262 .fbs-badges span:nth-child(2){display:none!important}
+#fundbSettingsV262 .fbs-group>h3{font-size:12px!important;color:var(--fundb-gold)!important;letter-spacing:.08em}
+#fundbSettingsV262 .fbs-row{min-height:58px!important}
