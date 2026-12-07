@@ -370,7 +370,135 @@ button:disabled{filter:saturate(.45)}
  #appShell:not(.fundb-full-page-mode) .nav.fundb-orbit-nav{position:relative;inset:auto;height:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;pointer-events:auto}
  #appShell:not(.fundb-full-page-mode) .nav.fundb-orbit-nav button[data-tab]{position:relative;left:auto;top:auto;width:100%;height:auto;min-height:68px;animation:none;font-size:10px;line-height:1.2}
 }
-</style></head>
+</style>
+<!-- FundB Global Design System v1: visual-only layer; existing application logic and routes remain untouched. -->
+<style id="fundb-global-design-system">
+:root{
+ --bg:#07111f;--panel:#0e1b2b;--panel2:#122238;--gold:#20d6a0;--gold2:#8af2ce;
+ --muted:#a9b8c9;--line:#263c53;--green:#54e0b2;--nav-accent:#23d9a5;
+ color-scheme:dark;
+}
+html{background:#07111f;scroll-behavior:smooth}
+body{
+ background:radial-gradient(ellipse at 50% -15%,#164c52 0%,#0b1b2b 34%,#07111f 72%)!important;
+ color:#eef7ff!important;letter-spacing:.01em;
+}
+header{
+ max-width:1180px!important;padding:18px 22px 14px!important;
+}
+.logo{border:2px solid #42e3b4!important;box-shadow:0 0 0 5px #20d6a018,0 8px 28px #0008}
+.brand{color:#f4fbff!important;letter-spacing:-.035em}
+.sub{color:#64e6c0!important;letter-spacing:2.1px}
+main{max-width:1180px!important}
+.card{
+ background:linear-gradient(145deg,rgba(19,39,59,.96),rgba(10,24,39,.98))!important;
+ border:1px solid #2b4960!important;border-radius:22px!important;
+ box-shadow:0 18px 48px #02091470,inset 0 1px 0 #ffffff0b!important;
+}
+.eyebrow{color:#9db5c9!important;letter-spacing:1.65px;font-weight:800}
+.balance{color:#8af2ce!important;text-shadow:0 0 28px #20d6a02b;letter-spacing:-.045em}
+.unit{color:#b6c8d8!important}
+.muted{color:#b3c2d2!important}
+h1,h2,h3{color:#f1f8ff!important;letter-spacing:-.025em}
+.notice{
+ background:linear-gradient(120deg,#102e37,#102538)!important;
+ border:1px solid #287765!important;color:#d6fff0!important;
+ border-radius:15px!important;
+}
+.pill{
+ border:1px solid #268b72!important;background:#10392f!important;
+ color:#9af4d5!important;border-radius:999px!important;
+}
+.stat{
+ background:linear-gradient(145deg,#10283a,#0b1b2b)!important;
+ border:1px solid #29465d!important;border-radius:17px!important;
+}
+.stat strong{color:#7cebc5!important}
+.progress{background:#1d3548!important;border:1px solid #29475d}
+.bar{background:linear-gradient(90deg,#0ba982,#7cf0c6)!important;box-shadow:0 0 16px #24d6a04a}
+button,.btn{
+ border-radius:14px!important;min-height:44px;
+ transition:transform .16s ease,filter .16s ease,box-shadow .16s ease;
+}
+button:active,.btn:active{transform:translateY(1px) scale(.985)}
+button:focus-visible,.btn:focus-visible,input:focus-visible,textarea:focus-visible{
+ outline:3px solid #76f0c8!important;outline-offset:3px!important;
+}
+.primary{
+ background:linear-gradient(135deg,#75f0c7,#19bd91)!important;
+ color:#06251e!important;border:1px solid #8af2ce!important;
+ box-shadow:0 8px 22px #13c3912b!important;
+}
+.secondary{
+ background:linear-gradient(145deg,#173c42,#102b36)!important;
+ color:#aaf5dc!important;border:1px solid #287f6b!important;
+}
+.ghost{background:#17283a!important;color:#e4f2ff!important;border:1px solid #38536b!important}
+input,textarea,select{
+ background:#081726!important;border:1px solid #35536b!important;
+ color:#f1f8ff!important;border-radius:13px!important;
+}
+input::placeholder,textarea::placeholder{color:#7890a6!important}
+.item{border-color:#294157!important}
+.footer{color:#8297aa!important}
+#fundbIntro{background:radial-gradient(ellipse at 50% 15%,#145347 0,#0a1c2a 42%,#06101d 100%)!important}
+#fundbIntro .auth-card,#authGate .auth-card{
+ background:linear-gradient(145deg,#132a3d,#0b1a2a)!important;
+ border:1px solid #2c5663!important;border-radius:26px!important;
+ box-shadow:0 24px 70px #0009!important;
+}
+.auth-brand .brand{color:#f4fbff!important}
+#authGate h1{color:#f3fbff!important}
+.auth-divider{color:#8da6ba!important}
+.global-member-bar{filter:drop-shadow(0 8px 18px #0008)}
+.global-member-avatar{border:2px solid #48dfb4!important;box-shadow:0 0 0 4px #1bd09c20!important}
+#appShell:not(.fundb-full-page-mode) .nav.fundb-orbit-nav button[data-tab]{
+ background:linear-gradient(145deg,#173b46f5,#0b1d2df5)!important;
+ border:1px solid #3b9b83!important;border-radius:17px!important;
+ box-shadow:0 8px 22px #000b,0 0 0 1px #ffffff0b!important;
+ backdrop-filter:blur(12px);
+}
+#appShell:not(.fundb-full-page-mode) .nav.fundb-orbit-nav button[data-tab]::before{
+ color:#8af2ce;text-shadow:0 0 14px #25d9a055;
+}
+#appShell:not(.fundb-full-page-mode) .nav.fundb-orbit-nav button[data-tab]::after{
+ color:#e5fff5!important;font-size:10px;font-weight:900;letter-spacing:.1px;
+}
+#appShell:not(.fundb-full-page-mode) .nav.fundb-orbit-nav button[data-tab].active{
+ background:linear-gradient(145deg,#14664f,#0b3c37)!important;
+ border-color:#8af2ce!important;
+ box-shadow:0 0 0 3px #42e3b42b,0 10px 26px #000d!important;
+}
+#appShell:not(.fundb-full-page-mode) .nav.fundb-orbit-nav button[data-tab].active::after{color:#a6ffdf!important}
+#appShell.fundb-full-page-mode .nav{
+ background:#0b1b2bdc!important;border:1px solid #29465d!important;
+ border-radius:17px!important;padding:8px!important;backdrop-filter:blur(14px);
+}
+#appShell.fundb-full-page-mode .nav button{
+ background:#122a3c!important;color:#bfd1df!important;border:1px solid #29465d!important;
+}
+#appShell.fundb-full-page-mode .nav button.active{
+ background:linear-gradient(135deg,#1d715a,#124536)!important;
+ color:#dffff3!important;border-color:#52d8ad!important;
+}
+#appShell.fundb-full-page-mode main>section.fundb-fullscreen-section>.card{max-width:1100px}
+@media(max-width:520px){
+ header{padding:14px 14px 10px!important}
+ main{padding-left:12px!important;padding-right:12px!important}
+ .card{border-radius:18px!important;padding:15px!important}
+ .balance{font-size:clamp(30px,9vw,42px)!important}
+ #appShell:not(.fundb-full-page-mode) .nav.fundb-orbit-nav button[data-tab]{
+  width:70px;height:58px;min-height:58px;border-radius:15px!important;
+ }
+ #appShell:not(.fundb-full-page-mode) .nav.fundb-orbit-nav button[data-tab]::after{font-size:9px}
+}
+@media(prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto}
+ button,.btn{transition:none}
+}
+</style>
+
+</head>
 <body>
 <section id="fundbIntro" aria-label="FundB loading screen">
   <div class="auth-wrap"><div class="auth-card" style="text-align:center">
