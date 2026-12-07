@@ -81,6 +81,23 @@
   card.innerHTML='<div class="eyebrow">LEGAL & WHITEPAPER</div><h2>Project information</h2><p class="muted">Read the official project disclosures and policies.</p><div class="fundb-v262-legal-links"><a href="./whitepaper.html">Public Whitepaper</a><a href="./privacy.html">Privacy Notice</a><a href="./terms.html">Terms of Use</a><button type="button">Trust Center</button></div>';
   card.querySelector('button').addEventListener('click',()=>window.showTab?.('trustCenter'));accountSection.append(card);
  }
+ // Hub curation: keep the learning quiz first, and present unconnected services honestly as roadmap modules.
+ const mediaInside=$('mediaInside');
+ if(mediaInside&&!$('fundbV262HubModules')){
+  const hub=document.createElement('section');hub.id='fundbV262HubModules';hub.className='card';
+  hub.innerHTML='<div class="eyebrow">FUNDB ECOSYSTEM</div><h2>Explore what is coming</h2><p class="muted">These experiences are in development and are not available as live services yet.</p><div class="fundb-v262-hub-grid"><article><span>🎬</span><b>Media Creator Studio</b><small>Creator publishing and moderation tools</small><em>Coming Soon</em></article><article><span>🎡</span><b>Multiplayer Spin Wheel</b><small>Community play with transparent rules</small><em>Coming Soon</em></article><article><span>🏎️</span><b>FundB Racing</b><small>Skill-based multiplayer racing</small><em>Coming Soon</em></article><article><span>🎙️</span><b>Live Rooms</b><small>Community audio and video sessions</small><em>Coming Soon</em></article></div>';
+  const style=document.createElement('style');style.textContent='#fundbV262HubModules{margin-top:14px}.fundb-v262-hub-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.fundb-v262-hub-grid article{min-width:0;display:flex;flex-direction:column;gap:7px;padding:13px;border:1px solid rgba(245,158,11,.2);border-radius:14px;background:rgba(255,255,255,.035)}.fundb-v262-hub-grid article>span{font-size:25px}.fundb-v262-hub-grid b{font-size:13px;color:#f5d58c}.fundb-v262-hub-grid small{font-size:11px;line-height:1.45;color:#aeb9c8}.fundb-v262-hub-grid em{width:max-content;padding:4px 8px;border-radius:99px;background:rgba(16,185,129,.12);color:#79e5b9;font-size:9px;font-style:normal;font-weight:900;letter-spacing:.06em}@media(max-width:340px){.fundb-v262-hub-grid{grid-template-columns:1fr}}:root[data-fundb-theme="purple"] .fundb-v262-hub-grid article{background:#faf7ff}:root[data-fundb-theme="green-ash"] .fundb-v262-hub-grid article{background:#f5f8f5}';
+  document.head.append(style);
+  const quiz=mediaInside.querySelector('.fundb-quiz-card');
+  if(quiz)quiz.insertAdjacentElement('afterend',hub);else mediaInside.prepend(hub);
+ }
+ // Add a clear session preview caption; do not create a running countdown or imply accrual.
+ const reactor=shell.querySelector('#mining .fundb-mining-preview-ring');
+ if(reactor&&!$('fundbV262ReactorCaption')){
+  const cap=document.createElement('p');cap.id='fundbV262ReactorCaption';cap.className='muted';cap.style.cssText='text-align:center;font-weight:850;margin:-8px 0 16px';
+  cap.textContent='Session Preview · Proposed 3.00 FUNDB / 24h · Not active';
+  reactor.insertAdjacentElement('afterend',cap);
+ }
  // Do not let the intro obscure the app longer than the requested 1.5 seconds.
  const intro=$('fundbIntro');
  if(intro&&!intro.dataset.v262Duration){
