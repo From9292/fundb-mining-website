@@ -894,12 +894,14 @@ body{background:var(--fb-canvas)!important;color:var(--fb-ink)!important}
   background:linear-gradient(125deg,color-mix(in srgb,var(--fb-page-accent) 9%,transparent),transparent 50%);
 }
 :root[data-fundb-theme="purple"] #appShell > main > section[id]:not([hidden]){
-  background:radial-gradient(ellipse at 92% 4%,var(--fb-page-tint),transparent 43%),linear-gradient(145deg,#fff 0%,#faf7ff 62%,#f1eafa 100%);
-  border-color:color-mix(in srgb,var(--fb-page-accent) 30%,#e3d9ef);
+  background:radial-gradient(ellipse at 92% 4%,var(--fb-page-tint),transparent 43%),linear-gradient(145deg,#29213c 0%,#1d1930 58%,#151326 100%);
+  border-color:color-mix(in srgb,var(--fb-page-accent) 48%,#55446d);
+  box-shadow:0 16px 38px rgba(0,0,0,.26),inset 0 1px 0 rgba(255,255,255,.04);
 }
 :root[data-fundb-theme="green-ash"] #appShell > main > section[id]:not([hidden]){
-  background:radial-gradient(ellipse at 92% 4%,var(--fb-page-tint),transparent 43%),linear-gradient(145deg,#fff 0%,#f4f8f4 62%,#eaf1eb 100%);
-  border-color:color-mix(in srgb,var(--fb-page-accent) 28%,#d8e5da);
+  background:radial-gradient(ellipse at 92% 4%,var(--fb-page-tint),transparent 43%),linear-gradient(145deg,#202f2b 0%,#182522 58%,#111b1a 100%);
+  border-color:color-mix(in srgb,var(--fb-page-accent) 48%,#435b50);
+  box-shadow:0 16px 38px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.04);
 }
 
 /* Header controls and More drawer: larger touch targets, clear hierarchy, safe-area spacing. */
@@ -938,8 +940,14 @@ body{background:var(--fb-canvas)!important;color:var(--fb-ink)!important}
 :root[data-fundb-theme="original"] #fundbMoreDrawer .fundb-drawer-links button{
   background:linear-gradient(145deg,#253449,#182536);border-color:#43546c;color:#f3f6fb;
 }
-:root[data-fundb-theme="purple"] #fundbMoreDrawer{background:linear-gradient(160deg,#fff,#f5effb);border-color:#e3d9ef}
-:root[data-fundb-theme="green-ash"] #fundbMoreDrawer{background:linear-gradient(160deg,#fff,#edf4ee);border-color:#d6e4d8}
+:root[data-fundb-theme="purple"] #fundbMoreDrawer{color:#f7f2ff;background:linear-gradient(160deg,#29213c,#171326);border-color:#55446d}
+:root[data-fundb-theme="purple"] #fundbMoreDrawer h2{color:#e6c8ff}
+:root[data-fundb-theme="purple"] #fundbMoreDrawer p{color:#c9bbdc}
+:root[data-fundb-theme="purple"] #fundbMoreDrawer .fundb-drawer-links button{background:linear-gradient(145deg,#34294b,#211a35);border-color:#59476f;color:#f4eaff}
+:root[data-fundb-theme="green-ash"] #fundbMoreDrawer{color:#eff8f1;background:linear-gradient(160deg,#202f2b,#111b1a);border-color:#435b50}
+:root[data-fundb-theme="green-ash"] #fundbMoreDrawer h2{color:#b9e8c7}
+:root[data-fundb-theme="green-ash"] #fundbMoreDrawer p{color:#c2d4c8}
+:root[data-fundb-theme="green-ash"] #fundbMoreDrawer .fundb-drawer-links button{background:linear-gradient(145deg,#293c35,#182722);border-color:#496254;color:#edf8f0}
 #fundbMoreOverlay{backdrop-filter:blur(3px)}
 @media(max-width:520px){
   #appShell > main > section[id]:not([hidden]){min-height:58vh;padding:13px;margin:12px 0 22px;border-radius:21px}
@@ -974,6 +982,34 @@ body{background:var(--fb-canvas)!important;color:var(--fb-ink)!important}
 #fundbMoreDrawer .fundb-drawer-close{
   min-width:44px;min-height:44px;border-radius:13px;
 }
+
+/* Wider, readable page canvas and high-contrast non-white theme palettes. */
+#appShell > main{width:calc(100% - 28px);max-width:1280px;margin-left:auto;margin-right:auto}
+#appShell > main > section[id]:not([hidden]){width:100%;line-height:1.65}
+#appShell > main > section[id]:not([hidden]) h1,
+#appShell > main > section[id]:not([hidden]) h2{line-height:1.25;letter-spacing:-.25px}
+#appShell > main > section[id]:not([hidden]) p,
+#appShell > main > section[id]:not([hidden]) li,
+#appShell > main > section[id]:not([hidden]) label{line-height:1.7}
+#appShell > main > section[id]:not([hidden]) .muted{font-size:13px;line-height:1.7}
+#appShell > main > section[id]:not([hidden]) .card{max-width:100%;overflow-wrap:anywhere}
+:root[data-fundb-theme="purple"] #appShell > main > section[id]:not([hidden]){color:#f7f2ff}
+:root[data-fundb-theme="purple"] #appShell > main > section[id]:not([hidden]) h1,
+:root[data-fundb-theme="purple"] #appShell > main > section[id]:not([hidden]) h2,
+:root[data-fundb-theme="purple"] #appShell > main > section[id]:not([hidden]) h3,
+:root[data-fundb-theme="purple"] #appShell > main > section[id]:not([hidden]) strong{color:#f1dcff}
+:root[data-fundb-theme="green-ash"] #appShell > main > section[id]:not([hidden]){color:#eff8f1}
+:root[data-fundb-theme="green-ash"] #appShell > main > section[id]:not([hidden]) h1,
+:root[data-fundb-theme="green-ash"] #appShell > main > section[id]:not([hidden]) h2,
+:root[data-fundb-theme="green-ash"] #appShell > main > section[id]:not([hidden]) h3,
+:root[data-fundb-theme="green-ash"] #appShell > main > section[id]:not([hidden]) strong{color:#c8efd2}
+#returnToMiningBox{bottom:calc(88px + env(safe-area-inset-bottom));width:min(calc(100% - 28px),500px);min-height:72px;border-radius:18px;background:linear-gradient(120deg,#17354a,#102333 72%);border:1px solid #56b7d4;box-shadow:0 12px 30px rgba(0,0,0,.36)}
+#returnToMiningBox .fundb-return-icon{background:linear-gradient(145deg,#b9f0ff,#51b9d6);color:#07354a}
+#returnToMiningBox .fundb-return-copy strong{font-size:14px}
+#returnToMiningBox .fundb-return-copy small{color:#a9e7f6}
+#returnToMiningBox .fundb-return-arrow{color:#9ce5f5}
+@media(min-width:900px){#appShell > main{width:calc(100% - 64px)}}
+@media(max-width:520px){#appShell > main{width:calc(100% - 18px)}#returnToMiningBox{bottom:calc(84px + env(safe-area-inset-bottom))}}
 </style>
 </head>
 <body>
@@ -1584,7 +1620,7 @@ const isHome=id==='home';
 shell.classList.toggle('fundb-full-page-mode',!isHome);
 document.body.classList.toggle('fundb-full-page-open',!isHome);
 if(quickNav)quickNav.hidden=false;
-document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));const pageSections=shell.querySelectorAll('main>section[id]');pageSections.forEach(section=>{const isActive=section===valid;section.hidden=!isActive;section.style.display=isActive?'block':'none';});const returnBox=document.getElementById('returnToMiningBox');if(returnBox)returnBox.style.display=(id==='home'||id==='mining')?'none':'flex';
+document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));const pageSections=shell.querySelectorAll('main>section[id]');pageSections.forEach(section=>{const isActive=section===valid;section.hidden=!isActive;section.style.display=isActive?'block':'none';});const returnBox=document.getElementById('returnToMiningBox');if(returnBox)returnBox.style.display=id==='home'?'none':'flex';
 if(id==='wifiSecurity'&&typeof runFundBWifiCheck==='function')runFundBWifiCheck();
 if(id==='media'){const mediaRoot=document.getElementById('fundbMediaPlatform');if(mediaRoot&&typeof showFundBMediaPanel==='function')showFundBMediaPanel('home');}
 window.scrollTo({top:0,behavior:'instant'});
@@ -2772,7 +2808,7 @@ byId('resetPasswordBtn').addEventListener('click', async()=>{
 (() => {
  const shell=document.getElementById('appShell');if(!shell)return;let back=document.getElementById('returnToMiningBox');
  if(!back){back=document.createElement('button');back.type='button';back.id='returnToMiningBox';back.className='fundb-return-mining';back.setAttribute('aria-label','Return to Mining Dashboard');back.innerHTML='<span class="fundb-return-icon" aria-hidden="true">⛏️</span><span class="fundb-return-copy"><strong>Return to Mining Dashboard</strong><small>Tap to view 24h session &amp; FUNDB balance</small></span><span class="fundb-return-arrow" aria-hidden="true">→</span>';back.addEventListener('click',()=>{window.showTab?.('home');requestAnimationFrame(()=>window.scrollTo({top:0,behavior:'smooth'}));});document.body.append(back);}
- const active=shell.querySelector('main>section[id]:not([hidden])'),id=active?.id||'home';back.style.display=(!shell.hidden&&document.getElementById('authGate')?.hidden!==false&&id!=='home'&&id!=='mining')?'flex':'none';
+ const active=shell.querySelector('main>section[id]:not([hidden])'),id=active?.id||'home';back.style.display=(!shell.hidden&&document.getElementById('authGate')?.hidden!==false&&id!=='home')?'flex':'none';
 })();
 </script>
 </body></html>
