@@ -334,7 +334,7 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
   <div class="metric-card"><span class="metric-icon">✓</span><span class="eyebrow">DAILY CHECK-INS</span><strong id="streak">0</strong><small>Recorded check-ins</small></div>
   <div class="metric-card"><span class="metric-icon">▤</span><span class="eyebrow">AD PROGRESS</span><strong id="adCount">0 / 10</strong><small>Provider rewards disabled</small></div>
 </div>
-<div class="card ad-separation-card"><div class="row"><h2>Advertising progress</h2><span class="pill">NOT CONNECTED</span></div><div class="progress"><div class="bar" id="adProgress"></div></div><p class="muted">Standard website advertisements are separate from FUNDB balances and mining eligibility. Rewarded ads are not connected; do not click ordinary ads to earn rewards.</p><span id="adCount2" class="ad-count-plain">0 / 10</span></div>
+<div class="card ad-separation-card"><div class="row"><h2>Advertising progress</h2><span class="pill">NOT CONNECTED</span></div><div class="progress"><div class="bar" id="adProgress"></div></div><p class="muted">Standard website advertisements are separate from FUNDB balances and mining eligibility. Rewarded ads are not connected; do not click ordinary ads to earn rewards.</p><span id="adCount2">0 / 10</span></div>
 <div class="card dashboard-roadmap"><div class="row"><h2>FundB roadmap</h2><span class="pill">FREE TO JOIN</span></div><p>Learn, complete available community tasks and grow with FundB. The proposed FUNDB token launch target remains <b>December 2028</b>. This is a target, not a promise of launch, price or returns.</p></div>
 <div class="dashboard-hidden-compat" aria-hidden="true"><span id="miningBalance">FUNDB $0.00</span><span id="progress2"></span><span id="sessionLabel">Mining is locked</span><span id="timeLeft2">24:00:00</span></div>
 </section><section id="media" hidden>
@@ -465,7 +465,7 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
 <label for="profileUsername">Username</label><input id="profileUsername" maxlength="20" autocomplete="username" placeholder="Choose a username (3–20 characters)">
 <button class="primary full" id="profileSaveBtn" type="button">Save profile details</button><p id="profileSaveStatus" class="muted" role="status">Your display name is linked to your FundB account. Your username is saved in your Appwrite account preferences.</p>
 </div>
-<div class="card"><h2>Your referral overview</h2><div class="grid"><div class="stat"><span class="eyebrow">INVITATION CODE</span><strong id="profileReferralCode">—</strong></div><div class="stat"><span class="eyebrow">TOTAL REFERRALS</span><strong id="profileReferralCount">0</strong></div></div><p class="muted">Referral attribution is supported. Referral bonuses are not active and no reward is promised.</p><button class="secondary full" onclick="showTab('referral')">Open referral page</button><button class="secondary full settings-entry" onclick="showTab('settings')">⚙ Settings</button></div>
+<div class="card"><h2>Your referral overview</h2><div class="grid"><div class="stat"><span class="eyebrow">INVITATION CODE</span><strong id="profileReferralCode">—</strong></div><div class="stat"><span class="eyebrow">TOTAL REFERRALS</span><strong id="profileReferralCount">—</strong></div></div><p class="muted">Referral attribution is supported. Referral bonuses are not active and no reward is promised.</p><button class="secondary full" onclick="showTab('referral')">Open referral page</button><button class="secondary full settings-entry" onclick="showTab('settings')">⚙ Settings</button></div>
 <div class="card"><h2>Account security</h2><p id="profileAccountDetails" class="muted">Sign in to view your account details.</p><button class="secondary full" id="profilePasswordResetBtn" type="button">Send password reset email</button><button class="ghost full" id="profileLogoutBtn" type="button">Sign out of FundB</button></div>
 </section>
 <section id="settings" hidden>
@@ -1194,7 +1194,7 @@ const loadProfile = async () => {
     if (byId('profileUsername')) byId('profileUsername').value = activeUser.prefs?.fundbUsername || '';
     if (byId('profileAccountDetails')) byId('profileAccountDetails').textContent = (activeUser.name || 'FundB member') + ' · ' + activeUser.email;
     if (byId('profileReferralCode')) byId('profileReferralCode').textContent = byId('cloudReferral')?.textContent || 'Loading…';
-    if (byId('profileReferralCount')) byId('profileReferralCount').textContent = byId('cloudReferrals')?.textContent || '0';
+    if (byId('profileReferralCount')) byId('profileReferralCount').textContent = byId('cloudReferrals')?.textContent || 'Loading…';
   } catch (_) {
     if (byId('profileAccountDetails')) byId('profileAccountDetails').textContent='Sign in to view your account details.';
   }
