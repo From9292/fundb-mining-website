@@ -500,6 +500,7 @@ input::placeholder,textarea::placeholder{color:#7890a6!important}
 
 <link rel="stylesheet" href="assets/fundb-orbit-redesign.css">
 <link rel="stylesheet" href="assets/fundb-orbit-design-system.css">
+<link rel="stylesheet" href="assets/fundb-pioneer-experience.css">
 </head>
 <body>
 <section id="fundbIntro" aria-label="FundB loading screen">
@@ -566,7 +567,7 @@ input::placeholder,textarea::placeholder{color:#7890a6!important}
 
 </div></section>
 <div id="appShell" hidden>
-<header><img class="logo" src="assets/fundb-logo.png" alt="FundB logo"><div><div class="brand">FundB Mining</div><div class="sub">MINE • PARTICIPATE • GROW</div></div><span style="margin-left:auto" class="pill">GLOBAL COMMUNITY</span></header>
+<header><img class="logo" src="assets/fundb-logo.png" alt="FundB logo"><div><div class="brand">FundB Mining</div><div class="sub">MINE • PARTICIPATE • GROW</div></div><span style="margin-left:auto" class="pill">GLOBAL COMMUNITY</span><button id="fundbMoreToggle" type="button" aria-expanded="false" aria-controls="fundbPrimaryMenu">☰ <span>More</span></button></header>
 <main>
 
 <div id="globalMemberBar" class="global-member-bar" aria-label="Your FundB profile picture">
@@ -575,7 +576,8 @@ input::placeholder,textarea::placeholder{color:#7890a6!important}
  </button>
 </div>
 
-<nav class="nav" aria-label="Main navigation">
+<div id="fundbMoreBackdrop" aria-hidden="true"></div><button id="fundbMoreClose" type="button" aria-label="Close menu">Close ×</button>
+<nav class="nav" id="fundbPrimaryMenu" aria-label="More FundB pages"><div class="fundb-menu-heading"><strong>Explore FundB</strong><span class="muted">All services and account tools</span></div>
 <button class="active" data-tab="home">Home</button><button data-tab="stats">Stats</button><button data-tab="rankings">Rankings</button><button data-tab="passport">Passport</button><button data-tab="media">FundB Media</button><button data-tab="mining">Mining</button><button data-tab="wallet">Custody Wallet</button><button data-tab="wifiSecurity">Wi-Fi Security</button><button data-tab="tasks">Tasks</button><button data-tab="inbox">Inbox</button><button data-tab="support">Support</button><button data-tab="referral">Referral</button><button data-tab="how">How it works</button><button data-tab="whitepaper">Whitepaper</button><button data-tab="account">Account</button><button data-tab="gettingStarted">Getting Started</button><button data-tab="privacy">Privacy</button><button data-tab="trustCenter">Trust Center</button><button data-tab="roadmap">Roadmap</button>
 </nav>
 
@@ -951,24 +953,37 @@ function closeFundBGuardian(){
 }
 window.openFundBGuardian=openFundBGuardian;
 window.closeFundBGuardian=closeFundBGuardian;
+function closeFundBMoreMenu(){
+ const shell=document.getElementById('appShell');
+ const toggle=document.getElementById('fundbMoreToggle');
+ shell?.classList.remove('fundb-more-open');
+ toggle?.setAttribute('aria-expanded','false');
+}
 function showTab(id){
-const shell=document.getElementById('appShell');
-const quickNav=shell?.querySelector('.bottom-nav');
-if(!shell||shell.hidden||document.getElementById('authGate')?.hidden===false){if(quickNav)quickNav.hidden=true;return;}
-fundbPrepareFullScreenSections();
-const valid=shell.querySelector('main>section#'+CSS.escape(id));
-if(!valid)return;
-const isHome=id==='home';
-shell.classList.toggle('fundb-full-page-mode',!isHome);
-document.body.classList.toggle('fundb-full-page-open',!isHome);
-if(quickNav)quickNav.hidden=!isHome;
-document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==id);
-if(id==='wifiSecurity'&&typeof runFundBWifiCheck==='function')runFundBWifiCheck();
-if(id==='media'){const mediaRoot=document.getElementById('fundbMediaPlatform');if(mediaRoot&&typeof showFundBMediaPanel==='function')showFundBMediaPanel('home');}
-window.scrollTo({top:0,behavior:'instant'});
+ const shell=document.getElementById('appShell');
+ const quickNav=shell?.querySelector('.bottom-nav');
+ if(!shell||shell.hidden||document.getElementById('authGate')?.hidden===false){if(quickNav)quickNav.hidden=true;return;}
+ const valid=shell.querySelector('main>section#'+CSS.escape(id));
+ if(!valid)return;
+ shell.classList.remove('fundb-full-page-mode');
+ document.body.classList.remove('fundb-full-page-open');
+ shell.classList.remove('fundb-more-open');
+ document.getElementById('fundbMoreToggle')?.setAttribute('aria-expanded','false');
+ if(quickNav)quickNav.hidden=false;
+ document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));
+ shell.querySelectorAll('main>section[id]').forEach(section=>section.hidden=section.id!==id);
+ if(id==='wifiSecurity'&&typeof runFundBWifiCheck==='function')runFundBWifiCheck();
+ if(id==='media'){const mediaRoot=document.getElementById('fundbMediaPlatform');if(mediaRoot&&typeof showFundBMediaPanel==='function')showFundBMediaPanel('home');}
+ window.scrollTo({top:0,behavior:'instant'});
 }
 window.showTab=showTab;
-
+document.getElementById('fundbMoreToggle')?.addEventListener('click',()=>{
+ const shell=document.getElementById('appShell');
+ const open=shell?.classList.toggle('fundb-more-open')||false;
+ document.getElementById('fundbMoreToggle')?.setAttribute('aria-expanded',String(open));
+});
+document.getElementById('fundbMoreClose')?.addEventListener('click',closeFundBMoreMenu);
+document.getElementById('fundbMoreBackdrop')?.addEventListener('click',closeFundBMoreMenu);
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
 const runFundBWifiCheck=()=>{
  const secure=document.getElementById('wifiHttpsStatus');
