@@ -56,7 +56,7 @@ input,textarea,select{border-radius:14px!important}
 @media(max-width:520px){main{padding-left:12px;padding-right:12px}.balance{font-size:38px}.card{padding:16px}.nav{margin-left:-2px;margin-right:-2px}}
 
 
-.fundb-preview-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 14px;padding:11px 13px;border:1px solid #80612d;border-radius:14px;background:#241d11;color:#f4d98c;font-size:11px;line-height:1.5}.fundb-preview-banner button{min-width:34px;min-height:34px;padding:4px 8px;background:transparent;color:inherit;font-size:21px;border:1px solid currentColor}
+#fundbPreviewBanner[hidden]{display:none!important}.fundb-preview-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 14px;padding:11px 13px;border:1px solid #80612d;border-radius:14px;background:#241d11;color:#f4d98c;font-size:11px;line-height:1.5}.fundb-preview-banner button{min-width:34px;min-height:34px;padding:4px 8px;background:transparent;color:inherit;font-size:21px;border:1px solid currentColor}
 /* FundB auth-first entry and accessible circular page navigation */
 #authGate[hidden],#appShell[hidden]{display:none!important}
 #dashboardProfilePanels[hidden]{display:none!important}
@@ -1190,7 +1190,7 @@ function nextQuiz(){
 
 try{const savedLanguage=localStorage.getItem('fundb_media_language');if(savedLanguage){$('mediaLanguage').value=savedLanguage;$('chosenLanguage').textContent=savedLanguage;$('mediaInside').hidden=false;$('mediaLanguageStatus').textContent='Saved language: '+savedLanguage}}catch(e){}
 
-load();render();renderQuiz();renderCommunityFeed();showTab('account');setInterval(render,1000);
+load();render();renderCommunityFeed();showTab('account');setInterval(render,1000);
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script>
 <script>
