@@ -567,14 +567,14 @@ input::placeholder,textarea::placeholder{color:#7890a6!important}
 
 </div></section>
 <div id="appShell" hidden>
-<header><img class="logo" src="assets/fundb-logo.png" alt="FundB logo"><div><div class="brand">FundB Mining</div><div class="sub">MINE • PARTICIPATE • GROW</div></div><span style="margin-left:auto" class="pill">GLOBAL COMMUNITY</span><button id="fundbMoreToggle" type="button" aria-expanded="false" aria-controls="fundbPrimaryMenu">☰ <span>More</span></button></header>
-<main>
-
-<div id="globalMemberBar" class="global-member-bar" aria-label="Your FundB profile picture">
+<header><img class="logo" src="assets/fundb-logo.png" alt="FundB logo"><div><div class="brand">FundB Mining</div><div class="sub">MINE • PARTICIPATE • GROW</div></div><span style="margin-left:auto" class="pill">GLOBAL COMMUNITY</span><button id="fundbMoreToggle" type="button" aria-expanded="false" aria-controls="fundbPrimaryMenu">☰ <span>More</span></button><div id="globalMemberBar" class="global-member-bar" aria-label="Your FundB profile picture">
  <button type="button" class="global-member-avatar-button" id="openMyProfileBtn" aria-label="Open your FundB account profile">
   <img id="globalMemberAvatar" src="assets/fundb-logo.png" alt="Your profile picture" class="global-member-avatar">
  </button>
-</div>
+</div></header>
+<main>
+
+
 
 <div id="fundbMoreBackdrop" aria-hidden="true"></div><button id="fundbMoreClose" type="button" aria-label="Close menu">Close ×</button>
 <nav class="nav" id="fundbPrimaryMenu" aria-label="More FundB pages"><div class="fundb-menu-heading"><strong>Explore FundB</strong><span class="muted">All services and account tools</span></div>
@@ -984,6 +984,7 @@ document.getElementById('fundbMoreToggle')?.addEventListener('click',()=>{
 });
 document.getElementById('fundbMoreClose')?.addEventListener('click',closeFundBMoreMenu);
 document.getElementById('fundbMoreBackdrop')?.addEventListener('click',closeFundBMoreMenu);
+document.addEventListener('keydown',event=>{if(event.key==='Escape')closeFundBMoreMenu();});
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
 const runFundBWifiCheck=()=>{
  const secure=document.getElementById('wifiHttpsStatus');
