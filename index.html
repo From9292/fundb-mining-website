@@ -918,7 +918,7 @@ input::placeholder,textarea::placeholder{color:#7890a6!important}
 </main>
 <nav class="bottom-nav" hidden aria-label="Quick navigation">
   <button class="active" data-tab="home" aria-label="Home"><span class="nav-icon">⌂</span><span>Home</span></button>
-  <button data-tab="mining" aria-label="Mining"><span class="nav-icon">⛏</span><span>Mining</span></button>
+  <button data-tab="mining" aria-label="Mine"><span class="nav-icon">⛏</span><span>Mine</span></button>
   <button data-tab="tasks" aria-label="Explore missions"><span class="nav-icon">✦</span><span>Earn</span></button>
   <button data-tab="media" aria-label="FundB Media"><span class="nav-icon">◎</span><span>Media</span></button>
   <button data-tab="wallet" aria-label="Wallet"><span class="nav-icon">◈</span><span>Wallet</span></button>
@@ -987,7 +987,7 @@ function showTab(id){
  shell.querySelectorAll('main>section[id]').forEach(section=>section.hidden=section.id!==id);
  if(id==='wifiSecurity'&&typeof runFundBWifiCheck==='function')runFundBWifiCheck();
  if(id==='media'){const mediaRoot=document.getElementById('fundbMediaPlatform');if(mediaRoot&&typeof showFundBMediaPanel==='function')showFundBMediaPanel('home');}
- window.scrollTo({top:0,behavior:'instant'});
+ window.scrollTo({top:0,behavior:'smooth'});
 }
 window.showTab=showTab;
 (function(){
