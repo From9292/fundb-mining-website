@@ -331,6 +331,34 @@
     }
   }
 
+
+  function createSettingsView() {
+    const main=document.querySelector('#appShell main');
+    const accountView=$('account');
+    const settingsCard=$('memberSettingsCard');
+    if(!main||!accountView||!settingsCard||$('settings')) return;
+    const section=document.createElement('section');
+    section.id='settings'; section.hidden=true;
+    section.innerHTML='<div class="card"><div class="eyebrow">Your account · preferences</div><h2>Settings</h2><p class="muted">Manage your FundB appearance, profile, language and account security here.</p></div>';
+    section.append(settingsCard);
+    settingsCard.hidden=false;
+    const oldLauncher=accountView.querySelector('.profile-settings-launch-wrap');
+    if(oldLauncher) {
+      const open=document.createElement('button');
+      open.type='button'; open.className='primary'; open.textContent='Open Settings';
+      open.addEventListener('click',()=>window.navigateTo('settings'));
+      oldLauncher.replaceWith(open);
+    }
+    const privacy=$('privacy');
+    main.insertBefore(section,privacy||null);
+    const drawer=$('fundbPrimaryMenu');
+    if(drawer&&!drawer.querySelector('[data-tab="settings"]')) {
+      const button=document.createElement('button');
+      button.type='button'; button.dataset.tab='settings'; button.textContent='Settings';
+      drawer.append(button);
+    }
+  }
+
   function init() {
     buildHeaderControls();
     repairLanguageSelector();
@@ -339,6 +367,7 @@
     addMediaLearningAndCreator();
     buildEarnWorkspace();
     enhanceReferralWalletMining();
+    createSettingsView();
     moveSignOutIntoSettings();
     makeTermsView();
     installRouter();
