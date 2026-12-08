@@ -577,8 +577,10 @@ input::placeholder,textarea::placeholder{color:#7890a6!important}
 
 
 <div id="fundbMoreBackdrop" aria-hidden="true"></div><button id="fundbMoreClose" type="button" aria-label="Close menu">Close ×</button>
-<nav class="nav" id="fundbPrimaryMenu" aria-label="More FundB pages"><div class="fundb-menu-heading"><strong>Explore FundB</strong><span class="muted">All services and account tools</span></div>
-<button class="active" data-tab="home">Home</button><button data-tab="stats">Stats</button><button data-tab="rankings">Rankings</button><button data-tab="passport">Passport</button><button data-tab="media">FundB Media</button><button data-tab="mining">Mining</button><button data-tab="wallet">Custody Wallet</button><button data-tab="wifiSecurity">Wi-Fi Security</button><button data-tab="tasks">Tasks</button><button data-tab="inbox">Inbox</button><button data-tab="support">Support</button><button data-tab="referral">Referral</button><button data-tab="how">How it works</button><button data-tab="whitepaper">Whitepaper</button><button data-tab="account">Account</button><button data-tab="gettingStarted">Getting Started</button><button data-tab="privacy">Privacy</button><button data-tab="trustCenter">Trust Center</button><button data-tab="roadmap">Roadmap</button>
+<nav class="nav" id="fundbPrimaryMenu" aria-label="FundB secondary navigation"><div class="fundb-menu-heading"><strong>Explore FundB</strong><span class="muted">More pages and account tools</span></div>
+<div class="fundb-menu-section-title">Community</div><button data-tab="stats">Stats</button><button data-tab="rankings">Rankings</button><button data-tab="passport">Passport</button><button data-tab="referral">Referral</button><button data-tab="inbox">Inbox</button>
+<div class="fundb-menu-section-title">Account &amp; help</div><button data-tab="wifiSecurity">Wi-Fi Security</button><button data-tab="account">Account</button><button data-tab="support">Support</button>
+<div class="fundb-menu-section-title">Learn &amp; project</div><button data-tab="how">How it works</button><button data-tab="gettingStarted">Getting Started</button><button data-tab="whitepaper">Whitepaper</button><button data-tab="privacy">Privacy</button><button data-tab="trustCenter">Trust Center</button><button data-tab="roadmap">Roadmap</button>
 </nav>
 
 
@@ -956,8 +958,10 @@ window.closeFundBGuardian=closeFundBGuardian;
 function closeFundBMoreMenu(){
  const shell=document.getElementById('appShell');
  const toggle=document.getElementById('fundbMoreToggle');
- shell?.classList.remove('fundb-more-open');
+ if(!shell?.classList.contains('fundb-more-open'))return;
+ shell.classList.remove('fundb-more-open');
  toggle?.setAttribute('aria-expanded','false');
+ toggle?.focus();
 }
 function showTab(id){
  const shell=document.getElementById('appShell');
@@ -967,8 +971,11 @@ function showTab(id){
  if(!valid)return;
  shell.classList.remove('fundb-full-page-mode');
  document.body.classList.remove('fundb-full-page-open');
+ const menuWasOpen=shell.classList.contains('fundb-more-open');
  shell.classList.remove('fundb-more-open');
- document.getElementById('fundbMoreToggle')?.setAttribute('aria-expanded','false');
+ const menuToggle=document.getElementById('fundbMoreToggle');
+ menuToggle?.setAttribute('aria-expanded','false');
+ if(menuWasOpen)menuToggle?.focus();
  if(quickNav)quickNav.hidden=false;
  document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));
  shell.querySelectorAll('main>section[id]').forEach(section=>section.hidden=section.id!==id);
@@ -981,6 +988,7 @@ document.getElementById('fundbMoreToggle')?.addEventListener('click',()=>{
  const shell=document.getElementById('appShell');
  const open=shell?.classList.toggle('fundb-more-open')||false;
  document.getElementById('fundbMoreToggle')?.setAttribute('aria-expanded',String(open));
+ if(open)document.querySelector('#fundbPrimaryMenu button[data-tab]')?.focus();
 });
 document.getElementById('fundbMoreClose')?.addEventListener('click',closeFundBMoreMenu);
 document.getElementById('fundbMoreBackdrop')?.addEventListener('click',closeFundBMoreMenu);
