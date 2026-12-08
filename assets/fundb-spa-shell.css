@@ -24,3 +24,13 @@
 #fundbPrimaryMenu button[data-tab]::before{flex:0 0 30px}
 @media(max-width:380px){#appShell>header{gap:7px}.brand{font-size:18px}.logo{width:39px;height:39px}.fundb-network-pill{font-size:9px;padding:5px 6px}#fundbHeaderLanguage{max-width:68px;font-size:10px}}
 @media(min-width:700px){#appShell{border-left:1px solid var(--line);border-right:1px solid var(--line);box-shadow:0 0 55px #0003}}
+
+.fundb-earn-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:14px 0 4px}
+.fundb-earn-tabs button{min-height:54px;padding:8px 5px;border:1px solid var(--line);background:var(--panel2);color:inherit;border-radius:13px;font-size:11px;line-height:1.35}
+.fundb-earn-tabs button[aria-selected="true"]{background:linear-gradient(135deg,#ffe49a,#c18a27);color:#211807;border-color:#e7b744}
+.fundb-earn-panel[hidden]{display:none!important}
+.fundb-quiz-question{margin:12px 0;padding:13px;border:1px solid var(--line);border-radius:14px;background:var(--panel2);min-width:0}
+.fundb-quiz-question legend{padding:0 5px;font-weight:850;line-height:1.5}
+.fundb-quiz-question label{display:flex;align-items:flex-start;gap:8px;padding:8px 2px;color:var(--muted);font-size:13px;line-height:1.45}
+.fundb-quiz-question input{width:auto;margin:3px 0 0;flex:0 0 auto}
+@media(max-width:360px){.fundb-earn-tabs{grid-template-columns:1fr}.fundb-earn-tabs button{min-height:42px}}
