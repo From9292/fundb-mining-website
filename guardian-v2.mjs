@@ -632,7 +632,9 @@ async function finish() {
     if (shell) shell.hidden = false;
     const quickNav = shell?.querySelector('.bottom-nav');
     if (quickNav) quickNav.hidden = false;
-    if (typeof window.showTab === 'function') window.showTab('home');
+    const label = document.getElementById('guardianInlineCompletion');
+    if (label) label.textContent = 'Status: completed successfully. You can revisit these tasks from Mining.';
+    if (typeof window.showTab === 'function') window.showTab('mining');
   });
   $('guardianCompleteStep').append(continueButton);
 }
