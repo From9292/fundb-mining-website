@@ -193,14 +193,12 @@ jobs:
           html = Path("index.html").read_text(encoding="utf-8")
           backend = Path("appwrite-function/index.js").read_text(encoding="utf-8")
           required_html = [
-              'onclick="submitMissionLive(1)"',
-              'onclick="submitMissionLive(5)"',
-              "JSON.stringify({ action: 'submitMission'",
-              "JSON.stringify({ action: 'myMissionSubmissions' })",
-              "await account.get()",
-              "pending review",
-              'maxlength="2000"',
-              "window.submitMissionLive"
+              'id="guardianGate"',
+              'Guardian community-readiness task',
+              'ACTIVE TASK',
+              'COMING SOON',
+              "window.submitMissionLive",
+              "JSON.stringify({ action: 'myMissionSubmissions' })"
           ]
           missing = [item for item in required_html if item not in html]
           if missing:
@@ -217,7 +215,7 @@ jobs:
               raise SystemExit("Mission API safety boundary is incomplete: " + ", ".join(missing))
           if "Preview submission saved on this device only" in html or "submitMissionPreview" in html:
               raise SystemExit("Old local-only mission preview handler is still present")
-          print("Mission UI calls the authenticated API; pending rewards remain disabled.")
+          print("Only the Guardian community-readiness task is exposed; other missions are Coming Soon and the authenticated mission API remains in the source.")
           PY
 
       - name: Verify authenticated read-only transaction history UI
