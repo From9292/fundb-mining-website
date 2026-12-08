@@ -277,6 +277,57 @@
     }
   }
 
+
+  function enhanceReferralWalletMining() {
+    const referral = $('referral');
+    const inviteInput = $('existingReferralCode');
+    const applyInvite = $('applyReferralBtn');
+    if (referral && inviteInput && applyInvite && !$('fundbInviterLinkPanel')) {
+      const panel = document.createElement('div');
+      panel.id = 'fundbInviterLinkPanel';
+      panel.className = 'card';
+      panel.innerHTML = '<h3>Link an inviter code</h3><p class="muted">Optional. Existing accounts can link an inviter only if no inviter is already recorded.</p>';
+      const label = document.createElement('label'); label.htmlFor='existingReferralCode'; label.textContent='Inviter code';
+      panel.append(label, inviteInput, applyInvite);
+      referral.append(panel);
+      const share = document.createElement('div');
+      share.className='card'; share.innerHTML='<h3>Share FundB with your community</h3><div class="fundb-share-actions"><a id="fundbShareWhatsApp" target="_blank" rel="noopener">WhatsApp</a><a id="fundbShareTelegram" target="_blank" rel="noopener">Telegram</a><a id="fundbShareX" target="_blank" rel="noopener">X</a></div>';
+      referral.append(share);
+      const inviteUrl = () => {
+        const code = ($('refCode')?.textContent || '').trim();
+        return location.origin + location.pathname + '?ref=' + encodeURIComponent(code);
+      };
+      const message = 'Join FundB for free: learn, participate and follow the community roadmap. ' + location.origin;
+      $('fundbShareWhatsApp').href='https://wa.me/?text='+encodeURIComponent(message+' '+inviteUrl());
+      $('fundbShareTelegram').href='https://t.me/share/url?url='+encodeURIComponent(inviteUrl())+'&text='+encodeURIComponent(message);
+      $('fundbShareX').href='https://twitter.com/intent/tweet?text='+encodeURIComponent(message)+'&url='+encodeURIComponent(inviteUrl());
+    }
+    const wallet=$('wallet');
+    if(wallet && !$('fundbWalletReadiness')) {
+      const readiness=document.createElement('div');
+      readiness.id='fundbWalletReadiness'; readiness.className='card';
+      readiness.innerHTML='<div class="eyebrow">BEP-20 readiness</div><h3>BNB Smart Chain · Chain ID 56</h3><p class="muted">Mainnet readiness only. No live FUNDB contract or active custody wallet is confirmed in this preview.</p><div class="fundb-wallet-status"><strong>Network target: BNB Smart Chain Mainnet</strong><span>Chain ID 56 · In development</span></div><div class="fundb-wallet-status"><strong>Seed phrase safety</strong><span>FundB will never ask you to enter or share a seed phrase or private key.</span></div><button id="fundbWalletSecurityLink" type="button" class="secondary">Open connection security checker</button>';
+      wallet.prepend(readiness);
+      $('fundbWalletSecurityLink').addEventListener('click',()=>window.navigateTo('wifiSecurity'));
+    }
+    const mining=$('mining');
+    if(mining && !$('fundbMiningBreakdown')) {
+      const breakdown=document.createElement('div');
+      breakdown.id='fundbMiningBreakdown'; breakdown.className='card';
+      breakdown.innerHTML='<div class="eyebrow">24-hour mining session</div><h3>Session breakdown</h3><div class="fundb-mining-row"><span>Base participation rate</span><strong>Not activated</strong></div><div class="fundb-mining-row"><span>Guardian boost</span><strong>0 · Not activated</strong></div><div class="fundb-mining-row"><span>Squad boost</span><strong>0 · Not activated</strong></div><div class="fundb-mining-row"><span>Rewarded-ad eligibility</span><strong>0 / 10 · Provider verification unavailable</strong></div><p class="muted">No rates or boosts are currently earning FUNDB. This breakdown is a readiness display, not a reward calculation.</p>';
+      mining.prepend(breakdown);
+    }
+    const drawer=$('fundbPrimaryMenu');
+    if(drawer) {
+      const referralButton=drawer.querySelector('[data-tab="referral"]');
+      if(referralButton) referralButton.textContent='Squad & Referrals';
+      const roadmapButton=drawer.querySelector('[data-tab="roadmap"]');
+      if(roadmapButton) roadmapButton.textContent='Global Roadmap';
+      const supportButton=drawer.querySelector('[data-tab="support"]');
+      if(supportButton) supportButton.textContent='Support & Legal';
+    }
+  }
+
   function init() {
     buildHeaderControls();
     repairLanguageSelector();
@@ -284,6 +335,7 @@
     removePlaceholderFeatures();
     addMediaLearningAndCreator();
     buildEarnWorkspace();
+    enhanceReferralWalletMining();
     moveSignOutIntoSettings();
     makeTermsView();
     installRouter();
