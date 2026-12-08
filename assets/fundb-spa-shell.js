@@ -376,12 +376,14 @@
     const paperCard=whitepaper?.querySelector('.card');
     if(paperCard&&!paperCard.querySelector('details.fundb-paper-chapter')) {
       const children=[...paperCard.children];
+      let firstChapter=true;
       for(let i=0;i<children.length;i++) {
         const heading=children[i];
         if(heading.tagName!=='H3') continue;
         const details=document.createElement('details');
         details.className='fundb-paper-chapter';
-        details.open=paperCard.querySelectorAll('h3').length>0 && heading===paperCard.querySelector('h3');
+        details.open=firstChapter;
+        firstChapter=false;
         const summary=document.createElement('summary');
         summary.textContent=heading.textContent;
         details.append(summary);
