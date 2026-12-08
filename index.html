@@ -223,7 +223,7 @@ body.drawer-open{overflow:hidden}
 
 <section id="home" hidden>
 <div class="page-hero home-hero">
-  <div class="hero-copy"><span class="eyebrow">WELCOME TO FUNDB</span><h1>Your community. Your progress.</h1><p>Learn, participate and grow together with a global Web3 community.</p></div>
+  <div class="hero-copy"><span class="eyebrow">WELCOME TO FUNDB</span><h1>Your FUNDB mining dashboard.</h1><p>See your preview balance, locked mining timer and daily progress in one place.</p></div>
   <div class="hero-mark" aria-hidden="true">F</div>
 </div>
 <div class="card balance-card">
@@ -237,7 +237,7 @@ body.drawer-open{overflow:hidden}
 </div>
 <div class="grid home-stats">
   <div class="stat"><span class="eyebrow">TODAY</span><strong id="today">0.00</strong></div>
-  <div class="stat"><span class="eyebrow">CHECK-INS</span><strong id="streak">0</strong></div>
+  <div class="stat"><span class="eyebrow">DAILY CHECK-INS</span><strong id="streak">0</strong></div>
   <div class="stat"><span class="eyebrow">AD PROGRESS</span><strong id="adCount">0 / 10</strong></div>
 </div>
 <div class="card">
@@ -400,8 +400,8 @@ document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b
 window.showTab=showTab;
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
 function render(){settle();let a=false,earned=0,total=0,pct=0;
-// The authenticated cloud profile owns the points display; local demo state must not overwrite it.$('today').textContent='0.00';$('streak').textContent=state.streak;$('adCount').textContent='0 / 10';$('adCount2').textContent='0 / 10';$('adProgress').style.width='0%';
-$('mineStatus').textContent='Mining is not active yet';$('sessionLabel').textContent='Not started';$('mineBtn').disabled=true;$('mineBtn').textContent=a?'Session running':'Ad provider not connected';$('progress').style.width=pct+'%';$('progress2').style.width=pct+'%';
+// The authenticated cloud profile owns the points display; local demo state must not overwrite it.$('today').textContent='0.00';$('streak').textContent='0';$('adCount').textContent='0/10';$('adCount2').textContent='0/10';$('adProgress').style.width='0%';
+$('mineStatus').textContent='Mining is locked';$('sessionLabel').textContent='Mining is locked';$('mineBtn').disabled=true;$('mineBtn').textContent='Mining locked · preview only';$('progress').style.width=pct+'%';$('progress2').style.width=pct+'%';
 let ms=a?state.end-Date.now():SESSION,h=Math.floor(ms/3600000),m=Math.floor(ms%3600000/60000),s=Math.floor(ms%60000/1000),clock=[h,m,s].map(v=>String(v).padStart(2,'0')).join(':');$('timeLeft').textContent=clock;$('timeLeft2').textContent=clock;
 }
 $('copyBtn').onclick=async()=>{const code=$('refCode').textContent.trim();if(!$('copyBtn').disabled && /^FB[A-Z0-9]{8}$/.test(code)){const link=location.origin+location.pathname+'?ref='+encodeURIComponent(code);try{await navigator.clipboard.writeText(link);toast('FundB invite link copied')}catch{toast('Share this invite link: '+link)}}else{toast('Sign in and load your cloud profile first.')}};
