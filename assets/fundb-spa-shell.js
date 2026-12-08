@@ -303,12 +303,29 @@
       referral.append(share);
       const inviteUrl = () => {
         const code = ($('refCode')?.textContent || '').trim();
-        return location.origin + location.pathname + '?ref=' + encodeURIComponent(code);
+        return /^FB[A-Z0-9]{8}$/.test(code)
+          ? location.origin + location.pathname + '?ref=' + encodeURIComponent(code)
+          : '';
       };
-      const message = 'Join FundB for free: learn, participate and follow the community roadmap. ' + location.origin;
-      $('fundbShareWhatsApp').href='https://wa.me/?text='+encodeURIComponent(message+' '+inviteUrl());
-      $('fundbShareTelegram').href='https://t.me/share/url?url='+encodeURIComponent(inviteUrl())+'&text='+encodeURIComponent(message);
-      $('fundbShareX').href='https://twitter.com/intent/tweet?text='+encodeURIComponent(message)+'&url='+encodeURIComponent(inviteUrl());
+      const message = 'Join FundB for free: learn, participate and follow the community roadmap.';
+      const shareBuilders = {
+        fundbShareWhatsApp: link => 'https://wa.me/?text=' + encodeURIComponent(message + ' ' + link),
+        fundbShareTelegram: link => 'https://t.me/share/url?url=' + encodeURIComponent(link) + '&text=' + encodeURIComponent(message),
+        fundbShareX: link => 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(message) + '&url=' + encodeURIComponent(link)
+      };
+      Object.entries(shareBuilders).forEach(([id, build]) => {
+        const anchor = $(id);
+        anchor.addEventListener('click', event => {
+          const link = inviteUrl();
+          if (!link) {
+            event.preventDefault();
+            const status = $('cloudReferralStatus');
+            if (status) status.textContent = 'Your invite link will be ready after your referral code loads.';
+            return;
+          }
+          anchor.href = build(link);
+        });
+      });
     }
     const wallet=$('wallet');
     if(wallet && !$('fundbWalletReadiness')) {
