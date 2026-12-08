@@ -142,16 +142,31 @@ button,.btn{border-radius:14px;min-height:44px;font-size:13px;font-weight:850}
 .coming-card{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-height:132px;padding:14px;border-radius:17px;border:1px solid #303943;background:linear-gradient(145deg,#171e24,#10151a)}
 .coming-card b{font-size:13px}.coming-card small{font-size:10px;color:#aeb8c1;line-height:1.45}.coming-card .pill{margin-top:auto}
 .coming-icon{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:#3b321f;color:#ffe39a;font-size:18px}
-.fundb-drawer{position:fixed;inset:0;z-index:120;display:block}
-.fundb-drawer[hidden]{display:none}
-.drawer-scrim{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:0;background:#0009;backdrop-filter:blur(3px)}
-.drawer-panel{position:absolute;top:0;bottom:0;left:0;width:min(84vw,340px);overflow:auto;padding:18px 14px max(24px,env(safe-area-inset-bottom));background:linear-gradient(180deg,#182129,#0d1217);border-right:1px solid #655432;box-shadow:18px 0 44px #0009;animation:drawer-in .18s ease-out}
-@keyframes drawer-in{from{transform:translateX(-18px);opacity:.5}to{transform:translateX(0);opacity:1}}
-.drawer-heading{display:flex;align-items:center;justify-content:space-between;padding:4px 4px 15px;border-bottom:1px solid #35404a;color:#ffe39a;font-size:18px}
-.drawer-close{width:36px;height:36px;min-height:36px;padding:0;background:#252d33;color:#fff;font-size:24px}
-.drawer-nav{display:grid;gap:7px;padding:14px 0}
-.drawer-nav button{width:100%;min-height:46px;padding:10px 13px;text-align:left;border-radius:12px;background:#151d24;color:#d9e0e5;border:1px solid #303c46}
-.drawer-nav button.active{background:linear-gradient(110deg,#ffe39a,#c38b2b);color:#211807;border-color:#ffe39a}
+.fundb-drawer{position:fixed;inset:0;z-index:99999;display:block;background:#080d12f7;overscroll-behavior:contain}
+.fundb-drawer[hidden]{display:none!important}
+.drawer-scrim{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:0;background:#05080bd9;backdrop-filter:blur(8px)}
+.drawer-panel{position:absolute;inset:0;width:100%;max-width:none;height:100dvh;overflow-y:auto;overscroll-behavior:contain;padding:max(18px,env(safe-area-inset-top)) 16px max(28px,env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% -10%,#33414d 0,#111a22 48%,#090e13 100%);border:0;box-shadow:none;animation:drawer-in .2s ease-out}
+@keyframes drawer-in{from{opacity:.65;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.drawer-heading{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 2px 16px;border-bottom:1px solid #43505b;color:#ffe39a;font-size:20px;background:#111a22ee;backdrop-filter:blur(10px)}
+.drawer-heading small{display:block;color:#aeb8c1;font-size:10px;letter-spacing:1.2px;margin-top:4px}
+.drawer-close{width:46px;height:46px;min-height:46px;padding:0;background:#252f38;color:#fff;font-size:27px;border:1px solid #65717b}
+.drawer-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:18px 0 22px;max-width:900px;margin:0 auto}
+.directory-card{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-width:0;min-height:132px;padding:15px 12px;text-align:left;border-radius:20px;background:linear-gradient(145deg,#1b2630,#10171e);color:#f4f7fa;border:1px solid #43515d;box-shadow:0 12px 28px #0006;transition:transform .15s,border-color .15s}
+.directory-card:active{transform:scale(.98)}
+.directory-icon{flex:0 0 48px;width:48px;height:48px;border-radius:16px;display:grid;place-items:center;font-size:25px;font-weight:950;background:#342a18;color:#ffe39a;border:1px solid #806332}
+.directory-copy{display:flex;flex-direction:column;gap:5px;min-width:0}
+.directory-copy small{font-size:8px;letter-spacing:1px;font-weight:900;color:#aeb8c1}
+.directory-copy b{font-size:14px;line-height:1.2;font-weight:950}
+.directory-copy>span{font-size:10px;line-height:1.35;color:#b7c1c9}
+.directory-arrow{position:absolute;right:11px;top:10px;font-size:16px;color:#aeb8c1}
+.tone-violet .directory-icon{background:#2a2038;border-color:#7956a2;color:#dfc2ff}.tone-blue .directory-icon{background:#182b3c;border-color:#4a83b3;color:#a9d9ff}.tone-green .directory-icon{background:#183126;border-color:#478b67;color:#a4edbd}.tone-cyan .directory-icon{background:#173138;border-color:#478c96;color:#a8edf0}.tone-orange .directory-icon{background:#38271a;border-color:#a56c38;color:#ffd0a0}.tone-rose .directory-icon{background:#38202a;border-color:#98536c;color:#ffc1d1}
+.tone-violet{border-color:#6a4c8e}.tone-blue{border-color:#416d94}.tone-green{border-color:#3e7657}.tone-cyan{border-color:#3c7d86}.tone-orange{border-color:#8c6037}.tone-rose{border-color:#875067}
+.drawer-foot{max-width:900px;margin:0 auto;padding:14px 4px;color:#9da8b1;font-size:10px;line-height:1.5;border-top:1px solid #35404a}
+.return-to-mining-control{position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;gap:7px;width:auto;min-width:42px;height:38px;min-height:38px;margin:0 0 14px 0;padding:0 11px;border:1px solid #8b713c;border-radius:13px;background:#171e24;color:#ffe39a;font-size:20px;font-weight:900;line-height:1;box-shadow:0 3px 10px #0005;cursor:pointer}
+.return-to-mining-control:focus-visible{outline:2px solid #ffe39a;outline-offset:3px}
+.return-to-mining-label{font-size:10px;color:#d9c58e;margin-left:1px}
+main>section:not(#home){min-height:calc(100dvh - 92px);width:100%}
+@media(max-width:420px){.drawer-nav{gap:9px}.directory-card{min-height:124px;padding:12px 9px;gap:9px}.directory-icon{width:42px;height:42px;flex-basis:42px;font-size:22px}.directory-copy b{font-size:13px}.directory-copy>span{font-size:9px}}
 .return-to-mining-control{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;min-width:34px;min-height:34px;margin:0 0 12px 0;padding:0;border:1px solid #8b713c;border-radius:11px;background:#171e24;color:#ffe39a;font-size:21px;font-weight:900;line-height:1;box-shadow:0 3px 10px #0005;cursor:pointer}.return-to-mining-control:focus-visible{outline:2px solid #ffe39a;outline-offset:3px}.return-to-mining-label{font-size:10px;color:#aeb8c1;margin-left:8px;vertical-align:middle}
 .drawer-foot{padding:12px 4px;color:#9da8b1;font-size:10px;line-height:1.5;border-top:1px solid #35404a}
 body.drawer-open{overflow:hidden}
@@ -305,7 +320,7 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
 </div></section>
 
 <div id="appShell" hidden>
-<header><button id="fundbMenuToggle" class="menu-toggle" type="button" aria-label="Open FundB navigation" aria-expanded="false">＋</button><img class="logo" src="assets/fundb-logo.png" alt="FundB logo"><div class="header-brand"><div class="brand">FundB</div><div class="sub">GLOBAL COMMUNITY</div></div><span class="header-spacer"></span><span class="pill">BNB TESTNET</span><button id="profileAvatarButton" class="profile-avatar-button" type="button" aria-label="Open my profile"><span id="profileAvatarInitial">F</span><img id="profileAvatarImage" alt="Your profile picture" hidden></button></header><div id="fundbDrawer" class="fundb-drawer" hidden><button class="drawer-scrim" data-drawer-close aria-label="Close navigation"></button><aside class="drawer-panel" aria-label="FundB navigation"><div class="drawer-heading"><b>FundB menu</b><button id="fundbMenuClose" class="drawer-close" type="button" aria-label="Close navigation">×</button></div><div id="fundbDrawerNav" class="drawer-nav"></div><div class="drawer-foot">FundB · Preview mode · December 2028 target</div></aside></div>
+<header><button id="fundbMenuToggle" class="menu-toggle" type="button" aria-label="Open FundB navigation" aria-expanded="false">＋</button><img class="logo" src="assets/fundb-logo.png" alt="FundB logo"><div class="header-brand"><div class="brand">FundB</div><div class="sub">GLOBAL COMMUNITY</div></div><span class="header-spacer"></span><span class="pill">BNB TESTNET</span><button id="profileAvatarButton" class="profile-avatar-button" type="button" aria-label="Open my profile"><span id="profileAvatarInitial">F</span><img id="profileAvatarImage" alt="Your profile picture" hidden></button></header><div id="fundbDrawer" class="fundb-drawer" hidden><button class="drawer-scrim" data-drawer-close aria-label="Close navigation"></button><aside class="drawer-panel" aria-label="FundB navigation"><div class="drawer-heading"><div><b>Explore FundB</b><small>ALL OTHER PAGES · SELECT A DESTINATION</small></div><button id="fundbMenuClose" class="drawer-close" type="button" aria-label="Close navigation">×</button></div><div id="fundbDrawerNav" class="drawer-nav"></div><div class="drawer-foot">FundB · Preview mode · December 2028 target</div></aside></div>
 <main>
 
 <nav class="nav" aria-label="Main navigation" hidden>
@@ -502,32 +517,47 @@ function toast(s){let t=$('toast');t.textContent=s;t.style.display='block';clear
 function active(){return false}
 function accrued(){return 0}
 function settle(){if(state.start){state.start=0;state.end=0;save()}}
-function showTab(id){
+const fundbPageStack=[];
+let fundbCurrentPage='home';
+function showTab(id,options={}){
 const shell=document.getElementById('appShell');
 const quickNav=shell?.querySelector('.bottom-nav');
 if(id==='mining') id='home';
+const destination=document.getElementById(id);
+if(!destination || !destination.matches('main > section')) return;
 window.fundbGuardianGateActive = false;
 if(!shell||shell.hidden||document.getElementById('authGate')?.hidden===false){if(quickNav)quickNav.hidden=true;return;}
+if(id!==fundbCurrentPage){
+ if(options.back){ /* caller has already moved the stack */ }
+ else if(options.replace){ /* preserve current history */ }
+ else fundbPageStack.push(fundbCurrentPage);
+ fundbCurrentPage=id;
+}
 if(quickNav)quickNav.hidden=true;
 document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));
 document.querySelectorAll('main > section').forEach(section=>section.hidden=section.id!==id);
- const activePage=document.getElementById(id);
- if(activePage && id!=='home' && id!=='guardianGate'){
-   let returnControl=activePage.querySelector(':scope > .return-to-mining-control');
-   if(!returnControl){
-     returnControl=document.createElement('button');
-     returnControl.type='button';
-     returnControl.className='return-to-mining-control';
-     returnControl.textContent='＋';
-     returnControl.setAttribute('aria-label','Return to the main Mining dashboard');
-     returnControl.title='Return to Mining dashboard';
-     returnControl.addEventListener('click',()=>showTab('home'));
-     activePage.insertBefore(returnControl,activePage.firstChild);
-   }
+const activePage=destination;
+if(activePage && id!=='home' && id!=='guardianGate'){
+ let returnControl=activePage.querySelector(':scope > .return-to-mining-control');
+ if(!returnControl){
+  returnControl=document.createElement('button');
+  returnControl.type='button';
+  returnControl.className='return-to-mining-control';
+  returnControl.innerHTML='<span aria-hidden="true">＋</span><span class="return-to-mining-label">Back</span>';
+  returnControl.setAttribute('aria-label','Go back to the previous page');
+  returnControl.title='Go back to the previous page';
+  returnControl.addEventListener('click',goBackFundBPage);
+  activePage.insertBefore(returnControl,activePage.firstChild);
  }
+}
 if(id==='profile') window.dispatchEvent(new Event('fundb-profile-open'));
 window.scrollTo({top:0,behavior:'smooth'});
 }
+function goBackFundBPage(){
+ const previous=fundbPageStack.pop()||'home';
+ showTab(previous,{back:true});
+}
+window.goBackFundBPage=goBackFundBPage;
 window.showTab=showTab;
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
 function render(){settle();let a=false,earned=0,total=0,pct=0;
@@ -594,45 +624,52 @@ try{const savedLanguage=localStorage.getItem('fundb_media_language');if(savedLan
 
 load();render();renderQuiz();renderCommunityFeed();showTab('home');setInterval(render,1000);
 (() => {
-  const drawer = document.getElementById('fundbDrawer');
-  const toggle = document.getElementById('fundbMenuToggle');
-  const close = document.getElementById('fundbMenuClose');
-  const target = document.getElementById('fundbDrawerNav');
-  // Keep the six Home dashboard shortcuts out of this directory. The drawer is for
-  // the remaining pages only; Whitepaper is a first-class, working destination.
-  const directory = [
-    ['assistant','AI Assistant'],['stats','Community Stats'],['rankings','Community'],
-    ['passport','Skill Passport'],['inbox','Notifications'],['support','Support'],
-    ['how','How FundB Works'],['whitepaper','Whitepaper'],['trust','Trust Centre'],
-    ['profile','My Profile']
-  ];
-  if (target) {
-    target.replaceChildren();
-    directory.forEach(([tab,label]) => {
-      const button=document.createElement('button');
-      button.type='button';
-      button.dataset.tab=tab;
-      button.textContent=label;
-      button.addEventListener('click',()=>{showTab(tab);setDrawer(false);});
-      target.append(button);
-    });
-  }
-  const setDrawer = open => {
-    if (!drawer || !toggle) return;
-    drawer.hidden = !open;
-    toggle.textContent = open ? '×' : '＋';
-    toggle.setAttribute('aria-expanded', String(open));
-    toggle.setAttribute('aria-label', open ? 'Close FundB navigation' : 'Open FundB navigation');
-    document.body.classList.toggle('drawer-open', open);
-  };
-  toggle?.addEventListener('click', () => setDrawer(drawer.hidden));
-  close?.addEventListener('click', () => setDrawer(false));
-  drawer?.addEventListener('click', event => {
-    if (event.target.closest('[data-drawer-close]')) { setDrawer(false); return; }
-    const item = event.target.closest('[data-tab]');
-    if (item) { showTab(item.dataset.tab); setDrawer(false); }
-  });
-  document.addEventListener('keydown', event => { if (event.key === 'Escape') setDrawer(false); });
+ const drawer=document.getElementById('fundbDrawer');
+ const toggle=document.getElementById('fundbMenuToggle');
+ const close=document.getElementById('fundbMenuClose');
+ const target=document.getElementById('fundbDrawerNav');
+ if(!drawer||!toggle||!target) return;
+ const directory=[
+  ['referral','Referral Centre','🤝','INVITE & GROW','Invite friends and view referral details','gold'],
+  ['assistant','AI Assistant','✦','SMART SUPPORT','Get help and guidance from FundB','violet'],
+  ['stats','Community Stats','▥','LIVE OVERVIEW','Explore community participation','blue'],
+  ['rankings','Community','♛','MEMBER SPACE','Explore the FundB community','green'],
+  ['passport','Skill Passport','▤','YOUR PROGRESS','View learning and skill progress','cyan'],
+  ['inbox','Notifications','♢','UPDATES','Check your FundB notifications','orange'],
+  ['support','Support','?','HELP CENTRE','Find support and contact options','rose'],
+  ['how','How FundB Works','◉','GET STARTED','Learn how the platform works','gold'],
+  ['whitepaper','Whitepaper','▧','PROJECT DOCUMENT','Read the FundB project whitepaper','blue'],
+  ['trust','Trust Centre','⬡','SAFETY & TRANSPARENCY','Read safety and platform information','green'],
+  ['profile','My Profile','◎','ACCOUNT','Manage your profile and preferences','violet']
+ ];
+ target.replaceChildren();
+ directory.forEach(([tab,label,icon,kicker,description,tone])=>{
+  const button=document.createElement('button');
+  button.type='button';button.className='directory-card tone-'+tone;button.dataset.directoryTab=tab;
+  button.innerHTML='<span class="directory-icon" aria-hidden="true">'+icon+'</span><span class="directory-copy"><small>'+kicker+'</small><b>'+label+'</b><span>'+description+'</span></span><span class="directory-arrow" aria-hidden="true">↗</span>';
+  target.append(button);
+ });
+ const setDrawer=open=>{
+  drawer.hidden=!open;
+  toggle.textContent=open?'×':'＋';
+  toggle.setAttribute('aria-expanded',String(open));
+  toggle.setAttribute('aria-label',open?'Close FundB page directory':'Open FundB page directory');
+  document.body.classList.toggle('drawer-open',open);
+  if(open){drawer.setAttribute('aria-modal','true');close?.focus();}
+  else{drawer.removeAttribute('aria-modal');toggle.focus();}
+ };
+ window.openFundBDirectory=()=>setDrawer(true);
+ toggle.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();setDrawer(drawer.hidden);});
+ close?.addEventListener('click',()=>setDrawer(false));
+ target.addEventListener('click',event=>{
+  const item=event.target.closest('[data-directory-tab]');
+  if(!item)return;
+  const tab=item.dataset.directoryTab;
+  setDrawer(false);
+  showTab(tab);
+ });
+ drawer.addEventListener('click',event=>{if(event.target.closest('[data-drawer-close]'))setDrawer(false);});
+ document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!drawer.hidden)setDrawer(false);});
 })();
 
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
