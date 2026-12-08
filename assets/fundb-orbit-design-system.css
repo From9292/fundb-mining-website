@@ -1,0 +1,376 @@
+/* ============================================================================
+   FundB Orbit Design System v2 — Stage B layer
+   Additive visual layer only. No DOM IDs, handlers, routes or themes removed.
+   Identity: Deep Obsidian + matte charcoal surfaces, Sovereign Gold accents,
+   Pure Emerald accents, high-contrast white/silver typography.
+   ========================================================================== */
+
+:root{
+  /* Obsidian & charcoal surfaces */
+  --fb-obsidian:#07090c;
+  --fb-obsidian-2:#0b0e13;
+  --fb-charcoal:#14171d;
+  --fb-charcoal-2:#1a1e26;
+
+  /* Sovereign gold ramp */
+  --fb-gold-050:#fdf6e3;
+  --fb-gold-100:#faf0cf;
+  --fb-gold-200:#f7d47a;
+  --fb-gold-300:#eec257;
+  --fb-gold-400:#dca93f;
+  --fb-gold-500:#d49b35;
+  --fb-gold-600:#b07c22;
+  --fb-gold-700:#8a5f1a;
+
+  /* Emerald ramp */
+  --fb-emerald-100:#a7f3d0;
+  --fb-emerald-300:#6ee7b7;
+  --fb-emerald-400:#34d399;
+  --fb-emerald-500:#10b981;
+  --fb-emerald-600:#059669;
+  --fb-emerald-700:#047857;
+
+  /* Status colors */
+  --fb-success:#10b981;
+  --fb-warning:#f59e0b;
+  --fb-error:#ef4444;
+  --fb-info:#38bdf8;
+
+  /* Neutrals for text */
+  --fb-text:#f4f6f8;
+  --fb-text-soft:#c3cad3;
+  --fb-muted:#8f99a5;
+  --fb-faint:#5c6670;
+
+  /* Borders & lines */
+  --fb-line:rgba(247,212,122,.16);
+  --fb-line-strong:rgba(247,212,122,.32);
+  --fb-line-neutral:rgba(255,255,255,.09);
+  --fb-line-cool:rgba(148,163,184,.22);
+
+  /* Semantic aliases mapped onto legacy variables so every existing rule that
+     uses --gold / --gold2 / --muted / --line / --panel / --bg keeps working. */
+  --bg:var(--fb-obsidian);
+  --panel:#12161d;
+  --panel2:#0d1117;
+  --gold:var(--fb-gold-300);
+  --gold2:var(--fb-gold-200);
+  --muted:#9aa4b1;
+  --line:rgba(247,212,122,.22);
+  --green:var(--fb-emerald-500);
+  --nav-accent:var(--fb-gold-300);
+
+  --fb-radius-lg:22px;
+  --fb-radius-md:16px;
+  --fb-radius-sm:12px;
+  --fb-radius-pill:999px;
+
+  --fb-shadow-card:0 18px 44px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.05);
+  --fb-shadow-gold:0 8px 26px rgba(212,155,53,.20);
+  --fb-shadow-emerald:0 8px 26px rgba(16,185,129,.18);
+
+  --fb-font-body:"Inter","Segoe UI",system-ui,-apple-system,sans-serif;
+  --fb-font-display:"Inter","Segoe UI",system-ui,-apple-system,sans-serif;
+
+  color-scheme:dark;
+}
+
+/* ---------- Typography refinement ---------- */
+body{
+  font-family:var(--fb-font-body);
+  letter-spacing:.005em;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+h1,h2,h3,h4{letter-spacing:-.02em;line-height:1.2;color:var(--fb-text)}
+.eyebrow{letter-spacing:.18em;font-weight:800;color:var(--fb-muted)}
+.balance{letter-spacing:-.04em}
+
+/* ---------- Page canvas: obsidian with restrained gold/emerald glow ---------- */
+html{background:var(--fb-obsidian)}
+body{
+  background:
+    radial-gradient(ellipse at 50% -10%,rgba(212,155,53,.10) 0%,transparent 42%),
+    radial-gradient(ellipse at 85% 8%,rgba(16,185,129,.06) 0%,transparent 36%),
+    linear-gradient(180deg,#0a0d12 0%,#07090c 58%,#060809 100%);
+  color:var(--fb-text);
+}
+header{max-width:1120px;padding:18px 20px 12px}
+.logo{border-color:var(--fb-gold-300);box-shadow:0 0 0 5px rgba(212,155,53,.10),0 10px 28px rgba(0,0,0,.55)}
+.brand{color:var(--fb-text);letter-spacing:-.03em}
+.sub{color:var(--fb-gold-300);letter-spacing:.24em;font-weight:900}
+main{max-width:1120px}
+
+/* ---------- Cards ---------- */
+.card{
+  background:linear-gradient(150deg,#171b23 0%,#10131a 62%,#0c0f15 100%);
+  border:1px solid var(--fb-line-neutral);
+  border-radius:var(--fb-radius-lg);
+  box-shadow:var(--fb-shadow-card);
+}
+#home>.card:first-child{
+  position:relative;isolation:isolate;overflow:hidden;
+  border:1px solid var(--fb-line-strong);
+  background:
+    radial-gradient(circle at 50% 42%,rgba(16,185,129,.09) 0%,transparent 36%),
+    radial-gradient(circle at 100% 0%,rgba(247,212,122,.16) 0%,transparent 44%),
+    linear-gradient(150deg,#1d2130 0%,#12151f 58%,#0c0f16 100%);
+}
+#home>.card:first-child::before{
+  content:"";position:absolute;z-index:-1;width:250px;height:250px;right:-88px;top:-88px;
+  border:1px solid rgba(247,212,122,.28);border-radius:50%;
+  box-shadow:0 0 0 20px rgba(247,212,122,.04),0 0 0 42px rgba(16,185,129,.03);
+}
+#home>.card:first-child::after{
+  content:"";position:absolute;z-index:-1;width:158px;height:158px;right:-46px;top:-46px;
+  border:1px dashed rgba(16,185,129,.26);border-radius:50%;
+}
+#home .balance{color:var(--fb-gold-200);text-shadow:0 0 32px rgba(212,155,53,.18)}
+
+/* ---------- Stats ---------- */
+.stat{
+  background:linear-gradient(150deg,#161a22 0%,#0e1218 100%);
+  border:1px solid var(--fb-line-neutral);
+  border-radius:var(--fb-radius-md);
+}
+.stat strong{color:var(--fb-gold-200)}
+
+/* ---------- Buttons ---------- */
+button,.btn{border-radius:14px;min-height:46px;font-weight:850}
+button:active,.btn:active{transform:translateY(1px) scale(.985)}
+button:focus-visible,.btn:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{
+  outline:3px solid var(--fb-gold-200);outline-offset:3px;
+}
+.primary{
+  background:linear-gradient(135deg,#f9e3a8 0%,var(--fb-gold-300) 46%,var(--fb-gold-600) 100%);
+  color:#1d1505;border:1px solid var(--fb-gold-200);
+  box-shadow:var(--fb-shadow-gold);
+}
+.secondary{
+  background:linear-gradient(150deg,#1a2330 0%,#101825 100%);
+  color:var(--fb-emerald-100);
+  border:1px solid rgba(16,185,129,.42);
+}
+.secondary:hover{border-color:rgba(16,185,129,.62)}
+.ghost{
+  background:#171b23;color:var(--fb-text-soft);
+  border:1px solid var(--fb-line-cool);
+}
+button:disabled{filter:saturate(.4);opacity:.5}
+
+/* ---------- Inputs ---------- */
+input,textarea,select{
+  background:#0a0e14;border:1px solid rgba(148,163,184,.28);
+  color:var(--fb-text);border-radius:13px;
+}
+input::placeholder,textarea::placeholder{color:#6e7a87}
+input:focus,textarea:focus,select:focus{border-color:rgba(247,212,122,.5)}
+
+/* ---------- Notices, pills, progress ---------- */
+.notice{
+  background:linear-gradient(120deg,rgba(212,155,53,.10),rgba(16,185,129,.06));
+  border:1px solid rgba(247,212,122,.30);
+  color:#f2e3ba;border-radius:15px;
+}
+.pill{
+  border:1px solid rgba(247,212,122,.38);
+  background:rgba(212,155,53,.10);
+  color:var(--fb-gold-200);border-radius:var(--fb-radius-pill);
+}
+.progress{background:#1b2029;border:1px solid var(--fb-line-neutral)}
+.bar{background:linear-gradient(90deg,var(--fb-emerald-500),var(--fb-gold-300))}
+.item{border-color:rgba(255,255,255,.08)}
+
+/* ---------- Toast ---------- */
+#toast{background:linear-gradient(135deg,var(--fb-gold-200),var(--fb-gold-400));color:#1d1505;box-shadow:0 12px 34px rgba(0,0,0,.55)}
+
+/* ---------- Footer ---------- */
+.footer{color:#7c8794}
+
+/* ---------- Member avatar bar ---------- */
+.global-member-avatar-button{border-color:var(--fb-gold-300);box-shadow:0 0 0 4px rgba(212,155,53,.12)}
+.global-member-avatar{border:2px solid rgba(247,212,122,.6)}
+
+/* ---------- Guardian gate ---------- */
+#guardianGate{background:radial-gradient(ellipse at 50% 0%,rgba(212,155,53,.10) 0%,transparent 38%),var(--fb-obsidian)}
+#guardianGate .card{border-color:rgba(247,212,122,.24)}
+#guardianGate .guardian-speech{
+  background:rgba(16,185,129,.09);border-color:rgba(16,185,129,.38);color:var(--fb-emerald-100);
+}
+
+/* ---------- Auth gate ---------- */
+#authGate{background:radial-gradient(ellipse at 50% 0%,rgba(212,155,53,.12) 0%,transparent 40%),var(--fb-obsidian)}
+.auth-card{
+  background:linear-gradient(150deg,#191d26 0%,#0e1118 78%);
+  border:1px solid rgba(247,212,122,.34);
+  box-shadow:0 26px 70px rgba(0,0,0,.6);
+}
+.auth-card h1{color:var(--fb-gold-200)}
+.auth-card label{color:var(--fb-gold-100)}
+
+/* ---------- Full-screen sections ---------- */
+.fundb-page-back{
+  border-color:rgba(247,212,122,.5);background:rgba(17,20,26,.94);color:var(--fb-gold-100);
+}
+#appShell.fundb-full-page-mode main>section.fundb-fullscreen-section{background:var(--fb-obsidian-2)}
+
+/* ---------- Media platform ---------- */
+#fundbMediaPlatform .fbm-hero{
+  background:linear-gradient(130deg,#2a2110 0%,#161c1a 72%);
+  border:1px solid rgba(247,212,122,.30);
+}
+#fundbMediaPlatform .fbm-tile{
+  background:#141922;border-color:rgba(255,255,255,.10);color:var(--fb-text-soft);
+}
+#fundbMediaPlatform .fbm-status{
+  background:rgba(212,155,53,.08);border:1px solid rgba(247,212,122,.24);color:#ead9ae;
+}
+
+/* ============================================================================
+   STAGE B+C: Five-tab bottom navigation, More drawer, orbit dashboard harmony.
+   Purely additive: reuses existing buttons/handlers, no IDs changed.
+   ========================================================================== */
+
+/* ---------- 1. Restore the polished five-tab bottom navigation ---------- */
+/* The orbit layer currently hides .bottom-nav; re-enable it as the primary nav. */
+#appShell:not(.fundb-full-page-mode) .bottom-nav{
+  display:grid!important;
+  position:fixed;z-index:40;
+  left:50%;transform:translateX(-50%);
+  bottom:max(10px,env(safe-area-inset-bottom));
+  width:min(96%,560px);
+  grid-template-columns:repeat(5,1fr);gap:4px;padding:8px;
+  background:rgba(13,16,22,.94);
+  border:1px solid rgba(247,212,122,.28);
+  border-radius:24px;
+  box-shadow:0 16px 44px rgba(0,0,0,.62),0 0 0 1px rgba(255,255,255,.03);
+  backdrop-filter:blur(20px);
+}
+.bottom-nav button{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  min-height:56px;padding:5px 2px;
+  background:transparent;color:#98a2ae;border:0;border-radius:16px;
+  font-size:10px;font-weight:900;letter-spacing:.02em;
+  transition:background .16s ease,color .16s ease,transform .16s ease;
+}
+.bottom-nav button .nav-icon{font-size:20px;line-height:1.1}
+.bottom-nav button.active{
+  background:linear-gradient(145deg,#f9e3a8,var(--fb-gold-500));
+  color:#1d1505;box-shadow:0 5px 16px rgba(212,155,53,.30);
+}
+.bottom-nav button:focus-visible{outline:3px solid var(--fb-gold-200);outline-offset:2px}
+@media(min-width:760px){
+  .bottom-nav{bottom:18px}
+  .bottom-nav button{font-size:11px}
+}
+
+/* ---------- 2. More drawer for all secondary destinations ---------- */
+.fundb-more-overlay{
+  position:fixed;inset:0;z-index:60;
+  background:rgba(4,6,9,.62);
+  opacity:0;pointer-events:none;
+  transition:opacity .22s ease;
+}
+.fundb-more-overlay.open{opacity:1;pointer-events:auto}
+.fundb-more-drawer{
+  position:fixed;z-index:61;left:0;right:0;bottom:0;
+  max-height:78vh;overflow-y:auto;overscroll-behavior:contain;
+  background:linear-gradient(165deg,#181c25 0%,#0e1219 70%);
+  border-top:1px solid rgba(247,212,122,.30);
+  border-radius:26px 26px 0 0;
+  box-shadow:0 -18px 60px rgba(0,0,0,.66);
+  transform:translateY(102%);
+  transition:transform .26s cubic-bezier(.32,.72,.28,1);
+  padding:14px 16px calc(18px + env(safe-area-inset-bottom));
+}
+.fundb-more-drawer.open{transform:translateY(0)}
+.fundb-more-head{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px;
+}
+.fundb-more-title{font-size:15px;font-weight:900;color:var(--fb-text)}
+.fundb-more-close{
+  width:44px;min-height:44px;border-radius:50%;border:1px solid var(--fb-line-cool);
+  background:#171b23;color:var(--fb-text-soft);font-size:18px;font-weight:900;
+  display:grid;place-items:center;
+}
+.fundb-more-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:9px}
+.fundb-more-item{
+  display:flex;flex-direction:column;align-items:flex-start;gap:6px;
+  min-height:74px;padding:12px 13px;text-align:left;
+  border:1px solid var(--fb-line-neutral);border-radius:16px;
+  background:linear-gradient(150deg,#171b23,#0e1219);
+  color:var(--fb-text-soft);font-size:12px;font-weight:850;
+  transition:border-color .16s ease,transform .16s ease,background .16s ease;
+}
+.fundb-more-item .fundb-more-icon{
+  width:32px;height:32px;display:grid;place-items:center;flex:0 0 32px;
+  border-radius:10px;font-size:15px;
+  background:color-mix(in srgb,var(--nav-accent,#eec257) 15%,#14171d);
+  border:1px solid color-mix(in srgb,var(--nav-accent,#eec257) 45%,transparent);
+  color:var(--nav-accent,#eec257);
+}
+.fundb-more-item.active{
+  border-color:rgba(247,212,122,.55);color:var(--fb-gold-100);
+  background:linear-gradient(150deg,#242015,#13151c);
+}
+.fundb-more-item:focus-visible{outline:3px solid var(--fb-gold-200);outline-offset:2px}
+@media(min-width:760px){
+  .fundb-more-drawer{
+    left:50%;transform:translate(-50%,102%);width:min(680px,94vw);
+    border:1px solid rgba(247,212,122,.28);border-bottom:0;border-radius:26px 26px 0 0;
+  }
+  .fundb-more-drawer.open{transform:translate(-50%,0)}
+}
+@media(prefers-reduced-motion:reduce){
+  .fundb-more-overlay,.fundb-more-drawer,.fundb-more-item{transition:none}
+}
+
+/* ---------- 3. More button in the bottom nav ---------- */
+.bottom-nav .fundb-more-trigger .nav-icon{font-size:20px}
+
+/* ---------- 4. Orbit layer harmony on the Home dashboard ---------- */
+/* Home is the visual centre; the orbit rail keeps its guarded animation, but
+   tile styling follows the gold/emerald identity. */
+#appShell:not(.fundb-full-page-mode) .nav.fundb-orbit-nav button[data-tab]{
+  background:linear-gradient(145deg,rgba(23,27,35,.96),rgba(11,14,20,.96));
+  border:1px solid rgba(247,212,122,.42);
+  border-radius:17px;
+  box-shadow:0 8px 22px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.03);
+  backdrop-filter:blur(12px);
+}
+#appShell:not(.fundb-full-page-mode) .nav.fundb-orbit-nav button[data-tab]::before{
+  color:var(--fb-gold-300);
+}
+#appShell:not(.fundb-full-page-mode) .nav.fundb-orbit-nav button[data-tab].active{
+  background:linear-gradient(145deg,#3a2f16 0%,#191b14 100%);
+  border-color:var(--fb-gold-200);
+  box-shadow:0 0 0 3px rgba(212,155,53,.22),0 10px 26px rgba(0,0,0,.7);
+}
+#appShell:not(.fundb-full-page-mode) .nav.fundb-orbit-nav button[data-tab].active::after{color:var(--fb-gold-200)}
+
+/* Mining tile gets the emerald "go" treatment on the home dashboard */
+#appShell:not(.fundb-full-page-mode) .nav.fundb-orbit-nav button[data-tab="mining"]{
+  border-color:rgba(16,185,129,.55);
+}
+#appShell:not(.fundb-full-page-mode) .nav.fundb-orbit-nav button[data-tab="mining"]::before{color:var(--fb-emerald-300)}
+
+/* Full-page (non-home) nav follows the same identity */
+#appShell.fundb-full-page-mode .nav button{
+  background:#161a22;color:#b6c0cc;border:1px solid var(--fb-line-neutral);
+}
+#appShell.fundb-full-page-mode .nav button.active{
+  background:linear-gradient(135deg,#3a2f16,#1c1a10);color:var(--fb-gold-200);
+  border-color:var(--fb-gold-400);
+}
+
+/* ---------- 5. Header: page title pill refinement ---------- */
+header .pill{border-color:rgba(247,212,122,.34)}
+
+/* ---------- 6. Theme compatibility ---------- */
+/* Purple and Green & Ash themes override variables on :root; our layer must
+   not fight them. Scope obsidian styling to the original (default) theme only,
+   and let themed roots re-skin through their own rules. */
+:root[data-fundb-theme="purple"] body,
+:root[data-fundb-theme="green-ash"] body{
+  background:radial-gradient(ellipse at 50% -10%,rgba(255,255,255,.35) 0%,transparent 42%),#f4effb;
+}
