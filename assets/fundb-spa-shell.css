@@ -1,0 +1,26 @@
+
+#appShell{width:min(100%,480px);margin:0 auto;min-height:100svh;padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+#appShell>header{position:sticky;top:0;z-index:45;width:100%;max-width:480px;padding:10px 12px;background:color-mix(in srgb,var(--bg,#090909) 88%,transparent);backdrop-filter:blur(18px);border-bottom:1px solid var(--line,#34302a)}
+#appShell>main{max-width:480px;padding:12px 12px 30px}
+#appShell main>section[hidden]{display:none!important}
+#appShell main>.footer{display:none!important}
+.fundb-header-controls{display:flex;align-items:center;gap:6px;margin-left:auto}
+.fundb-network-pill{white-space:nowrap;border:1px solid #397f67;background:#10281f;color:#8be1b3;border-radius:99px;padding:6px 8px;font-size:10px;font-weight:900}
+#fundbHeaderLanguage{max-width:82px;min-width:0;padding:7px 5px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:inherit;font-size:11px}
+#fundbNotificationsButton{width:38px;height:38px;min-height:38px;padding:0;border-radius:50%;background:var(--panel);color:inherit;border:1px solid var(--line);font-size:19px}
+#fundbMoreToggle{margin-left:4px;min-height:40px;padding:8px 11px}
+.fundb-preview-banner{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 12px;margin:0 0 14px;border:1px solid #4b7d67;border-radius:13px;background:#10251b;color:#b8f1cf;font-size:11px;font-weight:850;line-height:1.5}
+.fundb-preview-banner button{min-width:30px;min-height:30px;padding:0;background:transparent;color:inherit;font-size:21px}
+.fundb-learn-grid{display:grid;grid-template-columns:1fr;gap:9px;margin:12px 0}
+.fundb-learn-grid article{padding:13px;border:1px solid var(--line);border-radius:13px;background:var(--panel2)}
+.fundb-learn-grid h3,.fundb-creator-prereg h3{margin:0 0 6px}
+.fundb-learn-grid p,.fundb-creator-prereg p{font-size:12px;line-height:1.6;color:var(--muted)}
+.fundb-creator-prereg{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.fundb-settings-signout{margin-top:18px;padding:16px;border:1px solid #8b4545;border-radius:15px;background:#291719}
+.fundb-signout-button{width:100%;background:#7f292d;color:white;border:1px solid #b95a5e}
+.fundb-legal-frame{display:block;width:100%;min-height:75vh;border:1px solid var(--line);border-radius:13px;background:var(--panel)}
+#fundbPrimaryMenu{max-height:calc(100svh - 100px);overflow:auto}
+#fundbPrimaryMenu button[data-tab]{aspect-ratio:auto;width:100%;min-height:48px;border-radius:13px;display:flex;flex-direction:row;justify-content:flex-start;gap:12px}
+#fundbPrimaryMenu button[data-tab]::before{flex:0 0 30px}
+@media(max-width:380px){#appShell>header{gap:7px}.brand{font-size:18px}.logo{width:39px;height:39px}.fundb-network-pill{font-size:9px;padding:5px 6px}#fundbHeaderLanguage{max-width:68px;font-size:10px}}
+@media(min-width:700px){#appShell{border-left:1px solid var(--line);border-right:1px solid var(--line);box-shadow:0 0 55px #0003}}
