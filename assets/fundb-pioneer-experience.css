@@ -1,0 +1,60 @@
+/* FundB Pioneer-style unified app shell — original FundB identity, inspired by Pi's clarity-first navigation. */
+:root{--fb-shell-bg:#090b10;--fb-shell-surface:#151922;--fb-shell-surface2:#10141c;--fb-shell-line:rgba(255,255,255,.09);--fb-shell-gold:#f2cf79;--fb-shell-green:#18bd83;--fb-shell-muted:#a6afbd}
+html,body{background:var(--fb-shell-bg)}
+body{padding-bottom:calc(92px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% -15%,rgba(103,75,150,.16),transparent 40%),linear-gradient(180deg,#0c1018,#080a0f 62%);color:#f4f6fa}
+#appShell>header{position:sticky;top:0;z-index:35;max-width:100%;padding:12px 16px;background:rgba(9,12,18,.94);border-bottom:1px solid var(--fb-shell-line);backdrop-filter:blur(18px)}
+#appShell>header .logo{width:40px;height:40px}
+#appShell>header .brand{font-size:19px;font-weight:900}
+#appShell>header .sub{font-size:9px;letter-spacing:.16em}
+#fundbMoreToggle{margin-left:auto;display:inline-flex;align-items:center;gap:8px;background:#1b222d;border:1px solid rgba(242,207,121,.28);color:#f4d88f;border-radius:13px;min-height:42px;padding:0 13px}
+#globalMemberBar{position:absolute;right:116px;top:12px;z-index:36;margin:0}
+.global-member-avatar-button{width:40px;height:40px;padding:0;border-radius:50%;overflow:hidden}
+.global-member-avatar{width:100%;height:100%;object-fit:cover}
+#appShell main{max-width:760px;padding:14px 14px 32px}
+#appShell .nav{display:none!important;position:fixed;z-index:70;inset:0 0 0 auto;width:min(86vw,360px);height:100dvh;overflow-y:auto;overscroll-behavior:contain;padding:78px 16px 28px;background:#111722;border:0;border-left:1px solid rgba(242,207,121,.24);border-radius:0;box-shadow:-18px 0 55px #000b;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:10px}
+#appShell.fundb-more-open .nav{display:grid!important}
+#appShell .nav button[data-tab]{width:100%;max-width:none;min-width:0;min-height:88px;aspect-ratio:auto;border-radius:17px;background:linear-gradient(145deg,#1c2531,#121923);border:1px solid var(--fb-shell-line);color:#e5eaf1;box-shadow:none;font-size:12px;white-space:normal}
+#appShell .nav button[data-tab]::before{width:30px;height:30px}
+#appShell .nav button[data-tab].active{background:linear-gradient(145deg,#f7e3aa,#c89b49);color:#211a0d;border-color:#f7e3aa}
+#fundbMoreBackdrop{display:none;position:fixed;inset:0;z-index:65;background:rgba(0,0,0,.64);backdrop-filter:blur(3px)}
+#appShell.fundb-more-open #fundbMoreBackdrop{display:block}
+#fundbMoreClose{position:fixed;z-index:72;right:16px;top:14px;display:none;background:#242d3a;color:#fff;border:1px solid #ffffff24;border-radius:13px;padding:10px 14px}
+#appShell.fundb-more-open #fundbMoreClose{display:block}
+#appShell .bottom-nav{display:grid!important;position:fixed;z-index:60;left:50%;transform:translateX(-50%);bottom:max(8px,env(safe-area-inset-bottom));width:calc(100% - 18px);max-width:560px;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:7px;background:rgba(15,20,29,.96);border:1px solid rgba(242,207,121,.22);border-radius:22px;box-shadow:0 14px 42px #000b;backdrop-filter:blur(18px)}
+#appShell .bottom-nav[hidden]{display:none!important}
+#appShell .bottom-nav button{min-width:0;min-height:55px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px 1px;border:0;border-radius:15px;background:transparent;color:#9ca8b8;font-size:10px;font-weight:850}
+#appShell .bottom-nav button .nav-icon{font-size:20px}
+#appShell .bottom-nav button.active{background:linear-gradient(145deg,#f6df9c,#c89a48);color:#20180b}
+#appShell main>section[hidden]{display:none!important}
+#appShell main>section:not([hidden]){display:block!important;min-height:60vh;padding-bottom:22px}
+#appShell main>section>.fundb-page-back{display:none!important}
+#appShell.fundb-full-page-mode main>section.fundb-fullscreen-section{background:transparent!important}
+#appShell .card{border-radius:20px;background:linear-gradient(150deg,#191f2a,#111620);border:1px solid var(--fb-shell-line);box-shadow:0 12px 30px rgba(0,0,0,.22);padding:18px;margin:10px 0}
+#appShell #home>.card:first-child{min-height:0;border:1px solid rgba(242,207,121,.30);background:radial-gradient(circle at 50% 0,rgba(24,189,131,.12),transparent 44%),linear-gradient(150deg,#202331,#121722 72%);text-align:center;padding:24px 18px}
+#appShell #home>.card:first-child .eyebrow{color:#d2d8e2}
+#appShell #home .balance{font-size:clamp(38px,10vw,54px);color:#f6df9c;letter-spacing:-.045em}
+#appShell #home .unit{color:#c3ccd8;line-height:1.6}
+#appShell #home #mineStatus,#appShell #home #timeLeft{font-size:14px;font-weight:850}
+#appShell #home .progress{margin:18px 0 12px;height:9px;background:#252e3a}
+#appShell #home .progress .bar{background:linear-gradient(90deg,#18bd83,#f2cf79)}
+#appShell #home>.card:first-child .primary{width:100%;min-height:54px;margin-top:12px;font-size:15px;border-radius:16px}
+#appShell .stat{background:#101720;border:1px solid var(--fb-shell-line);border-radius:16px;padding:14px}
+#appShell .stat strong{color:#f2d58d}
+#appShell h2{font-size:19px;font-weight:900}
+#appShell h3{font-size:15px;font-weight:850}
+#appShell .muted{color:var(--fb-shell-muted);line-height:1.65}
+#appShell .notice{border-radius:15px;line-height:1.6}
+#appShell button,#appShell .btn{min-height:44px;border-radius:13px}
+#appShell .primary{background:linear-gradient(135deg,#f7e3aa,#d0a04c);color:#21190b;box-shadow:0 6px 18px rgba(201,153,69,.18)}
+#appShell .secondary{background:#17352d;border:1px solid rgba(24,189,131,.34);color:#a6f0d0}
+#appShell .ghost{background:#202936;border:1px solid #ffffff20;color:#e7ebf2}
+#appShell .guardian-launcher{border-color:rgba(24,189,131,.34)}
+#appShell #guardianGate{position:static;inset:auto;z-index:auto;overflow:visible;padding:0;background:transparent}
+#appShell #guardianGate .guardian-shell{width:100%}
+#appShell #guardianGate .card{background:linear-gradient(145deg,#17252b,#101720)}
+#appShell #guardianGate .guardian-speech{font-weight:850;border-radius:15px}
+#appShell .fundbMediaPlatform{max-width:100%}
+#toast{bottom:calc(88px + env(safe-area-inset-bottom))}
+@media(min-width:760px){#appShell>header{padding-left:max(22px,calc((100vw - 760px)/2));padding-right:max(22px,calc((100vw - 760px)/2))}#appShell main{padding-top:22px}#appShell .bottom-nav{bottom:16px}}
+@media(max-width:380px){#appShell>header{gap:8px;padding:10px}#appShell>header .brand{font-size:17px}#globalMemberBar{right:100px;top:10px}.global-member-avatar-button{width:36px;height:36px}#fundbMoreToggle{min-height:38px;padding:0 9px;font-size:11px}#appShell main{padding-left:10px;padding-right:10px}#appShell .card{padding:15px}#appShell .bottom-nav button{font-size:9px}}
+@media(prefers-reduced-motion:reduce){#appShell *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
