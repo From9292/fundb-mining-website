@@ -58,3 +58,10 @@ body{padding-bottom:calc(92px + env(safe-area-inset-bottom));background:radial-g
 @media(min-width:760px){#appShell>header{padding-left:max(22px,calc((100vw - 760px)/2));padding-right:max(22px,calc((100vw - 760px)/2))}#appShell main{padding-top:22px}#appShell .bottom-nav{bottom:16px}}
 @media(max-width:380px){#appShell>header{gap:8px;padding:10px}#appShell>header .brand{font-size:17px}#globalMemberBar{right:100px;top:10px}.global-member-avatar-button{width:36px;height:36px}#fundbMoreToggle{min-height:38px;padding:0 9px;font-size:11px}#appShell main{padding-left:10px;padding-right:10px}#appShell .card{padding:15px}#appShell .bottom-nav button{font-size:9px}}
 @media(prefers-reduced-motion:reduce){#appShell *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+#appShell .fundb-menu-heading{grid-column:1/-1;display:flex;flex-direction:column;gap:5px;padding:4px 4px 14px;border-bottom:1px solid var(--fb-shell-line);margin-bottom:4px}
+#appShell .fundb-menu-heading strong{font-size:19px;color:#f4d990}
+#appShell .fundb-menu-heading .muted{font-size:12px}
+#appShell .nav button[data-tab]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px}
+#appShell .nav button[data-tab]::before{flex:0 0 auto}
+@media(max-width:420px){#appShell .nav{width:min(90vw,360px);padding-left:12px;padding-right:12px;gap:8px}#appShell .nav button[data-tab]{min-height:82px;font-size:11px}}
