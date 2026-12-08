@@ -1,0 +1,66 @@
+/* FundB Orbit redesign — additive visual layer; preserves existing DOM and handlers. */
+:root{
+ --fb-orbit-bg:#080d12;--fb-orbit-panel:#111a22;--fb-orbit-panel-2:#15212a;
+ --fb-orbit-gold:#f2cc75;--fb-orbit-gold-deep:#bd8736;--fb-orbit-green:#19c78a;
+ --fb-orbit-line:rgba(242,204,117,.22);--fb-orbit-text:#f4f7f5;--fb-orbit-muted:#aab8b4;
+}
+html,body{background-color:var(--fb-orbit-bg)}
+body{background:
+ radial-gradient(ellipse at 50% -12%,rgba(24,132,100,.20),transparent 38%),
+ radial-gradient(ellipse at 100% 10%,rgba(189,135,54,.13),transparent 34%),
+ linear-gradient(180deg,#0a1117 0%,#080d12 60%,#070b10 100%);color:var(--fb-orbit-text)}
+header{max-width:1080px;padding:18px 18px 12px}
+.brand{color:#fff;letter-spacing:.02em}
+.sub{color:var(--fb-orbit-gold);font-weight:900}
+main{max-width:1080px;padding-left:16px;padding-right:16px}
+#appShell .nav{display:flex;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;overflow-y:hidden;gap:9px;padding:9px 2px 16px;scrollbar-width:none}
+#appShell .nav::-webkit-scrollbar{display:none}
+#appShell .nav button[data-tab]{width:auto;min-width:88px;max-width:130px;min-height:74px;aspect-ratio:auto;flex:0 0 auto;padding:10px 13px;border-radius:17px;border:1px solid rgba(164,185,180,.16);background:linear-gradient(145deg,#17232c,#101820);color:#c6d1ce;box-shadow:0 7px 18px #0005;font-size:11px;gap:5px}
+#appShell .nav button[data-tab]::before{width:27px;height:27px;font-size:16px;background:rgba(25,199,138,.10);border-color:rgba(25,199,138,.34);color:#65e0b2}
+#appShell .nav button[data-tab].active{background:linear-gradient(145deg,#f6dc9b,#c18b3a);border-color:#f6dc9b;color:#1a1c18;box-shadow:0 8px 22px rgba(209,157,69,.22)}
+#appShell .nav button[data-tab].active::before{background:#20382f;color:#8af0c4;border-color:#4cbf91;box-shadow:none}
+.card{background:linear-gradient(145deg,rgba(22,34,43,.97),rgba(12,20,27,.98));border:1px solid rgba(160,185,178,.17);border-radius:23px;box-shadow:0 16px 38px rgba(0,0,0,.30)}
+#home>.card:first-child{position:relative;isolation:isolate;overflow:hidden;min-height:280px;padding:clamp(20px,4vw,30px);border:1px solid rgba(242,204,117,.48);background:
+ radial-gradient(circle at 50% 48%,rgba(25,199,138,.12),transparent 34%),
+ radial-gradient(circle at 100% 0,rgba(242,204,117,.18),transparent 42%),
+ linear-gradient(145deg,#1a2a2d 0%,#111c24 55%,#0c141c 100%)}
+#home>.card:first-child:before{content:"";position:absolute;z-index:-1;width:230px;height:230px;right:-82px;top:-82px;border:1px solid rgba(242,204,117,.24);border-radius:50%;box-shadow:0 0 0 18px rgba(242,204,117,.035),0 0 0 38px rgba(25,199,138,.025)}
+#home>.card:first-child:after{content:"";position:absolute;z-index:-1;width:150px;height:150px;right:-43px;top:-43px;border:1px dashed rgba(25,199,138,.24);border-radius:50%}
+#home>.card:first-child .eyebrow{color:#c5d5ce;font-weight:900;letter-spacing:.18em}
+#home .balance{font-size:clamp(40px,8vw,58px);color:#f8df9e;text-shadow:0 0 30px rgba(242,204,117,.16);letter-spacing:-.045em}
+#home .unit{color:#b7c9c2}
+#home #mineStatus,#home #timeLeft{color:#d8e8df;font-weight:850}
+#home .progress{height:10px;background:#263a39;border:1px solid rgba(255,255,255,.06)}
+#home .progress .bar{background:linear-gradient(90deg,#12a879,#f2cc75)}
+#home .grid{gap:11px}
+#home .stat{background:linear-gradient(145deg,#17242b,#101920);border:1px solid rgba(25,199,138,.19);border-radius:18px;padding:15px}
+#home .stat .eyebrow{color:#9fb4ad}
+#home .stat strong{color:#f2d58d;font-size:22px}
+#home .card .two button{min-height:58px;border-radius:16px;font-size:13px}
+button,.btn{border-radius:14px;min-height:46px}
+.primary{background:linear-gradient(135deg,#f6df9e,#d4a34f 60%,#b47a2c);color:#1c1a13;box-shadow:0 8px 22px rgba(194,145,58,.18)}
+.secondary{background:linear-gradient(145deg,#153a32,#122720);border:1px solid rgba(25,199,138,.36);color:#9aefcb}
+.ghost{background:#18242b;border:1px solid rgba(255,255,255,.14);color:#e8efec}
+.notice{background:rgba(110,79,30,.18);border:1px solid rgba(242,204,117,.32);color:#f0d99f;border-radius:16px}
+.stat,.item{border-color:rgba(255,255,255,.09)}
+.eyebrow{color:#a9bbb4}
+.muted{color:var(--fb-orbit-muted)}
+input,textarea,select{background:#0b141b!important;border:1px solid rgba(166,190,181,.25)!important;color:#f4f7f5!important}
+input:focus,textarea:focus,select:focus{outline:2px solid rgba(25,199,138,.45);outline-offset:1px}
+.bottom-nav{width:min(96%,620px);background:rgba(10,18,24,.94);border:1px solid rgba(242,204,117,.27);border-radius:22px;padding:7px;box-shadow:0 15px 42px #000b}
+.bottom-nav button{border-radius:15px;color:#aabbb5}
+.bottom-nav button.active{background:linear-gradient(145deg,#f6df9e,#c18a38);color:#1b1b16}
+.bottom-nav .nav-icon{color:inherit}
+.auth-card{background:linear-gradient(145deg,#17252c,#0c141b 78%);border-color:rgba(242,204,117,.42)}
+.auth-card h1{color:#f4d990}
+.auth-card label{color:#c6e8d8}
+#guardianGate{background:radial-gradient(ellipse at 50% 0,rgba(25,199,138,.18),transparent 36%),#080d12}
+#guardianGate .card{background:linear-gradient(145deg,#17252c,#0c141b);border-color:rgba(25,199,138,.22)}
+#guardianGate .guardian-speech{background:#102c24;border-color:#238d68;color:#a1f0cb}
+#mining .card,#wallet .card,#wifiSecurity .card,#tasks .card{border-color:rgba(242,204,117,.20)}
+#mining .stat strong,#wallet .stat strong{color:#a6ebca}
+#toast{background:#f2d58d;color:#171a16;box-shadow:0 10px 30px #0008}
+.footer{color:#879891}
+@media(min-width:760px){#home>.card:first-child{padding:34px 38px}.bottom-nav{bottom:18px}}
+@media(max-width:520px){main{padding-left:12px;padding-right:12px}#home>.card:first-child{min-height:270px}.bottom-nav{bottom:max(7px,env(safe-area-inset-bottom));width:calc(100% - 16px)}.bottom-nav button{min-height:54px;font-size:10px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
