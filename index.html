@@ -324,7 +324,7 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
 <main>
 
 <nav class="nav" aria-label="Main navigation" hidden>
-<button class="active" data-tab="home">Mining dashboard</button><button data-tab="tasks">Tasks & Guardian</button><button data-tab="media">FundB Media</button><button data-tab="games">Games</button><button data-tab="wifi">Wi-Fi access</button><button data-tab="wallet">Wallet</button><button data-tab="referral">Referral</button><button data-tab="assistant">AI assistant</button><button data-tab="stats">Community stats</button><button data-tab="rankings">Community</button><button data-tab="passport">Skill passport</button><button data-tab="inbox">Notifications</button><button data-tab="support">Support</button><button data-tab="how">How it works</button><button data-tab="whitepaper">Whitepaper</button><button data-tab="trust">Trust Centre</button><button data-tab="profile">My profile</button>
+<button class="active" data-tab="home">Mining dashboard</button><button data-tab="tasks">Tasks & Guardian</button><button data-tab="media">FundB Media</button><button data-tab="games">Games</button><button data-tab="wifi">Wi-Fi access</button><button data-tab="wallet">Wallet</button><button data-tab="referral">Referral</button><button data-tab="assistant">AI assistant</button><button data-tab="stats">Community stats</button><button data-tab="rankings">Community</button><button data-tab="passport">Skill passport</button><button data-tab="inbox">Notifications</button><button data-tab="support">Support</button><button data-tab="how">How it works</button><button data-tab="profile">My profile</button>
 </nav>
 
 <section id="home" hidden class="dashboard-screen">
@@ -462,9 +462,8 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
 
 <section id="how" hidden><div class="page-hero"><div class="hero-copy"><span class="eyebrow">GETTING STARTED</span><h1>How FundB works</h1><p>A simple guide to the FundB preview.</p></div><div class="hero-mark" aria-hidden="true">i</div></div><div class="card"><div class="feature-list"><div class="feature-row"><span class="feature-icon">01</span><span><b>Create your free account</b><small>Use your own email and keep your password private.</small></span></div><div class="feature-row"><span class="feature-icon">02</span><span><b>Complete the Guardian task</b><small>One guided community-readiness task is available.</small></span></div><div class="feature-row"><span class="feature-icon">03</span><span><b>Explore FundB</b><small>Mining is in preview; other services are coming soon.</small></span></div></div><p class="muted">The proposed FUNDB token launch target remains December 2028. It is a target, not a guarantee of launch, price or financial return.</p></div></section>
 
-<section id="whitepaper" hidden><div class="card"><div class="eyebrow">Official project document</div><h2>FundB Mining — Public Whitepaper</h2><p class="muted">Read the current official whitepaper. The public document remains the single source of truth for the FundB roadmap, including the proposed December 2028 token-launch target. This target is not a guaranteed launch date, listing, price or return. FUNDB balances are community tracking units only; they are not cash, a market price or withdrawable funds.</p><p><a class="primary" href="./whitepaper.html" target="_blank" rel="noopener">Open public whitepaper</a></p><iframe title="FundB public whitepaper" src="./whitepaper.html" loading="lazy" style="display:block;width:100%;min-height:1100px;border:1px solid #343640;border-radius:12px;background:#090a0e"></iframe></div></section>
-
-<section id="trust" hidden><div class="card"><div class="eyebrow">Public project information</div><h2>FundB Trust Centre</h2><p class="muted">Check what is available today, what remains in development, how account and wallet safety are handled, and how to contact FundB support. The Trust Centre is part of the in-app navigation so members can find it without leaving the FundB experience.</p><p><a class="primary" href="./trust.html" target="_blank" rel="noopener">Open Trust Centre in a new page</a></p><iframe title="FundB Trust Centre" src="./trust.html" loading="lazy" style="display:block;width:100%;min-height:1300px;border:1px solid #343640;border-radius:12px;background:#090a0e"></iframe></div></section>
+<section id="whitepaper" hidden aria-hidden="true"></section>
+<section id="trust" hidden aria-hidden="true"></section>
 
 <section id="stats" hidden><div class="page-hero"><div class="hero-copy"><span class="eyebrow">FUNDB COMMUNITY</span><h1>Community overview</h1><p>Verified platform statistics will appear here when a trusted data source is connected.</p></div><div class="hero-mark" aria-hidden="true">▥</div></div><div class="card"><span class="pill">COMING SOON</span><h2>Community overview is being prepared</h2><p class="muted">This feature will appear here after its supporting service, privacy controls and quality checks are ready. No sample numbers or unverified activity are displayed.</p></div></section>
 <section id="rankings" hidden><div class="page-hero"><div class="hero-copy"><span class="eyebrow">FUNDB COMMUNITY</span><h1>Global community</h1><p>Member rankings will use verified activity and privacy-conscious display names.</p></div><div class="hero-mark" aria-hidden="true">♛</div></div><div class="card"><span class="pill">COMING SOON</span><h2>Global community is being prepared</h2><p class="muted">This feature will appear here after its supporting service, privacy controls and quality checks are ready. No sample numbers or unverified activity are displayed.</p></div></section>
@@ -520,6 +519,16 @@ function settle(){if(state.start){state.start=0;state.end=0;save()}}
 const fundbPageStack=[];
 let fundbCurrentPage='home';
 function showTab(id,options={}){
+if(id==='whitepaper'||id==='trust'){
+ const documentUrl=id==='whitepaper'?'./whitepaper.html':'./trust.html';
+ window.open(documentUrl,'_blank','noopener,noreferrer');
+ return;
+}
+if(id==='account'){
+ const gate=document.getElementById('authGate');
+ const app=document.getElementById('appShell');
+ if(gate&&app&&!app.hidden){gate.hidden=false;app.hidden=true;return;}
+}
 const shell=document.getElementById('appShell');
 const quickNav=shell?.querySelector('.bottom-nav');
 if(id==='mining') id='home';
@@ -604,6 +613,11 @@ window.showTab=showTab;
   if(!item)return;
   const tab=item.dataset.directoryTab;
   setDrawer(false);
+  if(tab==='whitepaper'||tab==='trust'){
+   const documentUrl=tab==='whitepaper'?'./whitepaper.html':'./trust.html';
+   window.open(documentUrl,'_blank','noopener,noreferrer');
+   return;
+  }
   showTab(tab);
  });
  drawer.addEventListener('click',event=>{if(event.target.closest('[data-drawer-close]'))setDrawer(false);});
