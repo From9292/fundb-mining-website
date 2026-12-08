@@ -71,3 +71,36 @@ body{padding-bottom:calc(92px + env(safe-area-inset-bottom));background:radial-g
 #appShell .fundb-mining-orb:after{inset:-18px;border-style:dashed;border-color:rgba(242,207,121,.2)}
 #appShell .fundb-mining-orb span{font-size:46px;filter:drop-shadow(0 5px 12px #0009)}
 @media(max-width:380px){#appShell .fundb-mining-orb{width:100px;height:100px}#appShell .fundb-mining-orb span{font-size:40px}}
+
+
+/* Navigation refinement: the bottom bar owns primary destinations; More contains secondary pages only. */
+#appShell .fundb-menu-section-title{
+ grid-column:1/-1;
+ padding:12px 4px 3px;
+ margin-top:3px;
+ color:#9eabbc;
+ font-size:10px;
+ font-weight:950;
+ letter-spacing:.14em;
+ line-height:1.3;
+ text-transform:uppercase;
+}
+#appShell .fundb-menu-section-title:not(:first-of-type){border-top:1px solid var(--fb-shell-line)}
+#appShell .nav button[data-tab]:focus-visible,
+#appShell #fundbMoreToggle:focus-visible,
+#appShell #fundbMoreClose:focus-visible,
+#appShell .bottom-nav button:focus-visible{
+ outline:3px solid #f2cf79;
+ outline-offset:3px;
+}
+#appShell .nav button[data-tab]{min-height:78px}
+@media(min-width:680px){
+ #appShell main{max-width:860px}
+ #appShell #home>.grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #appShell #home>.card:first-child{padding:30px 26px}
+ #appShell .fundb-mining-orb{width:128px;height:128px}
+}
+@media(max-width:420px){
+ #appShell .fundb-menu-section-title{padding-top:10px;font-size:9px}
+ #appShell .nav button[data-tab]{min-height:76px}
+}
