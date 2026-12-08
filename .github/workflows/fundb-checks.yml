@@ -97,8 +97,13 @@ jobs:
               raise SystemExit("Quick dashboard navigation must be explicitly hidden on first sign-in.")
           if "querySelector('.bottom-nav')?.setAttribute('hidden', '')" not in html:
               raise SystemExit("Quick dashboard navigation must be explicitly hidden on sign-out.")
-          if html.index('id="guardianGate"') > html.index('id="appShell"'):
-              raise SystemExit("Guardian gate must be a separate page outside the dashboard shell.")
+          mining_start = html.index('<section id="mining"')
+          guardian_start = html.index('id="guardianGate"')
+          wallet_start = html.index('<section id="wallet"')
+          if not (mining_start < guardian_start < wallet_start):
+              raise SystemExit("Guardian tasks must be embedded within the Mining page, not a separate sign-in or standalone page.")
+          if 'id="guardianLauncher"' not in html or 'openFundBGuardian()' not in html or 'closeFundBGuardian()' not in html:
+              raise SystemExit("Guardian must be launched from Mining and provide a return path to Mining.")
           required_js = [
               "account.get()", "guardianQuestion", "guardianAnswer",
               "guardianSentenceWord", "guardianSentenceCheck", "guardianVoiceToken", "RTCPeerConnection",
