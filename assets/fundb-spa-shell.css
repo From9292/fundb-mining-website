@@ -42,3 +42,5 @@
 .fundb-mining-row{flex-direction:row;align-items:center;justify-content:space-between;gap:12px}
 .fundb-mining-row span{font-size:12px}
 .fundb-mining-row strong{text-align:right;max-width:58%}
+
+#appShell .bottom-nav{width:min(94%,480px);max-width:480px;left:50%;}
