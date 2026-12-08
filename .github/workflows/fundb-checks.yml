@@ -2,9 +2,9 @@ name: FundB code checks
 
 on:
   pull_request:
-    branches: [main, fundb-production-hardening, fundb-wallet-foundation, fundb-guardian-v2-clean-rebuild]
+    branches: [main, fundb-production-hardening, fundb-wallet-foundation, fundb-guardian-v2-clean-rebuild, fundb-registration-clarity]
   push:
-    branches: [main, fundb-production-hardening, fundb-mission-submissions-hardening-2026-11-22, fundb-wallet-foundation, fundb-guardian-v2-clean-rebuild, fundb-global-trust-centre]
+    branches: [main, fundb-production-hardening, fundb-mission-submissions-hardening-2026-11-22, fundb-wallet-foundation, fundb-guardian-v2-clean-rebuild, fundb-global-trust-centre, fundb-pi-inspired-clean-staging]
 
 jobs:
   appwrite-function:
