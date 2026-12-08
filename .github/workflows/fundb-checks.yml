@@ -16,6 +16,63 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Validate FundB page scripts and navigation
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          html = Path("index.html").read_text(encoding="utf-8")
+          ids = re.findall(r'\bid="([^"]+)"', html)
+          duplicates = sorted({value for value in ids if ids.count(value) > 1})
+          if duplicates:
+              raise SystemExit("Duplicate HTML IDs: " + ", ".join(duplicates))
+          nav_match = re.search(r'<nav class="nav" aria-label="Main navigation" hidden>(.*?)</nav>', html, re.S)
+          if not nav_match:
+              raise SystemExit("The single top-left drawer navigation source is missing.")
+          nav_targets = re.findall(r'data-tab="([^"]+)"', nav_match.group(1))
+          section_ids = set(re.findall(r'<section\b[^>]*\bid="([^"]+)"', html))
+          missing = [target for target in nav_targets if target not in section_ids]
+          if missing:
+              raise SystemExit("Navigation targets missing sections: " + ", ".join(missing))
+          if any(target in nav_targets for target in ["mining", "guardian", "settings", "account"]):
+              raise SystemExit("Mining/Guardian/Settings/Account must not become duplicate menu tabs.")
+          required = [
+              'id="mineBtn" disabled', 'Mining locked · preview only',
+              'id="adCount2">0 / 10',
+              'FUNDB · BNB Smart Chain testnet · no market price or cash value',
+              'id="games"', 'id="wifi"', 'id="assistant"', 'id="profile"', 'id="settings"',
+              'id="profileAvatarFile"', 'id="profileSaveBtn"',
+              '<nav class="bottom-nav" hidden aria-label="Disabled legacy navigation"></nav>'
+          ]
+          missing = [item for item in required if item not in html]
+          if missing:
+              raise SystemExit("FundB redesign requirement missing: " + ", ".join(missing))
+          if not re.search(r'<section id="home"[^>]*>[\s\S]*?id="mineBtn"', html):
+              raise SystemExit("The main Home screen does not contain the mining control.")
+          if not (html.index('id="guardianGate"') > html.index('id="tasks"') and html.index('id="guardianGate"') < html.index('id="inbox"')):
+              raise SystemExit("Guardian must remain embedded inside Tasks.")
+          if 'data-tab="mining"' in html or 'data-tab="guardian"' in html or 'data-tab="settings"' in nav_match.group(1):
+              raise SystemExit("Duplicate Mining/Guardian/Settings navigation entry found.")
+          print("FundB UI structure, unique IDs, dashboard placement and single-menu navigation verified.")
+          PY
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          html = Path("index.html").read_text(encoding="utf-8")
+          scripts = list(re.finditer(r'<script([^>]*)>([\s\S]*?)</script>', html, re.I))
+          count = 0
+          for index, match in enumerate(scripts):
+              attrs, source = match.group(1), match.group(2)
+              if re.search(r'\bsrc\s*=', attrs, re.I) or not source.strip():
+                  continue
+              extension = ".mjs" if re.search(r"type=['\"]module['\"]", attrs, re.I) else ".js"
+              Path(f"/tmp/fundb-inline-{index}{extension}").write_text(source, encoding="utf-8")
+              count += 1
+          if not count:
+              raise SystemExit("No inline JavaScript blocks were found to validate.")
+          print(f"Extracted {count} inline JavaScript blocks for syntax validation.")
+          PY
+          for script in /tmp/fundb-inline-*; do node --check "$script"; done
       - name: Install Appwrite function dependencies
         run: npm install --prefix appwrite-function --ignore-scripts --no-audit --no-fund
       - name: Check function syntax
