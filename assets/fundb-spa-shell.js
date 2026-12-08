@@ -76,6 +76,7 @@
   }
 
   function removePlaceholderFeatures() {
+    document.querySelectorAll('#appShell .fbm-charge-card').forEach(node => node.remove());
     const removeHeadings = [
       'Phone charging participation','Community spin wheel','Live streaming',
       'Audio & video calls','Car racing','Community chat lounge','Local community chat'
@@ -94,7 +95,7 @@
     });
     document.querySelectorAll('#appShell *').forEach(node => {
       if (node.children.length === 0 && /phone charging|spin wheel|car racing|live streaming|audio & video calls/i.test(node.textContent || '')) {
-        const card = node.closest('.card,.item');
+        const card = node.closest('.fbm-charge-card,.card,.item,.fbm-tile');
         if (card) card.remove();
       }
     });
@@ -206,6 +207,8 @@
     if (missionCard) missionCard.id = 'fundbEarnMissions';
     const launcher = $('guardianInlineCompletion')?.closest('.card') || $('guardianOpenBtn')?.parentElement;
     const guardianGate = $('guardianGate');
+    $('guardianSignOutBtn')?.remove();
+    guardianGate?.querySelectorAll('button').forEach(button => { if (button.textContent.trim() === 'Back to Mining') button.textContent = 'Close Guardian tasks'; });
     const workspace = document.createElement('div');
     workspace.id = 'fundbEarnWorkspace';
     workspace.innerHTML = '<div class="card"><div class="eyebrow">Earn · verified participation</div><h2>FundB Earn</h2><div class="fundb-earn-tabs" role="tablist" aria-label="Earn activities"><button type="button" role="tab" aria-selected="true" data-earn-tab="guardian">1. Guardian AI</button><button type="button" role="tab" aria-selected="false" data-earn-tab="quiz">2. Safety Quiz</button><button type="button" role="tab" aria-selected="false" data-earn-tab="missions">3. Community Missions</button></div><p class="muted">Guardian and quiz activities are learning and participation checks. They do not issue FUNDB or guarantee rewards.</p></div><div id="fundbEarnGuardian" class="fundb-earn-panel"></div><div id="fundbEarnQuiz" class="fundb-earn-panel" hidden></div><div id="fundbEarnMissionPanel" class="fundb-earn-panel" hidden></div>';
