@@ -320,7 +320,7 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
 </div></section>
 
 <div id="appShell" hidden>
-<header><button id="fundbMenuToggle" class="menu-toggle" type="button" aria-label="Open FundB navigation" aria-expanded="false">＋</button><img class="logo" src="assets/fundb-logo.png" alt="FundB logo"><div class="header-brand"><div class="brand">FundB</div><div class="sub">GLOBAL COMMUNITY</div></div><span class="header-spacer"></span><span class="pill">BNB TESTNET</span><button id="profileAvatarButton" class="profile-avatar-button" type="button" aria-label="Open my profile"><span id="profileAvatarInitial">F</span><img id="profileAvatarImage" alt="Your profile picture" hidden></button></header><div id="fundbDrawer" class="fundb-drawer" hidden><button class="drawer-scrim" data-drawer-close aria-label="Close navigation"></button><aside class="drawer-panel" aria-label="FundB navigation"><div class="drawer-heading"><div><b>Explore FundB</b><small>ALL OTHER PAGES · SELECT A DESTINATION</small></div><button id="fundbMenuClose" class="drawer-close" type="button" aria-label="Close navigation">×</button></div><div id="fundbDrawerNav" class="drawer-nav"></div><div class="drawer-foot">FundB · Preview mode · December 2028 target</div></aside></div>
+<header><button id="fundbMenuToggle" class="menu-toggle" type="button" aria-label="Open FundB page directory" aria-expanded="false" onclick="window.fundbToggleDirectory?.()">＋</button><img class="logo" src="assets/fundb-logo.png" alt="FundB logo"><div class="header-brand"><div class="brand">FundB</div><div class="sub">GLOBAL COMMUNITY</div></div><span class="header-spacer"></span><span class="pill">BNB TESTNET</span><button id="profileAvatarButton" class="profile-avatar-button" type="button" aria-label="Open my profile"><span id="profileAvatarInitial">F</span><img id="profileAvatarImage" alt="Your profile picture" hidden></button></header><div id="fundbDrawer" class="fundb-drawer" hidden><button class="drawer-scrim" data-drawer-close aria-label="Close navigation"></button><aside class="drawer-panel" aria-label="FundB navigation"><div class="drawer-heading"><div><b>Explore FundB</b><small>ALL OTHER PAGES · SELECT A DESTINATION</small></div><button id="fundbMenuClose" class="drawer-close" type="button" aria-label="Close navigation" onclick="window.fundbCloseDirectory?.()">×</button></div><div id="fundbDrawerNav" class="drawer-nav"></div><div class="drawer-foot">FundB · Preview mode · December 2028 target</div></aside></div>
 <main>
 
 <nav class="nav" aria-label="Main navigation" hidden>
@@ -559,6 +559,56 @@ function goBackFundBPage(){
 }
 window.goBackFundBPage=goBackFundBPage;
 window.showTab=showTab;
+(() => {
+ const drawer=document.getElementById('fundbDrawer');
+ const toggle=document.getElementById('fundbMenuToggle');
+ const close=document.getElementById('fundbMenuClose');
+ const target=document.getElementById('fundbDrawerNav');
+ if(!drawer||!toggle||!target) return;
+ const directory=[
+  ['referral','Referral Centre','🤝','INVITE & GROW','Invite friends and view referral details','gold'],
+  ['assistant','AI Assistant','✦','SMART SUPPORT','Get help and guidance from FundB','violet'],
+  ['stats','Community Stats','▥','LIVE OVERVIEW','Explore community participation','blue'],
+  ['rankings','Community','♛','MEMBER SPACE','Explore the FundB community','green'],
+  ['passport','Skill Passport','▤','YOUR PROGRESS','View learning and skill progress','cyan'],
+  ['inbox','Notifications','♢','UPDATES','Check your FundB notifications','orange'],
+  ['support','Support','?','HELP CENTRE','Find support and contact options','rose'],
+  ['how','How FundB Works','◉','GET STARTED','Learn how the platform works','gold'],
+  ['whitepaper','Whitepaper','▧','PROJECT DOCUMENT','Read the FundB project whitepaper','blue'],
+  ['trust','Trust Centre','⬡','SAFETY & TRANSPARENCY','Read safety and platform information','green'],
+  ['profile','My Profile','◎','ACCOUNT','Manage your profile and preferences','violet']
+ ];
+ target.replaceChildren();
+ directory.forEach(([tab,label,icon,kicker,description,tone])=>{
+  const button=document.createElement('button');
+  button.type='button';button.className='directory-card tone-'+tone;button.dataset.directoryTab=tab;
+  button.innerHTML='<span class="directory-icon" aria-hidden="true">'+icon+'</span><span class="directory-copy"><small>'+kicker+'</small><b>'+label+'</b><span>'+description+'</span></span><span class="directory-arrow" aria-hidden="true">↗</span>';
+  target.append(button);
+ });
+ const setDrawer=open=>{
+  drawer.hidden=!open;
+  toggle.textContent=open?'×':'＋';
+  toggle.setAttribute('aria-expanded',String(open));
+  toggle.setAttribute('aria-label',open?'Close FundB page directory':'Open FundB page directory');
+  document.body.classList.toggle('drawer-open',open);
+  if(open){drawer.setAttribute('aria-modal','true');close?.focus();}
+  else{drawer.removeAttribute('aria-modal');toggle.focus();}
+ };
+ window.openFundBDirectory=()=>setDrawer(true);
+ window.fundbToggleDirectory=()=>setDrawer(drawer.hidden);
+ window.fundbCloseDirectory=()=>setDrawer(false);
+ // Header button calls the direct global toggle handler.
+ // Close button calls the direct global close handler.
+ target.addEventListener('click',event=>{
+  const item=event.target.closest('[data-directory-tab]');
+  if(!item)return;
+  const tab=item.dataset.directoryTab;
+  setDrawer(false);
+  showTab(tab);
+ });
+ drawer.addEventListener('click',event=>{if(event.target.closest('[data-drawer-close]'))setDrawer(false);});
+ document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!drawer.hidden)setDrawer(false);});
+})()
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
 function render(){settle();let a=false,earned=0,total=0,pct=0;
 // The authenticated cloud profile owns the points display; local demo state must not overwrite it.$('today').textContent='0.00';$('streak').textContent='0';$('adCount').textContent='0/10';$('adCount2').textContent='0/10';$('adProgress').style.width='0%';
@@ -623,54 +673,7 @@ try{const savedLanguage=localStorage.getItem('fundb_media_language');if(savedLan
 
 
 load();render();renderQuiz();renderCommunityFeed();showTab('home');setInterval(render,1000);
-(() => {
- const drawer=document.getElementById('fundbDrawer');
- const toggle=document.getElementById('fundbMenuToggle');
- const close=document.getElementById('fundbMenuClose');
- const target=document.getElementById('fundbDrawerNav');
- if(!drawer||!toggle||!target) return;
- const directory=[
-  ['referral','Referral Centre','🤝','INVITE & GROW','Invite friends and view referral details','gold'],
-  ['assistant','AI Assistant','✦','SMART SUPPORT','Get help and guidance from FundB','violet'],
-  ['stats','Community Stats','▥','LIVE OVERVIEW','Explore community participation','blue'],
-  ['rankings','Community','♛','MEMBER SPACE','Explore the FundB community','green'],
-  ['passport','Skill Passport','▤','YOUR PROGRESS','View learning and skill progress','cyan'],
-  ['inbox','Notifications','♢','UPDATES','Check your FundB notifications','orange'],
-  ['support','Support','?','HELP CENTRE','Find support and contact options','rose'],
-  ['how','How FundB Works','◉','GET STARTED','Learn how the platform works','gold'],
-  ['whitepaper','Whitepaper','▧','PROJECT DOCUMENT','Read the FundB project whitepaper','blue'],
-  ['trust','Trust Centre','⬡','SAFETY & TRANSPARENCY','Read safety and platform information','green'],
-  ['profile','My Profile','◎','ACCOUNT','Manage your profile and preferences','violet']
- ];
- target.replaceChildren();
- directory.forEach(([tab,label,icon,kicker,description,tone])=>{
-  const button=document.createElement('button');
-  button.type='button';button.className='directory-card tone-'+tone;button.dataset.directoryTab=tab;
-  button.innerHTML='<span class="directory-icon" aria-hidden="true">'+icon+'</span><span class="directory-copy"><small>'+kicker+'</small><b>'+label+'</b><span>'+description+'</span></span><span class="directory-arrow" aria-hidden="true">↗</span>';
-  target.append(button);
- });
- const setDrawer=open=>{
-  drawer.hidden=!open;
-  toggle.textContent=open?'×':'＋';
-  toggle.setAttribute('aria-expanded',String(open));
-  toggle.setAttribute('aria-label',open?'Close FundB page directory':'Open FundB page directory');
-  document.body.classList.toggle('drawer-open',open);
-  if(open){drawer.setAttribute('aria-modal','true');close?.focus();}
-  else{drawer.removeAttribute('aria-modal');toggle.focus();}
- };
- window.openFundBDirectory=()=>setDrawer(true);
- toggle.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();setDrawer(drawer.hidden);});
- close?.addEventListener('click',()=>setDrawer(false));
- target.addEventListener('click',event=>{
-  const item=event.target.closest('[data-directory-tab]');
-  if(!item)return;
-  const tab=item.dataset.directoryTab;
-  setDrawer(false);
-  showTab(tab);
- });
- drawer.addEventListener('click',event=>{if(event.target.closest('[data-drawer-close]'))setDrawer(false);});
- document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!drawer.hidden)setDrawer(false);});
-})();
+;
 
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script>
