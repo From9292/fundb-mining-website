@@ -2,7 +2,7 @@
 
 **Purpose:** Redesign the EXISTING FundB Mining application imported from this repository. This is not a new app or a starter-template replacement.
 
-**Reference design:** https://fundb-orbit-base.base44.app
+**Primary experience reference:** Pi Network Mining app — use its clarity-first mining dashboard, simple persistent navigation, organised More/side menu, and easy-to-find profile experience as interaction inspiration. Do not copy Pi branding, logos, artwork, or exact proprietary assets. **Secondary visual reference:** https://fundb-orbit-base.base44.app
 
 **Repository:** From9292/fundb-mining-website
 
@@ -171,3 +171,18 @@ Provide:
 7. Remaining real-device Android tests.
 
 **FINAL RULE: Make FundB exceptional without sacrificing even one existing working feature. Preserve functionality first and redesign the experience around it. Never publish, merge, or modify production without the owner's explicit approval.**
+
+
+## PI-INSPIRED UNIFICATION CLARIFICATION (OWNER'S LATEST DIRECTION)
+
+The owner wants FundB to feel like a professional, globally usable mining app with the simple, familiar interaction model of Pi Network Mining. Treat this as a full application-shell and information-architecture redesign, not a CSS-only recolour.
+
+- Keep one sign-in/register experience only. After sign-in, show the unified FundB home/mining dashboard immediately.
+- Keep five persistent primary destinations at the bottom on every signed-in page: Home, Mining, Earn, Media, Wallet.
+- Move all other unique destinations into one well-organised More drawer/side menu. Do not show a second full row of 19 competing primary tabs.
+- Keep the member profile photo in the signed-in app header. Profile and account settings are reached from that profile area.
+- Make the central mining balance/status/timer the visual focus. Use an unmistakable circular mining emblem/action, with clear testnet and no-cash-value disclosure. Never imply mining or token rewards are active when they are disabled.
+- Remove genuinely duplicated pages, duplicate navigation controls, duplicate cards and duplicate entry points only after proving they are duplicates. Do not delete unique feature pages or working functionality just to reduce the menu; relocate secondary pages into More.
+- Keep Guardian as an optional in-app experience within Mining/Earn, never as a second sign-in or full-screen blocking gate.
+- Preserve every existing Appwrite, referral, mining, mission, Media, profile, Android and PWA integration. Reuse existing handlers and IDs wherever possible.
+- The target is a coherent Pi-inspired experience with FundB's own obsidian, gold and emerald identity—not a literal Pi clone.
