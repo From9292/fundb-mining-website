@@ -364,6 +364,62 @@
     }
   }
 
+
+  function polishProjectViews() {
+    const referral=$('referral');
+    const counts=$('cloudReferrals')?.closest('.grid');
+    if(referral&&counts&&!referral.querySelector('.fundb-referral-counts')) {
+      counts.classList.add('fundb-referral-counts');
+      referral.insertBefore(counts, referral.querySelector('#fundbInviterLinkPanel')||null);
+    }
+    const whitepaper=$('whitepaper');
+    const paperCard=whitepaper?.querySelector('.card');
+    if(paperCard&&!paperCard.querySelector('details.fundb-paper-chapter')) {
+      const children=[...paperCard.children];
+      for(let i=0;i<children.length;i++) {
+        const heading=children[i];
+        if(heading.tagName!=='H3') continue;
+        const details=document.createElement('details');
+        details.className='fundb-paper-chapter';
+        details.open=paperCard.querySelectorAll('h3').length>0 && heading===paperCard.querySelector('h3');
+        const summary=document.createElement('summary');
+        summary.textContent=heading.textContent;
+        details.append(summary);
+        const moved=[];
+        let next=heading.nextElementSibling;
+        while(next&&next.tagName!=='H3') { const after=next.nextElementSibling; moved.push(next); details.append(next); next=after; }
+        heading.replaceWith(details);
+        i+=moved.length;
+      }
+    }
+    const trust=$('trustCenter');
+    const statusCard=[...(trust?.querySelectorAll('.card')||[])].find(card=>card.querySelector('h2')?.textContent.includes('Live capability status'));
+    if(statusCard&&!statusCard.querySelector('.fundb-capability-table')) {
+      const items=[...statusCard.querySelectorAll(':scope > .item')];
+      const table=document.createElement('table');
+      table.className='fundb-capability-table';
+      table.innerHTML='<caption>Current capability status · preview</caption><thead><tr><th scope="col">Capability</th><th scope="col">Status</th><th scope="col">Details</th></tr></thead><tbody></tbody>';
+      const body=table.querySelector('tbody');
+      items.forEach(item=>{
+        const row=document.createElement('tr');
+        const name=item.querySelector('h3')?.textContent.trim()||'Capability';
+        const status=item.querySelector('.pill')?.textContent.trim()||'Status not reported';
+        const description=item.querySelector('p')?.textContent.trim()||'';
+        [name,status,description].forEach(value=>{const cell=document.createElement('td');cell.textContent=value;row.append(cell);});
+        body.append(row); item.remove();
+      });
+      statusCard.append(table);
+    }
+    const home=$('home');
+    if(home&&!$('fundbEcosystemAnnouncement')) {
+      const announcement=document.createElement('div');
+      announcement.id='fundbEcosystemAnnouncement'; announcement.className='card';
+      announcement.innerHTML='<div class="eyebrow">FundB ecosystem update</div><h2>Building toward December 2028</h2><p class="muted">Follow the official roadmap as FundB develops its learning, community and BNB Smart Chain ecosystem. December 2028 is a target, not a guaranteed launch date.</p><button type="button" class="secondary" id="fundbRoadmapShortcut">Explore the global roadmap</button>';
+      home.append(announcement);
+      $('fundbRoadmapShortcut').addEventListener('click',()=>window.navigateTo('roadmap'));
+    }
+  }
+
   function init() {
     buildHeaderControls();
     repairLanguageSelector();
@@ -373,6 +429,7 @@
     buildEarnWorkspace();
     enhanceReferralWalletMining();
     createSettingsView();
+    polishProjectViews();
     moveSignOutIntoSettings();
     makeTermsView();
     installRouter();
