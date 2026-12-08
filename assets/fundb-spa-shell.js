@@ -42,8 +42,9 @@
     const controls = document.createElement('div');
     controls.id = 'fundbHeaderControls';
     controls.className = 'fundb-header-controls';
-    controls.innerHTML = '<span class="fundb-network-pill">● BSC Preview</span><select id="fundbHeaderLanguage" aria-label="Choose language"></select><button id="fundbNotificationsButton" type="button" aria-label="Open notifications" title="Notifications">♧</button>';
+    controls.innerHTML = '<span class="fundb-network-pill">● BSC Preview</span><select id="fundbHeaderLanguage" aria-label="Choose language"></select><button id="fundbNotificationsButton" type="button" aria-label="Open notifications" title="Notifications">🔔</button>';
     const toggle = $('fundbMoreToggle');
+    const brand=header.querySelector('.brand'); const sub=header.querySelector('.sub'); if(brand) brand.textContent='FundB'; if(sub) sub.textContent='MINING · MEDIA';
     header.insertBefore(controls, toggle || null);
     $('fundbNotificationsButton').addEventListener('click', () => window.navigateTo('inbox'));
     setLanguageOptions($('fundbHeaderLanguage'));
@@ -87,6 +88,8 @@
     });
     const mediaHero = document.querySelector('#fundbMediaPlatform .fbm-hero');
     if (mediaHero) { const heading=mediaHero.querySelector('h2'); const copy=mediaHero.querySelector('p'); if(heading) heading.textContent='FundB Learn & Creator Studio'; if(copy) copy.textContent='Explore plain-language blockchain learning, prepare a creator channel and save private drafts on this device. Public video publishing, feeds and creator payouts are not enabled in this preview.'; }
+    const oldMediaLanguage = $('mediaLanguage');
+    if (oldMediaLanguage) { oldMediaLanguage.closest('.card')?.remove(); const mediaInside=$('mediaInside'); if(mediaInside) mediaInside.hidden=false; }
     const mediaTabs = document.querySelectorAll('#fundbMediaPlatform [data-fbm-panel]');
     mediaTabs.forEach(tab => {
       if (['explore','shorts','subscriptions','library','revenue'].includes(tab.dataset.fbmPanel)) tab.remove();
