@@ -872,7 +872,7 @@ const showSignedIn = async (user, referralCode = '') => {
   byId('appShell').hidden=false;
   byId('guardianGate').hidden = window.fundbGuardianPassed;
   byId('appShell').querySelector('.bottom-nav')?.setAttribute('hidden', '');
-  showTab(window.fundbGuardianPassed ? 'home' : 'tasks');
+  showTab('home'); // Always open the full dashboard after sign-in; Guardian remains available inside Tasks.
   byId('authForm').hidden=true; byId('signedInPanel').hidden=false;
   byId('authStatus').textContent='Your existing FundB account is signed in.';
   byId('accountDetails').textContent=`Signed in as ${user.name || 'FundB member'} · ${user.email}`;
