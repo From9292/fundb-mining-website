@@ -55,6 +55,8 @@ jobs:
       - name: Check Guardian browser module and three-task wiring
         run: |
           node --check guardian-v2.mjs
+      - name: Check FundB SPA shell script syntax
+        run: node --check assets/fundb-spa-shell.js
           python3 - <<'PY'
           from pathlib import Path
           html = Path("index.html").read_text(encoding="utf-8")
