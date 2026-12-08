@@ -80,7 +80,7 @@
     document.querySelectorAll('#appShell .fbm-charge-card, #fundbMediaPlatform .fbm-grid').forEach(node => node.remove());
     const removeHeadings = [
       'Phone charging participation','Community spin wheel','Live streaming',
-      'Audio & video calls','Car racing','Community chat lounge','Local community chat'
+      'Audio & video calls','Car racing','Community chat lounge','Local community chat','FundB Games'
     ];
     document.querySelectorAll('#appShell .card, #appShell .item, #appShell .fbm-tile').forEach(node => {
       const text = (node.querySelector('h2,h3,strong')?.textContent || '').trim().toLowerCase();
