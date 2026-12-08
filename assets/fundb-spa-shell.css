@@ -54,3 +54,12 @@
  #appShell .fundb-header-controls{gap:4px}
  #appShell #fundbMoreToggle{min-height:36px;padding:7px 8px;font-size:11px}
 }
+
+.fundb-paper-chapter{margin:10px 0;border:1px solid var(--line);border-radius:13px;background:var(--panel2);overflow:hidden}
+.fundb-paper-chapter summary{padding:14px 15px;cursor:pointer;font-weight:900;color:var(--gold2);line-height:1.45}
+.fundb-paper-chapter>*:not(summary){margin-left:14px;margin-right:14px}
+.fundb-capability-table{display:block;width:100%;overflow-x:auto;border-collapse:collapse;font-size:12px}
+.fundb-capability-table caption{text-align:left;padding:12px 0;font-weight:900;color:var(--gold2)}
+.fundb-capability-table th,.fundb-capability-table td{padding:11px 9px;border:1px solid var(--line);text-align:left;vertical-align:top;min-width:110px;line-height:1.5}
+.fundb-capability-table th{background:var(--panel2);font-weight:900}
+.fundb-referral-counts{margin:12px 0}
