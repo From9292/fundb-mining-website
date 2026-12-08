@@ -620,12 +620,10 @@ async function finish() {
   continueButton.addEventListener('click', () => {
     window.fundbGuardianGateActive = false;
     window.fundbGuardianPassed = true;
-    const gate = document.getElementById('guardianGate');
     const shell = document.getElementById('appShell');
-    if (gate) gate.hidden = true;
     if (shell) shell.hidden = false;
     const quickNav = shell?.querySelector('.bottom-nav');
-    if (quickNav) quickNav.hidden = false;
+    if (quickNav) quickNav.hidden = true;
     if (typeof window.showTab === 'function') window.showTab('home');
   });
   $('guardianCompleteStep').append(continueButton);
