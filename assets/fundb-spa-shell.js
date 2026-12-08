@@ -76,7 +76,7 @@
   }
 
   function removePlaceholderFeatures() {
-    document.querySelectorAll('#appShell .fbm-charge-card').forEach(node => node.remove());
+    document.querySelectorAll('#appShell .fbm-charge-card, #fundbMediaPlatform .fbm-grid').forEach(node => node.remove());
     const removeHeadings = [
       'Phone charging participation','Community spin wheel','Live streaming',
       'Audio & video calls','Car racing','Community chat lounge','Local community chat'
@@ -85,6 +85,8 @@
       const text = (node.querySelector('h2,h3,strong')?.textContent || '').trim().toLowerCase();
       if (removeHeadings.some(heading => text.includes(heading.toLowerCase()))) node.remove();
     });
+    const mediaHero = document.querySelector('#fundbMediaPlatform .fbm-hero');
+    if (mediaHero) { const heading=mediaHero.querySelector('h2'); const copy=mediaHero.querySelector('p'); if(heading) heading.textContent='FundB Learn & Creator Studio'; if(copy) copy.textContent='Explore plain-language blockchain learning, prepare a creator channel and save private drafts on this device. Public video publishing, feeds and creator payouts are not enabled in this preview.'; }
     const mediaTabs = document.querySelectorAll('#fundbMediaPlatform [data-fbm-panel]');
     mediaTabs.forEach(tab => {
       if (['explore','shorts','subscriptions','library','revenue'].includes(tab.dataset.fbmPanel)) tab.remove();
