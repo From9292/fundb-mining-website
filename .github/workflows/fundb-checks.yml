@@ -265,10 +265,9 @@ jobs:
           html = Path("index.html").read_text(encoding="utf-8")
           required = [
               'id="adCount2">0 / 10',
-              'id="mineBtn" style="width:100%" disabled',
-              'Rewarded ads are not yet available.',
-              'AdSense publisher account',
-              'Viewing or clicking ordinary website ads will never increase mining progress or FUNDB balances.',
+              'id="mineBtn" disabled',
+              'Mining locked · preview only',
+              'Standard website advertisements are separate from FUNDB balances and mining eligibility.',
               'google-adsense-account" content="ca-pub-9800579782167167'
           ]
           missing = [item for item in required if item not in html]
@@ -287,11 +286,11 @@ jobs:
           from pathlib import Path
           html = Path("index.html").read_text(encoding="utf-8")
           required = [
-              "Explore missions",
-              "AdSense publisher verification script is present",
-              "no ad units are installed",
-              "No streaming rewards are currently issued",
-              "FUNDB balances are community tracking units only"
+              "Guardian community-readiness task",
+              "ACTIVE TASK",
+              "COMING SOON",
+              "December 2028",
+              "FUNDB · BNB Smart Chain testnet · no market price or cash value"
           ]
           missing = [item for item in required if item not in html]
           if missing:
@@ -303,7 +302,7 @@ jobs:
           present = [item for item in forbidden if item in html]
           if present:
               raise SystemExit("Outdated or misleading preview wording remains: " + ", ".join(present))
-          print("Preview earning, AdSense and points-reference wording is accurate.")
+          print("Preview-only balances, December 2028 target and Coming Soon feature wording are accurate.")
           PY
       - name: Verify referral and CORS hardening
         run: |
