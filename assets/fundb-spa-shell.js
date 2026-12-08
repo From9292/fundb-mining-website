@@ -198,12 +198,92 @@
     });
   }
 
+
+  function buildEarnWorkspace() {
+    const tasks = $('tasks');
+    if (!tasks || $('fundbEarnWorkspace')) return;
+    const missionCard = tasks.querySelector(':scope > .card');
+    if (missionCard) missionCard.id = 'fundbEarnMissions';
+    const launcher = $('guardianInlineCompletion')?.closest('.card') || $('guardianOpenBtn')?.parentElement;
+    const guardianGate = $('guardianGate');
+    const workspace = document.createElement('div');
+    workspace.id = 'fundbEarnWorkspace';
+    workspace.innerHTML = '<div class="card"><div class="eyebrow">Earn · verified participation</div><h2>FundB Earn</h2><div class="fundb-earn-tabs" role="tablist" aria-label="Earn activities"><button type="button" role="tab" aria-selected="true" data-earn-tab="guardian">1. Guardian AI</button><button type="button" role="tab" aria-selected="false" data-earn-tab="quiz">2. Safety Quiz</button><button type="button" role="tab" aria-selected="false" data-earn-tab="missions">3. Community Missions</button></div><p class="muted">Guardian and quiz activities are learning and participation checks. They do not issue FUNDB or guarantee rewards.</p></div><div id="fundbEarnGuardian" class="fundb-earn-panel"></div><div id="fundbEarnQuiz" class="fundb-earn-panel" hidden></div><div id="fundbEarnMissionPanel" class="fundb-earn-panel" hidden></div>';
+    tasks.prepend(workspace);
+    const guardianPanel = $('fundbEarnGuardian');
+    if (launcher) guardianPanel.append(launcher);
+    if (guardianGate) guardianPanel.append(guardianGate);
+    const missionPanel = $('fundbEarnMissionPanel');
+    if (missionCard) missionPanel.append(missionCard);
+    const quizQuestions = [
+      ['A message says you must pay a fee to unlock mining rewards. What should you do?', ['Pay quickly','Ignore and report the message through official support','Send your password'], 1],
+      ['Who should know your wallet seed phrase?', ['Only you','FundB support','Your online friends'], 0],
+      ['What does a BNB Smart Chain testnet token represent?', ['Guaranteed money','A live mainnet asset','A development/testing asset with no cash value'], 2],
+      ['A stranger asks for your one-time login code. What is safest?', ['Share it','Do not share it','Post it in a group'], 1],
+      ['How can you check a FundB announcement?', ['Trust forwarded screenshots','Use official FundB channels and verify the domain','Click any shortened link'], 1],
+      ['Does viewing an ordinary website advertisement earn FUNDB?', ['Yes, always','No; ordinary ads are separate','Only if you click it'], 1],
+      ['What should you do before entering your password?', ['Check the website address and HTTPS','Disable phone security','Use a public shared device'], 0],
+      ['A person promises guaranteed token profits. What is the right response?', ['Treat it as a warning sign','Send a deposit','Share your recovery phrase'], 0],
+      ['What does a mission submission mean?', ['A guaranteed payment','A submission awaiting review','An on-chain transfer'], 1],
+      ['If you suspect an account has been compromised, what should you do?', ['Share your password with a helper','Ignore it','Secure your email/password and contact official support'], 2]
+    ];
+    const quiz = $('fundbEarnQuiz');
+    const form = document.createElement('div');
+    form.className = 'card';
+    form.innerHTML = '<div class="eyebrow">Digital safety · 10 questions</div><h2>FundB Safety Quiz</h2><p class="muted">Choose one answer for each question. This is a learning exercise saved in this browser only; it does not unlock tokens or rewards.</p>';
+    quizQuestions.forEach((item, index) => {
+      const field = document.createElement('fieldset');
+      field.className = 'fundb-quiz-question';
+      const legend = document.createElement('legend');
+      legend.textContent = (index + 1) + '. ' + item[0];
+      field.append(legend);
+      item[1].forEach((answer, answerIndex) => {
+        const label = document.createElement('label');
+        const input = document.createElement('input');
+        input.type = 'radio'; input.name = 'fundbQuiz' + index; input.value = String(answerIndex);
+        label.append(input, document.createTextNode(' ' + answer));
+        field.append(label);
+      });
+      form.append(field);
+    });
+    const submit = document.createElement('button');
+    submit.type = 'button'; submit.className = 'primary'; submit.textContent = 'Check my answers';
+    const result = document.createElement('p');
+    result.className = 'muted'; result.setAttribute('role','status'); result.setAttribute('aria-live','polite');
+    submit.addEventListener('click', () => {
+      let score = 0, answered = 0;
+      quizQuestions.forEach((item, index) => {
+        const selected = form.querySelector('input[name="fundbQuiz' + index + '"]:checked');
+        if (selected) { answered++; if (Number(selected.value) === item[2]) score++; }
+      });
+      if (answered !== quizQuestions.length) { result.textContent = 'Please answer all 10 questions before checking your result. You have answered ' + answered + ' of 10.'; return; }
+      result.textContent = 'Your result: ' + score + ' / 10 correct. Review the explanations and try again if needed. This result is educational only; no reward is issued.';
+      try { localStorage.setItem('fundb_safety_quiz_last_score', String(score)); } catch (_) {}
+    });
+    form.append(submit, result);
+    quiz.append(form);
+    workspace.querySelectorAll('[data-earn-tab]').forEach(button => {
+      button.addEventListener('click', () => {
+        const selected = button.dataset.earnTab;
+        workspace.querySelectorAll('[data-earn-tab]').forEach(tab => tab.setAttribute('aria-selected', String(tab === button)));
+        $('fundbEarnGuardian').hidden = selected !== 'guardian';
+        $('fundbEarnQuiz').hidden = selected !== 'quiz';
+        $('fundbEarnMissionPanel').hidden = selected !== 'missions';
+      });
+    });
+    if (launcher && !launcher.querySelector('#guardianOpenBtn')) {
+      const open = $('guardianOpenBtn');
+      if (open) guardianPanel.append(open);
+    }
+  }
+
   function init() {
     buildHeaderControls();
     repairLanguageSelector();
     setStatusBanner();
     removePlaceholderFeatures();
     addMediaLearningAndCreator();
+    buildEarnWorkspace();
     moveSignOutIntoSettings();
     makeTermsView();
     installRouter();
