@@ -152,6 +152,7 @@ button,.btn{border-radius:14px;min-height:44px;font-size:13px;font-weight:850}
 .drawer-nav{display:grid;gap:7px;padding:14px 0}
 .drawer-nav button{width:100%;min-height:46px;padding:10px 13px;text-align:left;border-radius:12px;background:#151d24;color:#d9e0e5;border:1px solid #303c46}
 .drawer-nav button.active{background:linear-gradient(110deg,#ffe39a,#c38b2b);color:#211807;border-color:#ffe39a}
+.return-to-mining-control{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;min-width:34px;min-height:34px;margin:0 0 12px 0;padding:0;border:1px solid #8b713c;border-radius:11px;background:#171e24;color:#ffe39a;font-size:21px;font-weight:900;line-height:1;box-shadow:0 3px 10px #0005;cursor:pointer}.return-to-mining-control:focus-visible{outline:2px solid #ffe39a;outline-offset:3px}.return-to-mining-label{font-size:10px;color:#aeb8c1;margin-left:8px;vertical-align:middle}
 .drawer-foot{padding:12px 4px;color:#9da8b1;font-size:10px;line-height:1.5;border-top:1px solid #35404a}
 body.drawer-open{overflow:hidden}
 #guardianGate{position:relative;inset:auto;z-index:1;overflow:visible;overscroll-behavior:auto;padding:0;background:transparent}
@@ -510,6 +511,20 @@ if(!shell||shell.hidden||document.getElementById('authGate')?.hidden===false){if
 if(quickNav)quickNav.hidden=true;
 document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));
 document.querySelectorAll('main > section').forEach(section=>section.hidden=section.id!==id);
+ const activePage=document.getElementById(id);
+ if(activePage && id!=='home' && id!=='guardianGate'){
+   let returnControl=activePage.querySelector(':scope > .return-to-mining-control');
+   if(!returnControl){
+     returnControl=document.createElement('button');
+     returnControl.type='button';
+     returnControl.className='return-to-mining-control';
+     returnControl.textContent='＋';
+     returnControl.setAttribute('aria-label','Return to the main Mining dashboard');
+     returnControl.title='Return to Mining dashboard';
+     returnControl.addEventListener('click',()=>showTab('home'));
+     activePage.insertBefore(returnControl,activePage.firstChild);
+   }
+ }
 if(id==='profile') window.dispatchEvent(new Event('fundb-profile-open'));
 window.scrollTo({top:0,behavior:'smooth'});
 }
@@ -582,9 +597,26 @@ load();render();renderQuiz();renderCommunityFeed();showTab('home');setInterval(r
   const drawer = document.getElementById('fundbDrawer');
   const toggle = document.getElementById('fundbMenuToggle');
   const close = document.getElementById('fundbMenuClose');
-  const source = document.querySelector('.nav');
   const target = document.getElementById('fundbDrawerNav');
-  if (source && target) target.innerHTML = source.innerHTML;
+  // Keep the six Home dashboard shortcuts out of this directory. The drawer is for
+  // the remaining pages only; Whitepaper is a first-class, working destination.
+  const directory = [
+    ['assistant','AI Assistant'],['stats','Community Stats'],['rankings','Community'],
+    ['passport','Skill Passport'],['inbox','Notifications'],['support','Support'],
+    ['how','How FundB Works'],['whitepaper','Whitepaper'],['trust','Trust Centre'],
+    ['profile','My Profile']
+  ];
+  if (target) {
+    target.replaceChildren();
+    directory.forEach(([tab,label]) => {
+      const button=document.createElement('button');
+      button.type='button';
+      button.dataset.tab=tab;
+      button.textContent=label;
+      button.addEventListener('click',()=>{showTab(tab);setDrawer(false);});
+      target.append(button);
+    });
+  }
   const setDrawer = open => {
     if (!drawer || !toggle) return;
     drawer.hidden = !open;
