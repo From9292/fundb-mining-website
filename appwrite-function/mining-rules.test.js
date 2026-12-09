@@ -107,3 +107,47 @@ test('starting after the next-session deadline resets the streak before the next
   assert.equal(result.consecutiveDays, 0);
   assert.equal(result.streakReset, true);
 });
+
+
+test('future-dated last claim fails closed when starting a new session', () => {
+  const result = rules.getSessionStartDecision({
+    consecutiveDays: 4,
+    lastClaimAt: at('2026-01-06T00:00:00.000Z'),
+    now: at('2026-01-05T23:59:59.999Z')
+  });
+  assert.equal(result.allowed, false);
+  assert.equal(result.reason, 'LAST_CLAIM_IN_FUTURE');
+});
+
+test('weekly withdrawal gate rejects a second withdrawal before seven days', () => {
+  const result = rules.getWithdrawalEligibility({
+    consecutiveDays: 7,
+    availableBalance: 30,
+    lastWeeklyWithdrawalAt: at('2026-01-01T00:00:00.000Z'),
+    now: at('2026-01-07T23:59:59.999Z')
+  });
+  assert.equal(result.weeklyWindowPassed, false);
+  assert.equal(result.eligible, false);
+});
+
+test('weekly withdrawal gate opens after seven complete days and a fresh streak', () => {
+  const result = rules.getWithdrawalEligibility({
+    consecutiveDays: 7,
+    availableBalance: 30,
+    lastWeeklyWithdrawalAt: at('2026-01-01T00:00:00.000Z'),
+    now: at('2026-01-08T00:00:00.000Z')
+  });
+  assert.equal(result.weeklyWindowPassed, true);
+  assert.equal(result.eligible, true);
+});
+
+test('future-dated withdrawal timestamp fails closed', () => {
+  const result = rules.getWithdrawalEligibility({
+    consecutiveDays: 7,
+    availableBalance: 30,
+    lastWeeklyWithdrawalAt: at('2026-01-08T00:00:00.000Z'),
+    now: at('2026-01-07T00:00:00.000Z')
+  });
+  assert.equal(result.weeklyWindowPassed, false);
+  assert.equal(result.eligible, false);
+});
