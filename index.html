@@ -289,6 +289,52 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
 .guardian-shell .notice b,.guardian-shell h2,.guardian-shell h3{font-weight:950}
 .dashboard-assistant{border-color:#536b5a;background:linear-gradient(145deg,#17251e,#11171a)}
 .dashboard-assistant h2{margin:4px 0}
+
+/* FundB five-tab information architecture and responsive app shell */
+#appShell main>section[hidden],#appShell main>section[hidden] *{display:none!important}
+#appShell main>section:not([hidden]){display:block}
+#appShell{overflow:visible}
+#appShell>header{display:flex;align-items:center}
+#appShell>header .logo{order:0}
+#appShell>header .header-brand{order:1}
+#appShell>header .header-spacer{order:2}
+#appShell>header>.pill{order:3}
+#appShell>header #notificationBell{order:4}
+#appShell>header #profileAvatarButton{order:5}
+#appShell>header .menu-toggle{order:6;margin-left:2px}
+.header-icon-button{width:38px;height:38px;min-height:38px;padding:0;border-radius:13px;background:#192129;border:1px solid #5c4a2a;color:#f7d98b;font-size:19px}
+.profile-avatar-button{width:38px;height:38px;min-height:38px;flex:0 0 38px;border-radius:50%;padding:0;overflow:hidden;display:grid;place-items:center;background:linear-gradient(145deg,#ffe39a,#bd8427);border:2px solid #f3d27b;color:#211707;font-size:16px;font-weight:950}
+.profile-avatar-button img{width:100%;height:100%;object-fit:cover}
+.bottom-nav{display:grid!important}
+.bottom-nav[hidden]{display:none!important}
+.bottom-nav:not([hidden]){display:grid!important}
+.bottom-nav button{min-width:0}
+.bottom-nav button .nav-icon{font-size:19px}
+#appShell main{padding-bottom:112px}
+#toast{top:calc(env(safe-area-inset-top) + 78px);bottom:auto;z-index:100100;background:#171d23;color:#ffe39a;border:1px solid #d7ad4c;border-radius:14px;box-shadow:0 12px 32px #000a;max-width:min(92%,520px)}
+#fundbNotificationsModal[hidden],#fundbInstallBanner[hidden]{display:none!important}
+.fundb-modal{position:fixed;inset:0;z-index:100000;background:#03070bd9;display:grid;place-items:start center;padding:calc(env(safe-area-inset-top) + 78px) 14px 24px;backdrop-filter:blur(8px)}
+.fundb-modal-card{width:min(100%,480px);border:1px solid #80612d;border-radius:22px;background:linear-gradient(150deg,#1c252d,#0e141a);padding:18px;box-shadow:0 18px 50px #000b}
+.fundb-modal-card h2{color:#ffe39a}
+.fundb-install-banner{position:relative;margin:0 auto 10px;width:min(100%,620px);padding:10px 14px;background:#1a211f;border-bottom:1px solid #66552f;display:flex;align-items:center;gap:10px}
+.fundb-install-banner span{flex:1;font-size:12px;color:#e8e3d5}
+.fundb-install-banner button{min-height:36px;padding:8px 12px}
+.checkin-card{border-color:#796039;background:radial-gradient(circle at 100% 0,#8c68262a,transparent 44%),linear-gradient(145deg,#20262b,#11161b)}
+.checkin-status{font-size:12px;color:#d5c79f;line-height:1.5}
+.best-score{display:inline-flex;align-items:center;gap:5px;border:1px solid #80612d;border-radius:99px;padding:5px 9px;color:#ffe39a;background:#292416;font-size:11px;font-weight:900}
+#referral .invite-share-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+#referral .inviter-link-card{border-color:#796039}
+#wallet .wallet-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+#wallet .wallet-actions button{font-size:11px;padding:10px 4px}
+.community-hub-drawer-card{margin:12px 0;padding:15px;border:1px solid #5f512f;border-radius:18px;background:linear-gradient(140deg,#202a2b,#141a20)}
+.community-hub-drawer-card b{display:block;color:#ffe39a;margin-bottom:5px}
+.community-hub-drawer-card p{margin:0;color:#b9c2ca;font-size:12px;line-height:1.5}
+#profile .profile-settings-entry{margin-top:12px}
+#profile #logoutBtn{margin-top:10px}
+#guardianSignOutBtn{display:none!important}
+#fundbAccountCompat{display:none!important}
+@media(max-width:390px){header{gap:6px;padding-left:9px;padding-right:9px}.header-brand .brand{font-size:17px}header>.pill{font-size:8px!important}.menu-toggle{width:34px;flex-basis:34px}.bottom-nav{width:96%;padding:6px}.bottom-nav button{font-size:9px}}
+
 </style></head>
 <body>
 <section id="fundbIntro" aria-label="FundB loading screen">
@@ -320,7 +366,7 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
 </div></section>
 
 <div id="appShell" hidden>
-<header><button id="fundbMenuToggle" class="menu-toggle" type="button" aria-label="Open FundB page directory" aria-expanded="false" onclick="window.fundbToggleDirectory?.()">＋</button><img class="logo" src="assets/fundb-logo.png" alt="FundB logo"><div class="header-brand"><div class="brand">FundB</div><div class="sub">GLOBAL COMMUNITY</div></div><span class="header-spacer"></span><span class="pill">BNB TESTNET</span><button id="profileAvatarButton" class="profile-avatar-button" type="button" aria-label="Open my profile"><span id="profileAvatarInitial">F</span><img id="profileAvatarImage" alt="Your profile picture" hidden></button></header><div id="fundbDrawer" class="fundb-drawer" hidden><button class="drawer-scrim" data-drawer-close aria-label="Close navigation"></button><aside class="drawer-panel" aria-label="FundB navigation"><div class="drawer-heading"><div><b>Explore FundB</b><small>ALL OTHER PAGES · SELECT A DESTINATION</small></div><button id="fundbMenuClose" class="drawer-close" type="button" aria-label="Close navigation" onclick="window.fundbCloseDirectory?.()">×</button></div><div id="fundbDrawerNav" class="drawer-nav"></div><div class="drawer-foot">FundB · Preview mode · December 2028 target</div></aside></div>
+<header><button id="fundbMenuToggle" class="menu-toggle" type="button" aria-label="Open FundB page directory" aria-expanded="false" onclick="window.fundbToggleDirectory?.()">＋</button><img class="logo" src="assets/fundb-logo.png" alt="FundB logo"><div class="header-brand"><div class="brand">FundB</div><div class="sub">GLOBAL COMMUNITY</div></div><span class="header-spacer"></span><span class="pill">BSC TESTNET</span><button id="notificationBell" class="header-icon-button" type="button" aria-label="Open notifications" title="Notifications">♧</button><button id="profileAvatarButton" class="profile-avatar-button" type="button" aria-label="Open my profile"><span id="profileAvatarInitial">F</span><img id="profileAvatarImage" alt="Your profile picture" hidden></button></header><div id="fundbDrawer" class="fundb-drawer" hidden><button class="drawer-scrim" data-drawer-close aria-label="Close navigation"></button><aside class="drawer-panel" aria-label="FundB navigation"><div class="drawer-heading"><div><b>Explore FundB</b><small>ALL OTHER PAGES · SELECT A DESTINATION</small></div><button id="fundbMenuClose" class="drawer-close" type="button" aria-label="Close navigation" onclick="window.fundbCloseDirectory?.()">×</button></div><div id="fundbDrawerNav" class="drawer-nav"></div><div class="drawer-foot">FundB · Preview mode · December 2028 target</div></aside></div>
 <main>
 
 <nav class="nav" aria-label="Main navigation" hidden>
@@ -502,7 +548,7 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
 </section>
 <div class="footer">FundB Mining · Mine. Participate. Grow. · <a href="./trust.html">Trust centre</a> · <a href="./privacy.html">Privacy notice</a> · <a href="./terms.html">Terms of use</a></div>
 </main>
-<nav class="bottom-nav" hidden aria-label="Disabled legacy navigation"></nav>
+<nav class="bottom-nav" hidden aria-label="Primary navigation"><button type="button" data-tab="home" class="active"><span class="nav-icon">◉</span><span>Mine</span></button><button type="button" data-tab="tasks"><span class="nav-icon">✦</span><span>Tasks</span></button><button type="button" data-tab="games"><span class="nav-icon">▶</span><span>Play</span></button><button type="button" data-tab="referral"><span class="nav-icon">♧</span><span>Squad</span></button><button type="button" data-tab="wallet"><span class="nav-icon">◇</span><span>Wallet</span></button></nav>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
@@ -625,7 +671,7 @@ window.showTab=showTab;
 })()
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
 function render(){settle();let a=false,earned=0,total=0,pct=0;
-// The authenticated cloud profile owns the points display; local demo state must not overwrite it.$('today').textContent='0.00';$('streak').textContent='0';$('adCount').textContent='0/10';$('adCount2').textContent='0/10';$('adProgress').style.width='0%';
+// The authenticated cloud profile owns the points display; local demo state must not overwrite it.$('today').textContent='0.00';/* Appwrite-backed preview check-in count is rendered by the enhancement module. */$('adCount').textContent='0/10';$('adCount2').textContent='0/10';$('adProgress').style.width='0%';
 $('mineStatus').textContent='Mining is locked';$('sessionLabel').textContent='Mining is locked';$('mineBtn').disabled=true;$('mineBtn').textContent='Mining locked · preview only';$('progress').style.width=pct+'%';$('progress2').style.width=pct+'%';
 let ms=a?state.end-Date.now():SESSION,h=Math.floor(ms/3600000),m=Math.floor(ms%3600000/60000),s=Math.floor(ms%60000/1000),clock=[h,m,s].map(v=>String(v).padStart(2,'0')).join(':');$('timeLeft').textContent=clock;$('timeLeft2').textContent=clock;
 }
@@ -1075,7 +1121,7 @@ const showSignedIn = async (user, referralCode = '') => {
   byId('authGate').hidden=true;
   byId('appShell').hidden=false;
   byId('guardianGate').hidden = window.fundbGuardianPassed;
-  byId('appShell').querySelector('.bottom-nav')?.setAttribute('hidden', '');
+  byId('appShell').querySelector('.bottom-nav')?.removeAttribute('hidden');
   showTab('home'); // Always open the full dashboard after sign-in; Guardian remains available inside Tasks.
   byId('authForm').hidden=true; byId('signedInPanel').hidden=false;
   byId('authStatus').textContent='Your existing FundB account is signed in.';
@@ -1371,4 +1417,345 @@ memoryCanvas?.addEventListener('pointerdown',event=>{
 });
 drawMemory();
 </script>
+
+<script type="module">
+import { Client, Account } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+esm';
+(() => {
+  const $ = id => document.getElementById(id);
+  const app = $('appShell');
+  const main = app?.querySelector('main');
+  if (!app || !main || window.__fundbFiveTabEnhancement) return;
+  window.__fundbFiveTabEnhancement = true;
+
+  // Merge the Media and Wi-Fi previews into the requested primary tabs.
+  const media = $('media'), games = $('games'), wifi = $('wifi'), wallet = $('wallet');
+  if (media && games) {
+    const mediaHeading = document.createElement('div');
+    mediaHeading.className = 'card compact-card';
+    mediaHeading.innerHTML = '<span class="pill">IN DEVELOPMENT</span><h2>FundB Media & Learning</h2><p class="muted">Learning videos, Creator Studio and moderated live sessions are planned. Publishing and creator payouts are not active in this preview.</p>';
+    games.append(mediaHeading, ...Array.from(media.childNodes));
+    media.remove();
+  }
+  if (wifi && wallet) {
+    const wifiHeading = document.createElement('div');
+    wifiHeading.className = 'card compact-card';
+    wifiHeading.innerHTML = '<span class="pill">ROADMAP · NOT ACTIVE</span><h2>Community Wi-Fi Access</h2><p class="muted">Proposed daily tiers: 3 verified rewarded ads = up to 3 hours, or 6 verified rewarded ads = up to 6 hours. FundB is not currently an internet provider and cannot unlock connectivity yet.</p>';
+    wallet.append(wifiHeading, ...Array.from(wifi.childNodes));
+    wifi.remove();
+  }
+
+  // Remove empty community placeholders and the full-page notifications screen.
+  ['stats','rankings','passport','inbox','mining'].forEach(id => $(id)?.remove());
+
+  // Move the existing account compatibility nodes out of the page stack. The
+  // welcome gate remains the only visible sign-in screen; IDs are retained for
+  // the existing Appwrite/session code and are not rendered as a second page.
+  const accountSection = $('account');
+  if (accountSection) {
+    const compat = document.createElement('div');
+    compat.id = 'fundbAccountCompat';
+    compat.hidden = true;
+    ['authStatus','authForm','signedInPanel','dashboardProfilePanels'].forEach(id => {
+      const node = $(id);
+      if (node) compat.append(node);
+    });
+    document.body.append(compat);
+    accountSection.remove();
+  }
+
+  // Place inviter-link controls on Squad and retain the exact existing handlers.
+  const signedInPanel = $('signedInPanel');
+  const referral = $('referral');
+  if (signedInPanel && referral && $('existingReferralCode') && $('applyReferralBtn')) {
+    const inviterCard = document.createElement('div');
+    inviterCard.className = 'card inviter-link-card';
+    inviterCard.innerHTML = '<span class="eyebrow">LINK YOUR INVITER</span><h2>Have an invitation code?</h2><p class="muted">Use this only if your account does not already have an inviter. Existing attribution cannot be changed.</p>';
+    const label = signedInPanel.querySelector('label[for="existingReferralCode"]');
+    const input = $('existingReferralCode');
+    const apply = $('applyReferralBtn');
+    const note = input.nextElementSibling?.nextElementSibling;
+    if (label) inviterCard.append(label);
+    inviterCard.append(input, apply);
+    if (note && note.tagName === 'P') inviterCard.append(note);
+    referral.append(inviterCard);
+  }
+
+  // Keep one visible sign-out control, inside My FundB Profile.
+  const logout = $('logoutBtn');
+  const duplicateProfileLogout = $('profileLogoutBtn');
+  duplicateProfileLogout?.remove();
+  if (logout) {
+    const securityCard = $('profile')?.querySelector('.card:last-child');
+    if (securityCard) {
+      logout.textContent = 'Sign out of FundB';
+      logout.className = 'ghost full';
+      logout.style.width = '100%';
+      securityCard.append(logout);
+    }
+  }
+  $('guardianSignOutBtn')?.remove();
+
+  // Add a primary five-tab bar and expose it only after authentication.
+  const bottom = app.querySelector('.bottom-nav');
+  if (bottom) {
+    bottom.hidden = true;
+    bottom.querySelectorAll('button').forEach(button => button.addEventListener('click', () => {
+      const id = button.dataset.tab;
+      if (id && typeof window.showTab === 'function') window.showTab(id);
+    }));
+  }
+  const originalShowTab = window.showTab;
+  const tabAliases = { play:'games', squad:'referral', media:'games', wifi:'wallet', mining:'home' };
+  if (typeof originalShowTab === 'function') {
+    window.showTab = (id, options) => originalShowTab(tabAliases[id] || id, options || {});
+  }
+
+  // Convert the More drawer into a concise secondary directory.
+  const drawerNav = $('fundbDrawerNav');
+  if (drawerNav) {
+    drawerNav.querySelectorAll('[data-directory-tab="stats"],[data-directory-tab="rankings"],[data-directory-tab="passport"],[data-directory-tab="inbox"]').forEach(node => node.remove());
+    const hub = document.createElement('div');
+    hub.className = 'community-hub-drawer-card';
+    hub.innerHTML = '<b>Community Hub · Preview</b><p>Community overview, global participation and Skill Passport are grouped here until verified community data is available.</p>';
+    drawerNav.append(hub);
+  }
+
+  // Header notification bell opens a compact modal, not a full screen route.
+  const bell = $('notificationBell');
+  if (bell) {
+    const modal = document.createElement('div');
+    modal.id = 'fundbNotificationsModal';
+    modal.className = 'fundb-modal';
+    modal.hidden = true;
+    modal.innerHTML = '<section class="fundb-modal-card" role="dialog" aria-modal="true" aria-labelledby="fundbNoticeTitle"><div class="row"><h2 id="fundbNoticeTitle">Notifications</h2><button type="button" class="ghost" data-close-notices aria-label="Close notifications">×</button></div><p class="muted">There are no verified FundB announcements yet. Important updates will appear here when the notification service is ready.</p><span class="pill">NO NEW UPDATES</span></section>';
+    document.body.append(modal);
+    bell.addEventListener('click', () => { modal.hidden = false; modal.querySelector('[data-close-notices]')?.focus(); });
+    modal.addEventListener('click', event => { if (event.target === modal || event.target.closest('[data-close-notices]')) modal.hidden = true; });
+    document.addEventListener('keydown', event => { if (event.key === 'Escape' && !modal.hidden) modal.hidden = true; });
+  }
+
+  // Dismissible preview banner and platform install prompt. The repository
+  // already has a manifest and service worker; this connects the install UI.
+  const header = app.querySelector('header');
+  if (header) {
+    const banner = document.createElement('div');
+    banner.id = 'fundbInstallBanner';
+    banner.className = 'fundb-install-banner';
+    banner.innerHTML = '<span>Install FundB on your home screen for a full-screen app experience.</span><button type="button" class="secondary" id="fundbInstallBtn">Install app</button><button type="button" class="ghost" id="fundbInstallDismiss" aria-label="Dismiss install banner">×</button>';
+    header.insertAdjacentElement('afterend', banner);
+    let installPrompt = null;
+    const installButton = $('fundbInstallBtn');
+    window.addEventListener('beforeinstallprompt', event => {
+      event.preventDefault();
+      installPrompt = event;
+      banner.hidden = false;
+      installButton.textContent = 'Install app';
+    });
+    const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    if (isIos && !window.matchMedia('(display-mode: standalone)').matches) {
+      banner.hidden = false;
+      installButton.textContent = 'How to install';
+    } else banner.hidden = true;
+    installButton.addEventListener('click', async () => {
+      if (installPrompt) {
+        installPrompt.prompt();
+        await installPrompt.userChoice;
+        installPrompt = null;
+        banner.hidden = true;
+      } else if (isIos) {
+        alert('In Safari, tap Share, then choose Add to Home Screen.');
+      } else {
+        alert('Open your browser menu and choose Install app or Add to Home screen when available.');
+      }
+    });
+    $('fundbInstallDismiss').addEventListener('click', () => { banner.hidden = true; });
+  }
+
+  // Squad share uses the native Android share sheet where supported.
+  const inviteCard = $('referral')?.querySelector('.card');
+  if (inviteCard && !$('fundbShareInviteBtn')) {
+    const actions = document.createElement('div');
+    actions.className = 'invite-share-actions';
+    actions.innerHTML = '<button type="button" class="secondary" id="fundbShareInviteBtn">Share invite link</button><button type="button" class="ghost" id="fundbCopyInviteBtn">Copy invite link</button>';
+    inviteCard.append(actions);
+    $('fundbCopyInviteBtn').addEventListener('click', () => $('copyBtn')?.click());
+    $('fundbShareInviteBtn').addEventListener('click', async () => {
+      const code = $('refCode')?.textContent?.trim() || '';
+      if (!/^FB[A-Z0-9]{8}$/.test(code)) { window.toast?.('Your invitation code is not ready yet.'); return; }
+      const url = location.origin + location.pathname + '?ref=' + encodeURIComponent(code);
+      const message = 'Join me on FundB — a free global learning and community preview. Use my invitation code ' + code + ': ' + url + ' Preview only; no cash value.';
+      if (navigator.share) {
+        try { await navigator.share({ title:'Join FundB', text:message, url }); }
+        catch (error) { if (error?.name !== 'AbortError') window.toast?.('Sharing was not completed. You can copy the invite link instead.'); }
+      } else {
+        try { await navigator.clipboard.writeText(message); window.toast?.('Invite message copied. Paste it into your preferred app.'); }
+        catch (_) { window.toast?.('Copy is unavailable in this browser.'); }
+      }
+    });
+  }
+
+  // Add safe preview-only wallet action affordances.
+  const walletCard = $('wallet')?.querySelector('.card:nth-of-type(2)');
+  if (walletCard && !walletCard.querySelector('.wallet-actions')) {
+    const actions = document.createElement('div');
+    actions.className = 'wallet-actions';
+    actions.innerHTML = '<button type="button" class="ghost" disabled title="Receive is disabled until a verified wallet service is launched">Receive</button><button type="button" class="ghost" disabled title="Send is disabled until secure transaction signing is available">Send</button><button type="button" class="ghost" disabled title="History is not active in preview">History</button>';
+    walletCard.insertBefore(actions, walletCard.querySelector('.feature-list'));
+  }
+
+  // Put the daily preview check-in on the dashboard, distinct from mining.
+  const home = $('home');
+  if (home && !$('fundbCheckinBtn')) {
+    const card = document.createElement('div');
+    card.className = 'card checkin-card';
+    card.innerHTML = '<div class="row"><div><span class="eyebrow">DAILY PARTICIPATION</span><h2>24-hour Preview Check-In</h2></div><span class="pill">NO CASH VALUE</span></div><p class="muted">Check in once every 24 hours to record your participation streak. This does not start mining or create FUNDB rewards.</p><button type="button" class="primary full" id="fundbCheckinBtn">Start 24h Preview Check-In</button><p class="checkin-status" id="fundbCheckinStatus" role="status">Checking your saved participation record…</p>';
+    const metrics = home.querySelector('.dashboard-metrics');
+    if (metrics) metrics.insertAdjacentElement('afterend', card);
+  }
+
+  // Game best-score badges are saved on this device, without inventing token rewards.
+  const gamesPage = $('games');
+  if (gamesPage) {
+    const signalPanel = gamesPage.querySelector('.game-panel');
+    const memoryPanel = gamesPage.querySelectorAll('.game-panel')[1];
+    const signalBest = document.createElement('span');
+    signalBest.className = 'best-score'; signalBest.id = 'signalBestScore'; signalBest.textContent = 'Best score · 0';
+    const memoryBest = document.createElement('span');
+    memoryBest.className = 'best-score'; memoryBest.id = 'memoryBestScore'; memoryBest.textContent = 'Best · — moves';
+    signalPanel?.querySelector('.game-score-row')?.append(signalBest);
+    memoryPanel?.querySelector('.game-score-row')?.append(memoryBest);
+    try {
+      signalBest.textContent = 'Best score · ' + (localStorage.getItem('fundb_signal_best_v1') || '0');
+      memoryBest.textContent = 'Best · ' + (localStorage.getItem('fundb_memory_best_v1') || '—') + ' moves';
+    } catch (_) {}
+  }
+
+  // Persist check-in count and timestamp in the authenticated Appwrite account
+  // preferences (server-side account data); no new database table or schema is assumed.
+  const client = new Client().setEndpoint('https://nyc.cloud.appwrite.io/v1').setProject('6aedc1580001af2161b0');
+  const account = new Account(client);
+  const checkinButton = $('fundbCheckinBtn');
+  const checkinStatus = $('fundbCheckinStatus');
+  let checkinRecord = { count:0, lastAt:0 };
+  const paintCheckin = () => {
+    if ($('streak')) $('streak').textContent = String(checkinRecord.count || 0);
+    if (!checkinButton || !checkinStatus) return;
+    const elapsed = Date.now() - Number(checkinRecord.lastAt || 0);
+    const remaining = 86400000 - elapsed;
+    if (checkinRecord.lastAt && remaining > 0) {
+      checkinButton.disabled = true;
+      checkinButton.textContent = 'Next check-in available in ' + Math.floor(remaining/3600000) + 'h ' + Math.floor((remaining%3600000)/60000) + 'm';
+      checkinStatus.textContent = 'Last saved: ' + new Date(checkinRecord.lastAt).toLocaleString() + '. Your next check-in opens after 24 hours.';
+    } else {
+      checkinButton.disabled = false;
+      checkinButton.textContent = 'Start 24h Preview Check-In';
+      checkinStatus.textContent = checkinRecord.count ? 'Your preview streak is ' + checkinRecord.count + '. Your next check-in is ready.' : 'No check-in recorded yet. Start your first 24-hour preview check-in.';
+    }
+  };
+  const loadCheckin = async () => {
+    try {
+      const user = await account.get();
+      const prefs = user.prefs || {};
+      const saved = prefs.fundbPreviewCheckIn || {};
+      checkinRecord = { count:Number(saved.count || 0), lastAt:Number(saved.lastAt || 0) };
+      paintCheckin();
+    } catch (_) {
+      if (checkinStatus) checkinStatus.textContent = 'Sign in to save a preview check-in to your FundB account.';
+      if (checkinButton) checkinButton.disabled = true;
+    }
+  };
+  checkinButton?.addEventListener('click', async () => {
+    checkinButton.disabled = true;
+    checkinStatus.textContent = 'Saving your check-in securely…';
+    try {
+      const user = await account.get();
+      const prefs = user.prefs || {};
+      const previous = prefs.fundbPreviewCheckIn || {};
+      const previousAt = Number(previous.lastAt || 0);
+      if (previousAt && Date.now() - previousAt < 86400000) {
+        checkinRecord = { count:Number(previous.count || 0), lastAt:previousAt };
+        paintCheckin();
+        return;
+      }
+      const nextCount = previousAt && Date.now() - previousAt <= 172800000 ? Number(previous.count || 0) + 1 : 1;
+      const next = { count:nextCount, lastAt:Date.now() };
+      await account.updatePrefs({ ...prefs, fundbPreviewCheckIn:next });
+      checkinRecord = next;
+      paintCheckin();
+      window.toast?.('Preview check-in saved!');
+    } catch (error) {
+      checkinButton.disabled = false;
+      checkinStatus.textContent = error?.message || 'Could not save your check-in. Please try again.';
+    }
+  });
+  loadCheckin();
+  window.addEventListener('fundb-auth-ready', loadCheckin);
+
+  // Keep the five primary tabs visible for signed-in sessions only.
+  const syncBottomNav = () => {
+    if (!bottom) return;
+    bottom.hidden = $('appShell')?.hidden !== false;
+  };
+  syncBottomNav();
+  new MutationObserver(syncBottomNav).observe(app, { attributes:true, attributeFilter:['hidden'] });
+
+  // Keep the streak display from being overwritten by the legacy preview renderer.
+  const originalText = $('streak')?.textContent;
+  if ($('streak')) $('streak').textContent = originalText || '0';
+  const renderScripts = Array.from(document.scripts).filter(script => !script.src && script.textContent.includes("function render(){settle();"));
+  if (renderScripts.length) {
+    // The legacy renderer runs once per second; intercept only its zero placeholder assignment.
+    renderScripts.forEach(script => {
+      script.textContent = script.textContent.replace("$('streak').textContent='0';", "/* preview check-in counter is Appwrite-backed */");
+    });
+  }
+
+  // Track best scores when a round finishes / memory board is solved.
+  const signalStatus = $('signalStatus');
+  const memoryStatus = $('memoryStatus');
+  const signalBest = $('signalBestScore');
+  const memoryBest = $('memoryBestScore');
+  if (signalStatus && signalBest) {
+    new MutationObserver(() => {
+      const match = signalStatus.textContent.match(/Your score:\s*(\d+)/);
+      if (!match) return;
+      const score = Number(match[1]);
+      try {
+        const best = Math.max(Number(localStorage.getItem('fundb_signal_best_v1') || 0), score);
+        localStorage.setItem('fundb_signal_best_v1', String(best));
+        signalBest.textContent = 'Best score · ' + best;
+      } catch (_) {}
+    }).observe(signalStatus, { childList:true, characterData:true, subtree:true });
+  }
+  if (memoryStatus && memoryBest) {
+    new MutationObserver(() => {
+      const match = memoryStatus.textContent.match(/All pairs found in\s*(\d+)\s*moves/);
+      if (!match) return;
+      const moves = Number(match[1]);
+      try {
+        const previous = Number(localStorage.getItem('fundb_memory_best_v1') || 0);
+        const best = previous ? Math.min(previous, moves) : moves;
+        localStorage.setItem('fundb_memory_best_v1', String(best));
+        memoryBest.textContent = 'Best · ' + best + ' moves';
+      } catch (_) {}
+    }).observe(memoryStatus, { childList:true, characterData:true, subtree:true });
+  }
+
+  // Toast notifications when profile settings are saved.
+  const profileStatus = $('profileSaveStatus');
+  if (profileStatus) new MutationObserver(() => {
+    if (/saved to your Appwrite account/i.test(profileStatus.textContent)) window.toast?.('Profile details saved!');
+  }).observe(profileStatus, { childList:true, characterData:true, subtree:true });
+
+  // Keep avatar initials visible by default; never request an image from an empty src.
+  ['profileAvatarImage','profileAvatarPreview'].forEach(id => {
+    const image = $(id);
+    if (image && (!image.getAttribute('src') || image.getAttribute('src') === location.origin + '/')) {
+      image.removeAttribute('src');
+      image.hidden = true;
+    }
+  });
+})();
+</script>
+
 </body></html>
