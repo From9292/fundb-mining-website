@@ -49,6 +49,9 @@ function completeMainMiningCycle({ consecutiveDays = 0, lastClaimAt = null, sess
   let previousStreak = streak;
   if (lastClaimAt) {
     const lastClaim = validDate(lastClaimAt, 'lastClaimAt');
+    if (sessionStart.getTime() < lastClaim.getTime()) {
+      return { accepted: false, code: 'SESSION_STARTED_BEFORE_PREVIOUS_CLAIM' };
+    }
     const startDeadline = lastClaim.getTime() + NEXT_SESSION_START_WINDOW_MS;
     if (sessionStart.getTime() > startDeadline) previousStreak = 0;
   } else {
