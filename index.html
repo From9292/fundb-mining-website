@@ -1628,6 +1628,15 @@ import { Client, Account } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+e
     });
   }
 
+  // Add the BNB Smart Chain testnet label to the preview wallet.
+  const walletOverview = $('wallet')?.querySelector('.card');
+  if (walletOverview && !walletOverview.querySelector('.wallet-network-badge')) {
+    const networkBadge = document.createElement('span');
+    networkBadge.className = 'pill wallet-network-badge';
+    networkBadge.textContent = 'BNB SMART CHAIN · TESTNET';
+    walletOverview.insertBefore(networkBadge, walletOverview.querySelector('h2'));
+  }
+
   // Add safe preview-only wallet action affordances.
   const walletCard = $('wallet')?.querySelector('.card:nth-of-type(2)');
   if (walletCard && !walletCard.querySelector('.wallet-actions')) {
@@ -1729,7 +1738,9 @@ import { Client, Account } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+e
   // Keep the five primary tabs visible for signed-in sessions only.
   const syncBottomNav = () => {
     if (!bottom) return;
-    bottom.hidden = $('appShell')?.hidden !== false;
+    const signedIn = $('appShell')?.hidden === false;
+    bottom.hidden = !signedIn;
+    if (signedIn) loadCheckin();
   };
   syncBottomNav();
   new MutationObserver(syncBottomNav).observe(app, { attributes:true, attributeFilter:['hidden'] });
@@ -1787,6 +1798,27 @@ import { Client, Account } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+e
   if (profileStatus) new MutationObserver(() => {
     if (/saved to your Appwrite account/i.test(profileStatus.textContent)) window.toast?.('Profile details saved!');
   }).observe(profileStatus, { childList:true, characterData:true, subtree:true });
+
+  // Show the referral total and attribution status on the Squad screen.
+  const squadStats = document.createElement('div');
+  squadStats.className = 'card';
+  squadStats.innerHTML = '<span class="eyebrow">SQUAD OVERVIEW</span><div class="grid"><div class="stat"><span class="eyebrow">TOTAL REFERRALS</span><strong id="squadReferralCount">0</strong></div><div class="stat"><span class="eyebrow">ATTRIBUTION</span><strong id="squadReferralStatus">Checking…</strong></div></div>';
+  $('referral')?.append(squadStats);
+  const cloudReferralCount = $('cloudReferrals');
+  if (cloudReferralCount) new MutationObserver(() => {
+    $('squadReferralCount').textContent = cloudReferralCount.textContent || '0';
+  }).observe(cloudReferralCount, { childList:true, characterData:true, subtree:true });
+  const cloudReferralState = $('cloudReferralStatus');
+  if (cloudReferralState) new MutationObserver(() => {
+    const linked = /linked to an inviter/i.test(cloudReferralState.textContent);
+    $('squadReferralStatus').textContent = linked ? 'Linked' : 'Not linked';
+  }).observe(cloudReferralState, { childList:true, characterData:true, subtree:true });
+
+  // Add privacy and terms to the secondary drawer without restoring duplicate pages.
+  const drawerLinks = document.createElement('div');
+  drawerLinks.className = 'community-hub-drawer-card';
+  drawerLinks.innerHTML = '<b>Policies & transparency</b><p><a href="./privacy.html">Privacy Notice</a> · <a href="./terms.html">Terms of Use</a></p>';
+  $('fundbDrawerNav')?.append(drawerLinks);
 
   // Keep inviter-link feedback visible in Squad while preserving its Appwrite handler.
   const authStatus = $('authStatus');
