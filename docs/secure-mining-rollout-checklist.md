@@ -40,6 +40,19 @@ Create these new TablesDB tables only after the existing database and table IDs 
 
 The requested withdrawal rule needs a product decision before implementation: seven consecutive qualifying cycles means a broken streak resets eligibility; seven cumulative cycles means the total never resets. Store both `consecutiveDays` and `totalQualifiedCycles` so the rule can be applied unambiguously.
 
+## Withdrawal eligibility — confirmed product rule
+
+The owner has confirmed that withdrawal qualification requires an uninterrupted seven-day main-mining streak. This is not a cumulative seven-session counter.
+
+- A qualifying day is earned only when the user's main FUNDB mining 24-hour session is completed and successfully claimed by the server.
+- The user must complete seven qualifying main-mining days consecutively. A missed required mining day or an incomplete/expired cycle breaks the streak; the server resets consecutiveDays to 0. The user must then build a new seven-day streak from the beginning.
+- Other missions, referrals, community activities, and other in-app tasks may add earnings to the user's balance, including earnings above 21 FUNDB, but they never count as a main-mining day and cannot substitute for the seven-day streak.
+- A user who earns at least 21 FUNDB from other tasks but does not complete the uninterrupted seven-day main-mining streak is not eligible for that week's withdrawal.
+- Once seven consecutive main-mining days are completed, the user may request one withdrawal in that weekly eligibility period only if the server-confirmed available balance is at least 21 FUNDB.
+- After a successful weekly withdrawal, the same seven-day streak cannot be reused for another withdrawal. A new seven-day qualifying streak is required for the next weekly withdrawal. The balance check and weekly-eligibility consumption must be atomic and idempotent.
+- The server must define and enforce the daily cycle boundary using UTC/server time. A missed required cycle resets the streak; browser time, local timezone changes, repeated requests, or client-side edits must not preserve or restore it.
+- totalQualifiedCycles may remain as lifetime analytics only. It must never grant withdrawal eligibility.
+
 ## Server-side invariants
 
 1. Derive user identity only from Appwrite's verified JWT; ignore user IDs supplied in request bodies.
@@ -51,7 +64,7 @@ The requested withdrawal rule needs a product decision before implementation: se
 7. A claim is accepted only after server time reaches the saved session end time.
 8. Make claims idempotent and concurrency-safe. A repeated request must never credit twice.
 9. Commit the balance update, cycle counters, session reset, and audit event atomically using a TablesDB transaction.
-10. For withdrawals, reserve/debit funds and create the request atomically; reconcile a broadcast failure without marking the request SENT.
+10. For withdrawals, require consecutiveDays >= 7 and available balance >= 21 FUNDB; other task earnings count toward the balance but never toward the mining streak. Reserve/debit funds, consume the weekly eligibility, and create the request atomically; reconcile a broadcast failure without marking the request SENT.
 11. Treasury signing credentials belong only in protected Appwrite Function environment variables. Never expose them to the PWA or GitHub.
 12. Do not return a successful payout result until the signed transaction is broadcast and a transaction hash is available.
 
@@ -81,6 +94,10 @@ The requested withdrawal rule needs a product decision before implementation: se
 - Claim before expiry is rejected; duplicate and concurrent claims credit exactly once.
 - Server restarts and browser clock changes do not change eligibility.
 - Audit rows cannot be updated/deleted by users.
+- A completed seven-day streak with balance below 21 FUNDB is not withdrawable; additional task earnings may raise the balance to the threshold without changing the streak.
+- Seven total cycles with any missed day do not qualify; the missed day resets the consecutive streak.
+- Task/referral earnings without seven consecutive main-mining days do not qualify.
+- A seven-day streak can be consumed for only one weekly withdrawal; duplicate/concurrent requests cannot reuse it.
 - Withdrawal below the threshold, wrong chain, malformed address, insufficient balance, duplicate request, RPC failure, and broadcast timeout are handled safely.
 - A successful testnet withdrawal has a verifiable chain transaction and matching audit/request records.
 - Mobile layout, dashboard navigation, sign-in, referrals, and missions are regression-tested.
