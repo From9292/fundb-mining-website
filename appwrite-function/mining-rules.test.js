@@ -151,3 +151,28 @@ test('future-dated withdrawal timestamp fails closed', () => {
   assert.equal(result.weeklyWindowPassed, false);
   assert.equal(result.eligible, false);
 });
+
+
+test('claim rejects a future-dated previous claim even if the session duration elapsed', () => {
+  const result = rules.completeMainMiningCycle({
+    consecutiveDays: 3,
+    lastClaimAt: at('2026-01-03T00:00:00.001Z'),
+    sessionStartTime: at('2026-01-02T00:00:00.000Z'),
+    now: at('2026-01-03T00:00:00.000Z')
+  });
+  assert.deepEqual(result, { accepted: false, code: 'LAST_CLAIM_IN_FUTURE' });
+});
+
+test('a mining cycle becomes claimable at exactly 24 hours, not earlier', () => {
+  const start = at('2026-01-01T00:00:00.000Z');
+  const early = rules.completeMainMiningCycle({
+    sessionStartTime: start,
+    now: at('2026-01-01T23:59:59.999Z')
+  });
+  const exact = rules.completeMainMiningCycle({
+    sessionStartTime: start,
+    now: at('2026-01-02T00:00:00.000Z')
+  });
+  assert.equal(early.accepted, false);
+  assert.equal(exact.accepted, true);
+});
