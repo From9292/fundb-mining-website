@@ -1910,14 +1910,155 @@ import { Client, Account } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+e
     if (authStatus.textContent.trim()) inviterStatus.textContent = authStatus.textContent.trim();
   }).observe(authStatus, { childList:true, characterData:true, subtree:true });
 
-  // Keep avatar initials visible by default; never request an image from an empty src.
-  ['profileAvatarImage','profileAvatarPreview'].forEach(id => {
-    const image = $(id);
-    if (image && (!image.getAttribute('src') || image.getAttribute('src') === location.origin + '/')) {
-      image.removeAttribute('src');
-      image.hidden = true;
-    }
+
+  // Keep every destination as an isolated full-screen app view. Hidden legacy
+  // sections remain in the DOM only where existing integrations still depend on their IDs.
+  document.querySelectorAll('#appShell main > section').forEach(section => {
+    section.classList.add('app-view');
+    if (section.id !== 'home') section.hidden = true;
   });
+
+  // Compact Bee-style Squad and streak summary, using only verified account data.
+  const squadSummary = document.createElement('section');
+  squadSummary.className = 'squad-summary';
+  squadSummary.setAttribute('aria-label','Squad and membership summary');
+  squadSummary.innerHTML = '<div class="squad-invite-strip"><span class="squad-mini-icon" aria-hidden="true">♧</span><span class="squad-invite-copy">Invite 1 friend to grow your Squad</span><button type="button" class="primary" id="squadInviteNow">Invite Now ›</button></div><div class="squad-summary-grid"><button type="button" class="squad-mini-card" id="membershipSummaryCard"><span class="squad-mini-icon" aria-hidden="true">✓</span><span class="squad-mini-copy"><strong id="membershipDays">— days</strong><small>⛏ 0 completed sessions</small></span><span class="squad-mini-arrow">›</span></button><button type="button" class="squad-mini-card" id="teamSummaryCard"><span class="squad-ping" id="squadPing">⏰ PING</span><span class="squad-mini-icon" aria-hidden="true">♧</span><span class="squad-mini-copy"><strong>Team</strong><small id="teamSummaryCount">0 referrals</small></span><span class="squad-mini-arrow">›</span></button></div>';
+  const adCard = home?.querySelector('.ad-separation-card');
+  if (home && adCard && !home.querySelector('.squad-summary')) home.insertBefore(squadSummary,adCard);
+  const openSquad = () => window.showTab?.('referral');
+  $('squadInviteNow')?.addEventListener('click',openSquad);
+  $('membershipSummaryCard')?.addEventListener('click',openSquad);
+  $('teamSummaryCard')?.addEventListener('click',openSquad);
+  $('squadPing')?.addEventListener('click',event => {
+    event.stopPropagation();
+    window.alert('Reminder pings are not active yet. FundB will enable them when the verified notification service is ready.');
+  });
+  const paintMembership = createdAt => {
+    const target=$('membershipDays');
+    if(!target)return;
+    const joined=Date.parse(createdAt||'');
+    target.textContent=Number.isFinite(joined)?Math.max(0,Math.floor((Date.now()-joined)/86400000))+' days':'— days';
+  };
+  paintMembership('');
+
+  // Preview-only daily wheel. It stores a local cooldown and never credits FUNDB,
+  // cash, wallet assets or server-side rewards.
+  const gamesPage=$('games');
+  const spinLabels=['+5 Preview Pts','+15 Preview Pts','+2x Streak Shield','+10 Skill Gems','+25 Preview Pts','+15% Preview Boost','+50 Skill Gems','Try Again Tomorrow'];
+  if(gamesPage&&!$('fundbDailySpin')){
+    const spin=document.createElement('section');
+    spin.id='fundbDailySpin';
+    spin.className='spin-card';
+    spin.innerHTML='<span class="eyebrow">FREE · PREVIEW PARTICIPATION</span><h2>Daily Community Spin</h2><p class="muted">Spin the free wheel once every 24 hours for preview bonus points and streak boosts!</p><div class="spin-wheel-wrap"><span class="spin-pointer" aria-hidden="true"></span><div class="spin-wheel" id="fundbSpinWheel" role="img" aria-label="Eight segment preview reward wheel"></div><button class="spin-hub" type="button" tabindex="-1" aria-hidden="true">FUNDB</button></div><button type="button" class="primary spin-action" id="fundbSpinButton">Spin for Free!</button><p class="spin-status" id="fundbSpinStatus" role="status">One free preview spin every 24 hours.</p><p class="muted">Preview-only display. These items do not add to your FUNDB balance, have no cash value and are not withdrawable. The daily limit is stored on this device and is not a server-verified reward.</p>';
+    const firstGame=gamesPage.querySelector('.game-panel');
+    if(firstGame)gamesPage.insertBefore(spin,firstGame);else gamesPage.append(spin);
+    const wheel=$('fundbSpinWheel');
+    spinLabels.forEach((label,index)=>{
+      const item=document.createElement('span');
+      item.className='spin-label';
+      const angle=index*45;
+      item.textContent=label;
+      item.style.transform='rotate('+angle+'deg) translateY(-103px) rotate('+(-angle)+'deg)';
+      wheel.append(item);
+    });
+    const key='fundb_daily_spin_v1';
+    const day=86400000;
+    let savedSpin={lastAt:0,result:''};
+    try{savedSpin=JSON.parse(localStorage.getItem(key)||'{}')||savedSpin;}catch(_){}
+    let spinning=false;
+    const paintSpin=()=>{
+      const left=day-(Date.now()-Number(savedSpin.lastAt||0));
+      const button=$('fundbSpinButton'),status=$('fundbSpinStatus');
+      if(!button||!status)return;
+      if(savedSpin.lastAt&&left>0){
+        button.disabled=true;
+        const h=Math.floor(left/3600000),m=Math.floor((left%3600000)/60000),sec=Math.floor((left%60000)/1000);
+        button.textContent='Next free spin in '+String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0');
+        status.textContent='Today’s preview result: '+(savedSpin.result||'Spin completed')+'. Your next free spin opens after 24 hours.';
+      }else{
+        button.disabled=spinning;
+        button.textContent='Spin for Free!';
+        status.textContent='Your free daily preview spin is ready.';
+      }
+    };
+    $('fundbSpinButton')?.addEventListener('click',()=>{
+      if(spinning||Date.now()-Number(savedSpin.lastAt||0)<day)return;
+      spinning=true;
+      const resultIndex=Math.floor(Math.random()*spinLabels.length);
+      const result=spinLabels[resultIndex];
+      const turns=5+Math.floor(Math.random()*3);
+      wheel.style.transform='rotate('+(turns*360+resultIndex*45)+'deg)';
+      $('fundbSpinButton').disabled=true;
+      $('fundbSpinButton').textContent='Spinning…';
+      $('fundbSpinStatus').textContent='Your preview wheel is spinning…';
+      window.setTimeout(()=>{
+        savedSpin={lastAt:Date.now(),result};
+        try{localStorage.setItem(key,JSON.stringify(savedSpin));}catch(_){}
+        spinning=false;
+        paintSpin();
+        $('fundbSpinStatus').textContent='Your preview result: '+result+'. Display-only; no FUNDB balance or cash value is added.';
+        window.toast?.('Daily preview spin completed!');
+      },4300);
+    });
+    paintSpin();
+    window.setInterval(paintSpin,1000);
+  }
+
+  // Quick launch from Tasks, without duplicating the wheel or its cooldown.
+  const tasksPage=$('tasks');
+  const moreWays=tasksPage?.querySelector(':scope > .card:last-child');
+  if(moreWays&&!$('fundbSpinQuickLink')){
+    const quick=document.createElement('div');
+    quick.id='fundbSpinQuickLink';
+    quick.className='spin-quicklink';
+    quick.innerHTML='<span class="feature-icon" aria-hidden="true">◉</span><span class="spin-quick-copy"><b>Daily Community Spin</b><small>Open the free 24-hour preview wheel in Play. Display-only items; no cash or token rewards.</small></span><button type="button" class="secondary">Open ›</button>';
+    quick.querySelector('button').addEventListener('click',()=>window.showTab?.('games'));
+    moreWays.append(quick);
+  }
+
+  // Count only referrals already returned by the existing Appwrite profile.
+  const teamCount=$('teamSummaryCount');
+  const referralCount=$('cloudReferrals');
+  if(referralCount&&teamCount){
+    const syncTeam=()=>{const value=Number((referralCount.textContent||'').replace(/[^0-9]/g,''));teamCount.textContent=(Number.isFinite(value)?value:0)+' referrals';};
+    syncTeam();
+    new MutationObserver(syncTeam).observe(referralCount,{childList:true,characterData:true,subtree:true});
+  }
+
+  // Resolve uploaded avatars only. A homepage URL or empty image must never
+  // replace the gold F fallback avatar.
+  const headerAvatar=$('profileAvatarButton');
+  const syncAvatar=()=>{
+    const image=$('profileAvatarImage');
+    if(!image||!headerAvatar)return;
+    const src=image.getAttribute('src')||'';
+    let valid=!!src;
+    try{
+      if(src){
+        const parsed=new URL(src,location.href);
+        if(parsed.origin===location.origin&&parsed.pathname==='/')valid=false;
+      }
+    }catch(_){valid=false;}
+    if(!valid){image.removeAttribute('src');image.hidden=true;headerAvatar.classList.remove('has-photo');}
+    else{image.hidden=false;headerAvatar.classList.add('has-photo');}
+  };
+  syncAvatar();
+  const headerAvatarImage=$('profileAvatarImage');
+  if(headerAvatarImage){
+    new MutationObserver(syncAvatar).observe(headerAvatarImage,{attributes:true,attributeFilter:['src','hidden']});
+    headerAvatarImage.addEventListener('error',()=>{headerAvatarImage.removeAttribute('src');headerAvatarImage.hidden=true;headerAvatar?.classList.remove('has-photo');});
+  }
+  const profilePreview=$('profileAvatarPreview');
+  if(profilePreview){
+    const syncPreview=()=>{
+      const src=profilePreview.getAttribute('src')||'';
+      if(!src){profilePreview.hidden=true;$('profileAvatarPlaceholder')?.removeAttribute('hidden');}
+      else{profilePreview.hidden=false;$('profileAvatarPlaceholder')?.setAttribute('hidden','');}
+    };
+    syncPreview();
+    new MutationObserver(syncPreview).observe(profilePreview,{attributes:true,attributeFilter:['src','hidden']});
+    profilePreview.addEventListener('error',()=>{profilePreview.removeAttribute('src');profilePreview.hidden=true;$('profileAvatarPlaceholder')?.removeAttribute('hidden');});
+  }
 })();
 </script>
 
