@@ -86,3 +86,24 @@ test('invalid server timestamps fail closed', () => {
     now: at('2026-01-02T00:00:00.000Z')
   }), { code: 'INVALID_MINING_TIMESTAMP' });
 });
+
+test('a new session cannot overlap the previous claimed session', () => {
+  const result = rules.completeMainMiningCycle({
+    consecutiveDays: 2,
+    lastClaimAt: at('2026-01-04T00:00:00.000Z'),
+    sessionStartTime: at('2026-01-03T23:59:59.999Z'),
+    now: at('2026-01-05T00:00:00.000Z')
+  });
+  assert.deepEqual(result, { accepted: false, code: 'SESSION_STARTED_BEFORE_PREVIOUS_CLAIM' });
+});
+
+test('starting after the next-session deadline resets the streak before the next cycle', () => {
+  const result = rules.getSessionStartDecision({
+    consecutiveDays: 7,
+    lastClaimAt: at('2026-01-04T00:00:00.000Z'),
+    now: at('2026-01-05T00:00:00.001Z')
+  });
+  assert.equal(result.allowed, true);
+  assert.equal(result.consecutiveDays, 0);
+  assert.equal(result.streakReset, true);
+});
