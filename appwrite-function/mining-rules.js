@@ -26,6 +26,9 @@ function getSessionStartDecision({ consecutiveDays = 0, lastClaimAt = null, now 
   }
 
   const lastClaim = validDate(lastClaimAt, 'lastClaimAt');
+  if (lastClaim.getTime() > currentTime.getTime()) {
+    return { allowed: false, consecutiveDays: 0, streakReset: true, reason: 'LAST_CLAIM_IN_FUTURE' };
+  }
   const deadline = new Date(lastClaim.getTime() + NEXT_SESSION_START_WINDOW_MS);
   if (currentTime.getTime() > deadline.getTime()) {
     return { allowed: true, consecutiveDays: 0, streakReset: true, reason: 'MISSED_NEXT_SESSION_WINDOW' };
@@ -67,24 +70,32 @@ function completeMainMiningCycle({ consecutiveDays = 0, lastClaimAt = null, sess
   };
 }
 
-function getWithdrawalEligibility({ consecutiveDays = 0, availableBalance = 0 }) {
+function getWithdrawalEligibility({ consecutiveDays = 0, availableBalance = 0, lastWeeklyWithdrawalAt = null, now = new Date() }) {
   const days = Number.isInteger(consecutiveDays) ? consecutiveDays : 0;
   const balance = Number(availableBalance);
   const validBalance = Number.isFinite(balance) && balance >= 0;
+  const currentTime = validDate(now, 'now');
+  let weeklyWindowPassed = true;
+  if (lastWeeklyWithdrawalAt) {
+    const lastWithdrawal = validDate(lastWeeklyWithdrawalAt, 'lastWeeklyWithdrawalAt');
+    weeklyWindowPassed = lastWithdrawal.getTime() <= currentTime.getTime() &&
+      currentTime.getTime() - lastWithdrawal.getTime() >= 7 * 24 * 60 * 60 * 1000;
+  }
 
   return {
-    eligible: days >= REQUIRED_CONSECUTIVE_DAYS && validBalance && balance >= MIN_WITHDRAWAL_FUNDB,
+    eligible: days >= REQUIRED_CONSECUTIVE_DAYS && validBalance && balance >= MIN_WITHDRAWAL_FUNDB && weeklyWindowPassed,
     streakComplete: days >= REQUIRED_CONSECUTIVE_DAYS,
     balanceSufficient: validBalance && balance >= MIN_WITHDRAWAL_FUNDB,
+    weeklyWindowPassed,
     requiredConsecutiveDays: REQUIRED_CONSECUTIVE_DAYS,
     minimumBalance: MIN_WITHDRAWAL_FUNDB
   };
 }
 
-function consumeWeeklyWithdrawal({ consecutiveDays = 0, availableBalance = 0, requestedAmount }) {
+function consumeWeeklyWithdrawal({ consecutiveDays = 0, availableBalance = 0, requestedAmount, lastWeeklyWithdrawalAt = null, now = new Date() }) {
   const amount = Number(requestedAmount);
   const balance = Number(availableBalance);
-  const eligibility = getWithdrawalEligibility({ consecutiveDays, availableBalance: balance });
+  const eligibility = getWithdrawalEligibility({ consecutiveDays, availableBalance: balance, lastWeeklyWithdrawalAt, now });
 
   if (!eligibility.eligible) {
     return { accepted: false, code: 'WITHDRAWAL_NOT_ELIGIBLE', eligibility };
