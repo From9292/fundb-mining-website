@@ -142,16 +142,32 @@ button,.btn{border-radius:14px;min-height:44px;font-size:13px;font-weight:850}
 .coming-card{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-height:132px;padding:14px;border-radius:17px;border:1px solid #303943;background:linear-gradient(145deg,#171e24,#10151a)}
 .coming-card b{font-size:13px}.coming-card small{font-size:10px;color:#aeb8c1;line-height:1.45}.coming-card .pill{margin-top:auto}
 .coming-icon{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:#3b321f;color:#ffe39a;font-size:18px}
-.fundb-drawer{position:fixed;inset:0;z-index:120;display:block}
-.fundb-drawer[hidden]{display:none}
-.drawer-scrim{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:0;background:#0009;backdrop-filter:blur(3px)}
-.drawer-panel{position:absolute;top:0;bottom:0;left:0;width:min(84vw,340px);overflow:auto;padding:18px 14px max(24px,env(safe-area-inset-bottom));background:linear-gradient(180deg,#182129,#0d1217);border-right:1px solid #655432;box-shadow:18px 0 44px #0009;animation:drawer-in .18s ease-out}
-@keyframes drawer-in{from{transform:translateX(-18px);opacity:.5}to{transform:translateX(0);opacity:1}}
-.drawer-heading{display:flex;align-items:center;justify-content:space-between;padding:4px 4px 15px;border-bottom:1px solid #35404a;color:#ffe39a;font-size:18px}
-.drawer-close{width:36px;height:36px;min-height:36px;padding:0;background:#252d33;color:#fff;font-size:24px}
-.drawer-nav{display:grid;gap:7px;padding:14px 0}
-.drawer-nav button{width:100%;min-height:46px;padding:10px 13px;text-align:left;border-radius:12px;background:#151d24;color:#d9e0e5;border:1px solid #303c46}
-.drawer-nav button.active{background:linear-gradient(110deg,#ffe39a,#c38b2b);color:#211807;border-color:#ffe39a}
+.fundb-drawer{position:fixed;inset:0;z-index:99999;display:block;background:#080d12f7;overscroll-behavior:contain}
+.fundb-drawer[hidden]{display:none!important}
+.drawer-scrim{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:0;background:#05080bd9;backdrop-filter:blur(8px)}
+.drawer-panel{position:absolute;inset:0;width:100%;max-width:none;height:100dvh;overflow-y:auto;overscroll-behavior:contain;padding:max(18px,env(safe-area-inset-top)) 16px max(28px,env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% -10%,#33414d 0,#111a22 48%,#090e13 100%);border:0;box-shadow:none;animation:drawer-in .2s ease-out}
+@keyframes drawer-in{from{opacity:.65;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.drawer-heading{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 2px 16px;border-bottom:1px solid #43505b;color:#ffe39a;font-size:20px;background:#111a22ee;backdrop-filter:blur(10px)}
+.drawer-heading small{display:block;color:#aeb8c1;font-size:10px;letter-spacing:1.2px;margin-top:4px}
+.drawer-close{width:46px;height:46px;min-height:46px;padding:0;background:#252f38;color:#fff;font-size:27px;border:1px solid #65717b}
+.drawer-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:18px 0 22px;max-width:900px;margin:0 auto}
+.directory-card{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-width:0;min-height:132px;padding:15px 12px;text-align:left;border-radius:20px;background:linear-gradient(145deg,#1b2630,#10171e);color:#f4f7fa;border:1px solid #43515d;box-shadow:0 12px 28px #0006;transition:transform .15s,border-color .15s}
+.directory-card:active{transform:scale(.98)}
+.directory-icon{flex:0 0 48px;width:48px;height:48px;border-radius:16px;display:grid;place-items:center;font-size:25px;font-weight:950;background:#342a18;color:#ffe39a;border:1px solid #806332}
+.directory-copy{display:flex;flex-direction:column;gap:5px;min-width:0}
+.directory-copy small{font-size:8px;letter-spacing:1px;font-weight:900;color:#aeb8c1}
+.directory-copy b{font-size:14px;line-height:1.2;font-weight:950}
+.directory-copy>span{font-size:10px;line-height:1.35;color:#b7c1c9}
+.directory-arrow{position:absolute;right:11px;top:10px;font-size:16px;color:#aeb8c1}
+.tone-violet .directory-icon{background:#2a2038;border-color:#7956a2;color:#dfc2ff}.tone-blue .directory-icon{background:#182b3c;border-color:#4a83b3;color:#a9d9ff}.tone-green .directory-icon{background:#183126;border-color:#478b67;color:#a4edbd}.tone-cyan .directory-icon{background:#173138;border-color:#478c96;color:#a8edf0}.tone-orange .directory-icon{background:#38271a;border-color:#a56c38;color:#ffd0a0}.tone-rose .directory-icon{background:#38202a;border-color:#98536c;color:#ffc1d1}
+.tone-violet{border-color:#6a4c8e}.tone-blue{border-color:#416d94}.tone-green{border-color:#3e7657}.tone-cyan{border-color:#3c7d86}.tone-orange{border-color:#8c6037}.tone-rose{border-color:#875067}
+.drawer-foot{max-width:900px;margin:0 auto;padding:14px 4px;color:#9da8b1;font-size:10px;line-height:1.5;border-top:1px solid #35404a}
+.return-to-mining-control{position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;gap:7px;width:auto;min-width:42px;height:38px;min-height:38px;margin:0 0 14px 0;padding:0 11px;border:1px solid #8b713c;border-radius:13px;background:#171e24;color:#ffe39a;font-size:20px;font-weight:900;line-height:1;box-shadow:0 3px 10px #0005;cursor:pointer}
+.return-to-mining-control:focus-visible{outline:2px solid #ffe39a;outline-offset:3px}
+.return-to-mining-label{font-size:10px;color:#d9c58e;margin-left:1px}
+main>section:not(#home){min-height:calc(100dvh - 92px);width:100%}
+@media(max-width:420px){.drawer-nav{gap:9px}.directory-card{min-height:124px;padding:12px 9px;gap:9px}.directory-icon{width:42px;height:42px;flex-basis:42px;font-size:22px}.directory-copy b{font-size:13px}.directory-copy>span{font-size:9px}}
+.return-to-mining-control{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;min-width:34px;min-height:34px;margin:0 0 12px 0;padding:0;border:1px solid #8b713c;border-radius:11px;background:#171e24;color:#ffe39a;font-size:21px;font-weight:900;line-height:1;box-shadow:0 3px 10px #0005;cursor:pointer}.return-to-mining-control:focus-visible{outline:2px solid #ffe39a;outline-offset:3px}.return-to-mining-label{font-size:10px;color:#aeb8c1;margin-left:8px;vertical-align:middle}
 .drawer-foot{padding:12px 4px;color:#9da8b1;font-size:10px;line-height:1.5;border-top:1px solid #35404a}
 body.drawer-open{overflow:hidden}
 #guardianGate{position:relative;inset:auto;z-index:1;overflow:visible;overscroll-behavior:auto;padding:0;background:transparent}
@@ -203,7 +219,22 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
 .orbit-link b{font-size:10px;letter-spacing:.1px}
 .orbit-green .orbit-icon{background:#14251d;border-color:#3e8d65;color:#8de1ac}.orbit-purple .orbit-icon{background:#241c2d;border-color:#74509b;color:#d8b5ff}.orbit-blue .orbit-icon{background:#14242d;border-color:#3e7896;color:#9edbff}
 @keyframes fundbFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
-.mining-command-card{position:relative;overflow:hidden;border:1px solid #9a773c;border-radius:28px;padding:19px 18px 16px;background:radial-gradient(circle at 50% 28%,#7b5b1d55,transparent 42%),linear-gradient(155deg,#24272a,#101419 68%,#211b10);box-shadow:0 20px 48px #0009,inset 0 1px #fff1}
+.mining-command-card{position:relative;overflow:hidden;border:1px solid #4c9b79;border-radius:30px;padding:20px 18px 18px;background:radial-gradient(ellipse at 50% 24%,#0f76534a,transparent 46%),radial-gradient(circle at 90% 0,#d8a94322,transparent 34%),linear-gradient(155deg,#0e2923,#101a1b 54%,#10151a);box-shadow:0 22px 56px #000b,0 0 0 1px #d4ad5526,inset 0 1px #e6d49a20}
+.mining-command-card:after{content:"";position:absolute;inset:10px;border:1px solid #d6b15b20;border-radius:23px;pointer-events:none}
+.mining-command-card>*{position:relative;z-index:1}
+.mining-visual{width:min(100%,340px);height:150px;margin:9px auto 0;display:block;filter:drop-shadow(0 10px 24px #05a87525)}
+.mining-ring{width:184px;height:184px;border:7px solid #c9a24c;outline:1px solid #4bc49a;outline-offset:5px;background:radial-gradient(circle at 42% 35%,#164b3a,#101b1a 70%);box-shadow:0 0 36px #20bd8c35,inset 0 0 32px #000b}
+.mining-ring .timer{font-size:29px;color:#f5d98e}
+.mining-card-top h2{font-size:clamp(20px,5vw,24px);letter-spacing:-.5px}
+.mining-balance-label{color:#b7d2c7}
+.mining-main-balance{color:#f3d68c;text-shadow:0 3px 18px #c99c3b38}
+.checkin-card{margin:8px 0 0;padding:9px 0 0;border:0!important;border-top:1px solid #d8bd7033!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+.checkin-card .row{align-items:center}
+.checkin-card h2{font-size:14px;margin:3px 0}
+.checkin-card>p.muted{font-size:10px;margin:5px 0 9px;color:#b8c9c2}
+#fundbCheckinBtn{min-height:68px;border-radius:19px;background:linear-gradient(112deg,#f8e5a9 0%,#e5b84e 42%,#bd842d 100%);border:1px solid #ffe8a5;color:#18251e;font-size:clamp(15px,4vw,18px);font-weight:1000;letter-spacing:.2px;box-shadow:0 9px 24px #d6a43c38,inset 0 1px #fff9}
+#fundbCheckinBtn:disabled{background:linear-gradient(112deg,#b9c8bd,#84978b);color:#1c2a23;opacity:.9;box-shadow:none}
+.checkin-status{font-size:10px!important;color:#d8c99f!important;text-align:center;margin:8px 0 0!important}
 .mining-command-card:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.34;background-image:linear-gradient(130deg,transparent 20%,#f6d17a13 50%,transparent 72%)}
 .mining-card-top,.mining-state-row{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px}
 .mining-card-top h2{font-size:18px;margin:4px 0 0}
@@ -273,6 +304,99 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
 .guardian-shell .notice b,.guardian-shell h2,.guardian-shell h3{font-weight:950}
 .dashboard-assistant{border-color:#536b5a;background:linear-gradient(145deg,#17251e,#11171a)}
 .dashboard-assistant h2{margin:4px 0}
+
+/* FundB five-tab information architecture and responsive app shell */
+#appShell main>section[hidden],#appShell main>section[hidden] *{display:none!important}
+#appShell main>section:not([hidden]){display:block}
+#appShell{overflow:visible}
+#appShell>header{display:flex;align-items:center}
+#appShell>header .logo{order:0}
+#appShell>header .header-brand{order:1}
+#appShell>header .header-spacer{order:2}
+#appShell>header>.pill{order:3}
+#appShell>header #notificationBell{order:4}
+#appShell>header #profileAvatarButton{order:5}
+#appShell>header .menu-toggle{order:6;margin-left:2px}
+.header-icon-button{width:38px;height:38px;min-height:38px;padding:0;border-radius:13px;background:#192129;border:1px solid #5c4a2a;color:#f7d98b;font-size:19px}
+.profile-avatar-button{width:38px;height:38px;min-height:38px;flex:0 0 38px;border-radius:50%;padding:0;overflow:hidden;display:grid;place-items:center;background:linear-gradient(145deg,#ffe39a,#bd8427);border:2px solid #f3d27b;color:#211707;font-size:16px;font-weight:950}
+.profile-avatar-button img{width:100%;height:100%;object-fit:cover}
+.bottom-nav{display:grid!important}
+.bottom-nav[hidden]{display:none!important}
+.bottom-nav:not([hidden]){display:grid!important}
+.bottom-nav button{min-width:0}
+.bottom-nav button .nav-icon{font-size:19px}
+#appShell main{padding-bottom:112px}
+#toast{top:calc(env(safe-area-inset-top) + 78px);bottom:auto;z-index:100100;background:#171d23;color:#ffe39a;border:1px solid #d7ad4c;border-radius:14px;box-shadow:0 12px 32px #000a;max-width:min(92%,520px)}
+#fundbNotificationsModal[hidden],#fundbInstallBanner[hidden]{display:none!important}
+.fundb-modal{position:fixed;inset:0;z-index:100000;background:#03070bd9;display:grid;place-items:start center;padding:calc(env(safe-area-inset-top) + 78px) 14px 24px;backdrop-filter:blur(8px)}
+.fundb-modal-card{width:min(100%,480px);border:1px solid #80612d;border-radius:22px;background:linear-gradient(150deg,#1c252d,#0e141a);padding:18px;box-shadow:0 18px 50px #000b}
+.fundb-modal-card h2{color:#ffe39a}
+.legacy-mining-lock{min-height:36px!important;width:auto!important;padding:7px 12px!important;border-radius:12px!important;font-size:10px!important;background:#1b2924!important;color:#c7d9cf!important;border:1px solid #537764!important;box-shadow:none!important}
+.fundb-preview-strip{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 11px;margin:0 0 10px;border:1px solid #705a30;border-radius:11px;background:#211b11;color:#f4d990;font-size:10px;font-weight:850;letter-spacing:.2px}
+.fundb-preview-strip button{min-height:28px;padding:3px 8px;background:transparent;color:#f4d990;font-size:17px}
+.orbit-shortcuts{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.orbit-link{min-height:82px!important;border-radius:17px!important}
+.fundb-modal-card{animation:fundb-modal-in .22s ease-out}
+@keyframes fundb-modal-in{from{opacity:.4;transform:translateY(-12px)}to{opacity:1;transform:translateY(0)}}
+.fundb-install-banner{position:relative;margin:0 auto 10px;width:min(100%,620px);padding:10px 14px;background:#1a211f;border-bottom:1px solid #66552f;display:flex;align-items:center;gap:10px}
+.fundb-install-banner span{flex:1;font-size:12px;color:#e8e3d5}
+.fundb-install-banner button{min-height:36px;padding:8px 12px}
+.checkin-card{border-color:#796039;background:radial-gradient(circle at 100% 0,#8c68262a,transparent 44%),linear-gradient(145deg,#20262b,#11161b)}
+.checkin-status{font-size:12px;color:#d5c79f;line-height:1.5}
+.best-score{display:inline-flex;align-items:center;gap:5px;border:1px solid #80612d;border-radius:99px;padding:5px 9px;color:#ffe39a;background:#292416;font-size:11px;font-weight:900}
+#referral .invite-share-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+#referral .inviter-link-card{border-color:#796039}
+#wallet .wallet-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+#wallet .wallet-actions button{font-size:11px;padding:10px 4px}
+.community-hub-drawer-card{margin:12px 0;padding:15px;border:1px solid #5f512f;border-radius:18px;background:linear-gradient(140deg,#202a2b,#141a20)}
+.community-hub-drawer-card b{display:block;color:#ffe39a;margin-bottom:5px}
+.community-hub-drawer-card p{margin:0;color:#b9c2ca;font-size:12px;line-height:1.5}
+#profile .profile-settings-entry{margin-top:12px}
+#profile #logoutBtn{margin-top:10px}
+#guardianSignOutBtn{display:none!important}
+#fundbAccountCompat{display:none!important}
+@media(max-width:390px){header{gap:6px;padding-left:9px;padding-right:9px}.header-brand .brand{font-size:17px}header>.pill{font-size:8px!important}.menu-toggle{width:34px;flex-basis:34px}.bottom-nav{width:96%;padding:6px}.bottom-nav button{font-size:9px}}
+
+
+/* Orbital visual treatment for the preview mining core */
+.mining-ring{position:relative;isolation:isolate;animation:fundb-core-breathe 5.5s ease-in-out infinite}
+.mining-ring:before{content:"";position:absolute;inset:-15px;border:1px dashed #d7ad4c88;border-radius:50%;pointer-events:none;animation:fundb-orbit-spin 28s linear infinite}
+.mining-ring:after{content:"";position:absolute;inset:-21px;border:1px solid #d7ad4c25;border-radius:50%;pointer-events:none;box-shadow:0 0 24px #e8b84b16}
+@keyframes fundb-orbit-spin{to{transform:rotate(360deg)}}
+@keyframes fundb-core-breathe{0%,100%{box-shadow:0 0 30px #e7b84a1e,inset 0 0 28px #0009}50%{box-shadow:0 0 48px #e7b84a3a,inset 0 0 34px #0009}}
+#tasks .coming-grid{grid-template-columns:1fr;gap:7px}
+#tasks .coming-card{min-height:unset;display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:8px;padding:10px 12px}
+#tasks .coming-card small{grid-column:2;grid-row:2}
+#tasks .coming-card .pill{grid-column:3;grid-row:1/3}
+
+
+/* Single-screen navigation and refined engagement widgets */
+#appShell main>section.app-view{display:none!important}#appShell main>section.app-view.active:not([hidden]){display:block!important}#appShell main>section.app-view[hidden]{display:none!important}
+#profileAvatarImage[hidden],#profileAvatarPreview[hidden]{display:none!important}.profile-avatar-button img{display:none;width:100%;height:100%;object-fit:cover;border-radius:50%}.profile-avatar-button.has-photo img{display:block}.profile-avatar-button.has-photo #profileAvatarInitial{display:none}.legacy-auth-compat{display:none!important}
+.squad-summary{width:min(100%,440px);margin:12px 0 14px;display:grid;gap:10px}.squad-invite-strip{height:56px}.squad-invite-strip{min-height:56px;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;border:1px solid #80632e;background:linear-gradient(105deg,#292315,#171b20)}.squad-invite-copy{flex:1;font-size:12px;font-weight:850;color:#f5e5b8}.squad-invite-strip button{min-height:36px;padding:8px 13px;white-space:nowrap}.squad-summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.squad-mini-card{position:relative;min-height:76px;height:76px;display:flex;align-items:center;gap:9px;padding:10px 11px;border:1px solid #39434a;border-radius:14px;background:linear-gradient(145deg,#1a2228,#10161b);overflow:hidden;text-align:left;color:#f6f4ee}.squad-mini-icon{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border-radius:50%;background:#49391e;color:#ffe39a;font-size:18px}.squad-mini-icon sup{font-size:9px}.squad-mini-copy{min-width:0;flex:1;display:flex;flex-direction:column;gap:4px}.squad-mini-copy strong{font-size:13px;color:#ffe39a;white-space:nowrap}.squad-mini-copy small{font-size:10px;color:#bdc5cb;line-height:1.25}.squad-mini-arrow{font-size:22px;color:#e4c36f}.squad-ping{position:absolute;right:0;top:0;padding:3px 8px 4px 10px;border-radius:0 0 0 10px;background:#7b5a20;color:#ffe8a8;font-size:9px;font-weight:950;letter-spacing:.5px}
+.spin-card{margin:12px 0 18px;padding:18px 14px 20px;text-align:center;border:1px solid #796039;border-radius:22px;background:radial-gradient(circle at 50% 35%,#4d3b1b55,transparent 55%),linear-gradient(145deg,#1b2228,#10151b)}.spin-card h2{font-size:20px;color:#ffe39a}.spin-wheel-wrap{position:relative;width:280px;height:280px;max-width:100%;margin:18px auto 20px;display:grid;place-items:center}.spin-pointer{position:absolute;z-index:3;top:-3px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:12px solid transparent;border-right:12px solid transparent;border-top:24px solid #ffe39a;filter:drop-shadow(0 3px 4px #0009)}.spin-wheel{position:relative;width:280px;height:280px;max-width:100%;border-radius:50%;border:5px solid #d4aa4c;box-shadow:0 0 0 5px #d6ad4b24,0 12px 30px #0009;overflow:hidden;background:conic-gradient(from -22.5deg,#244b42 0 45deg,#a77a2c 45deg 90deg,#26313b 90deg 135deg,#856025 135deg 180deg,#1c5747 180deg 225deg,#99702a 225deg 270deg,#243b45 270deg 315deg,#6e5428 315deg 360deg);transition:transform 4.2s cubic-bezier(.12,.72,.08,1)}.spin-label{position:absolute;left:50%;top:50%;width:88px;margin-left:-44px;margin-top:-10px;transform-origin:50% 10px;font-size:10px;line-height:1.15;font-weight:950;color:#fff7dd;text-shadow:0 1px 3px #000;pointer-events:none}.spin-hub{position:absolute;z-index:2;left:50%;top:50%;transform:translate(-50%,-50%);width:48px;height:48px;border-radius:50%;border:3px solid #f5d98b;background:linear-gradient(145deg,#ffe39a,#bd8427);color:#211707;font-size:10px;font-weight:950;box-shadow:0 3px 12px #0009;padding:0}.spin-action{width:min(100%,360px);height:50px;border-radius:25px!important;font-size:15px}.spin-status{min-height:36px;margin:12px 0 0;font-size:12px;color:#c7d0d6}.spin-quicklink{display:flex;align-items:center;gap:12px;padding:13px;border:1px solid #70572d;border-radius:15px;background:linear-gradient(120deg,#282316,#171d22);margin-top:12px}.spin-quick-copy{flex:1;text-align:left}.spin-quicklink b{display:block;color:#ffe39a;font-size:13px}.spin-quicklink small{display:block;color:#bdc5cb;font-size:10px;line-height:1.4;margin-top:3px}.community-hub-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.community-hub-tile{min-height:116px;padding:14px;border-radius:16px;border:1px solid #34414a;background:linear-gradient(145deg,#18232a,#10161b)}.community-hub-tile b{display:block;color:#ffe39a;margin:6px 0;font-size:13px}.community-hub-tile p{font-size:11px;color:#b9c2c9;line-height:1.5;margin:0 0 8px}
+@media(min-width:700px){.spin-wheel-wrap,.spin-wheel{width:310px;height:310px}.spin-label{font-size:11px}}@media(max-width:360px){.squad-mini-card{padding:8px 7px;gap:6px}.squad-mini-icon{width:29px;height:29px;flex-basis:29px}.squad-mini-copy strong{font-size:11px}.squad-mini-copy small{font-size:9px}}
+
+/* Premium illustrated dashboard shortcuts: larger touch targets and distinct page identities */
+.orbit-shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin:14px 0 19px}
+.orbit-link{position:relative;isolation:isolate;min-width:0;min-height:104px;height:104px;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:11px;padding:12px 11px!important;border:1px solid var(--shortcut-border)!important;border-radius:19px!important;background:linear-gradient(145deg,var(--shortcut-bg),#11191d 88%)!important;color:#f7f7f1!important;text-align:left;box-shadow:0 9px 22px #0006,inset 0 1px #ffffff12;overflow:hidden;animation:none;transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease}
+.orbit-link:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 16% 18%,var(--shortcut-glow),transparent 58%);opacity:.65;z-index:-1;pointer-events:none}
+.orbit-link:active{transform:scale(.975);box-shadow:0 4px 12px #0007}
+.orbit-link:focus-visible{outline:3px solid var(--shortcut-border);outline-offset:3px}
+.orbit-art{flex:0 0 56px;width:56px;height:56px;display:grid;place-items:center;border-radius:17px;background:linear-gradient(145deg,var(--shortcut-art),#17211f);border:1px solid var(--shortcut-border);box-shadow:0 5px 15px #0007,inset 0 1px #ffffff22}
+.orbit-art svg{display:block;width:52px;height:52px;filter:drop-shadow(0 3px 5px #0008)}
+.orbit-copy{display:flex;min-width:0;flex:1;flex-direction:column;gap:5px}
+.orbit-copy b{font-size:14px;font-weight:950;letter-spacing:.15px;line-height:1.1;color:var(--shortcut-title)}
+.orbit-copy small{font-size:10px;font-weight:650;line-height:1.3;color:#b9c5c8}
+.orbit-go{align-self:flex-start;margin:0 0 0 auto;color:var(--shortcut-title);font-size:16px;font-weight:900;opacity:.9}
+.orbit-gold{--shortcut-bg:#292316;--shortcut-art:#4b381a;--shortcut-border:#b78d42;--shortcut-glow:#c79b493b;--shortcut-title:#ffe3a0}
+.orbit-green{--shortcut-bg:#122b23;--shortcut-art:#164b38;--shortcut-border:#3c9b70;--shortcut-glow:#36c88a3d;--shortcut-title:#a9f2c5}
+.orbit-purple{--shortcut-bg:#241a31;--shortcut-art:#3d2855;--shortcut-border:#9364c3;--shortcut-glow:#a36ae43d;--shortcut-title:#dfc2ff}
+.orbit-blue{--shortcut-bg:#142633;--shortcut-art:#1b4054;--shortcut-border:#4b9ac2;--shortcut-glow:#46b7e33b;--shortcut-title:#b4e8ff}
+.orbit-wallet{--shortcut-bg:#2c2517;--shortcut-art:#59451e;--shortcut-border:#c29a45;--shortcut-glow:#d5a43d3b;--shortcut-title:#ffe7a8}
+.orbit-squad{--shortcut-bg:#2b2023;--shortcut-art:#53312f;--shortcut-border:#c47b68;--shortcut-glow:#d886713b;--shortcut-title:#ffd1bd}
+@media(min-width:700px){.orbit-shortcuts{grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}.orbit-link{min-height:112px;height:112px;padding:14px!important}.orbit-art{width:62px;height:62px;flex-basis:62px}.orbit-art svg{width:58px;height:58px}}
+@media(max-width:360px){.orbit-shortcuts{gap:8px}.orbit-link{min-height:96px;height:96px;gap:8px;padding:9px 8px!important}.orbit-art{width:47px;height:47px;flex-basis:47px;border-radius:14px}.orbit-art svg{width:44px;height:44px}.orbit-copy b{font-size:12px}.orbit-copy small{font-size:9px}.orbit-go{font-size:13px}}
 </style></head>
 <body>
 <section id="fundbIntro" aria-label="FundB loading screen">
@@ -304,11 +428,11 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
 </div></section>
 
 <div id="appShell" hidden>
-<header><button id="fundbMenuToggle" class="menu-toggle" type="button" aria-label="Open FundB navigation" aria-expanded="false">＋</button><img class="logo" src="assets/fundb-logo.png" alt="FundB logo"><div class="header-brand"><div class="brand">FundB</div><div class="sub">GLOBAL COMMUNITY</div></div><span class="header-spacer"></span><span class="pill">BNB TESTNET</span><button id="profileAvatarButton" class="profile-avatar-button" type="button" aria-label="Open my profile"><span id="profileAvatarInitial">F</span><img id="profileAvatarImage" alt="Your profile picture" hidden></button></header><div id="fundbDrawer" class="fundb-drawer" hidden><button class="drawer-scrim" data-drawer-close aria-label="Close navigation"></button><aside class="drawer-panel" aria-label="FundB navigation"><div class="drawer-heading"><b>FundB menu</b><button id="fundbMenuClose" class="drawer-close" type="button" aria-label="Close navigation">×</button></div><div id="fundbDrawerNav" class="drawer-nav"></div><div class="drawer-foot">FundB · Preview mode · December 2028 target</div></aside></div>
+<header><button id="fundbMenuToggle" class="menu-toggle" type="button" aria-label="Open FundB page directory" aria-expanded="false" onclick="window.fundbToggleDirectory?.()">＋</button><img class="logo" src="assets/fundb-logo.png" alt="FundB logo"><div class="header-brand"><div class="brand">FundB</div><div class="sub">GLOBAL COMMUNITY</div></div><span class="header-spacer"></span><span class="pill">BSC TESTNET</span><button id="notificationBell" class="header-icon-button" type="button" aria-label="Open notifications" title="Notifications">🔔</button><button id="profileAvatarButton" class="profile-avatar-button" type="button" aria-label="Open my profile"><span id="profileAvatarInitial">F</span><img id="profileAvatarImage" alt="Your profile picture" hidden></button></header><div id="fundbDrawer" class="fundb-drawer" hidden><button class="drawer-scrim" data-drawer-close aria-label="Close navigation"></button><aside class="drawer-panel" aria-label="FundB navigation"><div class="drawer-heading"><div><b>Explore FundB</b><small>ALL OTHER PAGES · SELECT A DESTINATION</small></div><button id="fundbMenuClose" class="drawer-close" type="button" aria-label="Close navigation" onclick="window.fundbCloseDirectory?.()">×</button></div><div id="fundbDrawerNav" class="drawer-nav"></div><div class="drawer-foot">FundB · Preview mode · December 2028 target</div></aside></div>
 <main>
 
 <nav class="nav" aria-label="Main navigation" hidden>
-<button class="active" data-tab="home">Mining dashboard</button><button data-tab="tasks">Tasks & Guardian</button><button data-tab="media">FundB Media</button><button data-tab="games">Games</button><button data-tab="wifi">Wi-Fi access</button><button data-tab="wallet">Wallet</button><button data-tab="referral">Referral</button><button data-tab="assistant">AI assistant</button><button data-tab="stats">Community stats</button><button data-tab="rankings">Community</button><button data-tab="passport">Skill passport</button><button data-tab="inbox">Notifications</button><button data-tab="support">Support</button><button data-tab="how">How it works</button><button data-tab="whitepaper">Whitepaper</button><button data-tab="trust">Trust Centre</button><button data-tab="profile">My profile</button>
+<button class="active" data-tab="home">Mining dashboard</button><button data-tab="tasks">Tasks & Guardian</button><button data-tab="media">FundB Media</button><button data-tab="games">Games</button><button data-tab="wifi">Wi-Fi access</button><button data-tab="wallet">Wallet</button><button data-tab="referral">Referral</button><button data-tab="assistant">AI assistant</button><button data-tab="stats">Community stats</button><button data-tab="rankings">Community</button><button data-tab="passport">Skill passport</button><button data-tab="inbox">Notifications</button><button data-tab="support">Support</button><button data-tab="how">How it works</button><button data-tab="profile">My profile</button>
 </nav>
 
 <section id="home" hidden class="dashboard-screen">
@@ -317,19 +441,63 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
   <span class="dashboard-network">BNB SMART CHAIN · TESTNET</span>
 </div>
 <div class="orbit-shortcuts" aria-label="FundB feature shortcuts">
-  <button class="orbit-link orbit-gold" onclick="showTab('tasks')"><span class="orbit-icon">✦</span><b>Tasks</b></button>
-  <button class="orbit-link orbit-green" onclick="showTab('media')"><span class="orbit-icon">▶</span><b>Media</b></button>
-  <button class="orbit-link orbit-purple" onclick="showTab('games')"><span class="orbit-icon">🎮</span><b>Games</b></button>
-  <button class="orbit-link orbit-blue" onclick="showTab('wifi')"><span class="orbit-icon">⌁</span><b>Wi-Fi</b></button>
-  <button class="orbit-link orbit-gold" onclick="showTab('wallet')"><span class="orbit-icon">◇</span><b>Wallet</b></button>
-  <button class="orbit-link orbit-green" onclick="showTab('referral')"><span class="orbit-icon">↗</span><b>Invite</b></button>
+  <button class="orbit-link orbit-gold" type="button" onclick="showTab('tasks')" aria-label="Open Tasks and Guardian">
+    <span class="orbit-art" aria-hidden="true"><svg viewBox="0 0 64 64"><defs><linearGradient id="taskGold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0b1"/><stop offset="1" stop-color="#d99a32"/></linearGradient></defs><rect x="12" y="9" width="40" height="48" rx="10" fill="#6b4819" opacity=".35"/><path d="M23 9h18a5 5 0 0 1 5 5v5H18v-5a5 5 0 0 1 5-5Z" fill="url(#taskGold)"/><rect x="15" y="16" width="34" height="39" rx="7" fill="#182c29" stroke="#eac36e" stroke-width="2"/><path d="m23 29 4 4 8-9M23 42l4 4 8-9" fill="none" stroke="#ffe5a0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M40 29h4M40 43h4" stroke="#a8e2c0" stroke-width="2.5" stroke-linecap="round"/></svg></span>
+    <span class="orbit-copy"><b>Tasks</b><small>Missions & Guardian</small></span><span class="orbit-go" aria-hidden="true">↗</span>
+  </button>
+  <button class="orbit-link orbit-green" type="button" onclick="showTab('media')" aria-label="Open FundB Media">
+    <span class="orbit-art" aria-hidden="true"><svg viewBox="0 0 64 64"><defs><linearGradient id="mediaGreen" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#9ff5c3"/><stop offset="1" stop-color="#159b70"/></linearGradient></defs><rect x="7" y="13" width="50" height="38" rx="12" fill="#123d31" stroke="#5bc995" stroke-width="2"/><path d="m27 23 16 9-16 9Z" fill="url(#mediaGreen)" stroke="#d7ffe5" stroke-width="1.5" stroke-linejoin="round"/><path d="M15 8h34M15 56h34" stroke="#7ee0ae" stroke-width="2" stroke-linecap="round" opacity=".8"/><circle cx="49" cy="20" r="3" fill="#ffe39a"/></svg></span>
+    <span class="orbit-copy"><b>Media</b><small>Watch & create</small></span><span class="orbit-go" aria-hidden="true">↗</span>
+  </button>
+  <button class="orbit-link orbit-purple" type="button" onclick="showTab('games')" aria-label="Open FundB Games">
+    <span class="orbit-art" aria-hidden="true"><svg viewBox="0 0 64 64"><defs><linearGradient id="gameViolet" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e5c8ff"/><stop offset="1" stop-color="#8b5bd0"/></linearGradient></defs><path d="M18 22h28c7 0 12 7 13 19l1 7c.5 4-4 6-7 3L43 42H21L11 51c-3 3-7 1-7-3l1-7c1-12 6-19 13-19Z" fill="#322044" stroke="#bd94f0" stroke-width="2"/><path d="M19 29v12M13 35h12" stroke="url(#gameViolet)" stroke-width="4" stroke-linecap="round"/><circle cx="44" cy="33" r="3" fill="#ffe39a"/><circle cx="51" cy="39" r="3" fill="#9de7c1"/><path d="M24 18c3-6 13-6 16 0" fill="none" stroke="#c7a4f6" stroke-width="2" stroke-linecap="round"/></svg></span>
+    <span class="orbit-copy"><b>Games</b><small>Play & practise</small></span><span class="orbit-go" aria-hidden="true">↗</span>
+  </button>
+  <button class="orbit-link orbit-blue" type="button" onclick="showTab('wifi')" aria-label="Open Wi-Fi access">
+    <span class="orbit-art" aria-hidden="true"><svg viewBox="0 0 64 64"><defs><linearGradient id="wifiBlue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c4edff"/><stop offset="1" stop-color="#3e9ed0"/></linearGradient></defs><path d="M8 25a36 36 0 0 1 48 0M16 34a24 24 0 0 1 32 0M24 43a12 12 0 0 1 16 0" fill="none" stroke="url(#wifiBlue)" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="53" r="4" fill="#ffe39a"/><circle cx="32" cy="31" r="25" fill="none" stroke="#63b9e5" stroke-opacity=".22" stroke-width="1.5"/></svg></span>
+    <span class="orbit-copy"><b>Wi-Fi</b><small>Connectivity hub</small></span><span class="orbit-go" aria-hidden="true">↗</span>
+  </button>
+  <button class="orbit-link orbit-wallet" type="button" onclick="showTab('wallet')" aria-label="Open FundB Wallet preview">
+    <span class="orbit-art" aria-hidden="true"><svg viewBox="0 0 64 64"><defs><linearGradient id="walletGold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0b1"/><stop offset="1" stop-color="#b9842b"/></linearGradient></defs><rect x="9" y="16" width="46" height="36" rx="9" fill="#3d301b" stroke="#d6b25e" stroke-width="2"/><path d="M13 16V12a5 5 0 0 1 5-5h30a5 5 0 0 1 5 5v4" fill="#25332f" stroke="#d6b25e" stroke-width="2"/><path d="M39 27h16v15H39a7.5 7.5 0 0 1 0-15Z" fill="#173e35" stroke="#8fe0b4" stroke-width="2"/><circle cx="41" cy="34.5" r="2.5" fill="url(#walletGold)"/><path d="M18 26h12M18 34h9" stroke="#ffe7a5" stroke-width="2.5" stroke-linecap="round"/></svg></span>
+    <span class="orbit-copy"><b>Wallet</b><small>Balance & activity</small></span><span class="orbit-go" aria-hidden="true">↗</span>
+  </button>
+  <button class="orbit-link orbit-squad" type="button" onclick="showTab('referral')" aria-label="Open Squad and referrals">
+    <span class="orbit-art" aria-hidden="true"><svg viewBox="0 0 64 64"><defs><linearGradient id="squadRose" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffd6a0"/><stop offset="1" stop-color="#d47b60"/></linearGradient></defs><circle cx="32" cy="20" r="9" fill="url(#squadRose)"/><circle cx="14" cy="27" r="7" fill="#91dcb9"/><circle cx="50" cy="27" r="7" fill="#b9a1ef"/><path d="M16 52c0-11 7-18 16-18s16 7 16 18" fill="#7c5031" stroke="#f2c58d" stroke-width="2"/><path d="M3 51c0-8 4-14 11-14 4 0 7 2 9 5M61 51c0-8-4-14-11-14-4 0-7 2-9 5" fill="none" stroke="#a9dfc4" stroke-width="4" stroke-linecap="round"/><path d="M32 7v-3m-2 3h4" stroke="#ffe39a" stroke-width="2" stroke-linecap="round"/></svg></span>
+    <span class="orbit-copy"><b>Squad</b><small>Invite & grow together</small></span><span class="orbit-go" aria-hidden="true">↗</span>
+  </button>
 </div>
 <div class="mining-command-card">
   <div class="mining-card-top"><div><span class="eyebrow">FUNDB MINING</span><h2>Your mining session</h2></div><span class="status-lock">● MINING LOCKED</span></div>
   <div class="mining-balance-label">YOUR FUNDB BALANCE</div>
   <div class="balance mining-main-balance" id="balance">FUNDB $0.00</div>
   <div class="unit">FUNDB · BNB Smart Chain testnet · no market price or cash value</div>
-  <div class="mining-ring-wrap"><div class="mining-ring"><span class="ring-caption">NEXT SESSION</span><strong id="timeLeft" class="timer">24:00:00</strong><small>Preview timer · not running</small></div></div>
+  <svg class="mining-visual" viewBox="0 0 360 160" role="img" aria-label="FundB global orbital mining illustration">
+  <defs>
+    <radialGradient id="fundbEarthGlow"><stop offset="0" stop-color="#53d7a1" stop-opacity=".42"/><stop offset="1" stop-color="#0a3228" stop-opacity="0"/></radialGradient>
+    <linearGradient id="fundbEarthFill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1e9a70"/><stop offset=".52" stop-color="#105b4b"/><stop offset="1" stop-color="#102b34"/></linearGradient>
+    <linearGradient id="fundbGoldLine"><stop stop-color="#f7e5a7"/><stop offset=".55" stop-color="#d7a744"/><stop offset="1" stop-color="#65d9ad"/></linearGradient>
+    <clipPath id="fundbEarthClip"><circle cx="180" cy="78" r="51"/></clipPath>
+  </defs>
+  <ellipse cx="180" cy="82" rx="137" ry="62" fill="url(#fundbEarthGlow)"/>
+  <ellipse cx="180" cy="78" rx="128" ry="37" fill="none" stroke="url(#fundbGoldLine)" stroke-width="1.5" opacity=".8" transform="rotate(-13 180 78)"/>
+  <ellipse cx="180" cy="78" rx="108" ry="55" fill="none" stroke="#61d5a6" stroke-width="1" opacity=".42" transform="rotate(24 180 78)"/>
+  <circle cx="180" cy="78" r="55" fill="#c9a34f" opacity=".1"/>
+  <circle cx="180" cy="78" r="51" fill="url(#fundbEarthFill)" stroke="#d9ba6c" stroke-width="1.8"/>
+  <g clip-path="url(#fundbEarthClip)" fill="#8de0b5" opacity=".78">
+    <path d="M142 48l13-8 13 4 5 10-9 6-3 12-10 3-8-10-9-4zM177 35l13 4 8 10-5 8-12-2-8-9zM195 67l12-8 17 5 9 11-7 9-15-3-7 10-10-4-4-11zM160 83l12 4 7 12-5 17-10 8-9-15-7-14zM211 106l13-5 9 9-8 12-15-2z"/>
+  </g>
+  <g clip-path="url(#fundbEarthClip)" fill="none" stroke="#b5f3d3" opacity=".22">
+    <ellipse cx="180" cy="78" rx="25" ry="51"/><ellipse cx="180" cy="78" rx="51" ry="18"/><path d="M129 78h102M180 27v102"/>
+  </g>
+  <circle cx="76" cy="52" r="4" fill="#f3d78f"/><circle cx="284" cy="105" r="4" fill="#75e4b3"/>
+  <circle cx="116" cy="127" r="2.5" fill="#f3d78f"/><circle cx="247" cy="31" r="2.5" fill="#f3d78f"/>
+  <path d="M79 52L128 37M232 116l48-11M117 127l22-22M247 31l-23 23" stroke="#d9ba6c" stroke-width="1" stroke-dasharray="3 5" opacity=".72"/>
+  <path d="M47 82c38-53 226-69 267-5" fill="none" stroke="#f0cf7c" stroke-width="1.2" opacity=".7"/>
+  <path d="M58 102c54 47 193 46 245-9" fill="none" stroke="#57cfa0" stroke-width="1.2" opacity=".6"/>
+  <circle cx="47" cy="82" r="3" fill="#f4dc9c"/><circle cx="314" cy="77" r="3" fill="#72e0b2"/>
+  <path d="M180 10v12M180 134v12M111 78h12M237 78h12" stroke="#e8c875" stroke-width="1" opacity=".5"/>
+</svg>
+<div class="mining-ring-wrap"><div class="mining-ring"><span class="ring-caption">PREVIEW SESSION</span><strong id="timeLeft" class="timer">24:00:00</strong><small>Mining not active</small></div></div>
   <div class="mining-state-row"><span id="mineStatus">Mining is locked</span><span class="pill">PREVIEW MODE</span></div>
   <button class="mine-primary" id="mineBtn" disabled aria-disabled="true">Mining locked · preview only</button>
   <p id="adStatus" class="mining-disclosure">Mining and reward crediting are not active yet. No advertisement or browser timer creates FUNDB.</p>
@@ -381,8 +549,9 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
   <div id="guardianSpeechText" class="guardian-speech" role="status" aria-live="polite">Welcome to FundB. This short onboarding is free and has no time limit. First, choose your country.</div>
   <div class="row" style="margin-top:10px"><button class="secondary" id="guardianCountryReplay" type="button">🔊 Play country confirmation</button><button class="ghost" id="guardianVoiceStart" type="button" hidden disabled>Live voice (not available yet)</button><button class="ghost" id="guardianVoiceStop" type="button" hidden>Stop voice</button></div>
   <p class="muted">Use the Play buttons to hear instructions if your browser supports speech playback. Speech-to-text is optional and may not be available in every country, browser or device. Typing is always an accepted way to answer.</p>
-  <p class="muted">Need help or want to leave onboarding? <a href="mailto:support@fundb.network">Contact FundB support</a>. You can sign out below.</p>
-  <button class="ghost" id="guardianSignOutBtn" type="button" hidden>Sign out of FundB</button>
+  <p class="muted">Need help or want to leave onboarding? <a href="mailto:support@fundb.network">Contact FundB support</a>. Sign out is available in My FundB Profile.</p>
+  <button id="guardianSignOutBtn" type="button" hidden aria-hidden="true" tabindex="-1"></button>
+  
   <p id="guardianVoiceTranscript" class="muted" aria-live="polite" hidden></p>
 </div>
 <div id="guardianCountryStep" class="card">
@@ -446,13 +615,12 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
 
 <section id="how" hidden><div class="page-hero"><div class="hero-copy"><span class="eyebrow">GETTING STARTED</span><h1>How FundB works</h1><p>A simple guide to the FundB preview.</p></div><div class="hero-mark" aria-hidden="true">i</div></div><div class="card"><div class="feature-list"><div class="feature-row"><span class="feature-icon">01</span><span><b>Create your free account</b><small>Use your own email and keep your password private.</small></span></div><div class="feature-row"><span class="feature-icon">02</span><span><b>Complete the Guardian task</b><small>One guided community-readiness task is available.</small></span></div><div class="feature-row"><span class="feature-icon">03</span><span><b>Explore FundB</b><small>Mining is in preview; other services are coming soon.</small></span></div></div><p class="muted">The proposed FUNDB token launch target remains December 2028. It is a target, not a guarantee of launch, price or financial return.</p></div></section>
 
-<section id="whitepaper" hidden><div class="card"><div class="eyebrow">Official project document</div><h2>FundB Mining — Public Whitepaper</h2><p class="muted">Read the current official whitepaper. The public document remains the single source of truth for the FundB roadmap, including the proposed December 2028 token-launch target. This target is not a guaranteed launch date, listing, price or return. FUNDB balances are community tracking units only; they are not cash, a market price or withdrawable funds.</p><p><a class="primary" href="./whitepaper.html" target="_blank" rel="noopener">Open public whitepaper</a></p><iframe title="FundB public whitepaper" src="./whitepaper.html" loading="lazy" style="display:block;width:100%;min-height:1100px;border:1px solid #343640;border-radius:12px;background:#090a0e"></iframe></div></section>
-
-<section id="trust" hidden><div class="card"><div class="eyebrow">Public project information</div><h2>FundB Trust Centre</h2><p class="muted">Check what is available today, what remains in development, how account and wallet safety are handled, and how to contact FundB support. The Trust Centre is part of the in-app navigation so members can find it without leaving the FundB experience.</p><p><a class="primary" href="./trust.html" target="_blank" rel="noopener">Open Trust Centre in a new page</a></p><iframe title="FundB Trust Centre" src="./trust.html" loading="lazy" style="display:block;width:100%;min-height:1300px;border:1px solid #343640;border-radius:12px;background:#090a0e"></iframe></div></section>
+<section id="whitepaper" hidden aria-hidden="true"></section>
+<section id="trust" hidden aria-hidden="true"></section>
 
 <section id="stats" hidden><div class="page-hero"><div class="hero-copy"><span class="eyebrow">FUNDB COMMUNITY</span><h1>Community overview</h1><p>Verified platform statistics will appear here when a trusted data source is connected.</p></div><div class="hero-mark" aria-hidden="true">▥</div></div><div class="card"><span class="pill">COMING SOON</span><h2>Community overview is being prepared</h2><p class="muted">This feature will appear here after its supporting service, privacy controls and quality checks are ready. No sample numbers or unverified activity are displayed.</p></div></section>
 <section id="rankings" hidden><div class="page-hero"><div class="hero-copy"><span class="eyebrow">FUNDB COMMUNITY</span><h1>Global community</h1><p>Member rankings will use verified activity and privacy-conscious display names.</p></div><div class="hero-mark" aria-hidden="true">♛</div></div><div class="card"><span class="pill">COMING SOON</span><h2>Global community is being prepared</h2><p class="muted">This feature will appear here after its supporting service, privacy controls and quality checks are ready. No sample numbers or unverified activity are displayed.</p></div></section>
-<section id="passport" hidden><div class="page-hero"><div class="hero-copy"><span class="eyebrow">FUNDB COMMUNITY</span><h1>Skill passport</h1><p>Verified learning milestones are being prepared.</p></div><div class="hero-mark" aria-hidden="true">◇</div></div><div class="card"><span class="pill">COMING SOON</span><h2>Skill passport is being prepared</h2><p class="muted">This feature will appear here after its supporting service, privacy controls and quality checks are ready. No sample numbers or unverified activity are displayed.</p></div></section><section id="games" hidden>
+<section id="passport" hidden><div class="page-hero"><div class="hero-copy"><span class="eyebrow">FUNDB COMMUNITY</span><h1>Skill passport</h1><p>Verified learning milestones are being prepared.</p></div><div class="hero-mark" aria-hidden="true">◇</div></div><div class="card"><span class="pill">COMING SOON</span><h2>Skill passport is being prepared</h2><p class="muted">This feature will appear here after its supporting service, privacy controls and quality checks are ready. No sample numbers or unverified activity are displayed.</p></div></section><section id="communityHub" hidden><div class="page-hero"><div class="hero-copy"><span class="eyebrow">FUNDB COMMUNITY</span><h1>Community Hub</h1><p>A single home for community overview, global participation and your learning passport.</p></div><div class="hero-mark" aria-hidden="true">🌐</div></div><div class="community-hub-grid"><article class="community-hub-tile"><span class="coming-icon">▥</span><b>Community overview</b><p>Verified participation statistics will appear when a trusted data source is connected.</p><span class="pill">DATA NOT CONNECTED</span></article><article class="community-hub-tile"><span class="coming-icon">♛</span><b>Global community</b><p>Member discovery and rankings will use verified activity and privacy-conscious display names.</p><span class="pill">IN PREPARATION</span></article><article class="community-hub-tile"><span class="coming-icon">◇</span><b>Skill passport</b><p>Verified learning milestones can be displayed here when the assessment service is ready.</p><span class="pill">IN PREPARATION</span></article><article class="community-hub-tile"><span class="coming-icon">🤝</span><b>Grow your Squad</b><p>Invite people to learn and participate with you. Referral bonuses are not active.</p><span class="pill">OPEN TO INVITE</span><button class="secondary full" type="button" onclick="showTab('referral')">Open Squad</button></article></div></section><section id="games" hidden>
 <div class="page-hero games-hero"><div class="hero-copy"><span class="eyebrow">FUNDB GAMES</span><h1>Play. Focus. Have fun.</h1><p>Two free mini-games. No token rewards, purchases or gambling.</p></div><div class="hero-mark">🎮</div></div>
 <div class="game-panel card"><div class="row"><div><span class="eyebrow">GAME 01</span><h2>Tap the Signal</h2></div><span class="pill">PLAYABLE</span></div><p class="muted">Tap the glowing target as many times as you can before the 20-second round ends.</p><canvas id="signalGameCanvas" width="640" height="360" aria-label="Tap the Signal game area"></canvas><div class="row game-score-row"><strong>Score: <span id="signalScore">0</span></strong><span id="signalTime">20 seconds</span></div><button class="primary full" id="signalStartBtn" type="button">Start game</button><p id="signalStatus" class="muted" role="status">Ready when you are.</p></div>
 <div class="game-panel card"><div class="row"><div><span class="eyebrow">GAME 02</span><h2>Memory Grid</h2></div><span class="pill">PLAYABLE</span></div><p class="muted">Find all matching pairs. Tap two tiles at a time and remember their positions.</p><canvas id="memoryGameCanvas" width="640" height="440" aria-label="Memory Grid game board"></canvas><div class="row game-score-row"><strong>Moves: <span id="memoryMoves">0</span></strong><span id="memoryMatches">0 / 8 pairs</span></div><button class="secondary full" id="memoryStartBtn" type="button">New memory game</button><p id="memoryStatus" class="muted" role="status">Start a new board to play.</p></div>
@@ -482,12 +650,12 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
 <div class="card"><h2>Privacy & security</h2><p class="muted">Never share your password, one-time code, private key or recovery phrase. Profile photos are stored locally on this device in the current preview.</p><a href="./privacy.html">Privacy notice</a> · <a href="./terms.html">Terms of use</a> · <a href="./trust.html">Trust Centre</a></div>
 <button class="secondary full" onclick="showTab('profile')">Back to profile</button>
 </section>
-<section id="account" hidden><div class="card"><h2>FundB account</h2><p class="muted">Secure email/password account powered by Appwrite. Use an email address you can access. Never share your password or verification code.</p><div id="authStatus" class="notice" role="status">Checking account connection…</div><div id="authForm" hidden aria-hidden="true"><label for="authName">Display name (for new accounts)</label><input id="authName" maxlength="40" autocomplete="name" placeholder="Your display name"><label for="authEmail">Email address</label><input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com"><label for="authPassword">Password</label><input id="authPassword" type="password" autocomplete="current-password" minlength="8" placeholder="At least 8 characters"><label for="signupReferralCode">Referral code (optional)</label><input id="signupReferralCode" maxlength="10" autocomplete="off" placeholder="Enter inviter code, if you have one"><button class="primary" id="registerBtn" type="button" style="width:100%">Create account</button><button class="secondary" id="loginBtn" type="button" style="width:100%;margin-top:9px">Sign in</button><button class="ghost" id="resetPasswordBtn" type="button" style="width:100%;margin-top:9px">Send password reset email</button></div><div id="signedInPanel" hidden><p id="accountDetails" class="muted"></p><label for="existingReferralCode">Apply an invitation code to this account (only if not already linked)</label><input id="existingReferralCode" maxlength="10" autocomplete="off" placeholder="FB12345678"><button class="secondary" id="applyReferralBtn" type="button" style="width:100%">Link my account to inviter</button><p class="muted">Use this only if this account was created through an invitation but its inviter was not linked. Existing inviter links cannot be changed.</p><button class="secondary" id="logoutBtn" type="button" style="width:100%">Sign out</button></div><p class="muted">Account registration and sign-in use Appwrite authentication. Your saved profile is available from the main FundB dashboard after sign-in.</p></div>
+<section id="account" class="legacy-auth-compat" hidden aria-hidden="true"><div class="card"><h2>FundB account</h2><p class="muted">Secure email/password account powered by Appwrite. Use an email address you can access. Never share your password or verification code.</p><div id="authStatus" class="notice" role="status">Checking account connection…</div><div id="authForm" hidden aria-hidden="true"><label for="authName">Display name (for new accounts)</label><input id="authName" maxlength="40" autocomplete="name" placeholder="Your display name"><label for="authEmail">Email address</label><input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com"><label for="authPassword">Password</label><input id="authPassword" type="password" autocomplete="current-password" minlength="8" placeholder="At least 8 characters"><label for="signupReferralCode">Referral code (optional)</label><input id="signupReferralCode" maxlength="10" autocomplete="off" placeholder="Enter inviter code, if you have one"><button class="primary" id="registerBtn" type="button" style="width:100%">Create account</button><button class="secondary" id="loginBtn" type="button" style="width:100%;margin-top:9px">Sign in</button><button class="ghost" id="resetPasswordBtn" type="button" style="width:100%;margin-top:9px">Send password reset email</button></div><div id="signedInPanel" hidden><p id="accountDetails" class="muted"></p><label for="existingReferralCode">Apply an invitation code to this account (only if not already linked)</label><input id="existingReferralCode" maxlength="10" autocomplete="off" placeholder="FB12345678"><button class="secondary" id="applyReferralBtn" type="button" style="width:100%">Link my account to inviter</button><p class="muted">Use this only if this account was created through an invitation but its inviter was not linked. Existing inviter links cannot be changed.</p><button class="secondary" id="logoutBtn" type="button" style="width:100%">Sign out</button></div><p class="muted">Account registration and sign-in use Appwrite authentication. Your saved profile is available from the main FundB dashboard after sign-in.</p></div>
 <div id="dashboardProfilePanels" hidden><div class="card"><h2>Saved FundB cloud profile</h2><p class="muted">This information is loaded from your existing Appwrite profile after sign-in. Your private participation records remain stored securely and are not displayed here.</p><div class="eyebrow">FUNDB Balance</div><div class="balance" id="cloudPoints">—</div><div class="grid"><div class="stat"><span class="eyebrow">Referral code</span><strong id="cloudReferral">—</strong></div><div class="stat"><span class="eyebrow">Total referrals</span><strong id="cloudReferrals">—</strong></div></div><p class="muted" id="cloudReferralStatus" role="status">Referral status: —</p><p class="muted" id="cloudProfileStatus" role="status">Sign in to load your saved profile.</p><p class="muted" id="deviceStatus" role="status">Device security status will appear here after sign-in.</p><button class="secondary" id="refreshCloudProfileBtn" type="button" style="width:100%">Refresh saved profile</button></div></div></div>
 </section>
 <div class="footer">FundB Mining · Mine. Participate. Grow. · <a href="./trust.html">Trust centre</a> · <a href="./privacy.html">Privacy notice</a> · <a href="./terms.html">Terms of use</a></div>
 </main>
-<nav class="bottom-nav" hidden aria-label="Disabled legacy navigation"></nav>
+<nav class="bottom-nav" hidden aria-label="Primary navigation"><button type="button" data-tab="home" class="active"><span class="nav-icon">◉</span><span>Mine</span></button><button type="button" data-tab="tasks"><span class="nav-icon">✦</span><span>Tasks</span></button><button type="button" data-tab="games"><span class="nav-icon">▶</span><span>Play</span></button><button type="button" data-tab="referral"><span class="nav-icon">♧</span><span>Squad</span></button><button type="button" data-tab="wallet"><span class="nav-icon">◇</span><span>Wallet</span></button></nav>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
@@ -501,22 +669,116 @@ function toast(s){let t=$('toast');t.textContent=s;t.style.display='block';clear
 function active(){return false}
 function accrued(){return 0}
 function settle(){if(state.start){state.start=0;state.end=0;save()}}
-function showTab(id){
+const fundbPageStack=[];
+let fundbCurrentPage='home';
+function showTab(id,options={}){
+if(id==='whitepaper'||id==='trust'){
+ const documentUrl=id==='whitepaper'?'./whitepaper.html':'./trust.html';
+ window.open(documentUrl,'_blank','noopener,noreferrer');
+ return;
+}
+if(id==='account'){
+ const gate=document.getElementById('authGate');
+ const app=document.getElementById('appShell');
+ if(gate&&app&&!app.hidden){gate.hidden=false;app.hidden=true;return;}
+}
 const shell=document.getElementById('appShell');
 const quickNav=shell?.querySelector('.bottom-nav');
 if(id==='mining') id='home';
+const routeAliases={stats:'communityHub',rankings:'communityHub',passport:'communityHub'};
+id=routeAliases[id]||id;
+const destination=document.getElementById(id);
+if(!destination || !destination.matches('main > section')) return;
 window.fundbGuardianGateActive = false;
 if(!shell||shell.hidden||document.getElementById('authGate')?.hidden===false){if(quickNav)quickNav.hidden=true;return;}
+if(id!==fundbCurrentPage){
+ if(options.back){ /* caller has already moved the stack */ }
+ else if(options.replace){ /* preserve current history */ }
+ else fundbPageStack.push(fundbCurrentPage);
+ fundbCurrentPage=id;
+}
 if(quickNav)quickNav.hidden=true;
 document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));
-document.querySelectorAll('main > section').forEach(section=>section.hidden=section.id!==id);
+document.querySelectorAll('main > section').forEach(section=>{section.classList.add('app-view');const active=section.id===id;section.hidden=!active;section.classList.toggle('active',active);});
+const activePage=destination;
+if(activePage && id!=='home' && id!=='guardianGate'){
+ let returnControl=activePage.querySelector(':scope > .return-to-mining-control');
+ if(!returnControl){
+  returnControl=document.createElement('button');
+  returnControl.type='button';
+  returnControl.className='return-to-mining-control';
+  returnControl.innerHTML='<span aria-hidden="true">＋</span><span class="return-to-mining-label">Back</span>';
+  returnControl.setAttribute('aria-label','Go back to the previous page');
+  returnControl.title='Go back to the previous page';
+  returnControl.addEventListener('click',goBackFundBPage);
+  activePage.insertBefore(returnControl,activePage.firstChild);
+ }
+}
 if(id==='profile') window.dispatchEvent(new Event('fundb-profile-open'));
 window.scrollTo({top:0,behavior:'smooth'});
 }
+function goBackFundBPage(){
+ const previous=fundbPageStack.pop()||'home';
+ showTab(previous,{back:true});
+}
+window.goBackFundBPage=goBackFundBPage;
 window.showTab=showTab;
+(() => {
+ const drawer=document.getElementById('fundbDrawer');
+ const toggle=document.getElementById('fundbMenuToggle');
+ const close=document.getElementById('fundbMenuClose');
+ const target=document.getElementById('fundbDrawerNav');
+ if(!drawer||!toggle||!target) return;
+ const directory=[
+  ['referral','Referral Centre','🤝','INVITE & GROW','Invite friends and view referral details','gold'],
+  ['communityHub','Community Hub','🌐','COMMUNITY SPACE','Overview, global community and skill passport','green'],
+  ['assistant','AI Assistant','✦','SMART SUPPORT','Get help and guidance from FundB','violet'],
+  ['inbox','Notifications','♢','UPDATES','Check your FundB notifications','orange'],
+  ['support','Support','?','HELP CENTRE','Find support and contact options','rose'],
+  ['how','How FundB Works','◉','GET STARTED','Learn how the platform works','gold'],
+  ['whitepaper','Whitepaper','▧','PROJECT DOCUMENT','Read the FundB project whitepaper','blue'],
+  ['trust','Trust Centre','⬡','SAFETY & TRANSPARENCY','Read safety and platform information','green'],
+  ['profile','My Profile','◎','ACCOUNT','Manage your profile and preferences','violet']
+ ];
+ target.replaceChildren();
+ directory.forEach(([tab,label,icon,kicker,description,tone])=>{
+  const button=document.createElement('button');
+  button.type='button';button.className='directory-card tone-'+tone;button.dataset.directoryTab=tab;
+  button.innerHTML='<span class="directory-icon" aria-hidden="true">'+icon+'</span><span class="directory-copy"><small>'+kicker+'</small><b>'+label+'</b><span>'+description+'</span></span><span class="directory-arrow" aria-hidden="true">↗</span>';
+  target.append(button);
+ });
+ const setDrawer=open=>{
+  drawer.hidden=!open;
+  toggle.textContent=open?'×':'＋';
+  toggle.setAttribute('aria-expanded',String(open));
+  toggle.setAttribute('aria-label',open?'Close FundB page directory':'Open FundB page directory');
+  document.body.classList.toggle('drawer-open',open);
+  if(open){drawer.setAttribute('aria-modal','true');close?.focus();}
+  else{drawer.removeAttribute('aria-modal');toggle.focus();}
+ };
+ window.openFundBDirectory=()=>setDrawer(true);
+ window.fundbToggleDirectory=()=>setDrawer(drawer.hidden);
+ window.fundbCloseDirectory=()=>setDrawer(false);
+ // Header button calls the direct global toggle handler.
+ // Close button calls the direct global close handler.
+ target.addEventListener('click',event=>{
+  const item=event.target.closest('[data-directory-tab]');
+  if(!item)return;
+  const tab=item.dataset.directoryTab;
+  setDrawer(false);
+  if(tab==='whitepaper'||tab==='trust'){
+   const documentUrl=tab==='whitepaper'?'./whitepaper.html':'./trust.html';
+   window.open(documentUrl,'_blank','noopener,noreferrer');
+   return;
+  }
+  showTab(tab);
+ });
+ drawer.addEventListener('click',event=>{if(event.target.closest('[data-drawer-close]'))setDrawer(false);});
+ document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!drawer.hidden)setDrawer(false);});
+})()
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
 function render(){settle();let a=false,earned=0,total=0,pct=0;
-// The authenticated cloud profile owns the points display; local demo state must not overwrite it.$('today').textContent='0.00';$('streak').textContent='0';$('adCount').textContent='0/10';$('adCount2').textContent='0/10';$('adProgress').style.width='0%';
+// The authenticated cloud profile owns the points display; local demo state must not overwrite it.$('today').textContent='0.00';/* Appwrite-backed preview check-in count is rendered by the enhancement module. */$('adCount').textContent='0/10';$('adCount2').textContent='0/10';$('adProgress').style.width='0%';
 $('mineStatus').textContent='Mining is locked';$('sessionLabel').textContent='Mining is locked';$('mineBtn').disabled=true;$('mineBtn').textContent='Mining locked · preview only';$('progress').style.width=pct+'%';$('progress2').style.width=pct+'%';
 let ms=a?state.end-Date.now():SESSION,h=Math.floor(ms/3600000),m=Math.floor(ms%3600000/60000),s=Math.floor(ms%60000/1000),clock=[h,m,s].map(v=>String(v).padStart(2,'0')).join(':');$('timeLeft').textContent=clock;$('timeLeft2').textContent=clock;
 }
@@ -578,30 +840,7 @@ try{const savedLanguage=localStorage.getItem('fundb_media_language');if(savedLan
 
 
 load();render();renderQuiz();renderCommunityFeed();showTab('home');setInterval(render,1000);
-(() => {
-  const drawer = document.getElementById('fundbDrawer');
-  const toggle = document.getElementById('fundbMenuToggle');
-  const close = document.getElementById('fundbMenuClose');
-  const source = document.querySelector('.nav');
-  const target = document.getElementById('fundbDrawerNav');
-  if (source && target) target.innerHTML = source.innerHTML;
-  const setDrawer = open => {
-    if (!drawer || !toggle) return;
-    drawer.hidden = !open;
-    toggle.textContent = open ? '×' : '＋';
-    toggle.setAttribute('aria-expanded', String(open));
-    toggle.setAttribute('aria-label', open ? 'Close FundB navigation' : 'Open FundB navigation');
-    document.body.classList.toggle('drawer-open', open);
-  };
-  toggle?.addEventListener('click', () => setDrawer(drawer.hidden));
-  close?.addEventListener('click', () => setDrawer(false));
-  drawer?.addEventListener('click', event => {
-    if (event.target.closest('[data-drawer-close]')) { setDrawer(false); return; }
-    const item = event.target.closest('[data-tab]');
-    if (item) { showTab(item.dataset.tab); setDrawer(false); }
-  });
-  document.addEventListener('keydown', event => { if (event.key === 'Escape') setDrawer(false); });
-})();
+;
 
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script>
@@ -989,7 +1228,7 @@ const showSignedIn = async (user, referralCode = '') => {
   byId('authGate').hidden=true;
   byId('appShell').hidden=false;
   byId('guardianGate').hidden = window.fundbGuardianPassed;
-  byId('appShell').querySelector('.bottom-nav')?.setAttribute('hidden', '');
+  byId('appShell').querySelector('.bottom-nav')?.removeAttribute('hidden');
   showTab('home'); // Always open the full dashboard after sign-in; Guardian remains available inside Tasks.
   byId('authForm').hidden=true; byId('signedInPanel').hidden=false;
   byId('authStatus').textContent='Your existing FundB account is signed in.';
@@ -1285,4 +1524,594 @@ memoryCanvas?.addEventListener('pointerdown',event=>{
 });
 drawMemory();
 </script>
+
+<script type="module">
+import { Client, Account } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+esm';
+(() => {
+  const $ = id => document.getElementById(id);
+  const app = $('appShell');
+  const main = app?.querySelector('main');
+  if (!app || !main || window.__fundbFiveTabEnhancement) return;
+  window.__fundbFiveTabEnhancement = true;
+
+  // Merge the Media and Wi-Fi previews into the requested primary tabs.
+  const media = $('media'), games = $('games'), wifi = $('wifi'), wallet = $('wallet');
+  if (media && games) {
+    const mediaHeading = document.createElement('div');
+    mediaHeading.className = 'card compact-card';
+    mediaHeading.innerHTML = '<span class="pill">IN DEVELOPMENT</span><h2>FundB Media & Learning</h2><p class="muted">Learning videos, Creator Studio and moderated live sessions are planned. Publishing and creator payouts are not active in this preview.</p>';
+    games.append(mediaHeading, ...Array.from(media.childNodes));
+    media.remove();
+  }
+  if (wifi && wallet) {
+    const wifiCard = wifi.querySelector('.card');
+    if (wifiCard) {
+      const title = wifiCard.querySelector('h2');
+      if (title) title.textContent = 'Community Wi-Fi Access roadmap';
+      wallet.append(wifiCard);
+    }
+    wifi.remove();
+  }
+
+  // Remove empty community placeholders and the full-page notifications screen.
+  ['stats','rankings','passport','inbox','mining'].forEach(id => $(id)?.remove());
+
+  // Move the existing account compatibility nodes out of the page stack. The
+  // welcome gate remains the only visible sign-in screen; IDs are retained for
+  // the existing Appwrite/session code and are not rendered as a second page.
+  const accountSection = $('account');
+  if (accountSection) {
+    const compat = document.createElement('div');
+    compat.id = 'fundbAccountCompat';
+    compat.hidden = true;
+    ['authStatus','authForm','signedInPanel','dashboardProfilePanels'].forEach(id => {
+      const node = $(id);
+      if (node) compat.append(node);
+    });
+    document.body.append(compat);
+    accountSection.remove();
+  }
+
+  // Place inviter-link controls on Squad and retain the exact existing handlers.
+  const signedInPanel = $('signedInPanel');
+  const referral = $('referral');
+  if (signedInPanel && referral && $('existingReferralCode') && $('applyReferralBtn')) {
+    const inviterCard = document.createElement('div');
+    inviterCard.className = 'card inviter-link-card';
+    inviterCard.innerHTML = '<span class="eyebrow">LINK YOUR INVITER</span><h2>Have an invitation code?</h2><p class="muted">Use this only if your account does not already have an inviter. Existing attribution cannot be changed.</p>';
+    const label = signedInPanel.querySelector('label[for="existingReferralCode"]');
+    const input = $('existingReferralCode');
+    const apply = $('applyReferralBtn');
+    const note = input.nextElementSibling?.nextElementSibling;
+    if (label) inviterCard.append(label);
+    inviterCard.append(input, apply);
+    if (note && note.tagName === 'P') inviterCard.append(note);
+    referral.append(inviterCard);
+  }
+
+  // Keep one visible sign-out control, inside My FundB Profile.
+  const logout = $('logoutBtn');
+  const duplicateProfileLogout = $('profileLogoutBtn');
+  duplicateProfileLogout?.remove();
+  if (logout) {
+    const securityCard = $('profile')?.querySelector('.card:last-child');
+    if (securityCard) {
+      logout.textContent = 'Sign out of FundB';
+      logout.className = 'ghost full';
+      logout.style.width = '100%';
+      securityCard.append(logout);
+    }
+  }
+  // Retain Guardian's hidden compatibility button for its existing module; the sole visible sign-out remains in Profile.
+
+  // Replace the old shortcut cluster with the requested four-item 2x2 grid.
+  const dashboardHome = $('home');
+  const shortcutGrid = dashboardHome?.querySelector('.orbit-shortcuts');
+  if (shortcutGrid) {
+    shortcutGrid.querySelectorAll('.orbit-link').forEach(button => {
+      const label = button.textContent.trim().toLowerCase();
+      if (label.includes('media') || label.includes('wi-fi') || label.includes('wallet')) button.remove();
+      if (label.includes('games')) button.querySelector('b').textContent = 'Mini-Games';
+      if (label.includes('invite')) button.querySelector('b').textContent = 'Invite Squad';
+    });
+    const howButton = document.createElement('button');
+    howButton.type = 'button'; howButton.className = 'orbit-link orbit-blue';
+    howButton.innerHTML = '<span class="orbit-icon">i</span><b>How FundB Works</b>';
+    howButton.addEventListener('click', () => window.showTab?.('how'));
+    shortcutGrid.append(howButton);
+    const taskButton = shortcutGrid.querySelector('.orbit-link');
+    if (taskButton) taskButton.querySelector('b').textContent = 'Guardian Task';
+    dashboardHome.querySelector('.dashboard-metrics')?.insertAdjacentElement('afterend', shortcutGrid);
+  }
+  dashboardHome?.querySelector('.dashboard-assistant')?.remove();
+
+  // Dismissible one-line preview notice above the mining core.
+  if (dashboardHome && !dashboardHome.querySelector('.fundb-preview-strip')) {
+    const strip = document.createElement('div');
+    strip.className = 'fundb-preview-strip';
+    strip.innerHTML = '<span>Preview Mode · December 2028 target · No cash value</span><button type="button" aria-label="Dismiss preview notice">×</button>';
+    dashboardHome.querySelector('.dashboard-welcome')?.insertAdjacentElement('afterend', strip);
+    strip.querySelector('button').addEventListener('click', () => strip.remove());
+  }
+
+  // Keep the disabled mining control available to legacy state logic but visually subordinate.
+  const lockedMineButton = $('mineBtn');
+  if (lockedMineButton) {
+    lockedMineButton.classList.add('legacy-mining-lock');
+    lockedMineButton.setAttribute('aria-label','Mining is not active in preview mode');
+  }
+
+  // Add a primary five-tab bar and expose it only after authentication.
+  const bottom = app.querySelector('.bottom-nav');
+  if (bottom) {
+    bottom.hidden = true;
+    bottom.querySelectorAll('button').forEach(button => button.addEventListener('click', () => {
+      const id = button.dataset.tab;
+      if (id && typeof window.showTab === 'function') window.showTab(id);
+    }));
+  }
+  const originalShowTab = window.showTab;
+  const tabAliases = { play:'games', squad:'referral', media:'games', wifi:'wallet', mining:'home' };
+  if (typeof originalShowTab === 'function') {
+    window.showTab = (id, options) => originalShowTab(tabAliases[id] || id, options || {});
+  }
+
+  // Convert the More drawer into a concise secondary directory.
+  const drawerNav = $('fundbDrawerNav');
+  if (drawerNav) {
+    drawerNav.querySelectorAll('[data-directory-tab="inbox"],[data-directory-tab="referral"]').forEach(node => node.remove());
+    const hub = document.createElement('div');
+    hub.className = 'community-hub-drawer-card';
+    hub.innerHTML = '<b>Community Hub · Preview</b><p>One destination for community overview, global participation and learning milestones.</p><button type="button" class="secondary full" data-open-community-hub>Open Community Hub</button>';
+    hub.querySelector('[data-open-community-hub]')?.addEventListener('click',()=>window.showTab?.('communityHub'));
+    drawerNav.append(hub);
+  }
+
+  // Header notification bell opens a compact modal, not a full screen route.
+  const bell = $('notificationBell');
+  if (bell) {
+    const modal = document.createElement('div');
+    modal.id = 'fundbNotificationsModal';
+    modal.className = 'fundb-modal';
+    modal.hidden = true;
+    modal.innerHTML = '<section class="fundb-modal-card" role="dialog" aria-modal="true" aria-labelledby="fundbNoticeTitle"><div class="row"><h2 id="fundbNoticeTitle">Notifications</h2><button type="button" class="ghost" data-close-notices aria-label="Close notifications">×</button></div><p class="muted">There are no verified FundB announcements yet. Important updates will appear here when the notification service is ready.</p><span class="pill">NO NEW UPDATES</span></section>';
+    document.body.append(modal);
+    bell.addEventListener('click', () => { modal.hidden = false; modal.querySelector('[data-close-notices]')?.focus(); });
+    modal.addEventListener('click', event => { if (event.target === modal || event.target.closest('[data-close-notices]')) modal.hidden = true; });
+    document.addEventListener('keydown', event => { if (event.key === 'Escape' && !modal.hidden) modal.hidden = true; });
+  }
+
+  // Dismissible preview banner and platform install prompt. The repository
+  // already has a manifest and service worker; this connects the install UI.
+  const header = app.querySelector('header');
+  if (header) {
+    const banner = document.createElement('div');
+    banner.id = 'fundbInstallBanner';
+    banner.className = 'fundb-install-banner';
+    banner.innerHTML = '<span>Install FundB on your home screen for a full-screen app experience.</span><button type="button" class="secondary" id="fundbInstallBtn">Install app</button><button type="button" class="ghost" id="fundbInstallDismiss" aria-label="Dismiss install banner">×</button>';
+    header.insertAdjacentElement('afterend', banner);
+    let installPrompt = null;
+    const installButton = $('fundbInstallBtn');
+    window.addEventListener('beforeinstallprompt', event => {
+      event.preventDefault();
+      installPrompt = event;
+      banner.hidden = false;
+      installButton.textContent = 'Install app';
+    });
+    const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    if (isIos && !window.matchMedia('(display-mode: standalone)').matches) {
+      banner.hidden = false;
+      installButton.textContent = 'How to install';
+    } else banner.hidden = true;
+    installButton.addEventListener('click', async () => {
+      if (installPrompt) {
+        installPrompt.prompt();
+        await installPrompt.userChoice;
+        installPrompt = null;
+        banner.hidden = true;
+      } else if (isIos) {
+        alert('In Safari, tap Share, then choose Add to Home Screen.');
+      } else {
+        alert('Open your browser menu and choose Install app or Add to Home screen when available.');
+      }
+    });
+    $('fundbInstallDismiss').addEventListener('click', () => { banner.hidden = true; });
+  }
+
+  // Squad share uses the native Android share sheet where supported.
+  const inviteCard = $('referral')?.querySelector('.card');
+  if (inviteCard && !$('fundbShareInviteBtn')) {
+    const actions = document.createElement('div');
+    actions.className = 'invite-share-actions';
+    actions.innerHTML = '<button type="button" class="secondary" id="fundbShareInviteBtn">Share invite link</button><button type="button" class="ghost" id="fundbCopyInviteBtn">Copy invite link</button>';
+    inviteCard.append(actions);
+    $('fundbCopyInviteBtn').addEventListener('click', () => $('copyBtn')?.click());
+    $('fundbShareInviteBtn').addEventListener('click', async () => {
+      const code = $('refCode')?.textContent?.trim() || '';
+      if (!/^FB[A-Z0-9]{8}$/.test(code)) { window.toast?.('Your invitation code is not ready yet.'); return; }
+      const url = location.origin + location.pathname + '?ref=' + encodeURIComponent(code);
+      const message = 'Join me on FundB — a free global learning and community preview. Use my invitation code ' + code + ': ' + url + ' Preview only; no cash value.';
+      if (navigator.share) {
+        try { await navigator.share({ title:'Join FundB', text:message, url }); }
+        catch (error) { if (error?.name !== 'AbortError') window.toast?.('Sharing was not completed. You can copy the invite link instead.'); }
+      } else {
+        try { await navigator.clipboard.writeText(message); window.toast?.('Invite message copied. Paste it into your preferred app.'); }
+        catch (_) { window.toast?.('Copy is unavailable in this browser.'); }
+      }
+    });
+  }
+
+  // Add the BNB Smart Chain testnet label to the preview wallet.
+  const walletOverview = $('wallet')?.querySelector('.card');
+  if (walletOverview && !walletOverview.querySelector('.wallet-network-badge')) {
+    const networkBadge = document.createElement('span');
+    networkBadge.className = 'pill wallet-network-badge';
+    networkBadge.textContent = 'BNB SMART CHAIN · TESTNET';
+    walletOverview.insertBefore(networkBadge, walletOverview.querySelector('h2'));
+  }
+
+  // Add safe preview-only wallet action affordances to the balance card.
+  const walletCard = $('wallet')?.querySelector('.card:nth-of-type(2)');
+  if (walletCard && !walletCard.querySelector('.wallet-actions')) {
+    const actions = document.createElement('div');
+    actions.className = 'wallet-actions';
+    actions.innerHTML = '<button type="button" class="ghost" disabled title="Receive is disabled until a verified wallet service is launched">Receive</button><button type="button" class="ghost" disabled title="Send is disabled until secure transaction signing is available">Send</button><button type="button" class="ghost" disabled title="History is not active in preview">History</button>';
+    walletCard.insertBefore(actions, walletCard.querySelector('.feature-list'));
+  }
+  const walletHistoryCard = $('wallet')?.querySelectorAll('.card')[1];
+  if (walletHistoryCard) {
+    walletHistoryCard.querySelector('.feature-list')?.remove();
+    const historyHeading = walletHistoryCard.querySelector('h2');
+    if (historyHeading) historyHeading.textContent = 'Transaction history';
+  }
+
+  // Keep the Tasks upcoming list concise and focused on the three named roadmap items.
+  const upcomingGrid = $('tasks')?.querySelector('.card:last-child .coming-grid');
+  if (upcomingGrid) {
+    upcomingGrid.querySelectorAll('.coming-card').forEach(item => {
+      if (/learning challenges/i.test(item.textContent)) item.remove();
+    });
+  }
+
+  // Put the daily preview check-in on the dashboard, distinct from mining.
+  const home = $('home');
+  if (home && !$('fundbCheckinBtn')) {
+    const card = document.createElement('div');
+    card.className = 'card checkin-card';
+    card.innerHTML = '<div class="row"><div><span class="eyebrow">DAILY PARTICIPATION</span><h2>24-hour Preview Check-In</h2></div><span class="pill">NO CASH VALUE</span></div><p class="muted">Check in once every 24 hours to record your participation streak. This does not start mining or create FUNDB rewards.</p><button type="button" class="primary full" id="fundbCheckinBtn">Start 24h Preview Check-In</button><p class="checkin-status" id="fundbCheckinStatus" role="status">Checking your saved participation record…</p>';
+    const miningCard = home.querySelector('.mining-command-card');
+    if (miningCard) miningCard.querySelector('.mining-ring-wrap')?.insertAdjacentElement('afterend', card);
+    else {
+      const metrics = home.querySelector('.dashboard-metrics');
+      if (metrics) metrics.insertAdjacentElement('afterend', card);
+    }
+    const checkinHeading = card.querySelector('h2');
+    if (checkinHeading) checkinHeading.textContent = 'Your daily participation';
+    const checkinCopy = card.querySelector('p.muted');
+    if (checkinCopy) checkinCopy.textContent = 'Record one check-in every 24 hours and build your community participation streak. This is not token mining or a cash reward.';
+  }
+
+  // Game best-score badges are saved on this device, without inventing token rewards.
+  const gamesPage = $('games');
+  if (gamesPage) {
+    const signalPanel = gamesPage.querySelector('.game-panel');
+    const memoryPanel = gamesPage.querySelectorAll('.game-panel')[1];
+    const signalBest = document.createElement('span');
+    signalBest.className = 'best-score'; signalBest.id = 'signalBestScore'; signalBest.textContent = 'Best score · 0';
+    const memoryBest = document.createElement('span');
+    memoryBest.className = 'best-score'; memoryBest.id = 'memoryBestScore'; memoryBest.textContent = 'Best · — moves';
+    signalPanel?.querySelector('.game-score-row')?.append(signalBest);
+    memoryPanel?.querySelector('.game-score-row')?.append(memoryBest);
+    try {
+      signalBest.textContent = 'Best score · ' + (localStorage.getItem('fundb_signal_best_v1') || '0');
+      memoryBest.textContent = 'Best · ' + (localStorage.getItem('fundb_memory_best_v1') || '—') + ' moves';
+    } catch (_) {}
+  }
+
+  // Persist check-in count and timestamp in the authenticated Appwrite account
+  // preferences (server-side account data); no new database table or schema is assumed.
+  const client = new Client().setEndpoint('https://nyc.cloud.appwrite.io/v1').setProject('6aedc1580001af2161b0');
+  const account = new Account(client);
+  const checkinButton = $('fundbCheckinBtn');
+  const checkinStatus = $('fundbCheckinStatus');
+  let checkinRecord = { count:0, lastAt:0 };
+  const paintCheckin = () => {
+    if ($('streak')) $('streak').textContent = String(checkinRecord.count || 0);
+    if (!checkinButton || !checkinStatus) return;
+    const elapsed = Date.now() - Number(checkinRecord.lastAt || 0);
+    const remaining = 86400000 - elapsed;
+    if (checkinRecord.lastAt && remaining > 0) {
+      checkinButton.disabled = true;
+      checkinButton.textContent = 'Next check-in available in ' + Math.floor(remaining/3600000) + 'h ' + Math.floor((remaining%3600000)/60000) + 'm';
+      checkinStatus.textContent = 'Last saved: ' + new Date(checkinRecord.lastAt).toLocaleString() + '. Your next check-in opens after 24 hours.';
+    } else {
+      checkinButton.disabled = false;
+      checkinButton.textContent = 'Start 24h Preview Check-In';
+      checkinStatus.textContent = checkinRecord.count ? 'Your preview streak is ' + checkinRecord.count + '. Your next check-in is ready.' : 'No check-in recorded yet. Start your first 24-hour preview check-in.';
+    }
+  };
+  const loadCheckin = async () => {
+    try {
+      const user = await account.get();
+      const prefs = user.prefs || {};
+      const saved = prefs.fundbPreviewCheckIn || {};
+      checkinRecord = { count:Number(saved.count || 0), lastAt:Number(saved.lastAt || 0) };
+      paintCheckin();
+    } catch (_) {
+      if (checkinStatus) checkinStatus.textContent = 'Sign in to save a preview check-in to your FundB account.';
+      if (checkinButton) checkinButton.disabled = true;
+    }
+  };
+  checkinButton?.addEventListener('click', async () => {
+    checkinButton.disabled = true;
+    checkinStatus.textContent = 'Saving your check-in securely…';
+    try {
+      const user = await account.get();
+      const prefs = user.prefs || {};
+      const previous = prefs.fundbPreviewCheckIn || {};
+      const previousAt = Number(previous.lastAt || 0);
+      if (previousAt && Date.now() - previousAt < 86400000) {
+        checkinRecord = { count:Number(previous.count || 0), lastAt:previousAt };
+        paintCheckin();
+        return;
+      }
+      const nextCount = previousAt && Date.now() - previousAt <= 172800000 ? Number(previous.count || 0) + 1 : 1;
+      const next = { count:nextCount, lastAt:Date.now() };
+      await account.updatePrefs({ ...prefs, fundbPreviewCheckIn:next });
+      checkinRecord = next;
+      paintCheckin();
+      window.toast?.('Preview check-in saved!');
+    } catch (error) {
+      checkinButton.disabled = false;
+      checkinStatus.textContent = error?.message || 'Could not save your check-in. Please try again.';
+    }
+  });
+  loadCheckin();
+  window.addEventListener('fundb-auth-ready', loadCheckin);
+  window.setInterval(paintCheckin, 60000);
+
+  // Keep the five primary tabs visible for signed-in sessions only.
+  const syncBottomNav = () => {
+    if (!bottom) return;
+    const signedIn = $('appShell')?.hidden === false;
+    bottom.hidden = !signedIn;
+    if (signedIn) loadCheckin();
+  };
+  syncBottomNav();
+  new MutationObserver(syncBottomNav).observe(app, { attributes:true, attributeFilter:['hidden'] });
+
+  // Keep the streak display from being overwritten by the legacy preview renderer.
+  // The legacy renderer no longer resets the Appwrite-backed check-in counter.
+
+  // Track best scores when a round finishes / memory board is solved.
+  const signalStatus = $('signalStatus');
+  const memoryStatus = $('memoryStatus');
+  const signalBest = $('signalBestScore');
+  const memoryBest = $('memoryBestScore');
+  if (signalStatus && signalBest) {
+    new MutationObserver(() => {
+      const match = signalStatus.textContent.match(/Your score:\s*(\d+)/);
+      if (!match) return;
+      const score = Number(match[1]);
+      try {
+        const best = Math.max(Number(localStorage.getItem('fundb_signal_best_v1') || 0), score);
+        localStorage.setItem('fundb_signal_best_v1', String(best));
+        signalBest.textContent = 'Best score · ' + best;
+      } catch (_) {}
+    }).observe(signalStatus, { childList:true, characterData:true, subtree:true });
+  }
+  if (memoryStatus && memoryBest) {
+    new MutationObserver(() => {
+      const match = memoryStatus.textContent.match(/All pairs found in\s*(\d+)\s*moves/);
+      if (!match) return;
+      const moves = Number(match[1]);
+      try {
+        const previous = Number(localStorage.getItem('fundb_memory_best_v1') || 0);
+        const best = previous ? Math.min(previous, moves) : moves;
+        localStorage.setItem('fundb_memory_best_v1', String(best));
+        memoryBest.textContent = 'Best · ' + best + ' moves';
+      } catch (_) {}
+    }).observe(memoryStatus, { childList:true, characterData:true, subtree:true });
+  }
+
+  // Toast when Guardian Step 3 is actually accepted and the completion panel opens.
+  const guardianComplete = $('guardianCompleteStep');
+  if (guardianComplete) new MutationObserver(() => {
+    if (!guardianComplete.hidden) window.toast?.('Guardian onboarding complete!');
+  }).observe(guardianComplete, { attributes:true, attributeFilter:['hidden'] });
+
+  // Toast notifications when profile settings are saved.
+  const profileStatus = $('profileSaveStatus');
+  if (profileStatus) new MutationObserver(() => {
+    if (/saved to your Appwrite account/i.test(profileStatus.textContent)) window.toast?.('Profile details saved!');
+  }).observe(profileStatus, { childList:true, characterData:true, subtree:true });
+
+  // Show the referral total and attribution status on the Squad screen.
+  const squadStats = document.createElement('div');
+  squadStats.className = 'card';
+  squadStats.innerHTML = '<span class="eyebrow">SQUAD OVERVIEW</span><div class="grid"><div class="stat"><span class="eyebrow">TOTAL REFERRALS</span><strong id="squadReferralCount">0</strong></div><div class="stat"><span class="eyebrow">ATTRIBUTION</span><strong id="squadReferralStatus">Checking…</strong></div></div>';
+  $('referral')?.append(squadStats);
+  const cloudReferralCount = $('cloudReferrals');
+  if (cloudReferralCount) new MutationObserver(() => {
+    $('squadReferralCount').textContent = cloudReferralCount.textContent || '0';
+  }).observe(cloudReferralCount, { childList:true, characterData:true, subtree:true });
+  const cloudReferralState = $('cloudReferralStatus');
+  if (cloudReferralState) new MutationObserver(() => {
+    const linked = /linked to an inviter/i.test(cloudReferralState.textContent);
+    $('squadReferralStatus').textContent = linked ? 'Linked' : 'Not linked';
+  }).observe(cloudReferralState, { childList:true, characterData:true, subtree:true });
+
+  // Add privacy and terms to the secondary drawer without restoring duplicate pages.
+  const drawerLinks = document.createElement('div');
+  drawerLinks.className = 'community-hub-drawer-card';
+  drawerLinks.innerHTML = '<b>Policies & transparency</b><p><a href="./privacy.html">Privacy Notice</a> · <a href="./terms.html">Terms of Use</a></p>';
+  $('fundbDrawerNav')?.append(drawerLinks);
+
+  // Keep inviter-link feedback visible in Squad while preserving its Appwrite handler.
+  const authStatus = $('authStatus');
+  const inviterStatus = document.createElement('p');
+  inviterStatus.id = 'inviterLinkStatus';
+  inviterStatus.className = 'muted';
+  inviterStatus.setAttribute('role','status');
+  $('referral')?.querySelector('.inviter-link-card')?.append(inviterStatus);
+  if (authStatus && inviterStatus) new MutationObserver(() => {
+    if (authStatus.textContent.trim()) inviterStatus.textContent = authStatus.textContent.trim();
+  }).observe(authStatus, { childList:true, characterData:true, subtree:true });
+
+
+  // Keep every destination as an isolated full-screen app view. Hidden legacy
+  // sections remain in the DOM only where existing integrations still depend on their IDs.
+  document.querySelectorAll('#appShell main > section').forEach(section => {
+    section.classList.add('app-view');
+    if (section.id !== 'home') section.hidden = true; else section.hidden = false;
+  });
+
+  // Compact Bee-style Squad and streak summary, using only verified account data.
+  const squadSummary = document.createElement('section');
+  squadSummary.className = 'squad-summary';
+  squadSummary.setAttribute('aria-label','Squad and membership summary');
+  squadSummary.innerHTML = '<div class="squad-invite-strip"><span class="squad-mini-icon" aria-hidden="true">♧</span><span class="squad-invite-copy">Invite 1 friend to grow your Squad</span><button type="button" class="primary" id="squadInviteNow">Invite Now ›</button></div><div class="squad-summary-grid"><button type="button" class="squad-mini-card" id="membershipSummaryCard"><span class="squad-mini-icon" aria-hidden="true">✓</span><span class="squad-mini-copy"><strong id="membershipDays">— days</strong><small>⛏ 0 completed sessions</small></span><span class="squad-mini-arrow">›</span></button><button type="button" class="squad-mini-card" id="teamSummaryCard"><span class="squad-ping" id="squadPing" role="button" tabindex="0" aria-label="Ping inactive Squad members">⏰ PING</span><span class="squad-mini-icon" aria-hidden="true">♧<sup id="teamMemberBadge">0</sup></span><span class="squad-mini-copy"><strong>Team</strong><small id="teamSummaryCount">0 referrals</small></span><span class="squad-mini-arrow">›</span></button></div>';
+  const adCard = home?.querySelector('.ad-separation-card');
+  if (home && adCard && !home.querySelector('.squad-summary')) home.insertBefore(squadSummary,adCard);
+  const openSquad = () => window.showTab?.('referral');
+  $('squadInviteNow')?.addEventListener('click',openSquad);
+  $('membershipSummaryCard')?.addEventListener('click',openSquad);
+  $('teamSummaryCard')?.addEventListener('click',openSquad);
+  const pingReminder=event=>{event.stopPropagation();window.alert('Reminder pings are not active yet. FundB will enable them when the verified notification service is ready.');};
+  $('squadPing')?.addEventListener('click',pingReminder);
+  $('squadPing')?.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();pingReminder(event);}});
+  const paintMembership = createdAt => {
+    const target=$('membershipDays');
+    if(!target)return;
+    const joined=Date.parse(createdAt||'');
+    target.textContent=Number.isFinite(joined)?Math.max(0,Math.floor((Date.now()-joined)/86400000))+' days':'— days';
+  };
+  paintMembership('');
+  const refreshMembership=async()=>{try{const member=await account.get();paintMembership(member.$createdAt||'');}catch(_){}};
+  window.addEventListener('fundb-auth-ready',refreshMembership);
+  refreshMembership();
+
+
+  // Preview-only daily wheel. It stores a local cooldown and never credits FUNDB,
+  // cash, wallet assets or server-side rewards.
+  const spinGamesPage=$('games');
+  const spinLabels=['+5 Preview Pts','+15 Preview Pts','+2x Streak Shield','+10 Skill Gems','+25 Preview Pts','+15% Preview Boost','+50 Skill Gems','Try Again Tomorrow'];
+  if(spinGamesPage&&!$('fundbDailySpin')){
+    const spin=document.createElement('section');
+    spin.id='fundbDailySpin';
+    spin.className='spin-card';
+    spin.innerHTML='<span class="eyebrow">FREE · PREVIEW PARTICIPATION</span><h2>Daily Community Spin</h2><p class="muted">Spin the free wheel once every 24 hours for preview bonus points and streak boosts!</p><div class="spin-wheel-wrap"><span class="spin-pointer" aria-hidden="true"></span><div class="spin-wheel" id="fundbSpinWheel" role="img" aria-label="Eight segment preview reward wheel"></div><button class="spin-hub" type="button" tabindex="-1" aria-hidden="true">FUNDB</button></div><button type="button" class="primary spin-action" id="fundbSpinButton">Spin for Free!</button><p class="spin-status" id="fundbSpinStatus" role="status">One free preview spin every 24 hours.</p><p class="muted">Preview-only display. These items do not add to your FUNDB balance, have no cash value and are not withdrawable. The daily limit is stored on this device and is not a server-verified reward.</p>';
+    const firstGame=spinGamesPage.querySelector('.game-panel');
+    if(firstGame)spinGamesPage.insertBefore(spin,firstGame);else spinGamesPage.append(spin);
+    const wheel=$('fundbSpinWheel');
+    spinLabels.forEach((label,index)=>{
+      const item=document.createElement('span');
+      item.className='spin-label';
+      const angle=index*45;
+      item.textContent=label;
+      item.style.transform='rotate('+angle+'deg) translateY(-103px) rotate('+(-angle)+'deg)';
+      wheel.append(item);
+    });
+    const key='fundb_daily_spin_v1';
+    const day=86400000;
+    let savedSpin={lastAt:0,result:''};
+    try{savedSpin=JSON.parse(localStorage.getItem(key)||'{}')||savedSpin;}catch(_){}
+    let spinning=false;
+    const paintSpin=()=>{
+      const left=day-(Date.now()-Number(savedSpin.lastAt||0));
+      const button=$('fundbSpinButton'),status=$('fundbSpinStatus');
+      if(!button||!status)return;
+      if(savedSpin.lastAt&&left>0){
+        button.disabled=true;
+        const h=Math.floor(left/3600000),m=Math.floor((left%3600000)/60000),sec=Math.floor((left%60000)/1000);
+        button.textContent='Next free spin in '+String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0');
+        status.textContent='Today’s preview result: '+(savedSpin.result||'Spin completed')+'. Your next free spin opens after 24 hours.';
+      }else{
+        button.disabled=spinning;
+        button.textContent='Spin for Free!';
+        status.textContent='Your free daily preview spin is ready.';
+      }
+    };
+    $('fundbSpinButton')?.addEventListener('click',()=>{
+      if(spinning||Date.now()-Number(savedSpin.lastAt||0)<day)return;
+      spinning=true;
+      const resultIndex=Math.floor(Math.random()*spinLabels.length);
+      const result=spinLabels[resultIndex];
+      const turns=5+Math.floor(Math.random()*3);
+      wheel.style.transform='rotate('+(turns*360+resultIndex*45)+'deg)';
+      $('fundbSpinButton').disabled=true;
+      $('fundbSpinButton').textContent='Spinning…';
+      $('fundbSpinStatus').textContent='Your preview wheel is spinning…';
+      window.setTimeout(()=>{
+        savedSpin={lastAt:Date.now(),result};
+        try{localStorage.setItem(key,JSON.stringify(savedSpin));}catch(_){}
+        spinning=false;
+        paintSpin();
+        $('fundbSpinStatus').textContent='Your preview result: '+result+'. Display-only; no FUNDB balance or cash value is added.';
+        window.toast?.('Daily preview spin completed!');
+      },4300);
+    });
+    paintSpin();
+    window.setInterval(paintSpin,1000);
+  }
+
+  // Quick launch from Tasks, without duplicating the wheel or its cooldown.
+  const tasksPage=$('tasks');
+  const moreWays=tasksPage?.querySelector(':scope > .card:last-child');
+  if(moreWays&&!$('fundbSpinQuickLink')){
+    const quick=document.createElement('div');
+    quick.id='fundbSpinQuickLink';
+    quick.className='spin-quicklink';
+    quick.innerHTML='<span class="feature-icon" aria-hidden="true">◉</span><span class="spin-quick-copy"><b>Daily Community Spin</b><small>Open the free 24-hour preview wheel in Play. Display-only items; no cash or token rewards.</small></span><button type="button" class="secondary">Open ›</button>';
+    quick.querySelector('button').addEventListener('click',()=>window.showTab?.('games'));
+    moreWays.append(quick);
+  }
+
+  // Count only referrals already returned by the existing Appwrite profile.
+  const teamCount=$('teamSummaryCount');
+  const teamBadge=$('teamMemberBadge');
+  const referralCount=$('cloudReferrals');
+  if(referralCount&&teamCount){
+    const syncTeam=()=>{const value=Number((referralCount.textContent||'').replace(/[^0-9]/g,''));teamCount.textContent=(Number.isFinite(value)?value:0)+' referrals';if(teamBadge)teamBadge.textContent=String(Number.isFinite(value)?value:0);};
+    syncTeam();
+    new MutationObserver(syncTeam).observe(referralCount,{childList:true,characterData:true,subtree:true});
+  }
+
+  // Resolve uploaded avatars only. A homepage URL or empty image must never
+  // replace the gold F fallback avatar.
+  const headerAvatar=$('profileAvatarButton');
+  const syncAvatar=()=>{
+    const image=$('profileAvatarImage');
+    if(!image||!headerAvatar)return;
+    const src=image.getAttribute('src')||'';
+    let valid=!!src;
+    try{
+      if(src){
+        const parsed=new URL(src,location.href);
+        if(parsed.origin===location.origin&&parsed.pathname==='/')valid=false;
+      }
+    }catch(_){valid=false;}
+    if(!valid){image.removeAttribute('src');image.hidden=true;headerAvatar.classList.remove('has-photo');}
+    else{image.hidden=false;headerAvatar.classList.add('has-photo');}
+  };
+  syncAvatar();
+  const headerAvatarImage=$('profileAvatarImage');
+  if(headerAvatarImage){
+    new MutationObserver(syncAvatar).observe(headerAvatarImage,{attributes:true,attributeFilter:['src','hidden']});
+    headerAvatarImage.addEventListener('error',()=>{headerAvatarImage.removeAttribute('src');headerAvatarImage.hidden=true;headerAvatar?.classList.remove('has-photo');});
+  }
+  const profilePreview=$('profileAvatarPreview');
+  if(profilePreview){
+    const syncPreview=()=>{
+      const src=profilePreview.getAttribute('src')||'';
+      if(!src){profilePreview.hidden=true;$('profileAvatarPlaceholder')?.removeAttribute('hidden');}
+      else{profilePreview.hidden=false;$('profileAvatarPlaceholder')?.setAttribute('hidden','');}
+    };
+    syncPreview();
+    new MutationObserver(syncPreview).observe(profilePreview,{attributes:true,attributeFilter:['src','hidden']});
+    profilePreview.addEventListener('error',()=>{profilePreview.removeAttribute('src');profilePreview.hidden=true;$('profileAvatarPlaceholder')?.removeAttribute('hidden');});
+  }
+})();
+</script>
+
 </body></html>

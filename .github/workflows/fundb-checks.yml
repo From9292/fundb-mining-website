@@ -30,6 +30,12 @@ jobs:
           if not nav_match:
               raise SystemExit("The single top-left drawer navigation source is missing.")
           nav_targets = re.findall(r'data-tab="([^"]+)"', nav_match.group(1))
+          bottom_match = re.search(r'<nav class="bottom-nav" hidden aria-label="Primary navigation">(.*?)</nav>', html, re.S)
+          if not bottom_match:
+              raise SystemExit("The five-tab primary navigation is missing.")
+          bottom_targets = re.findall(r'data-tab="([^"]+)"', bottom_match.group(1))
+          if bottom_targets != ["home", "tasks", "games", "referral", "wallet"]:
+              raise SystemExit("Primary navigation must contain exactly Mine, Tasks, Play, Squad and Wallet.")
           section_ids = set(re.findall(r'<section\b[^>]*\bid="([^"]+)"', html))
           missing = [target for target in nav_targets if target not in section_ids]
           if missing:
@@ -42,11 +48,25 @@ jobs:
               'FUNDB · BNB Smart Chain testnet · no market price or cash value',
               'id="games"', 'id="wifi"', 'id="assistant"', 'id="profile"', 'id="settings"',
               'id="profileAvatarFile"', 'id="profileSaveBtn"',
-              '<nav class="bottom-nav" hidden aria-label="Disabled legacy navigation"></nav>'
+              '<nav class="bottom-nav" hidden aria-label="Primary navigation">'
           ]
           missing = [item for item in required if item not in html]
           if missing:
               raise SystemExit("FundB redesign requirement missing: " + ", ".join(missing))
+          feature_checks = {
+              "Appwrite-backed 24-hour check-in": "fundbPreviewCheckIn" in html and "account.updatePrefs" in html,
+              "native invite sharing": "navigator.share" in html and 'id="fundbShareInviteBtn"' in html,
+              "local game best scores": "fundb_signal_best_v1" in html and "fundb_memory_best_v1" in html,
+              "PWA install support": "beforeinstallprompt" in html and "manifest.webmanifest" in html and "navigator.serviceWorker.register('./sw.js')" in html,
+              "notification modal": 'id="notificationBell"' in html and "fundbNotificationsModal" in html,
+              "Guardian completion toast": "Guardian onboarding complete!" in html,
+              "top-positioned toast": "#toast{top:" in html,
+          }
+          failed_features = [name for name, passed in feature_checks.items() if not passed]
+          if failed_features:
+              raise SystemExit("FundB engagement feature missing: " + ", ".join(failed_features))
+          if re.search(r'<img\b[^>]*\bsrc=["\']\s*["\']', html, re.I):
+              raise SystemExit("Empty image src attributes must not be shipped.")
           if not re.search(r'<section id="home"[^>]*>[\s\S]*?id="mineBtn"', html):
               raise SystemExit("The main Home screen does not contain the mining control.")
           if not (html.index('id="guardianGate"') > html.index('id="tasks"') and html.index('id="guardianGate"') < html.index('id="inbox"')):
