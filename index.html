@@ -1955,15 +1955,15 @@ import { Client, Account } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+e
 
   // Preview-only daily wheel. It stores a local cooldown and never credits FUNDB,
   // cash, wallet assets or server-side rewards.
-  const gamesPage=$('games');
+  const spinGamesPage=$('games');
   const spinLabels=['+5 Preview Pts','+15 Preview Pts','+2x Streak Shield','+10 Skill Gems','+25 Preview Pts','+15% Preview Boost','+50 Skill Gems','Try Again Tomorrow'];
-  if(gamesPage&&!$('fundbDailySpin')){
+  if(spinGamesPage&&!$('fundbDailySpin')){
     const spin=document.createElement('section');
     spin.id='fundbDailySpin';
     spin.className='spin-card';
     spin.innerHTML='<span class="eyebrow">FREE · PREVIEW PARTICIPATION</span><h2>Daily Community Spin</h2><p class="muted">Spin the free wheel once every 24 hours for preview bonus points and streak boosts!</p><div class="spin-wheel-wrap"><span class="spin-pointer" aria-hidden="true"></span><div class="spin-wheel" id="fundbSpinWheel" role="img" aria-label="Eight segment preview reward wheel"></div><button class="spin-hub" type="button" tabindex="-1" aria-hidden="true">FUNDB</button></div><button type="button" class="primary spin-action" id="fundbSpinButton">Spin for Free!</button><p class="spin-status" id="fundbSpinStatus" role="status">One free preview spin every 24 hours.</p><p class="muted">Preview-only display. These items do not add to your FUNDB balance, have no cash value and are not withdrawable. The daily limit is stored on this device and is not a server-verified reward.</p>';
-    const firstGame=gamesPage.querySelector('.game-panel');
-    if(firstGame)gamesPage.insertBefore(spin,firstGame);else gamesPage.append(spin);
+    const firstGame=spinGamesPage.querySelector('.game-panel');
+    if(firstGame)spinGamesPage.insertBefore(spin,firstGame);else spinGamesPage.append(spin);
     const wheel=$('fundbSpinWheel');
     spinLabels.forEach((label,index)=>{
       const item=document.createElement('span');
