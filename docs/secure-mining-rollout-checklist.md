@@ -23,8 +23,8 @@ Create these new TablesDB tables only after the existing database and table IDs 
 - `testnetBalance`: numeric, default 0.
 - `sessionStartTime`, `sessionEndTime`: nullable datetime.
 - `adCompletionsToday`: integer, default 0.
-- `consecutiveDays`: integer, default 0.
-- `totalQualifiedCycles`: integer, default 0.
+- `consecutiveDays`: integer, default 0; authoritative consecutive main-mining streak, reset after a missed next-session start window or a successful weekly withdrawal.
+- `totalQualifiedCycles`: integer, default 0; lifetime analytics only, never grants withdrawal eligibility.
 - `lastClaimAt`: nullable datetime.
 - `externalBscAddress`: nullable string.
 
@@ -50,7 +50,7 @@ The owner has confirmed that withdrawal qualification requires an uninterrupted 
 - A user who earns at least 21 FUNDB from other tasks but does not complete the uninterrupted seven-day main-mining streak is not eligible for that week's withdrawal.
 - Once seven consecutive main-mining days are completed, the user may request one withdrawal in that weekly eligibility period only if the server-confirmed available balance is at least 21 FUNDB.
 - After a successful weekly withdrawal, the same seven-day streak cannot be reused for another withdrawal. A new seven-day qualifying streak is required for the next weekly withdrawal. The balance check and weekly-eligibility consumption must be atomic and idempotent.
-- The server must define and enforce the daily cycle boundary using UTC/server time. A missed required cycle resets the streak; browser time, local timezone changes, repeated requests, or client-side edits must not preserve or restore it.
+- The server must enforce the 24-hour session duration and next-session start window using server UTC time. Browser time, local timezone changes, repeated requests, or client-side edits must not preserve or restore a streak.
 - totalQualifiedCycles may remain as lifetime analytics only. It must never grant withdrawal eligibility.
 
 ## Server-side invariants
