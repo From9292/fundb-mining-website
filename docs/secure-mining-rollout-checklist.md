@@ -10,6 +10,14 @@ Status: implementation checklist; no rewards, payouts, or live Appwrite resource
 - Keep reward and withdrawal controls disabled until the backend, provider callback, and testnet payout gates below pass.
 - Never put Appwrite API keys, AdMob secrets, treasury private keys, JWTs, or seed phrases in Git, browser code, logs, screenshots, or chat.
 
+## Confirmed existing Appwrite identifiers
+
+- Project ID: `6aedc1580001af2161b0`.
+- Database ID: `fundB_database`.
+- Existing Profile table ID: `6aedcd650007f44a070f`.
+- Existing mining sessions table ID: `mining_sessions`.
+- These existing resources are preserved. New mining ledger, audit, and withdrawal tables are additive only; their IDs must be recorded after they are created in Appwrite. The project ID is not the database ID.
+
 ## Existing backend compatibility
 
 The existing FundB Rewards API authenticates the Appwrite user from the request JWT and supports profile, transaction-history, mission, and device-registration actions. New actions must be added to its explicit action allowlist without changing the behavior or authorization of those existing actions. Unknown actions must continue to fail closed.
@@ -39,7 +47,7 @@ Create these new TablesDB tables only after the existing database and table IDs 
 - `userId`, `destinationAddress`, `amount`, `status`, `bscTestnetTxHash`, `createdAt`.
 - Status transitions are server-controlled; clients cannot set SENT or supply a transaction hash.
 
-The requested withdrawal rule needs a product decision before implementation: seven consecutive qualifying cycles means a broken streak resets eligibility; seven cumulative cycles means the total never resets. Store both `consecutiveDays` and `totalQualifiedCycles` so the rule can be applied unambiguously.
+The withdrawal rule is confirmed: seven uninterrupted main-mining days are required; a missed required day resets the consecutive streak. Store `totalQualifiedCycles` for analytics only; it never grants withdrawal eligibility.
 
 ## Withdrawal eligibility — confirmed product rule
 
