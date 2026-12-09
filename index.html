@@ -1922,17 +1922,16 @@ import { Client, Account } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+e
   const squadSummary = document.createElement('section');
   squadSummary.className = 'squad-summary';
   squadSummary.setAttribute('aria-label','Squad and membership summary');
-  squadSummary.innerHTML = '<div class="squad-invite-strip"><span class="squad-mini-icon" aria-hidden="true">♧</span><span class="squad-invite-copy">Invite 1 friend to grow your Squad</span><button type="button" class="primary" id="squadInviteNow">Invite Now ›</button></div><div class="squad-summary-grid"><button type="button" class="squad-mini-card" id="membershipSummaryCard"><span class="squad-mini-icon" aria-hidden="true">✓</span><span class="squad-mini-copy"><strong id="membershipDays">— days</strong><small>⛏ 0 completed sessions</small></span><span class="squad-mini-arrow">›</span></button><button type="button" class="squad-mini-card" id="teamSummaryCard"><span class="squad-ping" id="squadPing">⏰ PING</span><span class="squad-mini-icon" aria-hidden="true">♧</span><span class="squad-mini-copy"><strong>Team</strong><small id="teamSummaryCount">0 referrals</small></span><span class="squad-mini-arrow">›</span></button></div>';
+  squadSummary.innerHTML = '<div class="squad-invite-strip"><span class="squad-mini-icon" aria-hidden="true">♧</span><span class="squad-invite-copy">Invite 1 friend to grow your Squad</span><button type="button" class="primary" id="squadInviteNow">Invite Now ›</button></div><div class="squad-summary-grid"><button type="button" class="squad-mini-card" id="membershipSummaryCard"><span class="squad-mini-icon" aria-hidden="true">✓</span><span class="squad-mini-copy"><strong id="membershipDays">— days</strong><small>⛏ 0 completed sessions</small></span><span class="squad-mini-arrow">›</span></button><button type="button" class="squad-mini-card" id="teamSummaryCard"><span class="squad-ping" id="squadPing" role="button" tabindex="0" aria-label="Ping inactive Squad members">⏰ PING</span><span class="squad-mini-icon" aria-hidden="true">♧<sup id="teamMemberBadge">0</sup></span><span class="squad-mini-copy"><strong>Team</strong><small id="teamSummaryCount">0 referrals</small></span><span class="squad-mini-arrow">›</span></button></div>';
   const adCard = home?.querySelector('.ad-separation-card');
   if (home && adCard && !home.querySelector('.squad-summary')) home.insertBefore(squadSummary,adCard);
   const openSquad = () => window.showTab?.('referral');
   $('squadInviteNow')?.addEventListener('click',openSquad);
   $('membershipSummaryCard')?.addEventListener('click',openSquad);
   $('teamSummaryCard')?.addEventListener('click',openSquad);
-  $('squadPing')?.addEventListener('click',event => {
-    event.stopPropagation();
-    window.alert('Reminder pings are not active yet. FundB will enable them when the verified notification service is ready.');
-  });
+  const pingReminder=event=>{event.stopPropagation();window.alert('Reminder pings are not active yet. FundB will enable them when the verified notification service is ready.');};
+  $('squadPing')?.addEventListener('click',pingReminder);
+  $('squadPing')?.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();pingReminder(event);}});
   const paintMembership = createdAt => {
     const target=$('membershipDays');
     if(!target)return;
@@ -1940,6 +1939,10 @@ import { Client, Account } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+e
     target.textContent=Number.isFinite(joined)?Math.max(0,Math.floor((Date.now()-joined)/86400000))+' days':'— days';
   };
   paintMembership('');
+  const refreshMembership=async()=>{try{const member=await account.get();paintMembership(member.$createdAt||'');}catch(_){}};
+  window.addEventListener('fundb-auth-ready',refreshMembership);
+  refreshMembership();
+
 
   // Preview-only daily wheel. It stores a local cooldown and never credits FUNDB,
   // cash, wallet assets or server-side rewards.
@@ -2018,9 +2021,10 @@ import { Client, Account } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+e
 
   // Count only referrals already returned by the existing Appwrite profile.
   const teamCount=$('teamSummaryCount');
+  const teamBadge=$('teamMemberBadge');
   const referralCount=$('cloudReferrals');
   if(referralCount&&teamCount){
-    const syncTeam=()=>{const value=Number((referralCount.textContent||'').replace(/[^0-9]/g,''));teamCount.textContent=(Number.isFinite(value)?value:0)+' referrals';};
+    const syncTeam=()=>{const value=Number((referralCount.textContent||'').replace(/[^0-9]/g,''));teamCount.textContent=(Number.isFinite(value)?value:0)+' referrals';if(teamBadge)teamBadge.textContent=String(Number.isFinite(value)?value:0);};
     syncTeam();
     new MutationObserver(syncTeam).observe(referralCount,{childList:true,characterData:true,subtree:true});
   }
