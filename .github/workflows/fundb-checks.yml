@@ -53,6 +53,20 @@ jobs:
           missing = [item for item in required if item not in html]
           if missing:
               raise SystemExit("FundB redesign requirement missing: " + ", ".join(missing))
+          feature_checks = {
+              "Appwrite-backed 24-hour check-in": "fundbPreviewCheckIn" in html and "account.updatePrefs" in html,
+              "native invite sharing": "navigator.share" in html and 'id="fundbShareInviteBtn"' in html,
+              "local game best scores": "fundb_signal_best_v1" in html and "fundb_memory_best_v1" in html,
+              "PWA install support": "beforeinstallprompt" in html and "manifest.webmanifest" in html and "navigator.serviceWorker.register('./sw.js')" in html,
+              "notification modal": 'id="notificationBell"' in html and "fundbNotificationsModal" in html,
+              "Guardian completion toast": "Guardian onboarding complete!" in html,
+              "top-positioned toast": "#toast{top:" in html,
+          }
+          failed_features = [name for name, passed in feature_checks.items() if not passed]
+          if failed_features:
+              raise SystemExit("FundB engagement feature missing: " + ", ".join(failed_features))
+          if re.search(r'<img\b[^>]*\bsrc=["\']\s*["\']', html, re.I):
+              raise SystemExit("Empty image src attributes must not be shipped.")
           if not re.search(r'<section id="home"[^>]*>[\s\S]*?id="mineBtn"', html):
               raise SystemExit("The main Home screen does not contain the mining control.")
           if not (html.index('id="guardianGate"') > html.index('id="tasks"') and html.index('id="guardianGate"') < html.index('id="inbox"')):
