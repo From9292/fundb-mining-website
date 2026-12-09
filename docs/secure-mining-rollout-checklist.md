@@ -25,7 +25,8 @@ Create these new TablesDB tables only after the existing database and table IDs 
 - `adCompletionsToday`: integer, default 0.
 - `consecutiveDays`: integer, default 0; authoritative consecutive main-mining streak, reset after a missed next-session start window or a successful weekly withdrawal.
 - `totalQualifiedCycles`: integer, default 0; lifetime analytics only, never grants withdrawal eligibility.
-- `lastClaimAt`: nullable datetime.
+- `lastClaimAt`: nullable datetime; server timestamp of the last successful main-mining claim.
+- `lastWeeklyWithdrawalAt`: nullable datetime; server timestamp of the last successful weekly withdrawal.
 - `externalBscAddress`: nullable string.
 
 ### mining_audit_log
