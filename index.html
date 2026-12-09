@@ -372,7 +372,7 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
 </div></section>
 
 <div id="appShell" hidden>
-<header><button id="fundbMenuToggle" class="menu-toggle" type="button" aria-label="Open FundB page directory" aria-expanded="false" onclick="window.fundbToggleDirectory?.()">＋</button><img class="logo" src="assets/fundb-logo.png" alt="FundB logo"><div class="header-brand"><div class="brand">FundB</div><div class="sub">GLOBAL COMMUNITY</div></div><span class="header-spacer"></span><span class="pill">BSC TESTNET</span><button id="notificationBell" class="header-icon-button" type="button" aria-label="Open notifications" title="Notifications">♧</button><button id="profileAvatarButton" class="profile-avatar-button" type="button" aria-label="Open my profile"><span id="profileAvatarInitial">F</span><img id="profileAvatarImage" alt="Your profile picture" hidden></button></header><div id="fundbDrawer" class="fundb-drawer" hidden><button class="drawer-scrim" data-drawer-close aria-label="Close navigation"></button><aside class="drawer-panel" aria-label="FundB navigation"><div class="drawer-heading"><div><b>Explore FundB</b><small>ALL OTHER PAGES · SELECT A DESTINATION</small></div><button id="fundbMenuClose" class="drawer-close" type="button" aria-label="Close navigation" onclick="window.fundbCloseDirectory?.()">×</button></div><div id="fundbDrawerNav" class="drawer-nav"></div><div class="drawer-foot">FundB · Preview mode · December 2028 target</div></aside></div>
+<header><button id="fundbMenuToggle" class="menu-toggle" type="button" aria-label="Open FundB page directory" aria-expanded="false" onclick="window.fundbToggleDirectory?.()">＋</button><img class="logo" src="assets/fundb-logo.png" alt="FundB logo"><div class="header-brand"><div class="brand">FundB</div><div class="sub">GLOBAL COMMUNITY</div></div><span class="header-spacer"></span><span class="pill">BSC TESTNET</span><button id="notificationBell" class="header-icon-button" type="button" aria-label="Open notifications" title="Notifications">🔔</button><button id="profileAvatarButton" class="profile-avatar-button" type="button" aria-label="Open my profile"><span id="profileAvatarInitial">F</span><img id="profileAvatarImage" alt="Your profile picture" hidden></button></header><div id="fundbDrawer" class="fundb-drawer" hidden><button class="drawer-scrim" data-drawer-close aria-label="Close navigation"></button><aside class="drawer-panel" aria-label="FundB navigation"><div class="drawer-heading"><div><b>Explore FundB</b><small>ALL OTHER PAGES · SELECT A DESTINATION</small></div><button id="fundbMenuClose" class="drawer-close" type="button" aria-label="Close navigation" onclick="window.fundbCloseDirectory?.()">×</button></div><div id="fundbDrawerNav" class="drawer-nav"></div><div class="drawer-foot">FundB · Preview mode · December 2028 target</div></aside></div>
 <main>
 
 <nav class="nav" aria-label="Main navigation" hidden>
@@ -1504,7 +1504,8 @@ import { Client, Account } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+e
   // Retain Guardian's hidden compatibility button for its existing module; the sole visible sign-out remains in Profile.
 
   // Replace the old shortcut cluster with the requested four-item 2x2 grid.
-  const shortcutGrid = home?.querySelector('.orbit-shortcuts');
+  const dashboardHome = $('home');
+  const shortcutGrid = dashboardHome?.querySelector('.orbit-shortcuts');
   if (shortcutGrid) {
     shortcutGrid.querySelectorAll('.orbit-link').forEach(button => {
       const label = button.textContent.trim().toLowerCase();
@@ -1520,11 +1521,11 @@ import { Client, Account } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+e
   }
 
   // Dismissible one-line preview notice above the mining core.
-  if (home && !home.querySelector('.fundb-preview-strip')) {
+  if (dashboardHome && !dashboardHome.querySelector('.fundb-preview-strip')) {
     const strip = document.createElement('div');
     strip.className = 'fundb-preview-strip';
     strip.innerHTML = '<span>Preview Mode · December 2028 target · No cash value</span><button type="button" aria-label="Dismiss preview notice">×</button>';
-    home.querySelector('.dashboard-welcome')?.insertAdjacentElement('afterend', strip);
+    dashboardHome.querySelector('.dashboard-welcome')?.insertAdjacentElement('afterend', strip);
     strip.querySelector('button').addEventListener('click', () => strip.remove());
   }
 
@@ -1546,7 +1547,7 @@ import { Client, Account } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+e
   // Convert the More drawer into a concise secondary directory.
   const drawerNav = $('fundbDrawerNav');
   if (drawerNav) {
-    drawerNav.querySelectorAll('[data-directory-tab="stats"],[data-directory-tab="rankings"],[data-directory-tab="passport'],[data-directory-tab="inbox'],[data-directory-tab="referral"]').forEach(node => node.remove());
+    drawerNav.querySelectorAll('[data-directory-tab="stats"],[data-directory-tab="rankings"],[data-directory-tab="passport"],[data-directory-tab="inbox"],[data-directory-tab="referral"]').forEach(node => node.remove());
     const hub = document.createElement('div');
     hub.className = 'community-hub-drawer-card';
     hub.innerHTML = '<b>Community Hub · Preview</b><p>Community overview, global participation and Skill Passport are grouped here until verified community data is available.</p>';
