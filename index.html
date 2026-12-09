@@ -693,9 +693,6 @@ window.showTab=showTab;
   ['referral','Referral Centre','🤝','INVITE & GROW','Invite friends and view referral details','gold'],
   ['communityHub','Community Hub','🌐','COMMUNITY SPACE','Overview, global community and skill passport','green'],
   ['assistant','AI Assistant','✦','SMART SUPPORT','Get help and guidance from FundB','violet'],
-  ['stats','Community Stats','▥','LIVE OVERVIEW','Explore community participation','blue'],
-  ['rankings','Community','♛','MEMBER SPACE','Explore the FundB community','green'],
-  ['passport','Skill Passport','▤','YOUR PROGRESS','View learning and skill progress','cyan'],
   ['inbox','Notifications','♢','UPDATES','Check your FundB notifications','orange'],
   ['support','Support','?','HELP CENTRE','Find support and contact options','rose'],
   ['how','How FundB Works','◉','GET STARTED','Learn how the platform works','gold'],
@@ -1625,7 +1622,8 @@ import { Client, Account } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+e
     drawerNav.querySelectorAll('[data-directory-tab="inbox"],[data-directory-tab="referral"]').forEach(node => node.remove());
     const hub = document.createElement('div');
     hub.className = 'community-hub-drawer-card';
-    hub.innerHTML = '<b>Community Hub · Preview</b><p>One destination for community overview, global participation and learning milestones.</p><button type="button" class="secondary full" onclick="showTab(\\'communityHub\\')">Open Community Hub</button>';
+    hub.innerHTML = '<b>Community Hub · Preview</b><p>One destination for community overview, global participation and learning milestones.</p><button type="button" class="secondary full" data-open-community-hub>Open Community Hub</button>';
+    hub.querySelector('[data-open-community-hub]')?.addEventListener('click',()=>window.showTab?.('communityHub'));
     drawerNav.append(hub);
   }
 
