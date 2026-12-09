@@ -316,6 +316,12 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
 .fundb-modal{position:fixed;inset:0;z-index:100000;background:#03070bd9;display:grid;place-items:start center;padding:calc(env(safe-area-inset-top) + 78px) 14px 24px;backdrop-filter:blur(8px)}
 .fundb-modal-card{width:min(100%,480px);border:1px solid #80612d;border-radius:22px;background:linear-gradient(150deg,#1c252d,#0e141a);padding:18px;box-shadow:0 18px 50px #000b}
 .fundb-modal-card h2{color:#ffe39a}
+.fundb-preview-strip{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 11px;margin:0 0 10px;border:1px solid #705a30;border-radius:11px;background:#211b11;color:#f4d990;font-size:10px;font-weight:850;letter-spacing:.2px}
+.fundb-preview-strip button{min-height:28px;padding:3px 8px;background:transparent;color:#f4d990;font-size:17px}
+.orbit-shortcuts{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.orbit-link{min-height:82px!important;border-radius:17px!important}
+.fundb-modal-card{animation:fundb-modal-in .22s ease-out}
+@keyframes fundb-modal-in{from{opacity:.4;transform:translateY(-12px)}to{opacity:1;transform:translateY(0)}}
 .fundb-install-banner{position:relative;margin:0 auto 10px;width:min(100%,620px);padding:10px 14px;background:#1a211f;border-bottom:1px solid #66552f;display:flex;align-items:center;gap:10px}
 .fundb-install-banner span{flex:1;font-size:12px;color:#e8e3d5}
 .fundb-install-banner button{min-height:36px;padding:8px 12px}
@@ -1437,10 +1443,12 @@ import { Client, Account } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+e
     media.remove();
   }
   if (wifi && wallet) {
-    const wifiHeading = document.createElement('div');
-    wifiHeading.className = 'card compact-card';
-    wifiHeading.innerHTML = '<span class="pill">ROADMAP · NOT ACTIVE</span><h2>Community Wi-Fi Access</h2><p class="muted">Proposed daily tiers: 3 verified rewarded ads = up to 3 hours, or 6 verified rewarded ads = up to 6 hours. FundB is not currently an internet provider and cannot unlock connectivity yet.</p>';
-    wallet.append(wifiHeading, ...Array.from(wifi.childNodes));
+    const wifiCard = wifi.querySelector('.card');
+    if (wifiCard) {
+      const title = wifiCard.querySelector('h2');
+      if (title) title.textContent = 'Community Wi-Fi Access roadmap';
+      wallet.append(wifiCard);
+    }
     wifi.remove();
   }
 
@@ -1493,7 +1501,32 @@ import { Client, Account } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+e
       securityCard.append(logout);
     }
   }
-  $('guardianSignOutBtn')?.remove();
+  // Retain Guardian's hidden compatibility button for its existing module; the sole visible sign-out remains in Profile.
+
+  // Replace the old shortcut cluster with the requested four-item 2x2 grid.
+  const shortcutGrid = home?.querySelector('.orbit-shortcuts');
+  if (shortcutGrid) {
+    shortcutGrid.querySelectorAll('.orbit-link').forEach(button => {
+      const label = button.textContent.trim().toLowerCase();
+      if (label.includes('media') || label.includes('wi-fi') || label.includes('wallet')) button.remove();
+      if (label.includes('games')) button.querySelector('b').textContent = 'Mini-Games';
+      if (label.includes('invite')) button.querySelector('b').textContent = 'Invite Squad';
+    });
+    const howButton = document.createElement('button');
+    howButton.type = 'button'; howButton.className = 'orbit-link orbit-blue';
+    howButton.innerHTML = '<span class="orbit-icon">i</span><b>How FundB Works</b>';
+    howButton.addEventListener('click', () => window.showTab?.('how'));
+    shortcutGrid.append(howButton);
+  }
+
+  // Dismissible one-line preview notice above the mining core.
+  if (home && !home.querySelector('.fundb-preview-strip')) {
+    const strip = document.createElement('div');
+    strip.className = 'fundb-preview-strip';
+    strip.innerHTML = '<span>Preview Mode · December 2028 target · No cash value</span><button type="button" aria-label="Dismiss preview notice">×</button>';
+    home.querySelector('.dashboard-welcome')?.insertAdjacentElement('afterend', strip);
+    strip.querySelector('button').addEventListener('click', () => strip.remove());
+  }
 
   // Add a primary five-tab bar and expose it only after authentication.
   const bottom = app.querySelector('.bottom-nav');
@@ -1513,7 +1546,7 @@ import { Client, Account } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+e
   // Convert the More drawer into a concise secondary directory.
   const drawerNav = $('fundbDrawerNav');
   if (drawerNav) {
-    drawerNav.querySelectorAll('[data-directory-tab="stats"],[data-directory-tab="rankings"],[data-directory-tab="passport"],[data-directory-tab="inbox"]').forEach(node => node.remove());
+    drawerNav.querySelectorAll('[data-directory-tab="stats"],[data-directory-tab="rankings"],[data-directory-tab="passport'],[data-directory-tab="inbox'],[data-directory-tab="referral"]').forEach(node => node.remove());
     const hub = document.createElement('div');
     hub.className = 'community-hub-drawer-card';
     hub.innerHTML = '<b>Community Hub · Preview</b><p>Community overview, global participation and Skill Passport are grouped here until verified community data is available.</p>';
@@ -1690,6 +1723,7 @@ import { Client, Account } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+e
   });
   loadCheckin();
   window.addEventListener('fundb-auth-ready', loadCheckin);
+  window.setInterval(paintCheckin, 60000);
 
   // Keep the five primary tabs visible for signed-in sessions only.
   const syncBottomNav = () => {
@@ -1741,11 +1775,28 @@ import { Client, Account } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+e
     }).observe(memoryStatus, { childList:true, characterData:true, subtree:true });
   }
 
+  // Toast when Guardian Step 3 is actually accepted and the completion panel opens.
+  const guardianComplete = $('guardianCompleteStep');
+  if (guardianComplete) new MutationObserver(() => {
+    if (!guardianComplete.hidden) window.toast?.('Guardian onboarding complete!');
+  }).observe(guardianComplete, { attributes:true, attributeFilter:['hidden'] });
+
   // Toast notifications when profile settings are saved.
   const profileStatus = $('profileSaveStatus');
   if (profileStatus) new MutationObserver(() => {
     if (/saved to your Appwrite account/i.test(profileStatus.textContent)) window.toast?.('Profile details saved!');
   }).observe(profileStatus, { childList:true, characterData:true, subtree:true });
+
+  // Keep inviter-link feedback visible in Squad while preserving its Appwrite handler.
+  const authStatus = $('authStatus');
+  const inviterStatus = document.createElement('p');
+  inviterStatus.id = 'inviterLinkStatus';
+  inviterStatus.className = 'muted';
+  inviterStatus.setAttribute('role','status');
+  $('referral')?.querySelector('.inviter-link-card')?.append(inviterStatus);
+  if (authStatus && inviterStatus) new MutationObserver(() => {
+    if (authStatus.textContent.trim()) inviterStatus.textContent = authStatus.textContent.trim();
+  }).observe(authStatus, { childList:true, characterData:true, subtree:true });
 
   // Keep avatar initials visible by default; never request an image from an empty src.
   ['profileAvatarImage','profileAvatarPreview'].forEach(id => {
