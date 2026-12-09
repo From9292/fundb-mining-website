@@ -461,7 +461,7 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
   <div id="guardianSpeechText" class="guardian-speech" role="status" aria-live="polite">Welcome to FundB. This short onboarding is free and has no time limit. First, choose your country.</div>
   <div class="row" style="margin-top:10px"><button class="secondary" id="guardianCountryReplay" type="button">🔊 Play country confirmation</button><button class="ghost" id="guardianVoiceStart" type="button" hidden disabled>Live voice (not available yet)</button><button class="ghost" id="guardianVoiceStop" type="button" hidden>Stop voice</button></div>
   <p class="muted">Use the Play buttons to hear instructions if your browser supports speech playback. Speech-to-text is optional and may not be available in every country, browser or device. Typing is always an accepted way to answer.</p>
-  <p class="muted">Need help or want to leave onboarding? <a href="mailto:support@fundb.network">Contact FundB support</a>. You can sign out below.</p>
+  <p class="muted">Need help or want to leave onboarding? <a href="mailto:support@fundb.network">Contact FundB support</a>. Sign out is available in My FundB Profile.</p>
   <button class="ghost" id="guardianSignOutBtn" type="button" hidden>Sign out of FundB</button>
   <p id="guardianVoiceTranscript" class="muted" aria-live="polite" hidden></p>
 </div>
@@ -1653,13 +1653,19 @@ import { Client, Account } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+e
     walletOverview.insertBefore(networkBadge, walletOverview.querySelector('h2'));
   }
 
-  // Add safe preview-only wallet action affordances.
+  // Add safe preview-only wallet action affordances to the balance card.
   const walletCard = $('wallet')?.querySelector('.card:nth-of-type(2)');
   if (walletCard && !walletCard.querySelector('.wallet-actions')) {
     const actions = document.createElement('div');
     actions.className = 'wallet-actions';
     actions.innerHTML = '<button type="button" class="ghost" disabled title="Receive is disabled until a verified wallet service is launched">Receive</button><button type="button" class="ghost" disabled title="Send is disabled until secure transaction signing is available">Send</button><button type="button" class="ghost" disabled title="History is not active in preview">History</button>';
     walletCard.insertBefore(actions, walletCard.querySelector('.feature-list'));
+  }
+  const walletHistoryCard = $('wallet')?.querySelectorAll('.card')[1];
+  if (walletHistoryCard) {
+    walletHistoryCard.querySelector('.feature-list')?.remove();
+    const historyHeading = walletHistoryCard.querySelector('h2');
+    if (historyHeading) historyHeading.textContent = 'Transaction history';
   }
 
   // Keep the Tasks upcoming list concise and focused on the three named roadmap items.
