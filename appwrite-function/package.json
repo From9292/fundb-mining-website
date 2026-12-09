@@ -5,5 +5,8 @@
   "main": "index.js",
   "dependencies": {
     "node-appwrite": "^21.1.0"
+  },
+  "scripts": {
+    "test": "node --test mining-rules.test.js"
   }
 }
