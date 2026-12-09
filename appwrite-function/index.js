@@ -7,7 +7,7 @@ const PROJECT_ID = process.env.APPWRITE_FUNCTION_PROJECT_ID;
 // Older FundB deployments use FUNBDATAID. Support that existing setting
 // before falling back to the placeholder database name, without changing data.
 const DATABASE_ID = process.env.FUNDB_DATABASE_ID || process.env.FUNBDATAID || 'fundB_database';
-const PROFILE_TABLE_ID = process.env.FUNDB_PROFILE_TABLE_ID || 'profile';
+const PROFILE_TABLE_ID = process.env.FUNDB_PROFILE_TABLE_ID || '6aedcd650007f44a070f';
 const MISSION_SUBMISSIONS_TABLE_ID = process.env.FUNDB_MISSION_SUBMISSIONS_TABLE_ID || 'fundb_mission_submissions';
 const DEVICE_REGISTRY_TABLE_ID = process.env.FUNDB_DEVICE_REGISTRY_TABLE_ID || 'fundb_device_registry';
 const DEVICE_HMAC_SECRET = process.env.FUNDB_DEVICE_HMAC_SECRET || '';
@@ -519,6 +519,7 @@ module.exports = async ({ req, res, log, error }) => {
     // Live Appwrite diagnostics confirmed fundB_database exists. The other
     // historical database identifiers returned database_not_found, so skip them.
     const knownProfileTableIds = [
+      '6aedcd650007f44a070f',
       '6afea0720025daaed040',
       '6afbee8500163626863a',
       '6afd028f002b30f3902b'
