@@ -101,6 +101,8 @@ jobs:
         run: node -e "require('./appwrite-function/index.js')"
       - name: Run mocked Appwrite safety tests
         run: node --test appwrite-function/test/*.test.js
+      - name: Run complete mining rules regression suite
+        run: npm test --prefix appwrite-function
       - name: Verify isolated Guardian v2 API and challenge safety
         run: |
           node --check appwrite-function/guardian-v2/index.js
