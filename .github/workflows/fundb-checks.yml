@@ -30,6 +30,12 @@ jobs:
           if not nav_match:
               raise SystemExit("The single top-left drawer navigation source is missing.")
           nav_targets = re.findall(r'data-tab="([^"]+)"', nav_match.group(1))
+          bottom_match = re.search(r'<nav class="bottom-nav" hidden aria-label="Primary navigation">(.*?)</nav>', html, re.S)
+          if not bottom_match:
+              raise SystemExit("The five-tab primary navigation is missing.")
+          bottom_targets = re.findall(r'data-tab="([^"]+)"', bottom_match.group(1))
+          if bottom_targets != ["home", "tasks", "games", "referral", "wallet"]:
+              raise SystemExit("Primary navigation must contain exactly Mine, Tasks, Play, Squad and Wallet.")
           section_ids = set(re.findall(r'<section\b[^>]*\bid="([^"]+)"', html))
           missing = [target for target in nav_targets if target not in section_ids]
           if missing:
@@ -42,7 +48,7 @@ jobs:
               'FUNDB · BNB Smart Chain testnet · no market price or cash value',
               'id="games"', 'id="wifi"', 'id="assistant"', 'id="profile"', 'id="settings"',
               'id="profileAvatarFile"', 'id="profileSaveBtn"',
-              '<nav class="bottom-nav" hidden aria-label="Disabled legacy navigation"></nav>'
+              '<nav class="bottom-nav" hidden aria-label="Primary navigation">'
           ]
           missing = [item for item in required if item not in html]
           if missing:
