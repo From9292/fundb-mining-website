@@ -43,7 +43,7 @@ jobs:
           if any(target in nav_targets for target in ["mining", "guardian", "settings", "account"]):
               raise SystemExit("Mining/Guardian/Settings/Account must not become duplicate menu tabs.")
           required = [
-              'id="mineBtn" disabled', 'Mining locked · preview only',
+              'id="mineBtn" disabled', 'Sign in to check mining status',
               'id="adCount2">0 / 10',
               'FUNDB · BNB Smart Chain testnet · no market price or cash value',
               'id="games"', 'id="wifi"', 'id="assistant"', 'id="profile"', 'id="settings"',
@@ -327,7 +327,7 @@ jobs:
           required = [
               "function active(){return false}",
               "function accrued(){return 0}",
-              "mineBtn').disabled=true"
+              "miningStatusReady", "miningRequestBusy", "miningApi('miningStart')"
           ]
           missing = [item for item in required if item not in source]
           if missing:
@@ -345,7 +345,11 @@ jobs:
           required = [
               'id="adCount2">0 / 10',
               'id="mineBtn" disabled',
-              'Mining locked · preview only',
+              'Sign in to check mining status',
+              'id="mineActionStatus"',
+              'id="refreshMiningBtn"',
+              "miningApi('miningStatus')",
+              "miningApi('miningStart')",
               'Standard website advertisements are separate from FUNDB balances and mining eligibility.',
               'google-adsense-account" content="ca-pub-9800579782167167'
           ]
@@ -357,7 +361,7 @@ jobs:
               raise SystemExit("AdSense site-verification script is missing from the main page.")
           if "data-ad-slot=" in html:
               raise SystemExit("Do not add live ad units before site approval and a valid ad-unit ID are confirmed.")
-          print("Mining remains disabled; AdSense verification is installed, and no live ad units or incentivized ads are enabled.")
+          print("Mining requires authenticated server status; AdSense verification is installed, and no live ad units or incentivized ads are enabled.")
           PY
       - name: Verify current public programme disclosures and reward restrictions
         run: |
