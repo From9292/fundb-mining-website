@@ -36,6 +36,48 @@ Optional environment variables:
 
 Appwrite automatically provides `APPWRITE_FUNCTION_PROJECT_ID`, the ephemeral key in `x-appwrite-key`, and the authenticated user's JWT in `x-appwrite-user-jwt`. Do not put API keys, passwords, or JWTs in GitHub.
 
+## Free ad-free 24-hour mining (zero rewards)
+
+The existing **FundB Rewards API** also exposes two authenticated actions for free participation sessions. These actions do not use AdMob, do not credit points or tokens, and do not alter the separate 10-ad preview in the website.
+
+Before enabling these actions, verify the following already-existing tables in the same `fundB_database` database. Do not create duplicate tables or modify/delete existing rows.
+
+### Existing `mining_sessions` table
+
+The API resolves the table by its exact display name unless `FUNDB_MINING_SESSIONS_TABLE_ID` is set to a separately verified internal table ID. Required columns:
+
+- `user_id`: String, stores the authenticated Appwrite user ID
+- `start_time`: Datetime
+- `end_time`: Datetime
+- `status`: String (the API writes `active`)
+- `reward_points`: numeric (the API always writes `0`)
+- `duration_hours`: numeric/integer (the API always writes `24`)
+
+The existing `user_status_idx` index on `user_id` ASC + `status` ASC supports both status and duplicate-session lookups. Keep table permissions private; browser users must not write session rows directly.
+
+### Existing `mining_session_locks` table
+
+The API uses the verified existing internal table ID `6b1a7f72001b95d516eb` by default. It can be overridden with `FUNDB_MINING_LOCKS_TABLE_ID` only if the replacement internal ID has been independently verified.
+
+Required columns:
+
+- `user_id`: String (255)
+- `session_id`: String (255)
+- `lock_expires_at`: Datetime
+
+The existing `unique_user_lock` index must be **Unique** on `user_id` ASC. The API uses a deterministic per-user row ID and commits the lock update/create and session create together in one TablesDB transaction. Keep table permissions private.
+
+### API key scopes and execution access
+
+Keep function execution access set to **Users** (not Any). The function independently verifies the Appwrite user JWT. Its dynamic API key must have the scopes needed for the existing profile/referral/mission features plus mining table discovery, row reads/writes and transaction operations. Keep the already configured scopes `rows.read`, `rows.write`, `tables.read`, and `documents.write`; do not remove an existing scope to match an older README. Never place a permanent API key in the browser or GitHub.
+
+### Supported actions
+
+- `miningStatus`: authenticated, read-only; returns the current user's active session and server time.
+- `miningStart`: authenticated; starts one fixed 24-hour session without an advertisement. It ignores client-supplied user IDs and durations, stores `reward_points=0`, and returns a conflict if a session or live lock already exists.
+
+The website enables the Start button only after an authenticated status request succeeds. If the table, index, permissions, API scope, or function deployment is incorrect, the action must fail closed; do not bypass the lock or grant public table access.
+
 ## Transaction history (read-only)
 
 The website's transaction-history refresh calls the authenticated `transactionHistory` action. The function searches the configured `fundB_database` for exactly one table whose display name is **FundB Transactions**, then uses the internal table ID returned by Appwrite. It does not assume that the display name and internal ID are the same. The function verifies the signed-in user and returns only rows whose `userId` matches that verified account, newest first, up to 50 rows. An empty table correctly returns an empty history. If the table is missing or duplicated, the request fails closed and reads no ledger rows. This action is read-only: it does not create ledger rows or enable rewards, deposits, transfers, or withdrawals.
