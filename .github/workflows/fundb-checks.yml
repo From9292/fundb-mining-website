@@ -149,7 +149,7 @@ jobs:
               "No ads are required",
               "reward points remain zero",
               'id="adCount2">0 / 10',
-              "10-ad display is a preserved preview only"
+              "Separate ad-programme progress"
           ]
           missing = [item for item in required_html if item not in html]
           if missing:
