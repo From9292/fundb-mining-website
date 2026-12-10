@@ -165,6 +165,47 @@ test('mining start rejects an already active session without creating a transact
   assert.equal(calls.some(call => call.path.includes('/transactions')), false);
 });
 
+test('mining start rejects a live lock even if the history query is empty', async () => {
+  process.env.APPWRITE_FUNCTION_PROJECT_ID = 'fundb-ci-test-project';
+  process.env.APPWRITE_FUNCTION_API_ENDPOINT = 'https://nyc.cloud.appwrite.io/v1';
+  process.env.FUNDB_DATABASE_ID = 'fundB_database';
+  process.env.FUNDB_MINING_LOCKS_TABLE_ID = 'mining_session_locks';
+  const calls = installMock({
+    lock: {
+      $id: 'existing-lock',
+      user_id: 'verified-miner-1',
+      session_id: 'existing-session',
+      lock_expires_at: new Date(Date.now() + 60 * 60 * 1000).toISOString()
+    }
+  });
+  const res = await invoke();
+  assert.equal(res.statusCode, 409);
+  assert.equal(res.payload.code, 'ACTIVE_MINING_SESSION_EXISTS');
+  assert.equal(calls.some(call => call.path.includes('/transactions')), false);
+});
+
+test('mining start reuses an expired lock row instead of creating a duplicate lock', async () => {
+  process.env.APPWRITE_FUNCTION_PROJECT_ID = 'fundb-ci-test-project';
+  process.env.APPWRITE_FUNCTION_API_ENDPOINT = 'https://nyc.cloud.appwrite.io/v1';
+  process.env.FUNDB_DATABASE_ID = 'fundB_database';
+  process.env.FUNDB_MINING_LOCKS_TABLE_ID = 'mining_session_locks';
+  const calls = installMock({
+    lock: {
+      $id: 'existing-lock',
+      user_id: 'verified-miner-1',
+      session_id: 'old-session',
+      lock_expires_at: new Date(Date.now() - 60 * 1000).toISOString()
+    }
+  });
+  const res = await invoke();
+  assert.equal(res.statusCode, 201);
+  const operationsCall = calls.find(call => call.path.endsWith('/transactions/tx-mining-test/operations'));
+  assert.ok(operationsCall);
+  assert.equal(operationsCall.body.operations[0].action, 'update');
+  assert.equal(operationsCall.body.operations[0].rowId, 'existing-lock');
+  assert.equal(operationsCall.body.operations[1].action, 'create');
+});
+
 test.after(() => {
   https.request = originalRequest;
   for (const name of envNames) {
