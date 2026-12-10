@@ -537,10 +537,12 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
   <circle cx="47" cy="82" r="3" fill="#f4dc9c"/><circle cx="314" cy="77" r="3" fill="#72e0b2"/>
   <path d="M180 10v12M180 134v12M111 78h12M237 78h12" stroke="#e8c875" stroke-width="1" opacity=".5"/>
 </svg>
-<div class="mining-ring-wrap"><div class="mining-ring"><span class="ring-caption">PREVIEW SESSION</span><strong id="timeLeft" class="timer">24:00:00</strong><small>Mining not active</small></div></div>
+<div class="mining-ring-wrap"><div class="mining-ring"><span class="ring-caption">FREE 24-HOUR SESSION</span><strong id="timeLeft" class="timer">24:00:00</strong><small>Mining not active</small></div></div>
   <div class="mining-state-row"><span id="mineStatus">Mining is locked</span><span class="pill">PREVIEW MODE</span></div>
-  <button class="mine-primary" id="mineBtn" disabled aria-disabled="true">Mining locked · preview only</button>
-  <p id="adStatus" class="mining-disclosure">The planned 24-hour check-in will be free and will not require ads. Check-in and reward crediting remain unavailable until secure server-side activation. Ad views never create FUNDB.</p>
+  <button class="mine-primary" id="mineBtn" type="button" disabled aria-disabled="true">Sign in to check mining status</button>
+  <p id="mineActionStatus" class="mining-disclosure" role="status" aria-live="polite">Sign in to check your secure mining status. No ads are required.</p>
+  <button class="secondary" id="refreshMiningBtn" type="button" disabled>Refresh mining status</button>
+  <p id="adStatus" class="mining-disclosure">Free 24-hour sessions are available after sign-in and require no ads. The server records participation only; no FUNDB tokens, points or cash rewards are credited. The separate 10-ad preview does not affect mining.</p>
   <div class="mining-progress"><div class="progress"><div class="bar" id="progress"></div></div><div class="progress-labels"><span>Session progress</span><span>0%</span></div></div>
 </div>
 <div class="dashboard-metrics">
@@ -818,10 +820,10 @@ window.showTab=showTab;
  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!drawer.hidden)setDrawer(false);});
 })()
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
-function render(){settle();let a=false,earned=0,total=0,pct=0;
-// The authenticated cloud profile owns the points display; local demo state must not overwrite it.$('today').textContent='0.00';/* Appwrite-backed preview check-in count is rendered by the enhancement module. */$('adCount').textContent='0/10';$('adCount2').textContent='0/10';$('adProgress').style.width='0%';
-$('mineStatus').textContent='Secure check-in pending';$('sessionLabel').textContent='Mining is not active';$('mineBtn').disabled=true;$('mineBtn').textContent='Mining locked · preview only';$('progress').style.width=pct+'%';$('progress2').style.width=pct+'%';
-let ms=a?state.end-Date.now():SESSION,h=Math.floor(ms/3600000),m=Math.floor(ms%3600000/60000),s=Math.floor(ms%60000/1000),clock=[h,m,s].map(v=>String(v).padStart(2,'0')).join(':');$('timeLeft').textContent=clock;$('timeLeft2').textContent=clock;
+function render(){settle();
+// The authenticated cloud profile owns the points display; local demo state must not overwrite it.
+$('today').textContent='0.00';/* Check-in count is server-owned; preview counters remain zero. */$('adCount').textContent='0 / 10';$('adCount2').textContent='0 / 10';$('adProgress').style.width='0%';
+// Mining controls and countdown are exclusively rendered by the authenticated mining API module.
 }
 $('copyBtn').onclick=async()=>{const code=$('refCode').textContent.trim();if(!$('copyBtn').disabled && /^FB[A-Z0-9]{8}$/.test(code)){const link=location.origin+location.pathname+'?ref='+encodeURIComponent(code);try{await navigator.clipboard.writeText(link);toast('FundB invite link copied')}catch{toast('Share this invite link: '+link)}}else{toast('Sign in and load your cloud profile first.')}};
 // Display-name saving is handled by the authenticated Appwrite account flow below.
@@ -923,6 +925,85 @@ const registerFundBDevice = async () => {
   }
   return result;
 };
+let miningSignedIn = false;
+let miningRequestBusy = false;
+let miningStatusReady = false;
+let miningServerOffset = 0;
+let miningActiveSession = null;
+const miningApi = async action => {
+  const execution = await functions.createExecution(FUNDB_FUNCTION_ID, JSON.stringify({ action }), false, '/', 'POST');
+  let result = {};
+  try { result = execution.responseBody ? JSON.parse(execution.responseBody) : {}; }
+  catch (_) { throw new Error('The mining service returned an unreadable response.'); }
+  if (execution.responseStatusCode < 200 || execution.responseStatusCode >= 300 || !result.ok) {
+    const error = new Error(result.message || ('Mining request failed (' + (execution.responseStatusCode || 'no response') + ').'));
+    error.statusCode = execution.responseStatusCode;
+    error.code = result.code || '';
+    throw error;
+  }
+  return result;
+};
+const formatMiningTime = seconds => {
+  const value = Math.max(0, Math.floor(seconds));
+  const h = Math.floor(value / 3600), m = Math.floor((value % 3600) / 60), s = value % 60;
+  return [h, m, s].map(part => String(part).padStart(2, '0')).join(':');
+};
+const miningRemainingSeconds = () => {
+  const endMs = Date.parse(miningActiveSession?.endTime || '');
+  const nowMs = Date.now() + miningServerOffset;
+  return Number.isFinite(endMs) && endMs > nowMs ? Math.ceil((endMs - nowMs) / 1000) : 0;
+};
+const setMiningMessage = message => { const el = byId('mineActionStatus'); if (el) el.textContent = message; };
+const updateMiningClock = () => {
+  const remaining = miningRemainingSeconds();
+  const clock = remaining ? formatMiningTime(remaining) : '24:00:00';
+  const progress = remaining ? Math.max(0, Math.min(100, ((86400 - remaining) / 86400) * 100)) : 0;
+  if (byId('timeLeft')) byId('timeLeft').textContent = clock;
+  if (byId('timeLeft2')) byId('timeLeft2').textContent = remaining ? clock : '24:00:00';
+  if (byId('sessionLabel')) byId('sessionLabel').textContent = remaining ? 'Free session active · no ads required' : (miningSignedIn ? 'Ready for a free 24-hour session' : 'Sign in to start mining');
+  if (byId('mineStatus')) byId('mineStatus').textContent = remaining ? 'Free mining session active' : (miningSignedIn ? 'Ready to start · no ads required' : 'Mining is locked');
+  ['progress','progress2'].forEach(id => { if (byId(id)) byId(id).style.width = progress + '%'; });
+  const button = byId('mineBtn');
+  if (button) {
+    button.disabled = !miningSignedIn || !miningStatusReady || miningRequestBusy || Boolean(remaining);
+    button.setAttribute('aria-disabled', String(button.disabled));
+    button.textContent = miningRequestBusy ? 'Connecting securely…' : (remaining ? 'Mining session active' : (miningSignedIn && miningStatusReady ? 'Start free 24-hour mining' : 'Sign in to check mining status'));
+  }
+  const refresh = byId('refreshMiningBtn');
+  if (refresh) refresh.disabled = !miningSignedIn || miningRequestBusy;
+};
+const loadMiningStatus = async () => {
+  if (!miningSignedIn || miningRequestBusy) return;
+  miningRequestBusy = true; updateMiningClock(); setMiningMessage('Checking your secure mining status…');
+  try {
+    const result = await miningApi('miningStatus');
+    const serverMs = Date.parse(result.serverTime);
+    if (Number.isFinite(serverMs)) miningServerOffset = serverMs - Date.now();
+    miningActiveSession = result.activeSession || null;
+    miningStatusReady = true;
+    setMiningMessage(miningActiveSession ? 'Your free 24-hour session is active. Ads are not required and no rewards are credited.' : 'Your account is ready for one free 24-hour session. No ads are required; reward points remain zero.');
+  } catch (error) {
+    miningActiveSession = null; miningStatusReady = false;
+    setMiningMessage('Mining status could not be loaded: ' + (error.message || 'Please try again.'));
+  } finally { miningRequestBusy = false; updateMiningClock(); }
+};
+const startFreeMining = async () => {
+  if (!miningSignedIn || !miningStatusReady || miningRequestBusy || miningRemainingSeconds() > 0) return;
+  miningRequestBusy = true; updateMiningClock(); setMiningMessage('Starting your free 24-hour session securely…');
+  try {
+    const result = await miningApi('miningStart');
+    miningActiveSession = result.session || null;
+    setMiningMessage('Your free 24-hour session has started. No ads were required; no FUNDB rewards were credited.');
+  } catch (error) {
+    if (error.statusCode === 409 || error.code === 'ACTIVE_MINING_SESSION_EXISTS' || error.code === 'MINING_START_CONFLICT') {
+      setMiningMessage('A 24-hour session is already active or was just started. Refreshing the server status…');
+    } else setMiningMessage('Could not start mining: ' + (error.message || 'Please try again.'));
+  } finally { miningRequestBusy = false; await loadMiningStatus(); updateMiningClock(); }
+};
+byId('mineBtn')?.addEventListener('click', startFreeMining);
+byId('refreshMiningBtn')?.addEventListener('click', loadMiningStatus);
+setInterval(updateMiningClock, 1000);
+
 const REFERRAL_SESSION_KEY = 'fundb_pending_referral_v1';
 const referralParams = new URLSearchParams(location.search);
 const referralFromUrl = (referralParams.get('ref') || referralParams.get('referral') || referralParams.get('referralCode') || '').trim().toUpperCase();
@@ -1268,6 +1349,8 @@ const showSignedIn = async (user, referralCode = '') => {
   try { window.fundbGuardianPassed = sessionStorage.getItem('fundb_guardian_passed_' + user.$id) === '1'; } catch (_) { window.fundbGuardianPassed = false; }
   byId('authGate').hidden=true;
   byId('appShell').hidden=false;
+  miningSignedIn = true;
+  Promise.resolve().then(() => loadMiningStatus()).catch(error => setMiningMessage('Mining status is unavailable: ' + (error.message || 'Please try again.')));
   byId('guardianGate').hidden = window.fundbGuardianPassed;
   byId('appShell').querySelector('.bottom-nav')?.removeAttribute('hidden');
   showTab('home'); // Always open the full dashboard after sign-in; Guardian remains available inside Tasks.
@@ -1297,6 +1380,11 @@ const showSignedIn = async (user, referralCode = '') => {
   Promise.resolve().then(() => loadAdminMissionQueue()).catch(e => console.warn('Admin queue unavailable:', e?.message || 'unknown error'));
 };
 const showSignedOut = () => {
+  miningSignedIn = false; miningStatusReady = false; miningActiveSession = null; miningServerOffset = 0;
+  if (byId('mineBtn')) { byId('mineBtn').disabled = true; byId('mineBtn').setAttribute('aria-disabled', 'true'); }
+  if (byId('refreshMiningBtn')) byId('refreshMiningBtn').disabled = true;
+  setMiningMessage('Sign in to check your secure mining status. No ads are required.');
+  updateMiningClock();
   byId('dashboardProfilePanels').hidden = true;
   window.fundbGuardianGateActive = false;
   window.fundbGuardianPassed = false;
