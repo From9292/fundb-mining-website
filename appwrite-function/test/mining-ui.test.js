@@ -6,6 +6,7 @@ const path = require('node:path');
 const html = fs.readFileSync(path.resolve(__dirname, '..', '..', 'index.html'), 'utf8');
 
 test('dashboard starts free mining through the authenticated Rewards API', () => {
+  assert.match(html, /const FUNDB_FUNCTION_ID = '6b1a9fb07f9ddf30fac6'/, 'must call the existing FundB Rewards API by its verified Appwrite function ID');
   assert.match(html, /JSON\.stringify\(\{ action \}\)/);
   assert.match(html, /miningApi\('miningStatus'\)/);
   assert.match(html, /miningApi\('miningStart'\)/);
