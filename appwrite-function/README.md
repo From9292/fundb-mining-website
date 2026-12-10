@@ -32,7 +32,7 @@ The previously supplied Profile-table screenshot showed `userId`, `points`, `ref
 Optional environment variables:
 - `FUNDB_DATABASE_ID` (defaults to `fundB_database`)
 - `FUNDB_PROFILE_TABLE_ID` (legacy read-only fallback candidate; it is not used for profile creation or referral writes unless exact Profile table discovery confirms the same internal ID)
-- `FUNDB_ALLOWED_ORIGIN` (optional comma-separated exact-origin allowlist. Defaults to the known Netlify and Cloudflare Pages FundB origins; set it to your current exact website origin(s) if the hosting domain changes.)
+- `FUNDB_ALLOWED_ORIGIN` (optional comma-separated exact-origin allowlist for the configured FundB website origins. On this isolated staging review branch only, the exact `https://feat-free-mining-status-api.fundb-mining-website.pages.dev` preview origin is additionally permitted so a custom environment list cannot silently block the staging test. This exception must not be copied into `fundb-production-hardening`; no wildcard origin is allowed.)
 
 Appwrite automatically provides `APPWRITE_FUNCTION_PROJECT_ID`, the ephemeral key in `x-appwrite-key`, and the authenticated user's JWT in `x-appwrite-user-jwt`. Do not put API keys, passwords, or JWTs in GitHub.
 
