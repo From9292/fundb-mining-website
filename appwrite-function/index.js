@@ -303,7 +303,8 @@ module.exports = async ({ req, res, log, error }) => {
       const queries = [
         { method: 'equal', attribute: 'user_id', values: [user.$id] },
         { method: 'equal', attribute: 'status', values: ['active'] },
-        { method: 'limit', values: [10] }
+        { method: 'orderDesc', attribute: '$createdAt' },
+        { method: 'limit', values: [100] }
       ];
       const adminHeaders = { 'X-Appwrite-Project': PROJECT_ID, 'X-Appwrite-Key': functionKey };
       const miningSessionsTableId = await resolveMiningSessionsTableId(adminHeaders);
@@ -359,7 +360,8 @@ module.exports = async ({ req, res, log, error }) => {
       const existingQuery = [
         { method: 'equal', attribute: 'user_id', values: [user.$id] },
         { method: 'equal', attribute: 'status', values: ['active'] },
-        { method: 'limit', values: [10] }
+        { method: 'orderDesc', attribute: '$createdAt' },
+        { method: 'limit', values: [100] }
       ];
       const existingResult = await appwriteRequest(
         miningSessionsTablePath(miningSessionsTableId) + '?' + appwriteQueryString(existingQuery),
