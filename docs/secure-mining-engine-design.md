@@ -97,3 +97,20 @@ The owner supplied the current Appwrite TablesDB Columns and Indexes view for th
 - Available unique index: `unique_referred_user` on `referred_user_id` ascending.
 
 This confirms that a referred user can have at most one row under that unique index. It does not confirm referral reward crediting: `reward_points` can only be zero. Preserve this table and index; do not repurpose it as a tFUNDB ledger or change its constraints as part of mining implementation. This owner-provided view confirms the displayed columns and index only; it does not independently verify table permissions, row data, or atomic transaction behavior.
+
+
+## Ad-free check-in and separated monetization roadmap — 2026-12-10
+
+The owner approved the following staging product direction. The existing dashboard 10-ad area must remain visible; it is not to be deleted. Its label is now `ADMOB PREVIEW`, with a static `0 / 10` and explicit text that it is inactive and not required for check-in. It is not connected to an ad provider, mining eligibility, or rewards.
+
+The planned 24-hour check-in is ad-free. The current button remains disabled because the server-side session and reward ledger are not yet activated; the UI must not imply that a client-side timer is a real mining session or that a claim has been recorded. The ad-preview count must never control the check-in button.
+
+Future monetization work is deliberately separate and gated:
+- Do not place live AdMob units or rewarded-ad controls in this staging milestone.
+- Evaluate native Android banner/interstitial placements only after Play distribution, app readiness review, and policy checks. Keep Wallet screens free of ads and avoid placements adjacent to navigation or action controls.
+- Evaluate optional rewarded ads for strictly in-app, non-transferable game/learning perks only after reviewing both the rewarded-ad rules and the broader compensation-program policy for the whole FundB app. Each rewarded ad must be individually opted into. Do not promise approval or add a reward flow before policy clearance.
+- Do not connect ad views, clicks, impressions, or callbacks to FUNDB, tFUNDB, mining eligibility, referrals, withdrawals, or token balances.
+- The current web page loads the AdSense publisher script but contains no verified ad-unit placement in this source. Do not assume that this script alone means AdSense is approved or generating revenue; any web placements require separate AdSense site approval and policy review.
+- Before AdMob can complete app readiness review, the Android app must be publicly available in a supported app store, linked in AdMob, and satisfy app-ads.txt verification requirements where applicable. Play Store approval and AdMob readiness are separate reviews.
+
+The Android WebView currently loads the production Pages host. Do not change that host as part of this UI copy update; staging APK targeting requires a separately tested build change.
