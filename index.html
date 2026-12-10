@@ -397,6 +397,32 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
 .orbit-squad{--shortcut-bg:#2b2023;--shortcut-art:#53312f;--shortcut-border:#c47b68;--shortcut-glow:#d886713b;--shortcut-title:#ffd1bd}
 @media(min-width:700px){.orbit-shortcuts{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.orbit-link{min-height:120px;height:120px;padding:14px!important}.orbit-art{width:66px;height:66px;flex-basis:66px}.orbit-art svg{width:62px;height:62px}}
 @media(max-width:360px){.orbit-shortcuts{gap:9px}.orbit-link{min-height:108px;height:108px;gap:9px;padding:9px 8px!important}.orbit-art{width:52px;height:52px;flex-basis:52px;border-radius:15px}.orbit-art svg{width:48px;height:48px}.orbit-copy b{font-size:13px}.orbit-copy small{font-size:10px}.orbit-go{font-size:13px}}
+
+/* FundB dashboard layout correction — keep mining controls first */
+#home:not([hidden]){display:flex;flex-direction:column;min-width:0}
+#home>.dashboard-welcome{order:0}
+#home>.mining-command-card{order:1}
+#home>.dashboard-metrics{order:2}
+#home>.orbit-shortcuts{order:3}
+#home>.ad-separation-card{order:4}
+#home>.dashboard-roadmap{order:5}
+#home>.dashboard-assistant{order:6}
+#home>.dashboard-hidden-compat{order:7}
+#home>.orbit-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0 20px}
+#home .orbit-link{min-height:128px;height:auto;padding:14px 12px!important;gap:11px;border-radius:21px!important}
+#home .orbit-art{width:68px;height:68px;flex-basis:68px;border-radius:18px}
+#home .orbit-art svg{width:64px;height:64px}
+#home .orbit-copy b{font-size:15px;line-height:1.2}
+#home .orbit-copy small{font-size:11px;line-height:1.4}
+#home .orbit-go{font-size:17px}
+@media(max-width:380px){
+ #home>.orbit-shortcuts{gap:9px}
+ #home .orbit-link{min-height:120px;padding:11px 9px!important;gap:8px}
+ #home .orbit-art{width:58px;height:58px;flex-basis:58px}
+ #home .orbit-art svg{width:54px;height:54px}
+ #home .orbit-copy b{font-size:13px}
+ #home .orbit-copy small{font-size:10px}
+}
 </style></head>
 <body>
 <section id="fundbIntro" aria-label="FundB loading screen">
