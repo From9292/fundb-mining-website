@@ -165,6 +165,13 @@ test('mining start rejects an already active session without creating a transact
   const res = await invoke();
   assert.equal(res.statusCode, 409);
   assert.equal(res.payload.code, 'ACTIVE_MINING_SESSION_EXISTS');
+  const sessionRead = calls.find(call => call.path.endsWith('/tables/mining_sessions/rows'));
+  assert.ok(sessionRead, 'must check the authenticated user session history');
+  const queries = new URLSearchParams(sessionRead.search).getAll('queries[]').map(value => JSON.parse(value));
+  assert.ok(queries.some(query => query.method === 'equal' && query.attribute === 'user_id' && query.values[0] === 'verified-miner-1'));
+  assert.ok(queries.some(query => query.method === 'equal' && query.attribute === 'status' && query.values[0] === 'active'));
+  assert.equal(queries.some(query => query.method === 'greaterThan' && query.attribute === 'end_time'), false,
+    'expiry must be checked in memory rather than requiring an end_time index');
   assert.equal(calls.some(call => call.path.includes('/transactions')), false);
 });
 
