@@ -423,6 +423,18 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
  #home .orbit-copy b{font-size:13px}
  #home .orbit-copy small{font-size:10px}
 }
+/* Dashboard shortcut cards: every feature stays visible and individually tappable. */
+#home .orbit-shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin:14px 0 18px}
+#home .orbit-link{min-height:116px;height:auto;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:11px;padding:12px!important;border:1px solid var(--shortcut-border)!important;border-radius:19px;background:linear-gradient(145deg,var(--shortcut-bg),#111820)!important;box-shadow:0 8px 20px #0006,0 0 18px var(--shortcut-glow);text-align:left;animation:none;white-space:normal}
+#home .orbit-art{width:58px;height:58px;flex:0 0 58px;display:grid;place-items:center;border-radius:17px;background:var(--shortcut-art);border:1px solid var(--shortcut-border);box-shadow:inset 0 1px #ffffff22}
+#home .orbit-art svg{width:52px;height:52px}
+#home .orbit-copy{display:flex;min-width:0;flex:1;flex-direction:column;gap:4px}
+#home .orbit-copy b{font-size:14px;line-height:1.2;font-weight:950;color:var(--shortcut-title)}
+#home .orbit-copy small{font-size:10px;line-height:1.35;color:#c3cbd1;font-weight:700}
+#home .orbit-go{margin-left:auto;align-self:center;font-size:16px;color:var(--shortcut-title)}
+#home .orbit-link:focus-visible{outline:3px solid #fff0b8;outline-offset:3px}
+@media(min-width:560px){#home .orbit-shortcuts{grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}#home .orbit-link{min-height:112px}}
+@media(max-width:360px){#home .orbit-link{min-height:104px;padding:9px!important;gap:8px}#home .orbit-art{width:48px;height:48px;flex-basis:48px}#home .orbit-art svg{width:43px;height:43px}#home .orbit-copy b{font-size:12px}#home .orbit-copy small{font-size:9px}}
 </style></head>
 <body>
 <section id="fundbIntro" aria-label="FundB loading screen">
@@ -1631,26 +1643,28 @@ import { Client, Account } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+e
   }
   // Retain Guardian's hidden compatibility button for its existing module; the sole visible sign-out remains in Profile.
 
-  // Replace the old shortcut cluster with the requested four-item 2x2 grid.
+  // Keep every requested feature destination visible in the dashboard shortcut grid.
   const dashboardHome = $('home');
   const shortcutGrid = dashboardHome?.querySelector('.orbit-shortcuts');
   if (shortcutGrid) {
     shortcutGrid.querySelectorAll('.orbit-link').forEach(button => {
       const label = button.textContent.trim().toLowerCase();
-      if (label.includes('media') || label.includes('wi-fi') || label.includes('wallet')) button.remove();
       if (label.includes('games')) button.querySelector('b').textContent = 'Mini-Games';
       if (label.includes('invite')) button.querySelector('b').textContent = 'Invite Squad';
+      if (label.includes('tasks')) button.querySelector('b').textContent = 'Guardian Task';
     });
-    const howButton = document.createElement('button');
-    howButton.type = 'button'; howButton.className = 'orbit-link orbit-blue';
-    howButton.innerHTML = '<span class="orbit-icon">i</span><b>How FundB Works</b>';
-    howButton.addEventListener('click', () => window.showTab?.('how'));
-    shortcutGrid.append(howButton);
-    const taskButton = shortcutGrid.querySelector('.orbit-link');
-    if (taskButton) taskButton.querySelector('b').textContent = 'Guardian Task';
+    if (!shortcutGrid.querySelector('[data-fundb-assistant-shortcut]')) {
+      const assistantButton = document.createElement('button');
+      assistantButton.type = 'button';
+      assistantButton.className = 'orbit-link orbit-purple';
+      assistantButton.dataset.fundbAssistantShortcut = 'true';
+      assistantButton.setAttribute('aria-label','Open FundB AI Assistant');
+      assistantButton.innerHTML = '<span class="orbit-art" aria-hidden="true"><svg viewBox="0 0 64 64"><defs><linearGradient id="assistantViolet" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f0d7ff"/><stop offset="1" stop-color="#9562d1"/></linearGradient></defs><path d="M32 7 38 23 55 29 38 35 32 52 26 35 9 29 26 23Z" fill="url(#assistantViolet)" stroke="#e5caff" stroke-width="2" stroke-linejoin="round"/><path d="m49 43 3 7 7 3-7 3-3 7-3-7-7-3 7-3Z" fill="#9ce7c0"/></svg></span><span class="orbit-copy"><b>AI Assistant</b><small>Help & guidance</small></span><span class="orbit-go" aria-hidden="true">↗</span>';
+      assistantButton.addEventListener('click', () => window.showTab?.('assistant'));
+      shortcutGrid.append(assistantButton);
+    }
     dashboardHome.querySelector('.dashboard-metrics')?.insertAdjacentElement('afterend', shortcutGrid);
   }
-  dashboardHome?.querySelector('.dashboard-assistant')?.remove();
 
   // Dismissible one-line preview notice above the mining core.
   if (dashboardHome && !dashboardHome.querySelector('.fundb-preview-strip')) {
@@ -1678,7 +1692,7 @@ import { Client, Account } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+e
     }));
   }
   const originalShowTab = window.showTab;
-  const tabAliases = { play:'games', squad:'referral', media:'games', wifi:'wallet', mining:'home' };
+  const tabAliases = { play:'games', squad:'referral', mining:'home' };
   if (typeof originalShowTab === 'function') {
     window.showTab = (id, options) => originalShowTab(tabAliases[id] || id, options || {});
   }
