@@ -672,7 +672,7 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
 <label for="profileUsername">Username</label><input id="profileUsername" maxlength="20" autocomplete="username" placeholder="Choose a username (3–20 characters)">
 <button class="primary full" id="profileSaveBtn" type="button">Save profile details</button><p id="profileSaveStatus" class="muted" role="status">Your display name is linked to your FundB account. Your username is saved in your Appwrite account preferences.</p>
 </div>
-<div class="card"><h2>Your referral overview</h2><div class="grid"><div class="stat"><span class="eyebrow">INVITATION CODE</span><strong id="profileReferralCode">—</strong></div><div class="stat"><span class="eyebrow">TOTAL REFERRALS</span><strong id="profileReferralCount">—</strong></div></div><p class="muted">Referral attribution is supported. Referral bonuses are not active and no reward is promised.</p><button class="secondary full" data-page-target="referral">Open referral page</button><button class="secondary full settings-entry" onclick="showTab('settings')">⚙ Settings</button></div>
+<div class="card"><h2>Your referral overview</h2><div class="grid"><div class="stat"><span class="eyebrow">INVITATION CODE</span><strong id="profileReferralCode">—</strong></div><div class="stat"><span class="eyebrow">TOTAL REFERRALS</span><strong id="profileReferralCount">—</strong></div></div><p class="muted">Referral attribution is supported. Referral bonuses are not active and no reward is promised.</p><button class="secondary full" onclick="showTab('referral')">Open referral page</button><button class="secondary full settings-entry" onclick="showTab('settings')">⚙ Settings</button></div>
 <div class="card"><h2>Account security</h2><p id="profileAccountDetails" class="muted">Sign in to view your account details.</p><button class="secondary full" id="profilePasswordResetBtn" type="button">Send password reset email</button><button class="ghost full" id="profileLogoutBtn" type="button">Sign out of FundB</button></div>
 </section>
 <section id="settings" hidden>
@@ -1567,24 +1567,11 @@ import { Client, Account } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+e
   if (!app || !main || window.__fundbFiveTabEnhancement) return;
   window.__fundbFiveTabEnhancement = true;
 
-  // Merge the Media and Wi-Fi previews into the requested primary tabs.
-  const media = $('media'), games = $('games'), wifi = $('wifi'), wallet = $('wallet');
-  if (media && games) {
-    const mediaHeading = document.createElement('div');
-    mediaHeading.className = 'card compact-card';
-    mediaHeading.innerHTML = '<span class="pill">IN DEVELOPMENT</span><h2>FundB Media & Learning</h2><p class="muted">Learning videos, Creator Studio and moderated live sessions are planned. Publishing and creator payouts are not active in this preview.</p>';
-    games.append(mediaHeading, ...Array.from(media.childNodes));
-    media.remove();
-  }
-  if (wifi && wallet) {
-    const wifiCard = wifi.querySelector('.card');
-    if (wifiCard) {
-      const title = wifiCard.querySelector('h2');
-      if (title) title.textContent = 'Community Wi-Fi Access roadmap';
-      wallet.append(wifiCard);
-    }
-    wifi.remove();
-  }
+  // Keep Media and Wi-Fi as independent destinations. Their full-page
+  // sections remain mounted so dashboard navigation can open them directly.
+  const media = $('media'), wifi = $('wifi');
+  if (media) media.hidden = true;
+  if (wifi) wifi.hidden = true;
 
   // Remove empty community placeholders and the full-page notifications screen.
   ['stats','rankings','passport','inbox','mining'].forEach(id => $(id)?.remove());
