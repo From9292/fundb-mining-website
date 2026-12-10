@@ -539,7 +539,7 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
 </svg>
 <div class="mining-ring-wrap"><div class="mining-ring"><span class="ring-caption">PREVIEW SESSION</span><strong id="timeLeft" class="timer">24:00:00</strong><small>Mining not active</small></div></div>
   <div class="mining-state-row"><span id="mineStatus">Mining is locked</span><span class="pill">PREVIEW MODE</span></div>
-  <button class="mine-primary" id="mineBtn" disabled aria-disabled="true">Check-in unavailable · secure backend pending</button>
+  <button class="mine-primary" id="mineBtn" disabled aria-disabled="true">Mining locked · preview only</button>
   <p id="adStatus" class="mining-disclosure">The planned 24-hour check-in will be free and will not require ads. Check-in and reward crediting remain unavailable until secure server-side activation. Ad views never create FUNDB.</p>
   <div class="mining-progress"><div class="progress"><div class="bar" id="progress"></div></div><div class="progress-labels"><span>Session progress</span><span>0%</span></div></div>
 </div>
@@ -814,7 +814,7 @@ window.showTab=showTab;
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
 function render(){settle();let a=false,earned=0,total=0,pct=0;
 // The authenticated cloud profile owns the points display; local demo state must not overwrite it.$('today').textContent='0.00';/* Appwrite-backed preview check-in count is rendered by the enhancement module. */$('adCount').textContent='0/10';$('adCount2').textContent='0/10';$('adProgress').style.width='0%';
-$('mineStatus').textContent='Secure check-in pending';$('sessionLabel').textContent='Mining is not active';$('mineBtn').disabled=true;$('mineBtn').textContent='Check-in unavailable · secure backend pending';$('progress').style.width=pct+'%';$('progress2').style.width=pct+'%';
+$('mineStatus').textContent='Secure check-in pending';$('sessionLabel').textContent='Mining is not active';$('mineBtn').disabled=true;$('mineBtn').textContent='Mining locked · preview only';$('progress').style.width=pct+'%';$('progress2').style.width=pct+'%';
 let ms=a?state.end-Date.now():SESSION,h=Math.floor(ms/3600000),m=Math.floor(ms%3600000/60000),s=Math.floor(ms%60000/1000),clock=[h,m,s].map(v=>String(v).padStart(2,'0')).join(':');$('timeLeft').textContent=clock;$('timeLeft2').textContent=clock;
 }
 $('copyBtn').onclick=async()=>{const code=$('refCode').textContent.trim();if(!$('copyBtn').disabled && /^FB[A-Z0-9]{8}$/.test(code)){const link=location.origin+location.pathname+'?ref='+encodeURIComponent(code);try{await navigator.clipboard.writeText(link);toast('FundB invite link copied')}catch{toast('Share this invite link: '+link)}}else{toast('Sign in and load your cloud profile first.')}};
