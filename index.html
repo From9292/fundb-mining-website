@@ -718,6 +718,12 @@ if(id==='account'){
 }
 const shell=document.getElementById('appShell');
 const quickNav=shell?.querySelector('.bottom-nav');
+// Notifications are presented in the accessible modal wired to the header bell.
+// Route the directory item to that same real interface instead of an empty page.
+if(id==='inbox'){
+ const notificationBell=document.getElementById('notificationBell');
+ if(notificationBell){notificationBell.click();return;}
+}
 if(id==='mining') id='home';
 const routeAliases={stats:'communityHub',rankings:'communityHub',passport:'communityHub'};
 id=routeAliases[id]||id;
