@@ -374,6 +374,7 @@ const registerFundBDevice = async () => {
 
 let miningSignedIn = false;
 let miningRequestBusy = false;
+let miningStatusReady = false;
 let miningServerOffset = 0;
 let miningActiveSession = null;
 const miningApi = async action => {
@@ -419,7 +420,7 @@ const updateMiningClock = () => {
   ['progress','progress2'].forEach(id => { if (byId(id)) byId(id).style.width = progress + '%'; });
   const button = byId('mineBtn');
   if (button) {
-    button.disabled = !miningSignedIn || miningRequestBusy || Boolean(remaining);
+    button.disabled = !miningSignedIn || !miningStatusReady || miningRequestBusy || Boolean(remaining);
     button.textContent = miningRequestBusy ? 'Connecting securely…' : (remaining ? 'Mining session active' : (miningSignedIn ? 'Start free 24-hour mining' : 'Sign in to start mining'));
   }
 };
@@ -433,11 +434,13 @@ const loadMiningStatus = async () => {
     const serverMs = Date.parse(result.serverTime);
     if (Number.isFinite(serverMs)) miningServerOffset = serverMs - Date.now();
     miningActiveSession = result.activeSession || null;
+    miningStatusReady = true;
     setMiningMessage(miningActiveSession
       ? 'Your free 24-hour session is active. Ads are not required and no rewards are credited.'
       : 'You can start one free 24-hour session. No ads are required; reward points remain zero.');
   } catch (error) {
     miningActiveSession = null;
+    miningStatusReady = false;
     setMiningMessage('Mining status could not be loaded: ' + (error.message || 'Please try again.'));
   } finally {
     miningRequestBusy = false;
@@ -445,7 +448,7 @@ const loadMiningStatus = async () => {
   }
 };
 const startFreeMining = async () => {
-  if (!miningSignedIn || miningRequestBusy || miningActiveSession) return;
+  if (!miningSignedIn || !miningStatusReady || miningRequestBusy || miningActiveSession) return;
   miningRequestBusy = true;
   updateMiningClock();
   setMiningMessage('Starting your free 24-hour session securely…');
@@ -839,6 +842,7 @@ const showSignedIn = async (user, referralCode = '') => {
 };
 const showSignedOut = () => {
   miningSignedIn = false;
+  miningStatusReady = false;
   miningActiveSession = null;
   setMiningMessage('Sign in to check your mining status. No ads are required.');
   updateMiningClock();
