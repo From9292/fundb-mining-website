@@ -40,16 +40,14 @@ test('the Android manifest contains only the publisher app ID, not a live ad uni
 
 test('the 10-ad dashboard section is preserved as an inactive preview, not a mining gate', () => {
   const html = read('index.html');
-  assert.match(html, /id="adCount">0 \/ 10/,
-    'keep the existing 0/10 dashboard indicator visible');
-  assert.match(html, /Provider rewards disabled/,
-    'make clear that the provider reward counter is inactive');
-  assert.match(html, /Mining locked · preview only/,
-    'mining must remain disabled in the current preview');
-  assert.match(html, /No advertisement or browser timer creates FUNDB/,
-    'ad views and browser timers must not create FUNDB');
-  assert.match(html, /adCount'\)\.textContent='0\/10'/,
-    'the current ad progress display must remain a static zero preview');
+  assert.match(html, /ADMOB PREVIEW/);
+  assert.match(html, /id="adCount">0 \/ 10/);
+  assert.match(html, /Inactive · not required for check-in/);
+  assert.match(html, /The planned 24-hour check-in will be free and will not require ads/);
+  assert.match(html, /Ad views never create FUNDB/);
+  assert.match(html, /Check-in unavailable · secure backend pending/);
+  assert.match(html, /adCount'\)\.textContent='0\/10'/);
+  assert.doesNotMatch(html, /adCount[\s\S]{0,180}mineBtn|mineBtn[\s\S]{0,180}adCount/i);
 });
 
 test('the authenticated FundB API does not expose AdMob reward or callback actions', () => {
