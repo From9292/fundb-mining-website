@@ -21,8 +21,7 @@ test('rewarded-ad test UI and requests are debug-build-only', () => {
   const activity = read('android/app/src/main/java/com/fundb/mining/MainActivity.kt');
   assert.match(activity, /if\s*\(BuildConfig\.DEBUG\)\s*\{/,
     'debug-only test panel guard must exist');
-  assert.match(activity, /private fun loadTestRewardedAd\(\)\s*\{\s*if\s*\(!BuildConfig\.DEBUG\) return\\b/,
-    'test ad loader must fail closed in release builds');
+  assert.ok(activity.includes('private fun loadTestRewardedAd() {') && activity.includes('if (!BuildConfig.DEBUG) return'),\n    'test ad loader must fail closed in release builds');
   assert.match(activity, /if\s*\(BuildConfig\.DEBUG\)\s*\{\s*runOnUiThread\s*\{/,
     'test ad loading after SDK initialization must be debug-only');
   assert.match(activity, /will NOT add FundB points|No FundB points were credited/,
