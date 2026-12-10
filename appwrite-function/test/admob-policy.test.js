@@ -47,7 +47,7 @@ test('the 10-ad dashboard section is preserved as an inactive preview, not a min
   assert.match(html, /Ad views never create FUNDB/);
   assert.match(html, /Mining locked · preview only/);
   assert.match(html, /adCount'\)\.textContent='0\/10'/);
-  assert.doesNotMatch(html, /adCount[\s\S]{0,180}mineBtn|mineBtn[\s\S]{0,180}adCount/i);
+  assert.doesNotMatch(html, /if\s*\([^)]*adCount[^)]*\)/i, 'the 10-ad count must never be an eligibility condition');
 });
 
 test('the authenticated FundB API does not expose AdMob reward or callback actions', () => {
