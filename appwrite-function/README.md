@@ -11,7 +11,7 @@ Use the existing Appwrite function **FundB Rewards API**. Do not create another 
 - Entrypoint: `index.js`
 - Build command: `npm install`
 - Function execution access: `Users` (authenticated Appwrite users only; never `Any`). The website calls this function only after an authenticated session exists, and the function independently verifies the signed-in user's JWT against Appwrite's Account endpoint.
-- Dynamic API key scopes: `rows.read`, `rows.write`, and `tables.read`. `tables.read` is required for read-only discovery of the exact Profile and FundB Transactions tables; `rows.read` supports profile, referral, mission, transaction-history, and mining-status lookups; `rows.write` supports existing profile/referral/mission writes and the transactional free-mining session start. Appwrite's TablesDB transaction operations require `rows.write` (the REST reference also lists `documents.write`).
+- Dynamic API key scopes: `rows.read`, `rows.write`, `documents.write`, and `tables.read`. `tables.read` is required for read-only discovery of the exact Profile and FundB Transactions tables; `rows.read` supports profile, referral, mission, transaction-history, and mining-status lookups; `rows.write` and `documents.write` cover TablesDB transaction operations and row writes as required by Appwrite's current REST reference.
 
 The source folder is in this repository at [appwrite-function](https://github.com/From9292/fundb-mining-website/tree/fundb-production-hardening/appwrite-function).
 
@@ -50,12 +50,12 @@ The authenticated API exposes two separate mining actions:
 
 **Concurrency protection is mandatory.** Configure the protective lock table in the existing `fundB_database`:
 
-- Table ID: `mining_session_locks` (or set the actual internal table ID in `FUNDB_MINING_LOCKS_TABLE_ID`).
+- Confirmed internal table ID: `6b1a7f72001b95d516eb` (the function uses this as its default; `FUNDB_MINING_LOCKS_TABLE_ID` can override it for another environment).
 - `user_id`: String, required, with a **Unique** index.
 - `session_id`: String, required.
 - `lock_expires_at`: Datetime, required.
 
-The function uses a deterministic per-user lock row and commits the lock change and new `mining_sessions` history row in one TablesDB transaction. Concurrent attempts conflict on the same lock row; the losing request receives a conflict response. Existing `mining_sessions` rows are preserved. The function fails closed with `MINING_LOCKS_NOT_CONFIGURED` when `FUNDB_MINING_LOCKS_TABLE_ID` is absent. Do not enable the start action until the lock table and unique index exist and are verified in Appwrite.
+The function uses a deterministic per-user lock row and commits the lock change and new `mining_sessions` history row in one TablesDB transaction. Concurrent attempts conflict on the same lock row; the losing request receives a conflict response. Existing `mining_sessions` rows are preserved. The function targets the confirmed existing lock-table ID by default. Do not deploy this staging change to production until the table columns and unique index have been verified and the function's API key scopes have been configured.
 
 Keep the existing `mining_sessions` columns: `user_id`, `start_time`, `end_time`, `status`, `reward_points`, and `duration_hours`. This feature is separate from the preserved 10-AdMob mining UI/flow; it is intentionally ad-free. All rewards remain zero and claims remain disabled.
 
