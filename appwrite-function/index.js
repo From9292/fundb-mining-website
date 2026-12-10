@@ -10,6 +10,7 @@ const DATABASE_ID = process.env.FUNDB_DATABASE_ID || process.env.FUNBDATAID || '
 const PROFILE_TABLE_ID = process.env.FUNDB_PROFILE_TABLE_ID || '6aedcd650007f44a070f';
 const MISSION_SUBMISSIONS_TABLE_ID = process.env.FUNDB_MISSION_SUBMISSIONS_TABLE_ID || 'fundb_mission_submissions';
 const DEVICE_REGISTRY_TABLE_ID = process.env.FUNDB_DEVICE_REGISTRY_TABLE_ID || 'fundb_device_registry';
+const MINING_SESSIONS_TABLE_ID = process.env.FUNDB_MINING_SESSIONS_TABLE_ID || 'mining_sessions';
 const DEVICE_HMAC_SECRET = process.env.FUNDB_DEVICE_HMAC_SECRET || '';
 const ALLOWED_MISSION_IDS = new Set([
   'digital-safety-checklist',
@@ -51,6 +52,10 @@ function json(res, statusCode, payload, origin) {
 function missionSubmissionsTablePath() {
   return '/tablesdb/' + encodeURIComponent(DATABASE_ID) +
     '/tables/' + encodeURIComponent(MISSION_SUBMISSIONS_TABLE_ID) + '/rows';
+}
+function miningSessionsTablePath() {
+  return '/tablesdb/' + encodeURIComponent(DATABASE_ID) +
+    '/tables/' + encodeURIComponent(MINING_SESSIONS_TABLE_ID) + '/rows';
 }
 function appwriteQueryString(queries) {
   return queries.map(query => 'queries[]=' + encodeURIComponent(JSON.stringify(query))).join('&');
@@ -195,7 +200,8 @@ module.exports = async ({ req, res, log, error }) => {
       'myMissionSubmissions',
       'adminMissionQueue',
       'reviewMissionSubmission',
-      'deviceRegister'
+      'deviceRegister',
+      'miningStatus'
     ]);
     if (requestBody.action !== undefined &&
         (typeof requestBody.action !== 'string' || !allowedActions.has(requestBody.action))) {
@@ -254,6 +260,49 @@ module.exports = async ({ req, res, log, error }) => {
       });
       log('Registered a new device pairing for the authenticated account; only an HMAC digest was stored.');
       return json(res, 200, { ok: true, registered: true, existingPairing: false, status: 'active' }, origin);
+    }
+
+    if (requestBody.action === 'miningStatus') {
+      // Read-only status for the ad-free 24-hour mining path. Identity is
+      // always taken from the Appwrite-verified JWT above; request-body IDs
+      // are ignored. This endpoint cannot start sessions or credit rewards.
+      const queries = [
+        { method: 'equal', attribute: 'user_id', values: [user.$id] },
+        { method: 'orderDesc', attribute: 'start_time' },
+        { method: 'limit', values: [10] }
+      ];
+      const result = await appwriteRequest(
+        miningSessionsTablePath() + '?' + appwriteQueryString(queries),
+        'GET',
+        { 'X-Appwrite-Project': PROJECT_ID, 'X-Appwrite-Key': functionKey }
+      );
+      const serverNow = new Date();
+      const sessions = (result.rows || []).map(row => {
+        const startMs = Date.parse(row.start_time);
+        const endMs = Date.parse(row.end_time);
+        const validStart = Number.isFinite(startMs);
+        const validEnd = Number.isFinite(endMs);
+        const isActive = String(row.status || '').toLowerCase() === 'active' &&
+          validStart && validEnd && endMs > serverNow.getTime();
+        return {
+          id: String(row.$id || ''),
+          startTime: validStart ? new Date(startMs).toISOString() : null,
+          endTime: validEnd ? new Date(endMs).toISOString() : null,
+          status: String(row.status || 'unknown').slice(0, 20),
+          durationHours: Number.isInteger(Number(row.duration_hours)) ? Number(row.duration_hours) : null,
+          isActive,
+          remainingSeconds: isActive ? Math.ceil((endMs - serverNow.getTime()) / 1000) : 0
+        };
+      });
+      return json(res, 200, {
+        ok: true,
+        serverTime: serverNow.toISOString(),
+        sessions,
+        activeSession: sessions.find(session => session.isActive) || null,
+        sessionStartEnabled: false,
+        rewardClaimEnabled: false,
+        rewardsEnabled: false
+      }, origin);
     }
 
     if (requestBody.action === 'transactionHistory') {
