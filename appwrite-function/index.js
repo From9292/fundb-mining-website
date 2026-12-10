@@ -11,6 +11,9 @@ const PROFILE_TABLE_ID = process.env.FUNDB_PROFILE_TABLE_ID || '6aedcd650007f44a
 const MISSION_SUBMISSIONS_TABLE_ID = process.env.FUNDB_MISSION_SUBMISSIONS_TABLE_ID || 'fundb_mission_submissions';
 const DEVICE_REGISTRY_TABLE_ID = process.env.FUNDB_DEVICE_REGISTRY_TABLE_ID || 'fundb_device_registry';
 const MINING_SESSIONS_TABLE_ID = process.env.FUNDB_MINING_SESSIONS_TABLE_ID || 'mining_sessions';
+// Exact protective lock-table ID confirmed in the existing FundB database.
+// Keep the environment override for future staging/production database migrations.
+const MINING_LOCKS_TABLE_ID = process.env.FUNDB_MINING_LOCKS_TABLE_ID || '6b1a7f72001b95d516eb';
 const DEVICE_HMAC_SECRET = process.env.FUNDB_DEVICE_HMAC_SECRET || '';
 const ALLOWED_MISSION_IDS = new Set([
   'digital-safety-checklist',
@@ -309,14 +312,7 @@ module.exports = async ({ req, res, log, error }) => {
     if (requestBody.action === 'miningStart') {
       // Free, ad-free 24-hour session. Rewards remain zero and disabled.
       // The dedicated lock table is mandatory: fail closed until configured.
-      const locksTableId = String(process.env.FUNDB_MINING_LOCKS_TABLE_ID || '').trim();
-      if (!locksTableId) {
-        return json(res, 503, {
-          ok: false,
-          code: 'MINING_LOCKS_NOT_CONFIGURED',
-          message: 'Free mining is not ready yet. Please try again later.'
-        }, origin);
-      }
+      const locksTableId = MINING_LOCKS_TABLE_ID;
 
       const adminHeaders = {
         'X-Appwrite-Project': PROJECT_ID,
