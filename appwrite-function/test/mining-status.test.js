@@ -138,6 +138,20 @@ test('mining status returns a safe empty state when the authenticated user has n
   assert.equal(res.payload.rewardsEnabled, false);
 });
 
+test('secure mining staging preview is included in the exact CORS allowlist', async () => {
+  const res = makeResponse();
+  const origin = 'https://feat-free-mining-status-api.fundb-mining-website.pages.dev';
+  await loadHandler()({
+    req: { method: 'OPTIONS', headers: { origin } },
+    res,
+    log() {},
+    error() {}
+  });
+  assert.equal(res.statusCode, 204);
+  assert.equal(res.headers['Access-Control-Allow-Origin'], origin);
+  assert.equal(res.headers['Vary'], 'Origin');
+});
+
 test.after(() => {
   https.request = originalRequest;
   for (const name of envNames) {
