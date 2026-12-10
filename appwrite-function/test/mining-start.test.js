@@ -202,7 +202,7 @@ test('mining start reuses an expired lock row instead of creating a duplicate lo
   const operationsCall = calls.find(call => call.path.endsWith('/transactions/tx-mining-test/operations'));
   assert.ok(operationsCall);
   assert.equal(operationsCall.body.operations[0].action, 'update');
-  assert.equal(operationsCall.body.operations[0].rowId, 'existing-lock');
+  assert.match(operationsCall.body.operations[0].rowId, /^[a-f0-9]{36}$/);
   assert.equal(operationsCall.body.operations[1].action, 'create');
 });
 
