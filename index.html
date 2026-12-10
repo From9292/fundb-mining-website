@@ -845,7 +845,7 @@ const showSignedOut = () => {
   miningSignedIn = false;
   miningStatusReady = false;
   miningActiveSession = null;
-  byId('mineBtn').disabled = true;
+  byId('mineBtn').disabled=true;
   byId('mineBtn').setAttribute('aria-disabled', 'true');
   setMiningMessage('Sign in to check your mining status. No ads are required.');
   updateMiningClock();
