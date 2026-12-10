@@ -201,7 +201,8 @@ module.exports = async ({ req, res, log, error }) => {
       'adminMissionQueue',
       'reviewMissionSubmission',
       'deviceRegister',
-      'miningStatus'
+      'miningStatus',
+      'miningStart'
     ]);
     if (requestBody.action !== undefined &&
         (typeof requestBody.action !== 'string' || !allowedActions.has(requestBody.action))) {
@@ -302,6 +303,167 @@ module.exports = async ({ req, res, log, error }) => {
         sessionStartEnabled: false,
         rewardClaimEnabled: false,
         rewardsEnabled: false
+      }, origin);
+    }
+
+    if (requestBody.action === 'miningStart') {
+      // Free, ad-free 24-hour session. Rewards remain zero and disabled.
+      // The dedicated lock table is mandatory: fail closed until configured.
+      const locksTableId = String(process.env.FUNDB_MINING_LOCKS_TABLE_ID || '').trim();
+      if (!locksTableId) {
+        return json(res, 503, {
+          ok: false,
+          code: 'MINING_LOCKS_NOT_CONFIGURED',
+          message: 'Free mining is not ready yet. Please try again later.'
+        }, origin);
+      }
+
+      const adminHeaders = {
+        'X-Appwrite-Project': PROJECT_ID,
+        'X-Appwrite-Key': functionKey
+      };
+      const nowMs = Date.now();
+      const startTime = new Date(nowMs).toISOString();
+      const endTime = new Date(nowMs + 24 * 60 * 60 * 1000).toISOString();
+
+      // Check existing session history first. Only the verified account ID is used.
+      const existingQuery = [
+        { method: 'equal', attribute: 'user_id', values: [user.$id] },
+        { method: 'orderDesc', attribute: 'start_time' },
+        { method: 'limit', values: [20] }
+      ];
+      const existingResult = await appwriteRequest(
+        miningSessionsTablePath() + '?' + appwriteQueryString(existingQuery),
+        'GET',
+        adminHeaders
+      );
+      const activeSession = (existingResult.rows || []).find(row =>
+        String(row.status || '').toLowerCase() === 'active' &&
+        Number.isFinite(Date.parse(row.end_time)) &&
+        Date.parse(row.end_time) > nowMs
+      );
+      if (activeSession) {
+        return json(res, 409, {
+          ok: false,
+          code: 'ACTIVE_MINING_SESSION_EXISTS',
+          message: 'Your 24-hour mining session is already active.',
+          endTime: new Date(Date.parse(activeSession.end_time)).toISOString()
+        }, origin);
+      }
+
+      // A stable per-user lock row serializes starts. Existing lock rows are
+      // updated transactionally; first-time lock rows use a deterministic ID.
+      const lockRowId = crypto.createHash('sha256')
+        .update('fundb-mining-lock:' + user.$id, 'utf8')
+        .digest('hex')
+        .slice(0, 36);
+      const locksPath = '/tablesdb/' + encodeURIComponent(DATABASE_ID) +
+        '/tables/' + encodeURIComponent(locksTableId) + '/rows';
+      let existingLock = null;
+      try {
+        existingLock = await appwriteRequest(
+          locksPath + '/' + encodeURIComponent(lockRowId),
+          'GET',
+          adminHeaders
+        );
+      } catch (lookupError) {
+        if (lookupError.statusCode !== 404 && lookupError.type !== 'row_not_found') throw lookupError;
+      }
+      if (existingLock && Number.isFinite(Date.parse(existingLock.lock_expires_at)) &&
+          Date.parse(existingLock.lock_expires_at) > nowMs) {
+        return json(res, 409, {
+          ok: false,
+          code: 'ACTIVE_MINING_SESSION_EXISTS',
+          message: 'Your 24-hour mining session is already active.',
+          endTime: new Date(Date.parse(existingLock.lock_expires_at)).toISOString()
+        }, origin);
+      }
+
+      const sessionRowId = crypto.randomUUID();
+      const lockData = {
+        user_id: user.$id,
+        session_id: sessionRowId,
+        lock_expires_at: endTime
+      };
+      const operations = [
+        {
+          action: existingLock ? 'update' : 'create',
+          databaseId: DATABASE_ID,
+          tableId: locksTableId,
+          rowId: lockRowId,
+          data: lockData
+        },
+        {
+          action: 'create',
+          databaseId: DATABASE_ID,
+          tableId: MINING_SESSIONS_TABLE_ID,
+          rowId: sessionRowId,
+          data: {
+            user_id: user.$id,
+            start_time: startTime,
+            end_time: endTime,
+            status: 'active',
+            reward_points: 0,
+            duration_hours: 24
+          }
+        }
+      ];
+
+      let transactionId = '';
+      try {
+        const transaction = await appwriteRequest('/tablesdb/transactions', 'POST', adminHeaders, { ttl: 60 });
+        transactionId = String(transaction.$id || '');
+        if (!transactionId) throw new Error('Appwrite did not return a mining transaction ID.');
+        await appwriteRequest(
+          '/tablesdb/transactions/' + encodeURIComponent(transactionId) + '/operations',
+          'POST',
+          adminHeaders,
+          { operations }
+        );
+        await appwriteRequest(
+          '/tablesdb/transactions/' + encodeURIComponent(transactionId),
+          'PATCH',
+          adminHeaders,
+          { commit: true }
+        );
+      } catch (startError) {
+        if (transactionId) {
+          try {
+            await appwriteRequest(
+              '/tablesdb/transactions/' + encodeURIComponent(transactionId),
+              'PATCH',
+              adminHeaders,
+              { rollback: true }
+            );
+          } catch (_) {
+            // A committed transaction cannot be rolled back; preserve the original result.
+          }
+        }
+        if (startError && (startError.statusCode === 409 ||
+            startError.type === 'transaction_conflict' ||
+            startError.type === 'row_already_exists')) {
+          return json(res, 409, {
+            ok: false,
+            code: 'MINING_START_CONFLICT',
+            message: 'A mining session was started at the same time. Refresh your mining status before trying again.'
+          }, origin);
+        }
+        throw startError;
+      }
+
+      return json(res, 201, {
+        ok: true,
+        session: {
+          id: sessionRowId,
+          startTime,
+          endTime,
+          durationHours: 24,
+          status: 'active'
+        },
+        adRequired: false,
+        rewardPoints: 0,
+        rewardsEnabled: false,
+        rewardClaimEnabled: false
       }, origin);
     }
 
