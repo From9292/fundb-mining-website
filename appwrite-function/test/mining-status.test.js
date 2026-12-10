@@ -4,7 +4,7 @@ const https = require('node:https');
 const { EventEmitter } = require('node:events');
 
 const originalRequest = https.request;
-const envNames = ['APPWRITE_FUNCTION_PROJECT_ID', 'APPWRITE_FUNCTION_API_ENDPOINT', 'FUNDB_DATABASE_ID'];
+const envNames = ['APPWRITE_FUNCTION_PROJECT_ID', 'APPWRITE_FUNCTION_API_ENDPOINT', 'FUNDB_DATABASE_ID', 'FUNDB_MINING_SESSIONS_TABLE_ID'];
 const originalEnv = Object.fromEntries(envNames.map(name => [name, process.env[name]]));
 
 function installMock(rows = []) {
@@ -19,6 +19,8 @@ function installMock(rows = []) {
       let payload = {};
       if (parsed.pathname === '/v1/account' && options.method === 'GET') {
         payload = { $id: 'verified-miner-1' };
+      } else if (parsed.pathname === '/v1/tablesdb/fundB_database/tables' && parsed.search.includes('search=mining_sessions') && options.method === 'GET') {
+        payload = { tables: [{ $id: 'mining_sessions', name: 'mining_sessions' }] };
       } else if (parsed.pathname.endsWith('/tables/mining_sessions/rows') && options.method === 'GET') {
         payload = { rows, total: rows.length };
       } else {
