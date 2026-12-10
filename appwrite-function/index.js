@@ -329,8 +329,9 @@ module.exports = async ({ req, res, log, error }) => {
       // Check existing session history first. Only the verified account ID is used.
       const existingQuery = [
         { method: 'equal', attribute: 'user_id', values: [user.$id] },
-        { method: 'orderDesc', attribute: 'start_time' },
-        { method: 'limit', values: [20] }
+        { method: 'equal', attribute: 'status', values: ['active'] },
+        { method: 'greaterThan', attribute: 'end_time', values: [new Date(nowMs).toISOString()] },
+        { method: 'limit', values: [1] }
       ];
       const existingResult = await appwriteRequest(
         miningSessionsTablePath() + '?' + appwriteQueryString(existingQuery),
