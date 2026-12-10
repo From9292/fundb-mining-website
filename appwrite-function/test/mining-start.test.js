@@ -100,17 +100,18 @@ async function invoke(bodyJson = { action: 'miningStart' }) {
   return res;
 }
 
-test('mining start fails closed until the protective lock table is configured', async () => {
+test('mining start uses the confirmed protective lock-table ID when no override is set', async () => {
   process.env.APPWRITE_FUNCTION_PROJECT_ID = 'fundb-ci-test-project';
   process.env.APPWRITE_FUNCTION_API_ENDPOINT = 'https://nyc.cloud.appwrite.io/v1';
   process.env.FUNDB_DATABASE_ID = 'fundB_database';
   delete process.env.FUNDB_MINING_LOCKS_TABLE_ID;
   const calls = installMock();
   const res = await invoke();
-  assert.equal(res.statusCode, 503);
-  assert.equal(res.payload.code, 'MINING_LOCKS_NOT_CONFIGURED');
-  assert.equal(calls.some(call => call.path.includes('/transactions')), false);
-  assert.equal(calls.some(call => call.path.endsWith('/tables/mining_sessions/rows')), false);
+  assert.equal(res.statusCode, 201);
+  assert.equal(res.payload.ok, true);
+  const operationsCall = calls.find(call => call.path.endsWith('/transactions/tx-mining-test/operations'));
+  assert.ok(operationsCall);
+  assert.equal(operationsCall.body.operations[0].tableId, '6b1a7f72001b95d516eb');
 });
 
 test('mining start creates one ad-free 24-hour zero-reward session transactionally', async () => {
