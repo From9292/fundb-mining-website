@@ -29,6 +29,9 @@ const ALLOWED_ORIGINS = new Set(
     .map(origin => origin.trim())
     .filter(Boolean)
 );
+// Staging-only exact-origin exception for the isolated free-mining preview.
+// Keep this out of fundb-production-hardening; no wildcard CORS is used.
+ALLOWED_ORIGINS.add('https://feat-free-mining-status-api.fundb-mining-website.pages.dev');
 
 function responseHeaders(origin) {
   const headers = {
