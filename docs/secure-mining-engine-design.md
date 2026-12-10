@@ -67,3 +67,19 @@ The current AdMob app/rewarded unit configuration alone does not prove SSV is en
 - No activation based on ordinary display ads or client-reported rewarded-ad completion.
 - No conversion of legacy Profile points into FUNDB.
 - Keep the mining dashboard locked and FUNDB balance at 0.00 until all backend and live integration gates pass.
+
+## Isolated mining policy helper — staging only
+
+`appwrite-function/mining-policy.js` contains pure decision helpers for the proposed mining policy:
+- A 24-hour session window based on a supplied server timestamp.
+- No ad count, ad event, or AdMob callback is accepted as a mining-start input.
+- A claim is evaluated only for the authenticated user's own active session after the full 24 hours.
+- The proposed claim amount is fixed at 3.00 tFUNDB in a versioned policy helper; the client cannot supply the amount.
+- A deterministic SHA-256 idempotency key is derived from policy version, authenticated user ID, and session ID.
+- Already-claimed sessions, future start times, invalid identifiers, and cross-user claims are rejected.
+
+The helper is deliberately not imported by `index.js`, is not exposed through an API action, and performs no Appwrite writes. Its tests prove the policy decisions only; they do not prove persistent idempotency, atomic balance updates, or live mining. The dashboard remains locked.
+
+## Current activation blocker
+
+Before wiring any start/claim API, a read-only inspection of the live Appwrite database must confirm exact table IDs, columns, required attributes, unique indexes, permissions, and supported atomic transaction behavior. The currently recorded legacy schema is insufficient: `daily_rewards.reward_points` is constrained to zero, and no append-only tFUNDB ledger has been verified. Do not guess table IDs, create/modify tables, alter permissions, or write reward data until this inspection is complete and the owner approves the additive schema plan.
