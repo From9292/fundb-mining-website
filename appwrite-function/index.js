@@ -299,7 +299,7 @@ module.exports = async ({ req, res, log, error }) => {
       // are ignored. This endpoint cannot start sessions or credit rewards.
       const queries = [
         { method: 'equal', attribute: 'user_id', values: [user.$id] },
-        { method: 'orderDesc', attribute: 'start_time' },
+        { method: 'equal', attribute: 'status', values: ['active'] },
         { method: 'limit', values: [10] }
       ];
       const adminHeaders = { 'X-Appwrite-Project': PROJECT_ID, 'X-Appwrite-Key': functionKey };
@@ -356,8 +356,7 @@ module.exports = async ({ req, res, log, error }) => {
       const existingQuery = [
         { method: 'equal', attribute: 'user_id', values: [user.$id] },
         { method: 'equal', attribute: 'status', values: ['active'] },
-        { method: 'greaterThan', attribute: 'end_time', values: [new Date(nowMs).toISOString()] },
-        { method: 'limit', values: [1] }
+        { method: 'limit', values: [10] }
       ];
       const existingResult = await appwriteRequest(
         miningSessionsTablePath(miningSessionsTableId) + '?' + appwriteQueryString(existingQuery),
