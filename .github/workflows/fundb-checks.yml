@@ -43,7 +43,7 @@ jobs:
           if any(target in nav_targets for target in ["mining", "guardian", "settings", "account"]):
               raise SystemExit("Mining/Guardian/Settings/Account must not become duplicate menu tabs.")
           required = [
-              'id="mineBtn" disabled', 'Sign in to check mining status',
+              'id="mineBtn" type="button" disabled', 'Sign in to check mining status',
               'id="adCount2">0 / 10',
               'FUNDB · BNB Smart Chain testnet · no market price or cash value',
               'id="games"', 'id="wifi"', 'id="assistant"', 'id="profile"', 'id="settings"',
@@ -344,7 +344,7 @@ jobs:
           html = Path("index.html").read_text(encoding="utf-8")
           required = [
               'id="adCount2">0 / 10',
-              'id="mineBtn" disabled',
+              'id="mineBtn" type="button" disabled',
               'Sign in to check mining status',
               'id="mineActionStatus"',
               'id="refreshMiningBtn"',
