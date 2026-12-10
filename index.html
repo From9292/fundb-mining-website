@@ -822,7 +822,7 @@ window.showTab=showTab;
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
 function render(){settle();
 // The authenticated cloud profile owns the points display; local demo state must not overwrite it.
-$('today').textContent='0.00';/* Check-in count is server-owned; preview counters remain zero. */$('adCount').textContent='0 / 10';$('adCount2').textContent='0 / 10';$('adProgress').style.width='0%';
+$('today').textContent='0.00';/* Check-in count is server-owned; preview counters remain zero. */$('adCount').textContent='0/10';$('adCount2').textContent='0/10';$('adProgress').style.width='0%';
 // Mining controls and countdown are exclusively rendered by the authenticated mining API module.
 }
 $('copyBtn').onclick=async()=>{const code=$('refCode').textContent.trim();if(!$('copyBtn').disabled && /^FB[A-Z0-9]{8}$/.test(code)){const link=location.origin+location.pathname+'?ref='+encodeURIComponent(code);try{await navigator.clipboard.writeText(link);toast('FundB invite link copied')}catch{toast('Share this invite link: '+link)}}else{toast('Sign in and load your cloud profile first.')}};
