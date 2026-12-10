@@ -15,29 +15,33 @@ Status: staging implementation groundwork only. This document and the pure verif
 
 These recorded schemas are sufficient to identify the current legacy tables, but not to safely credit a 3.00 tFUNDB reward. In particular, `daily_rewards.reward_points` is constrained to zero, and no verified append-only tFUNDB ledger schema or atomic transaction design has been confirmed. Do not write mining rewards into these legacy tables.
 
-## Product policy already requested
+## Product policy and current staging state
 
-- One full 24-hour session is planned to yield exactly 3.00 tFUNDB.
-- A session may start only after 10 distinct provider-verified rewarded-ad completions.
-- The user must start the next session within the 24-hour continuation window to preserve the streak.
+- The earlier product specification requested 10 rewarded-ad completions before a 24-hour mining session and a planned 3.00 tFUNDB cycle. That ad prerequisite is **suspended for AdMob** pending a written policy review; it must not be implemented as an AdMob-to-crypto incentive.
+- The dashboard's `AD PROGRESS 0 / 10` display is intentionally preserved as a visible, inactive preview indicator. In the current staging `index.html`, it is hard-coded to `0/10`; it is not connected to an ad provider, verified events, mining eligibility, or a reward ledger. Do not remove or redesign this UI indicator as part of backend safety work without an explicit product decision.
+- The mining button is currently disabled and labelled preview-only. The 24-hour participation check-in is not token mining and does not create FUNDB rewards. No live mining session or reward claim is enabled by this preview.
+- A full 24-hour session was previously planned to yield exactly 3.00 tFUNDB. This remains a product proposal only; it cannot be credited until a separate secure server-side ledger and policy approval are completed.
+- The user must start the next session within the 24-hour continuation window to preserve the streak, if/when real mining is safely activated.
 - Withdrawal policy previously specified seven consecutive mining cycles and a 21.00 tFUNDB minimum. Wallet transfers and withdrawals remain disabled pending mainnet readiness.
 - The FUNDB dashboard must continue to show `FUNDB $0.00` and the BNB Smart Chain testnet / no market price or cash value disclosure until a real token-balance integration exists.
 
-These are the owner's requested product rules, not proof that the service is active or that tFUNDB has cash value.
+These are the owner's requested product rules and the current preview's actual state, not proof that mining is active or that tFUNDB has cash value.
 
 ## AdMob policy gate — BLOCKED for mining rewards
 
-Google's current AdMob behavioral policy says Google ads may not be placed in apps that promise payment or incentives to users who click or view ads. Google's rewarded-ad policy separately classifies cryptocurrency as a direct monetary item and prohibits direct monetary items as rewarded-ad rewards under any circumstance. FundB's currently requested design (10 rewarded ads to unlock a mining session and a 3.00 tFUNDB cycle, with a withdrawal path planned) conflicts with those rules.
+Google's AdMob compensation policy restricts ads in apps that promise payment or incentives for users who view or click ads. Google's rewarded-ad policy separately treats cryptocurrency as a direct monetary item and does not permit it as a rewarded-ad reward. The earlier FundB proposal to require 10 rewarded ads before mining, where a mining cycle was planned to credit 3.00 tFUNDB, creates a direct policy risk and must not be connected to AdMob unless Google provides written confirmation that the exact design is permitted.
 
 Therefore:
-- Do not show live AdMob ads in FundB while the app offers payment/crypto incentives tied to ad viewing or clicking.
+- Preserve the existing dashboard's `AD PROGRESS 0 / 10` preview section for now, but keep it clearly inactive. It is currently a static display, not a working ad counter.
+- Do not make AdMob views/clicks a mining-start condition or a source of FUNDB/tFUNDB rewards.
 - Do not configure the AdMob SSV callback to credit tFUNDB, FUNDB, mining sessions, referrals, or withdrawal eligibility.
 - Do not swap cryptocurrency rewards for a different label while preserving their redeemable/transferable value.
 - Keep the Android rewarded-ad sample limited to Google's official test ad unit and debug builds; never replace it with a live ad unit as a workaround.
 - The AdMob application ID in the Android manifest is publisher configuration only; it is not evidence that live ad serving is enabled.
-- A policy-compliant future AdMob integration requires a materially different FundB product model with no payment or incentives for ad views/clicks, followed by a fresh review against Google's then-current policies. Obtain written clarification from Google before enabling ads if eligibility remains uncertain.
+- Keep live AdMob serving disabled until the actual FundB model has been reviewed against Google's current policies and eligibility is confirmed in writing. If Google does not approve the model, use a different business-revenue approach that does not compensate ad views/clicks.
+- Mining, if later approved and activated, must be independent of ad views and must use its own authenticated server-side eligibility and reward ledger.
 
-This gate protects the publisher account. It intentionally overrides the earlier engineering plan to use AdMob completions as the mining activation threshold.
+This is a safety hold on the AdMob integration, not an instruction to delete the dashboard's 10-ad preview section or to remove the planned mining feature. It supersedes the earlier engineering proposal to use AdMob completions as the mining activation threshold.
 
 ## AdMob verification groundwork
 
@@ -51,8 +55,8 @@ The current AdMob app/rewarded unit configuration alone does not prove SSV is en
 2. Confirm live TablesDB table IDs, all column types, required fields, unique indexes and transaction/atomicity support using read-only access. The recorded IDs above must not be treated as a substitute for live schema verification.
 3. Add dedicated, additive-only ad-event and immutable tFUNDB reward-ledger storage with unique provider-event and claim idempotency keys. Do not alter or repurpose Profile, `daily_rewards`, or FundB Transactions.
 4. Implement authenticated status/start/claim/history actions. The server derives user identity from the verified Appwrite JWT, server time from the function runtime, and the 3.00 reward from a versioned server policy. Reject client-supplied user IDs, counts, timestamps, rates, balances and amounts.
-5. Enforce one active session per user, 10 unique verified events, a 24-hour minimum session duration, one claim per session, replay protection, and concurrency-safe writes. If atomicity or unique indexes cannot be guaranteed, fail closed and do not credit.
-6. Test invalid signatures, stale callbacks, wrong ad units, duplicate events, user mismatch, fewer than 10 ads, concurrent start/claim, altered client clocks, idempotent retries, cross-user isolation, and preservation of existing profile/referral data.
+5. If mining is approved for activation, enforce one active session per user, a 24-hour minimum session duration, one claim per session, replay protection, and concurrency-safe writes. Do not include AdMob event counts as mining eligibility. If atomicity or unique indexes cannot be guaranteed, fail closed and do not credit.
+6. Test invalid signatures, stale callbacks, wrong ad units, duplicate events, user mismatch, concurrent start/claim, altered client clocks, idempotent retries, cross-user isolation, and preservation of existing profile/referral data. Also test that the dashboard's inactive 0/10 indicator remains present while it has no authority over mining.
 7. Only after staging SSV callbacks and ledger writes are verified end-to-end may the mining UI be considered for activation.
 
 ## Non-negotiable safety boundaries
