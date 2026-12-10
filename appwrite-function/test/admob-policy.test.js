@@ -45,7 +45,7 @@ test('the 10-ad dashboard section is preserved as an inactive preview, not a min
   assert.match(html, /Inactive · not required for check-in/);
   assert.match(html, /The planned 24-hour check-in will be free and will not require ads/);
   assert.match(html, /Ad views never create FUNDB/);
-  assert.match(html, /Check-in unavailable · secure backend pending/);
+  assert.match(html, /Mining locked · preview only/);
   assert.match(html, /adCount'\)\.textContent='0\/10'/);
   assert.doesNotMatch(html, /adCount[\s\S]{0,180}mineBtn|mineBtn[\s\S]{0,180}adCount/i);
 });
