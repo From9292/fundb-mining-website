@@ -123,8 +123,10 @@ test('mining status is read-only and scoped to the authenticated Appwrite user',
   const queries = new URLSearchParams(read.search).getAll('queries[]').map(value => JSON.parse(value));
   const owner = queries.find(query => query.attribute === 'user_id');
   assert.deepEqual(owner.values, ['verified-miner-1'], 'must ignore a user ID supplied by the browser');
-  assert.ok(queries.some(query => query.method === 'orderDesc' && query.attribute === 'start_time'));
-  assert.ok(queries.some(query => query.method === 'limit' && query.values[0] === 10));
+  assert.ok(queries.some(query => query.method === 'equal' && query.attribute === 'status' && query.values[0] === 'active'));
+  assert.ok(queries.some(query => query.method === 'limit' && query.values[0] === 100));
+  assert.equal(queries.some(query => query.method === 'orderDesc' && query.attribute === 'start_time'), false,
+    'status must not depend on an unconfigured start_time index');
   assert.equal(calls.filter(call => call.method !== 'GET').length, 0, 'status must never write or mutate a row');
 });
 

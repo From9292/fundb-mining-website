@@ -298,10 +298,12 @@ module.exports = async ({ req, res, log, error }) => {
       // Read-only status for the ad-free 24-hour mining path. Identity is
       // always taken from the Appwrite-verified JWT above; request-body IDs
       // are ignored. This endpoint cannot start sessions or credit rewards.
+      // Use the existing user_id + status composite index. Sort in memory so
+      // status does not require a new start_time index.
       const queries = [
         { method: 'equal', attribute: 'user_id', values: [user.$id] },
-        { method: 'orderDesc', attribute: 'start_time' },
-        { method: 'limit', values: [10] }
+        { method: 'equal', attribute: 'status', values: ['active'] },
+        { method: 'limit', values: [100] }
       ];
       const adminHeaders = { 'X-Appwrite-Project': PROJECT_ID, 'X-Appwrite-Key': functionKey };
       const miningSessionsTableId = await resolveMiningSessionsTableId(adminHeaders);
@@ -328,10 +330,12 @@ module.exports = async ({ req, res, log, error }) => {
           remainingSeconds: isActive ? Math.ceil((endMs - serverNow.getTime()) / 1000) : 0
         };
       });
+      sessions.sort((a, b) => Date.parse(b.startTime || 0) - Date.parse(a.startTime || 0));
+      const recentSessions = sessions.slice(0, 10);
       return json(res, 200, {
         ok: true,
         serverTime: serverNow.toISOString(),
-        sessions,
+        sessions: recentSessions,
         activeSession: sessions.find(session => session.isActive) || null,
         sessionStartEnabled: false,
         rewardClaimEnabled: false,
@@ -354,11 +358,12 @@ module.exports = async ({ req, res, log, error }) => {
       const endTime = new Date(nowMs + 24 * 60 * 60 * 1000).toISOString();
 
       // Check existing session history first. Only the verified account ID is used.
+      // Reuse the existing user_id + status index. Check end_time in memory
+      // rather than requiring an additional end_time index.
       const existingQuery = [
         { method: 'equal', attribute: 'user_id', values: [user.$id] },
         { method: 'equal', attribute: 'status', values: ['active'] },
-        { method: 'greaterThan', attribute: 'end_time', values: [new Date(nowMs).toISOString()] },
-        { method: 'limit', values: [1] }
+        { method: 'limit', values: [100] }
       ];
       const existingResult = await appwriteRequest(
         miningSessionsTablePath(miningSessionsTableId) + '?' + appwriteQueryString(existingQuery),
