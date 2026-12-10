@@ -34,6 +34,8 @@ Optional environment variables:
 - `FUNDB_PROFILE_TABLE_ID` (legacy read-only fallback candidate; it is not used for profile creation or referral writes unless exact Profile table discovery confirms the same internal ID)
 - `FUNDB_ALLOWED_ORIGIN` (optional comma-separated exact-origin allowlist. Defaults to the known Netlify and Cloudflare Pages FundB origins; set it to your current exact website origin(s) if the hosting domain changes.)
 
+For a separately deployed staging function, set this variable to the exact staging preview origin(s) on that staging function. When the variable is set, it replaces the default list; it is not merged with it. Do not add a staging preview origin to the production function's allowlist merely to make staging tests pass.
+
 Appwrite automatically provides `APPWRITE_FUNCTION_PROJECT_ID`, the ephemeral key in `x-appwrite-key`, and the authenticated user's JWT in `x-appwrite-user-jwt`. Do not put API keys, passwords, or JWTs in GitHub.
 
 ## Transaction history (read-only)
@@ -57,7 +59,7 @@ The authenticated API exposes two separate mining actions:
 
 The function uses a deterministic per-user lock row and commits the lock change and new `mining_sessions` history row in one TablesDB transaction. Concurrent attempts conflict on the same lock row; the losing request receives a conflict response. Existing `mining_sessions` rows are preserved. The function targets the confirmed existing lock-table ID by default. Do not deploy this staging change to production until the table columns and unique index have been verified and the function's API key scopes have been configured.
 
-Keep the existing `mining_sessions` columns: `user_id`, `start_time`, `end_time`, `status`, `reward_points`, and `duration_hours`. This feature is separate from the preserved 10-AdMob mining UI/flow; it is intentionally ad-free. All rewards remain zero and claims remain disabled.
+Keep the existing `mining_sessions` columns: `user_id`, `start_time`, `end_time`, `status`, `reward_points`, and `duration_hours`. When `FUNDB_MINING_SESSIONS_TABLE_ID` is not explicitly set, the function resolves the exact `mining_sessions` table by display name through a read-only TablesDB table listing; it fails closed if the table is missing or ambiguous rather than assuming the display name is the internal ID. This feature is separate from the preserved 10-AdMob mining UI/flow; it is intentionally ad-free. All rewards remain zero and claims remain disabled.
 
 ## Mission submissions (pending review only)
 
