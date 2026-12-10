@@ -56,9 +56,37 @@ function missionSubmissionsTablePath() {
   return '/tablesdb/' + encodeURIComponent(DATABASE_ID) +
     '/tables/' + encodeURIComponent(MISSION_SUBMISSIONS_TABLE_ID) + '/rows';
 }
-function miningSessionsTablePath() {
+function miningSessionsTablePath(tableId = MINING_SESSIONS_TABLE_ID) {
   return '/tablesdb/' + encodeURIComponent(DATABASE_ID) +
-    '/tables/' + encodeURIComponent(MINING_SESSIONS_TABLE_ID) + '/rows';
+    '/tables/' + encodeURIComponent(tableId) + '/rows';
+}
+async function resolveMiningSessionsTableId(adminHeaders) {
+  // An explicit internal ID is authoritative for deployments that have
+  // separately verified their Appwrite table identifier.
+  if (process.env.FUNDB_MINING_SESSIONS_TABLE_ID) return MINING_SESSIONS_TABLE_ID;
+
+  // The configured default is the table's display name, not proof that its
+  // internal ID is identical. Resolve it through the read-only TablesDB list.
+  const result = await appwriteRequest(
+    '/tablesdb/' + encodeURIComponent(DATABASE_ID) + '/tables?search=' +
+      encodeURIComponent(MINING_SESSIONS_TABLE_ID),
+    'GET',
+    adminHeaders
+  );
+  const matches = (result.tables || []).filter(table =>
+    String(table.name || '').trim().toLowerCase() === MINING_SESSIONS_TABLE_ID.toLowerCase()
+  );
+  if (matches.length !== 1) {
+    const err = new Error(matches.length
+      ? 'More than one table is named ' + MINING_SESSIONS_TABLE_ID + '. Mining is unavailable until the table is unambiguous.'
+      : 'The existing ' + MINING_SESSIONS_TABLE_ID + ' table was not found in database ' + DATABASE_ID + '.');
+    err.statusCode = matches.length ? 409 : 404;
+    err.type = matches.length ? 'duplicate_mining_sessions_table' : 'mining_sessions_table_not_found';
+    throw err;
+  }
+  const id = String(matches[0].$id || matches[0].id || '').trim();
+  if (!id) throw new Error('Appwrite returned the mining sessions table without an internal ID.');
+  return id;
 }
 function appwriteQueryString(queries) {
   return queries.map(query => 'queries[]=' + encodeURIComponent(JSON.stringify(query))).join('&');
@@ -275,10 +303,12 @@ module.exports = async ({ req, res, log, error }) => {
         { method: 'orderDesc', attribute: 'start_time' },
         { method: 'limit', values: [10] }
       ];
+      const adminHeaders = { 'X-Appwrite-Project': PROJECT_ID, 'X-Appwrite-Key': functionKey };
+      const miningSessionsTableId = await resolveMiningSessionsTableId(adminHeaders);
       const result = await appwriteRequest(
-        miningSessionsTablePath() + '?' + appwriteQueryString(queries),
+        miningSessionsTablePath(miningSessionsTableId) + '?' + appwriteQueryString(queries),
         'GET',
-        { 'X-Appwrite-Project': PROJECT_ID, 'X-Appwrite-Key': functionKey }
+        adminHeaders
       );
       const serverNow = new Date();
       const sessions = (result.rows || []).map(row => {
@@ -318,6 +348,7 @@ module.exports = async ({ req, res, log, error }) => {
         'X-Appwrite-Project': PROJECT_ID,
         'X-Appwrite-Key': functionKey
       };
+      const miningSessionsTableId = await resolveMiningSessionsTableId(adminHeaders);
       const nowMs = Date.now();
       const startTime = new Date(nowMs).toISOString();
       const endTime = new Date(nowMs + 24 * 60 * 60 * 1000).toISOString();
@@ -330,7 +361,7 @@ module.exports = async ({ req, res, log, error }) => {
         { method: 'limit', values: [1] }
       ];
       const existingResult = await appwriteRequest(
-        miningSessionsTablePath() + '?' + appwriteQueryString(existingQuery),
+        miningSessionsTablePath(miningSessionsTableId) + '?' + appwriteQueryString(existingQuery),
         'GET',
         adminHeaders
       );
@@ -393,7 +424,7 @@ module.exports = async ({ req, res, log, error }) => {
         {
           action: 'create',
           databaseId: DATABASE_ID,
-          tableId: MINING_SESSIONS_TABLE_ID,
+          tableId: miningSessionsTableId,
           rowId: sessionRowId,
           data: {
             user_id: user.$id,
