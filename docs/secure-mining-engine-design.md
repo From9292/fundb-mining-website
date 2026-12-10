@@ -83,3 +83,17 @@ The helper is deliberately not imported by `index.js`, is not exposed through an
 ## Current activation blocker
 
 Before wiring any start/claim API, a read-only inspection of the live Appwrite database must confirm exact table IDs, columns, required attributes, unique indexes, permissions, and supported atomic transaction behavior. The currently recorded legacy schema is insufficient: `daily_rewards.reward_points` is constrained to zero, and no append-only tFUNDB ledger has been verified. Do not guess table IDs, create/modify tables, alter permissions, or write reward data until this inspection is complete and the owner approves the additive schema plan.
+
+
+## Owner-confirmed referral_rewards schema — 2026-12-10
+
+The owner supplied the current Appwrite TablesDB Columns and Indexes view for the existing `referral_rewards` table. The visible schema is:
+
+- `referrer_id`: string, maximum length 50.
+- `referred_user_id`: string, maximum length 50.
+- `reward_points`: integer constrained to 0–0.
+- `created_at`: datetime.
+- System columns: `$id` (string), `$createdAt` (datetime), and `$updatedAt` (datetime).
+- Available unique index: `unique_referred_user` on `referred_user_id` ascending.
+
+This confirms that a referred user can have at most one row under that unique index. It does not confirm referral reward crediting: `reward_points` can only be zero. Preserve this table and index; do not repurpose it as a tFUNDB ledger or change its constraints as part of mining implementation. This owner-provided view confirms the displayed columns and index only; it does not independently verify table permissions, row data, or atomic transaction behavior.
