@@ -25,6 +25,20 @@ These recorded schemas are sufficient to identify the current legacy tables, but
 
 These are the owner's requested product rules, not proof that the service is active or that tFUNDB has cash value.
 
+## AdMob policy gate — BLOCKED for mining rewards
+
+Google's current AdMob behavioral policy says Google ads may not be placed in apps that promise payment or incentives to users who click or view ads. Google's rewarded-ad policy separately classifies cryptocurrency as a direct monetary item and prohibits direct monetary items as rewarded-ad rewards under any circumstance. FundB's currently requested design (10 rewarded ads to unlock a mining session and a 3.00 tFUNDB cycle, with a withdrawal path planned) conflicts with those rules.
+
+Therefore:
+- Do not show live AdMob ads in FundB while the app offers payment/crypto incentives tied to ad viewing or clicking.
+- Do not configure the AdMob SSV callback to credit tFUNDB, FUNDB, mining sessions, referrals, or withdrawal eligibility.
+- Do not swap cryptocurrency rewards for a different label while preserving their redeemable/transferable value.
+- Keep the Android rewarded-ad sample limited to Google's official test ad unit and debug builds; never replace it with a live ad unit as a workaround.
+- The AdMob application ID in the Android manifest is publisher configuration only; it is not evidence that live ad serving is enabled.
+- A policy-compliant future AdMob integration requires a materially different FundB product model with no payment or incentives for ad views/clicks, followed by a fresh review against Google's then-current policies. Obtain written clarification from Google before enabling ads if eligibility remains uncertain.
+
+This gate protects the publisher account. It intentionally overrides the earlier engineering plan to use AdMob completions as the mining activation threshold.
+
 ## AdMob verification groundwork
 
 `admob-ssv.js` is a pure verifier for signed AdMob server-side verification (SSV) callbacks. It verifies the signature using a caller-supplied trusted Google public key, checks callback age, and can restrict the ad-unit ID and reward metadata. It does not create Appwrite rows or credit rewards.
