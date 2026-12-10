@@ -47,6 +47,7 @@ function installMock({ sessions = [], lock = null } = {}) {
       }
       calls.push({
         path: parsed.pathname,
+        search: parsed.search,
         method: options.method,
         body: rawBody ? JSON.parse(rawBody) : null
       });
