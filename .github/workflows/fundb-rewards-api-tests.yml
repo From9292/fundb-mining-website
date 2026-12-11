@@ -1,4 +1,5 @@
 name: FundB Rewards API Tests
+# Re-run validation after the atomic claim implementation and regression suite were completed.
 
 on:
   pull_request:
