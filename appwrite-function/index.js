@@ -201,25 +201,42 @@ module.exports = async ({ req, res, log, error }) => {
     // A referral code is only considered when creating a brand-new profile.
     // Existing profiles are never retroactively reassigned by a URL parameter.
     let requestBody = {};
-    try {
-      if (req.bodyJson && typeof req.bodyJson === 'object' && !Array.isArray(req.bodyJson)) {
-        requestBody = req.bodyJson;
-      } else if (req.body && typeof req.body === 'object' && !Array.isArray(req.body)) {
-        // Some Appwrite runtimes expose parsed JSON through req.body rather
-        // than req.bodyJson. Do not silently turn an action into profile sync.
-        requestBody = req.body;
-      } else if (typeof req.body === 'string' && req.body.trim()) {
-        requestBody = JSON.parse(req.body);
-      } else if (typeof req.bodyRaw === 'string' && req.bodyRaw.trim()) {
-        requestBody = JSON.parse(req.bodyRaw);
+    let requestBodyPresent = false;
+    let requestBodyInvalid = false;
+    // Appwrite runtimes may expose the same request payload as an object or
+    // as a JSON string. Check each supported field and normalize up to two
+    // JSON-encoding layers, without accepting arrays or primitive values.
+    for (const candidate of [req.bodyJson, req.body, req.bodyRaw]) {
+      if (candidate === undefined || candidate === null || candidate === '') continue;
+      requestBodyPresent = true;
+      let parsed = candidate;
+      try {
+        for (let depth = 0; typeof parsed === 'string' && depth < 2; depth += 1) {
+          if (!parsed.trim()) break;
+          parsed = JSON.parse(parsed);
+        }
+      } catch (_) {
+        requestBodyInvalid = true;
+        continue;
       }
-      if (!requestBody || typeof requestBody !== 'object' || Array.isArray(requestBody)) requestBody = {};
-    } catch (_) {
-      requestBody = {};
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        requestBody = parsed;
+        requestBodyInvalid = false;
+        break;
+      }
+      requestBodyInvalid = true;
+    }
+    if (requestBodyInvalid && Object.keys(requestBody).length === 0) {
+      return json(res, 400, {
+        ok: false,
+        code: 'INVALID_REQUEST_BODY',
+        message: 'FundB expects a JSON object request body.'
+      }, origin);
     }
     log('FundB request action diagnostics: ' + JSON.stringify({
       bodyJsonPresent: Boolean(req.bodyJson),
-      bodyObjectPresent: Boolean(req.body && typeof req.body === 'object'),
+      bodyObjectPresent: Boolean(req.body && typeof req.body === 'object' && !Array.isArray(req.body)),
+      bodyRequestPresent: requestBodyPresent,
       action: typeof requestBody.action === 'string' ? requestBody.action : 'profileSync'
     }));
 
