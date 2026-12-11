@@ -14,12 +14,13 @@ test('all inline dashboard scripts have valid JavaScript syntax', () => {
 
   inline.forEach((match, index) => {
     let source = match[2];
-    if (/\btype\s*=\s*["']module["']/i.test(match[1])) {
+    const isModule = match[1].includes('type="module"') || match[1].includes("type='module'");
+    if (isModule) {
       source = source.replace(/^\s*import\s+.*?from\s+['"][^'"]+['"];?\s*$/gm, '');
       source = source.replace(/^\s*export\s+\{[^}]*\};?\s*$/gm, '');
     }
     assert.doesNotThrow(
-      () => new vm.Script(/\\btype\\s*=\\s*["']module["']/i.test(match[1]) ? '(async function(){\\n' + source + '\\n})' : source, { filename: 'index.html:inline-script-' + index }),
+      () => new vm.Script(isModule ? '(async function(){\\n' + source + '\\n})' : source, { filename: 'index.html:inline-script-' + index }),
       'inline script ' + index + ' must parse'
     );
   });
