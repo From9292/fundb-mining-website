@@ -20,7 +20,7 @@ test('reward schedule is exactly 3 tFUNDB per 86,400 seconds', () => {
   assert.equal(MINING_CLAIM_EVENT, 'SESSION_CLAIM');
   assert.deepEqual(LEDGER_COLUMNS, {
     userId: 'string', testnetBalance: 'double', sessionStartTime: 'datetime',
-    sessionEndTime: 'datetime', totalQualifiedCycles: 'integer', adCompletionsToday: 'integer',
+    sessionEndTime: 'datetime', adCompletionsToday: 'integer',
     consecutiveDays: 'integer', lastClaimAt: 'datetime'
   });
   assert.deepEqual(AUDIT_COLUMNS, {
@@ -76,7 +76,6 @@ test('schema contract accepts only columns with exact expected types', () => {
       { key: 'testnetBalance', type: 'double' },
       { key: 'sessionStartTime', type: 'datetime' },
       { key: 'sessionEndTime', type: 'datetime' },
-      { key: 'totalQualifiedCycles', type: 'integer' },
       { key: 'adCompletionsToday', type: 'integer' },
       { key: 'consecutiveDays', type: 'integer' },
       { key: 'lastClaimAt', type: 'datetime' }
@@ -87,7 +86,6 @@ test('schema contract accepts only columns with exact expected types', () => {
     testnetBalance: 'double',
     sessionStartTime: 'datetime',
     sessionEndTime: 'datetime',
-    totalQualifiedCycles: 'integer',
     adCompletionsToday: 'integer',
     consecutiveDays: 'integer',
     lastClaimAt: 'datetime'
