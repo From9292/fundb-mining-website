@@ -557,9 +557,8 @@ module.exports = async ({ req, res, log, error }) => {
     }
 
     if (requestBody.action === 'miningStatus') {
-      // Read-only status for the ad-free 24-hour mining path. Identity is
-      // always taken from the Appwrite-verified JWT above; request-body IDs
-      // are ignored. This endpoint cannot start sessions or credit rewards.
+      // Read-only mining and reward status. All identity and timing inputs are
+      // server-derived; the browser only animates the returned server snapshot.
       const queries = [
         { method: 'equal', attribute: 'user_id', values: [user.$id] },
         { method: 'equal', attribute: 'status', values: ['active'] },
@@ -574,13 +573,53 @@ module.exports = async ({ req, res, log, error }) => {
         adminHeaders
       );
       const serverNow = new Date();
-      const sessions = (result.rows || []).map(row => {
+      const nowMs = serverNow.getTime();
+
+      let rewardTables = null;
+      let ledger = null;
+      let rewardLedgerReady = false;
+      try {
+        rewardTables = await loadRewardTables(adminHeaders);
+        ledger = await findUserLedger(rewardTables.ledgerPath, user.$id, adminHeaders);
+        rewardLedgerReady = true;
+      } catch (rewardReadError) {
+        log('FundB reward status unavailable; mining session status remains available: ' + JSON.stringify({
+          statusCode: Number(rewardReadError && rewardReadError.statusCode) || null,
+          type: rewardReadError && rewardReadError.type ? String(rewardReadError.type).slice(0, 80) : null,
+          code: rewardReadError && rewardReadError.code ? String(rewardReadError.code).slice(0, 80) : null
+        }));
+      }
+
+      const sessions = await Promise.all((result.rows || []).map(async row => {
         const startMs = Date.parse(row.start_time);
         const endMs = Date.parse(row.end_time);
         const validStart = Number.isFinite(startMs);
         const validEnd = Number.isFinite(endMs);
-        const isActive = String(row.status || '').toLowerCase() === 'active' &&
-          validStart && validEnd && endMs > serverNow.getTime();
+        const validWindow = validStart && validEnd && startMs <= nowMs &&
+          endMs - startMs === 24 * 60 * 60 * 1000 && Number(row.duration_hours) === 24;
+        const isActive = validWindow && endMs > nowMs &&
+          String(row.status || '').toLowerCase() === 'active';
+        let claimed = false;
+        let claimable = false;
+        if (rewardLedgerReady && validWindow && endMs <= nowMs &&
+            String(row.status || '').toLowerCase() === 'active') {
+          const auditRowId = deterministicRowId('fundb-session-claim', row.$id);
+          try {
+            await appwriteRequest(
+              rewardTables.auditPath + '/' + encodeURIComponent(auditRowId),
+              'GET', adminHeaders
+            );
+            claimed = true;
+          } catch (auditError) {
+            if (auditError.statusCode === 404 || auditError.type === 'row_not_found') claimable = true;
+            else {
+              log('FundB claim marker lookup failed safely: ' + JSON.stringify({
+                statusCode: Number(auditError && auditError.statusCode) || null,
+                type: auditError && auditError.type ? String(auditError.type).slice(0, 80) : null
+              }));
+            }
+          }
+        }
         return {
           id: String(row.$id || ''),
           startTime: validStart ? new Date(startMs).toISOString() : null,
@@ -588,17 +627,48 @@ module.exports = async ({ req, res, log, error }) => {
           status: String(row.status || 'unknown').slice(0, 20),
           durationHours: Number.isInteger(Number(row.duration_hours)) ? Number(row.duration_hours) : null,
           isActive,
-          remainingSeconds: isActive ? Math.ceil((endMs - serverNow.getTime()) / 1000) : 0
+          claimed,
+          claimable,
+          remainingSeconds: isActive ? Math.ceil((endMs - nowMs) / 1000) : 0
         };
-      });
+      }));
+
+      const activeSession = sessions.find(session => session.isActive) || null;
+      const claimableSession = sessions.find(session => session.claimable) || null;
+      const confirmedBalance = ledger ? Number(ledger.testnetBalance || 0) : 0;
+      const totalQualifiedCycles = ledger ? Number(ledger.totalQualifiedCycles || 0) : 0;
+      const accrualSession = activeSession || claimableSession;
+      let liveSessionEarned = 0;
+      let remainingSeconds = 0;
+      if (rewardLedgerReady && accrualSession) {
+        try {
+          const accrued = rewardTables.reward.calculateSessionAccrual(accrualSession.startTime, nowMs);
+          liveSessionEarned = accrued.earned;
+          remainingSeconds = accrued.remainingSeconds;
+        } catch (_) {}
+      }
       return json(res, 200, {
         ok: true,
         serverTime: serverNow.toISOString(),
         sessions,
-        activeSession: sessions.find(session => session.isActive) || null,
-        sessionStartEnabled: false,
-        rewardClaimEnabled: false,
-        rewardsEnabled: false
+        activeSession,
+        claimableSession,
+        confirmedBalance: Number.isFinite(confirmedBalance) && confirmedBalance >= 0 ? confirmedBalance : 0,
+        totalQualifiedCycles: Number.isInteger(totalQualifiedCycles) && totalQualifiedCycles >= 0 ? totalQualifiedCycles : 0,
+        liveSessionEarned,
+        displayedBalance: (Number.isFinite(confirmedBalance) && confirmedBalance >= 0 ? confirmedBalance : 0) + liveSessionEarned,
+        illustrativeUsdPerToken: 0.60,
+        illustrativeTargetUsdValue: ((Number.isFinite(confirmedBalance) && confirmedBalance >= 0 ? confirmedBalance : 0) + liveSessionEarned) * 0.60,
+        remainingSeconds,
+        rewardLedgerReady,
+        sessionStartEnabled: !activeSession && !claimableSession,
+        rewardClaimEnabled: Boolean(claimableSession),
+        rewardsEnabled: rewardLedgerReady,
+        rewardRatePerSecond: 3 / 86400,
+        rewardPerFullSession: 3,
+        rewardUnit: 'tFUNDB',
+        transferable: false,
+        network: 'BSC testnet preview'
       }, origin);
     }
 
