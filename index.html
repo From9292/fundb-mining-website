@@ -516,7 +516,6 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
   <div class="mining-balance-label">YOUR tFUNDB TEST LEDGER BALANCE</div>
   <div class="balance mining-main-balance" id="balance">0.000000 tFUNDB</div>
   <div class="unit" id="miningBalanceUnit">FUNDB · BNB Smart Chain testnet · no market price or cash value. tFUNDB is an off-chain BSC testnet preview ledger, not a live token or transferable asset.</div>
-  <div class="mining-usd-benchmark" id="miningUsdBenchmark">≈ $0.0000 USD · illustrative target benchmark only, not a market price or cash value</div>
   <div class="mining-yield-row"><span id="sessionYield">Session Yield: +0.000000 / 3.000000 tFUNDB</span><span id="sessionCountdown">24:00:00 Remaining</span></div>
   <svg class="mining-visual" viewBox="0 0 360 160" role="img" aria-label="FundB global orbital mining illustration">
   <defs>
@@ -990,9 +989,6 @@ const updateMiningClock = () => {
   if (byId('miningBalanceUnit')) byId('miningBalanceUnit').textContent = miningRewardReady
     ? 'tFUNDB · off-chain BSC testnet preview ledger · not a live token or transferable asset'
     : 'FUNDB · BNB Smart Chain testnet preview · rewards not enabled on this API deployment';
-  if (byId('miningUsdBenchmark')) byId('miningUsdBenchmark').textContent = miningRewardReady
-    ? '≈ $' + (displayedBalance * 0.60).toFixed(4) + ' USD · illustrative target benchmark only ($0.60 / tFUNDB), not a market price or cash value'
-    : 'Reward ledger is not enabled on this API version yet. No reward value is displayed.';
   if (byId('sessionYield')) byId('sessionYield').textContent = 'Session Yield: +' + earned.toFixed(6) + ' / 3.000000 tFUNDB';
   if (byId('sessionCountdown')) byId('sessionCountdown').textContent = claimable
     ? '00:00:00 · Ready to claim'
