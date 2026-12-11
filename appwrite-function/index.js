@@ -514,6 +514,10 @@ module.exports = async ({ req, res, log, error }) => {
             userId: user.$id,
             eventType: 'SESSION_CLAIM',
             amount: 3,
+            // The existing Appwrite audit schema marks txHash as required.
+            // This is an off-chain test-ledger claim, so store an empty value;
+            // never fabricate a blockchain transaction hash.
+            txHash: '',
             timestamp: claimedAt
           }
         }
