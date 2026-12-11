@@ -31,7 +31,7 @@ const ALLOWED_ORIGINS = new Set(
     .filter(Boolean)
 );
 // Exact staging origin for the matching reward-ledger dashboard preview.
-ALLOWED_ORIGINS.add('https://feat-fundb-reward-ledger-ui.fundb-mining-website.pages.dev');
+ALLOWED_ORIGINS.add('https://feat-fundb-reward-ledger-ui.fundb-mining-website.pages.dev,https://feat-fundb-reward-ledger-ui-l75q.fundb-mining-website.pages.dev');
 
 function responseHeaders(origin) {
   const headers = {
