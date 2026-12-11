@@ -469,10 +469,8 @@ module.exports = async ({ req, res, log, error }) => {
 
       const ledger = await findUserLedger(ledgerPath, user.$id, adminHeaders);
       const currentBalance = ledger ? Number(ledger.testnetBalance || 0) : 0;
-      const currentCycles = ledger ? Number(ledger.totalQualifiedCycles || 0) : 0;
-      if (!Number.isFinite(currentBalance) || currentBalance < 0 ||
-          !Number.isInteger(currentCycles) || currentCycles < 0) {
-        const err = new Error('The existing FundB reward ledger contains an invalid balance or cycle count.');
+      if (!Number.isFinite(currentBalance) || currentBalance < 0) {
+        const err = new Error('The existing FundB reward ledger contains an invalid balance.');
         err.statusCode = 409;
         err.type = 'invalid_reward_ledger_values';
         throw err;
@@ -483,7 +481,6 @@ module.exports = async ({ req, res, log, error }) => {
       const ledgerData = {
         userId: user.$id,
         testnetBalance: nextBalance,
-        totalQualifiedCycles: currentCycles + 1,
         sessionStartTime: new Date(Date.parse(session.start_time)).toISOString(),
         sessionEndTime: new Date(Date.parse(session.end_time)).toISOString(),
         lastClaimAt: claimedAt
@@ -548,7 +545,6 @@ module.exports = async ({ req, res, log, error }) => {
         sessionId: String(session.$id),
         claimedAmount: 3,
         confirmedBalance: nextBalance,
-        totalQualifiedCycles: currentCycles + 1,
         claimedAt,
         rewardUnit: 'tFUNDB',
         transferable: false,
@@ -636,7 +632,6 @@ module.exports = async ({ req, res, log, error }) => {
       const activeSession = sessions.find(session => session.isActive) || null;
       const claimableSession = sessions.find(session => session.claimable) || null;
       const confirmedBalance = ledger ? Number(ledger.testnetBalance || 0) : 0;
-      const totalQualifiedCycles = ledger ? Number(ledger.totalQualifiedCycles || 0) : 0;
       const accrualSession = activeSession || claimableSession;
       let liveSessionEarned = 0;
       let remainingSeconds = 0;
@@ -654,7 +649,6 @@ module.exports = async ({ req, res, log, error }) => {
         activeSession,
         claimableSession,
         confirmedBalance: Number.isFinite(confirmedBalance) && confirmedBalance >= 0 ? confirmedBalance : 0,
-        totalQualifiedCycles: Number.isInteger(totalQualifiedCycles) && totalQualifiedCycles >= 0 ? totalQualifiedCycles : 0,
         liveSessionEarned,
         displayedBalance: (Number.isFinite(confirmedBalance) && confirmedBalance >= 0 ? confirmedBalance : 0) + liveSessionEarned,
         illustrativeUsdPerToken: 0.60,
@@ -687,9 +681,31 @@ module.exports = async ({ req, res, log, error }) => {
       const startTime = new Date(nowMs).toISOString();
       const endTime = new Date(nowMs + 24 * 60 * 60 * 1000).toISOString();
 
-      // Read the existing server ledger before starting. The client never
-      // supplies a balance, cycle count, or session timestamp.
-      const rewardTables = await loadRewardTables(adminHeaders);
+      // Reward tables are optional for free mining. A ledger/schema outage must
+      // never prevent an authenticated user from starting the ad-free session.
+      // Claiming remains unavailable until the reward tables can be verified.
+      let rewardTables = null;
+      let existingLedger = null;
+      let currentBalance = null;
+      let rewardLedgerReady = false;
+      try {
+        rewardTables = await loadRewardTables(adminHeaders);
+        existingLedger = await findUserLedger(rewardTables.ledgerPath, user.$id, adminHeaders);
+        currentBalance = existingLedger ? Number(existingLedger.testnetBalance || 0) : 0;
+        if (!Number.isFinite(currentBalance) || currentBalance < 0) {
+          throw new Error('The existing FundB reward ledger contains an invalid balance.');
+        }
+        rewardLedgerReady = true;
+      } catch (rewardReadError) {
+        rewardTables = null;
+        existingLedger = null;
+        currentBalance = null;
+        log('FundB reward ledger unavailable; continuing free mining without reward writes: ' + JSON.stringify({
+          statusCode: Number(rewardReadError && rewardReadError.statusCode) || null,
+          type: rewardReadError && rewardReadError.type ? String(rewardReadError.type).slice(0, 80) : null,
+          code: rewardReadError && rewardReadError.code ? String(rewardReadError.code).slice(0, 80) : null
+        }));
+      }
 
       // Check existing session history first. Only the verified account ID is used.
       const existingQuery = [
@@ -736,6 +752,7 @@ module.exports = async ({ req, res, log, error }) => {
         }
         if (priorEnd > nowMs) continue;
         const priorClaimId = deterministicRowId('fundb-session-claim', row.$id);
+        if (!rewardTables) continue;
         try {
           await appwriteRequest(
             rewardTables.auditPath + '/' + encodeURIComponent(priorClaimId),
@@ -756,17 +773,6 @@ module.exports = async ({ req, res, log, error }) => {
           message: 'Claim your completed 24-hour mining session before starting another one.',
           claimRequired: true
         }, origin);
-      }
-
-      const existingLedger = await findUserLedger(rewardTables.ledgerPath, user.$id, adminHeaders);
-      const currentBalance = existingLedger ? Number(existingLedger.testnetBalance || 0) : 0;
-      const currentCycles = existingLedger ? Number(existingLedger.totalQualifiedCycles || 0) : 0;
-      if (!Number.isFinite(currentBalance) || currentBalance < 0 ||
-          !Number.isInteger(currentCycles) || currentCycles < 0) {
-        const err = new Error('The existing FundB reward ledger contains invalid values. Mining start is paused to protect the balance.');
-        err.statusCode = 409;
-        err.type = 'invalid_reward_ledger_values';
-        throw err;
       }
 
       // A stable per-user lock row serializes starts. Existing lock rows are
@@ -823,33 +829,6 @@ module.exports = async ({ req, res, log, error }) => {
             status: 'active',
             reward_points: 0,
             duration_hours: 24
-          }
-        },
-        existingLedger ? {
-          action: 'update',
-          databaseId: DATABASE_ID,
-          tableId: rewardTables.ledgerTableId,
-          rowId: String(existingLedger.$id),
-          data: {
-            userId: user.$id,
-            testnetBalance: currentBalance,
-            totalQualifiedCycles: currentCycles,
-            sessionStartTime: startTime,
-            sessionEndTime: endTime
-          }
-        } : {
-          action: 'create',
-          databaseId: DATABASE_ID,
-          tableId: rewardTables.ledgerTableId,
-          rowId: deterministicRowId('fundb-user-ledger', user.$id),
-          data: {
-            userId: user.$id,
-            testnetBalance: 0,
-            totalQualifiedCycles: 0,
-            sessionStartTime: startTime,
-            sessionEndTime: endTime,
-            adCompletionsToday: 0,
-            consecutiveDays: 0
           }
         }
       ];
@@ -908,7 +887,8 @@ module.exports = async ({ req, res, log, error }) => {
         adRequired: false,
         rewardPoints: 0,
         confirmedBalance: currentBalance,
-        rewardsEnabled: true,
+        rewardLedgerReady,
+        rewardsEnabled: rewardLedgerReady,
         rewardClaimEnabled: false,
         rewardUnit: 'tFUNDB',
         transferable: false,
