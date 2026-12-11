@@ -13,6 +13,8 @@ const LEDGER_COLUMNS = Object.freeze({
   sessionStartTime: 'datetime',
   sessionEndTime: 'datetime',
   totalQualifiedCycles: 'integer',
+  adCompletionsToday: 'integer',
+  consecutiveDays: 'integer',
   lastClaimAt: 'datetime'
 });
 const AUDIT_COLUMNS = Object.freeze({
