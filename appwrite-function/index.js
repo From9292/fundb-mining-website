@@ -673,7 +673,8 @@ module.exports = async ({ req, res, log, error }) => {
     }
 
     if (requestBody.action === 'miningStart') {
-      // Free, ad-free 24-hour session. Rewards remain zero and disabled.
+      // Free, ad-free 24-hour session. Accrual is recorded against the server
+      // ledger; confirmed balance changes only after the authenticated claim.
       // The dedicated lock table is mandatory: fail closed until configured.
       const locksTableId = MINING_LOCKS_TABLE_ID;
 
@@ -906,8 +907,12 @@ module.exports = async ({ req, res, log, error }) => {
         },
         adRequired: false,
         rewardPoints: 0,
-        rewardsEnabled: false,
-        rewardClaimEnabled: false
+        confirmedBalance: currentBalance,
+        rewardsEnabled: true,
+        rewardClaimEnabled: false,
+        rewardUnit: 'tFUNDB',
+        transferable: false,
+        network: 'BSC testnet preview'
       }, origin);
     }
 
