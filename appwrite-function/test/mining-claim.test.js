@@ -342,6 +342,14 @@ test('reward-ledger dashboard preview receives exact-origin CORS preflight appro
   assert.equal(res.headers['Access-Control-Allow-Methods'], 'POST, OPTIONS');
 });
 
+test('current reward-ledger branch preview receives exact-origin CORS preflight approval', async () => {
+  const origin = 'https://feat-fundb-reward-ledger-ui-l75q.fundb-mining-website.pages.dev';
+  const res = await invoke({}, origin, 'OPTIONS');
+  assert.equal(res.statusCode, 204);
+  assert.equal(res.headers['Access-Control-Allow-Origin'], origin);
+  assert.equal(res.headers['Access-Control-Allow-Methods'], 'POST, OPTIONS');
+});
+
 test.after(() => {
   https.request = originalRequest;
   for (const name of envNames) {
