@@ -28,6 +28,61 @@ test('reward schedule is exactly 3 tFUNDB per 86,400 seconds', () => {
   });
 });
 
+const {
+  getWithdrawalEligibility,
+  consumeWeeklyWithdrawal,
+  MIN_WITHDRAWAL_FUNDB
+} = require('../mining-rules');
+
+test('weekly withdrawal gate requires seven main-mining days and at least 21 tFUNDB', () => {
+  const now = new Date('2026-12-11T12:00:00.000Z');
+  assert.equal(MIN_WITHDRAWAL_FUNDB, 21);
+  assert.equal(getWithdrawalEligibility({ consecutiveDays: 6, availableBalance: 30, now }).eligible, false);
+  assert.equal(getWithdrawalEligibility({ consecutiveDays: 7, availableBalance: 20.999999, now }).eligible, false);
+  assert.equal(getWithdrawalEligibility({ consecutiveDays: 7, availableBalance: 21, now }).eligible, true);
+});
+
+test('weekly withdrawal cooldown blocks early repeat requests and opens at seven full days', () => {
+  const now = new Date('2026-12-11T12:00:00.000Z');
+  const sixDaysAgo = '2026-12-05T12:00:00.000Z';
+  const sevenDaysAgo = '2026-12-04T12:00:00.000Z';
+  assert.equal(getWithdrawalEligibility({
+    consecutiveDays: 7, availableBalance: 21, lastWeeklyWithdrawalAt: sixDaysAgo, now
+  }).weeklyWindowPassed, false);
+  assert.equal(getWithdrawalEligibility({
+    consecutiveDays: 7, availableBalance: 21, lastWeeklyWithdrawalAt: sevenDaysAgo, now
+  }).eligible, true);
+});
+
+test('weekly withdrawal consumption rejects under-minimum and over-balance amounts', () => {
+  const now = new Date('2026-12-11T12:00:00.000Z');
+  const common = { consecutiveDays: 7, availableBalance: 25, now };
+  assert.equal(consumeWeeklyWithdrawal({ ...common, requestedAmount: 20 }).code, 'WITHDRAWAL_NOT_ELIGIBLE');
+  assert.equal(consumeWeeklyWithdrawal({ ...common, requestedAmount: 26 }).code, 'INSUFFICIENT_AVAILABLE_BALANCE');
+});
+
+test('valid weekly withdrawal reserves balance and requires a fresh seven-day streak', () => {
+  const result = consumeWeeklyWithdrawal({
+    consecutiveDays: 7,
+    availableBalance: 25,
+    requestedAmount: 21,
+    now: new Date('2026-12-11T12:00:00.000Z')
+  });
+  assert.equal(result.accepted, true);
+  assert.equal(result.nextConsecutiveDays, 0);
+  assert.equal(result.nextAvailableBalance, 4);
+  assert.equal(result.requiresNewSevenDayStreak, true);
+});
+
+test('weekly withdrawal gate fails closed for a future-dated prior withdrawal', () => {
+  assert.throws(() => getWithdrawalEligibility({
+    consecutiveDays: 7,
+    availableBalance: 21,
+    lastWeeklyWithdrawalAt: '2026-12-12T12:00:00.000Z',
+    now: new Date('2026-12-11T12:00:00.000Z')
+  }));
+});
+
 test('accrual is zero at session start and rejects a future start', () => {
   const start = '2026-12-11T10:00:00.000Z';
   assert.deepEqual(calculateSessionAccrual(start, '2026-12-11T10:00:00.000Z'), {
