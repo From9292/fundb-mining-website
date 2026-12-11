@@ -240,6 +240,41 @@ test('claim is idempotently rejected when its deterministic audit row already ex
   assert.equal(calls.some(call => call.path.includes('/transactions')), false);
 });
 
+test('concurrent duplicate claim loses safely without a second credit', async () => {
+  process.env.APPWRITE_FUNCTION_PROJECT_ID = 'fundb-ci-test-project';
+  process.env.APPWRITE_FUNCTION_API_ENDPOINT = 'https://nyc.cloud.appwrite.io/v1';
+  process.env.FUNDB_DATABASE_ID = 'fundB_database';
+  const calls = installMock({
+    sessions: [expiredSession()],
+    ledger: {
+      $id: 'ledger-row-1',
+      userId: 'verified-miner-1',
+      testnetBalance: 1,
+      totalQualifiedCycles: 0
+    },
+    conflict: true
+  });
+  const res = await invoke();
+  assert.equal(res.statusCode, 409);
+  assert.equal(res.payload.code, 'MINING_REWARD_ALREADY_CLAIMED');
+  assert.equal(calls.filter(call => call.path.endsWith('/transactions/tx-claim-test/operations')).length, 1);
+});
+
+test('claim creates the first private ledger row and audit marker in the same transaction', async () => {
+  process.env.APPWRITE_FUNCTION_PROJECT_ID = 'fundb-ci-test-project';
+  process.env.APPWRITE_FUNCTION_API_ENDPOINT = 'https://nyc.cloud.appwrite.io/v1';
+  process.env.FUNDB_DATABASE_ID = 'fundB_database';
+  const calls = installMock({ sessions: [expiredSession()], ledger: null });
+  const res = await invoke();
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.payload.confirmedBalance, 3);
+  const operationsCall = calls.find(call => call.path.endsWith('/transactions/tx-claim-test/operations'));
+  assert.equal(operationsCall.body.operations[0].action, 'create');
+  assert.equal(operationsCall.body.operations[0].data.userId, 'verified-miner-1');
+  assert.equal(operationsCall.body.operations[0].data.testnetBalance, 3);
+  assert.equal(operationsCall.body.operations[1].action, 'create');
+});
+
 test.after(() => {
   https.request = originalRequest;
   for (const name of envNames) {
