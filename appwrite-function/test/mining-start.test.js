@@ -167,6 +167,13 @@ test('mining start creates one ad-free 24-hour zero-reward session transactional
   assert.equal(sessionOperation.data.duration_hours, 24);
   assert.equal(sessionOperation.data.reward_points, 0);
   assert.equal(sessionOperation.data.status, 'active');
+  const ledgerOperation = operationsCall.body.operations[2];
+  assert.equal(ledgerOperation.action, 'create');
+  assert.equal(ledgerOperation.tableId, 'users_ledger_internal');
+  assert.equal(ledgerOperation.data.userId, 'verified-miner-1');
+  assert.equal(ledgerOperation.data.testnetBalance, 0);
+  assert.equal(ledgerOperation.data.sessionStartTime, res.payload.session.startTime);
+  assert.equal(ledgerOperation.data.sessionEndTime, res.payload.session.endTime);
   assert.equal(calls.some(call => call.path.endsWith('/transactions/tx-mining-test') && call.body && call.body.commit), true);
   assert.equal(calls.some(call => call.method === 'POST' && call.path.endsWith('/tables/mining_sessions/rows')), false);
 });
