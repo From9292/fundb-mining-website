@@ -51,7 +51,6 @@ function installMock({ sessions, ledger, auditExists = false, schemaValid = true
           { key: 'testnetBalance', type: schemaValid ? 'double' : 'string' },
           { key: 'sessionStartTime', type: 'datetime' },
           { key: 'sessionEndTime', type: 'datetime' },
-          { key: 'totalQualifiedCycles', type: 'integer' },
           { key: 'adCompletionsToday', type: 'integer' },
           { key: 'consecutiveDays', type: 'integer' },
           { key: 'lastClaimAt', type: 'datetime' }
@@ -168,7 +167,6 @@ test('claim atomically credits exactly 3 tFUNDB and writes one audit row', async
       $id: 'ledger-row-1',
       userId: 'verified-miner-1',
       testnetBalance: 1.25,
-      totalQualifiedCycles: 2
     }
   });
   const res = await invoke();
@@ -176,7 +174,6 @@ test('claim atomically credits exactly 3 tFUNDB and writes one audit row', async
   assert.equal(res.payload.claimed, true);
   assert.equal(res.payload.claimedAmount, 3);
   assert.equal(res.payload.confirmedBalance, 4.25);
-  assert.equal(res.payload.totalQualifiedCycles, 3);
 
   const operationsCall = calls.find(call => call.path.endsWith('/transactions/tx-claim-test/operations'));
   assert.ok(operationsCall);
@@ -185,7 +182,6 @@ test('claim atomically credits exactly 3 tFUNDB and writes one audit row', async
   assert.equal(ledgerOperation.action, 'update');
   assert.equal(ledgerOperation.tableId, 'users_ledger_internal');
   assert.equal(ledgerOperation.data.testnetBalance, 4.25);
-  assert.equal(ledgerOperation.data.totalQualifiedCycles, 3);
   assert.equal(auditOperation.action, 'create');
   assert.equal(auditOperation.tableId, 'mining_audit_internal');
   assert.equal(auditOperation.data.userId, 'verified-miner-1');
@@ -252,7 +248,6 @@ test('concurrent duplicate claim loses safely without a second credit', async ()
       $id: 'ledger-row-1',
       userId: 'verified-miner-1',
       testnetBalance: 1,
-      totalQualifiedCycles: 0
     },
     conflict: true
   });
@@ -296,7 +291,6 @@ test('mining status returns authoritative balance, live accrual, and claimabilit
       $id: 'ledger-row-1',
       userId: 'verified-miner-1',
       testnetBalance: 2.5,
-      totalQualifiedCycles: 4
     }
   });
   const res = await invoke({ action: 'miningStatus' });
