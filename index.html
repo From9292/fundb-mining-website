@@ -228,6 +228,11 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
 .mining-card-top h2{font-size:clamp(20px,5vw,24px);letter-spacing:-.5px}
 .mining-balance-label{color:#b7d2c7}
 .mining-main-balance{color:#f3d68c;text-shadow:0 3px 18px #c99c3b38}
+.mining-usd-benchmark{font-size:10px;color:#b8c6bd;line-height:1.5;margin:7px 0 0;text-align:center}
+.mining-yield-row{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:9px 0 0;padding:10px 12px;border:1px solid #8a6b343d;border-radius:12px;background:#111b18;color:#f0d58b;font-size:10px;font-weight:850}
+.mining-claim-panel{display:grid;gap:10px;margin:13px 0 0;padding:14px;border:1px solid #d2a84e;border-radius:16px;background:linear-gradient(140deg,#302513,#17251f);box-shadow:inset 0 1px #fff2}
+.mining-claim-panel>div{display:grid;gap:5px}.mining-claim-panel b{color:#ffe39a;font-size:14px}.mining-claim-panel span{color:#d1d5ce;font-size:11px;line-height:1.5}
+.mining-claim-button{min-height:50px;font-size:14px}
 .checkin-card{margin:8px 0 0;padding:9px 0 0;border:0!important;border-top:1px solid #d8bd7033!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
 .checkin-card .row{align-items:center}
 .checkin-card h2{font-size:14px;margin:3px 0}
@@ -508,9 +513,11 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
 </div>
 <div class="mining-command-card">
   <div class="mining-card-top"><div><span class="eyebrow">FUNDB MINING</span><h2>Your mining session</h2></div><span class="status-lock" id="miningStatusBadge">● MINING LOCKED</span></div>
-  <div class="mining-balance-label">YOUR FUNDB BALANCE</div>
-  <div class="balance mining-main-balance" id="balance">FUNDB $0.00</div>
-  <div class="unit">FUNDB · BNB Smart Chain testnet · no market price or cash value</div>
+  <div class="mining-balance-label">YOUR tFUNDB TEST LEDGER BALANCE</div>
+  <div class="balance mining-main-balance" id="balance">0.000000 tFUNDB</div>
+  <div class="unit">tFUNDB · off-chain BSC testnet preview ledger · not a live token or transferable asset</div>
+  <div class="mining-usd-benchmark" id="miningUsdBenchmark">≈ $0.0000 USD · illustrative target benchmark only, not a market price or cash value</div>
+  <div class="mining-yield-row"><span id="sessionYield">Session Yield: +0.000000 / 3.000000 tFUNDB</span><span id="sessionCountdown">24:00:00 Remaining</span></div>
   <svg class="mining-visual" viewBox="0 0 360 160" role="img" aria-label="FundB global orbital mining illustration">
   <defs>
     <radialGradient id="fundbEarthGlow"><stop offset="0" stop-color="#53d7a1" stop-opacity=".42"/><stop offset="1" stop-color="#0a3228" stop-opacity="0"/></radialGradient>
@@ -540,9 +547,13 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
 <div class="mining-ring-wrap"><div class="mining-ring"><span class="ring-caption">FREE 24-HOUR SESSION</span><strong id="timeLeft" class="timer">24:00:00</strong><small id="miningRingStatus">Mining not active</small></div></div>
   <div class="mining-state-row"><span id="mineStatus">Mining is locked</span><span class="pill">PREVIEW MODE</span></div>
   <button class="mine-primary" id="mineBtn" type="button" disabled aria-disabled="true">Sign in to check mining status</button>
+  <div class="mining-claim-panel" id="miningClaimCard" hidden>
+    <div><b>24-hour session completed</b><span>Your 3.000000 tFUNDB preview accrual is ready. It is added to your confirmed test ledger only after you claim.</span></div>
+    <button class="mine-primary mining-claim-button" id="claimMiningBtn" type="button" disabled>Claim 3.000000 tFUNDB</button>
+  </div>
   <p id="mineActionStatus" class="mining-disclosure" role="status" aria-live="polite">Sign in to check your secure mining status. No ads are required.</p>
   <button class="secondary" id="refreshMiningBtn" type="button" disabled>Refresh mining status</button>
-  <p id="adStatus" class="mining-disclosure">Free 24-hour sessions are available after sign-in and require no ads. The server records participation only; no FUNDB tokens, points or cash rewards are credited. The separate 10-ad preview does not affect mining.</p>
+  <p id="adStatus" class="mining-disclosure">Free 24-hour mining accrues up to 3.000000 tFUNDB in an off-chain test ledger. Claim is required after 24 hours. tFUNDB is not a live token, cash balance or transferable asset. The separate 10-ad preview remains optional and does not affect mining.</p>
   <div class="mining-progress"><div class="progress"><div class="bar" id="progress"></div></div><div class="progress-labels"><span>Session progress</span><span id="miningProgressPercent">0%</span></div></div>
 </div>
 <div class="dashboard-metrics">
@@ -930,6 +941,10 @@ let miningRequestBusy = false;
 let miningStatusReady = false;
 let miningServerOffset = 0;
 let miningActiveSession = null;
+let miningClaimableSession = null;
+let miningRewardReady = false;
+let miningConfirmedBalance = 0;
+let miningTotalQualifiedCycles = 0;
 const miningApi = async action => {
   const execution = await functions.createExecution(FUNDB_FUNCTION_ID, JSON.stringify({ action }), false, '/', 'POST');
   let result = {};
@@ -948,29 +963,73 @@ const formatMiningTime = seconds => {
   const h = Math.floor(value / 3600), m = Math.floor((value % 3600) / 60), s = value % 60;
   return [h, m, s].map(part => String(part).padStart(2, '0')).join(':');
 };
-const miningRemainingSeconds = () => {
-  const endMs = Date.parse(miningActiveSession?.endTime || '');
+const currentMiningSession = () => miningActiveSession || miningClaimableSession || null;
+const miningElapsedSeconds = () => {
+  const startMs = Date.parse(currentMiningSession()?.startTime || '');
   const nowMs = Date.now() + miningServerOffset;
-  return Number.isFinite(endMs) && endMs > nowMs ? Math.ceil((endMs - nowMs) / 1000) : 0;
+  if (!Number.isFinite(startMs) || !miningRewardReady) return 0;
+  return Math.max(0, Math.min(86400, Math.floor((nowMs - startMs) / 1000)));
 };
+const miningRemainingSeconds = () => miningActiveSession
+  ? Math.max(0, 86400 - miningElapsedSeconds())
+  : 0;
 const setMiningMessage = message => { const el = byId('mineActionStatus'); if (el) el.textContent = message; };
 const updateMiningClock = () => {
-  const remaining = miningRemainingSeconds();
-  const clock = remaining ? formatMiningTime(remaining) : '24:00:00';
-  const progress = remaining ? Math.max(0, Math.min(100, ((86400 - remaining) / 86400) * 100)) : 0;
+  const active = Boolean(miningActiveSession);
+  const claimable = Boolean(miningClaimableSession);
+  const hasSession = active || claimable;
+  const elapsed = miningElapsedSeconds();
+  const remaining = active ? miningRemainingSeconds() : 0;
+  const earned = hasSession && miningRewardReady ? (elapsed * 3 / 86400) : 0;
+  const displayedBalance = miningRewardReady ? miningConfirmedBalance + earned : 0;
+  const progress = hasSession ? Math.max(0, Math.min(100, elapsed / 86400 * 100)) : 0;
+
+  if (byId('balance')) byId('balance').textContent = miningRewardReady
+    ? displayedBalance.toFixed(6) + ' tFUNDB'
+    : 'FUNDB $0.00';
+  if (byId('miningUsdBenchmark')) byId('miningUsdBenchmark').textContent = miningRewardReady
+    ? '≈ $' + (displayedBalance * 0.60).toFixed(4) + ' USD · illustrative target benchmark only ($0.60 / tFUNDB), not a market price or cash value'
+    : 'Reward ledger is not enabled on this API version yet. No reward value is displayed.';
+  if (byId('sessionYield')) byId('sessionYield').textContent = 'Session Yield: +' + earned.toFixed(6) + ' / 3.000000 tFUNDB';
+  if (byId('sessionCountdown')) byId('sessionCountdown').textContent = claimable
+    ? '00:00:00 · Ready to claim'
+    : (active ? formatMiningTime(remaining) + ' Remaining' : '24:00:00 Remaining');
+
+  const clock = active ? formatMiningTime(remaining) : '24:00:00';
   if (byId('timeLeft')) byId('timeLeft').textContent = clock;
-  if (byId('timeLeft2')) byId('timeLeft2').textContent = remaining ? clock : '24:00:00';
-  if (byId('sessionLabel')) byId('sessionLabel').textContent = remaining ? 'Free session active · no ads required' : (miningSignedIn ? 'Ready for a free 24-hour session' : 'Sign in to start mining');
-  if (byId('mineStatus')) byId('mineStatus').textContent = remaining ? 'Free mining session active' : (miningSignedIn ? 'Ready to start · no ads required' : 'Mining is locked');
-  if (byId('miningStatusBadge')) byId('miningStatusBadge').textContent = remaining ? '● MINING ACTIVE' : (miningSignedIn && miningStatusReady ? '● MINING READY' : '● MINING LOCKED');
-  if (byId('miningRingStatus')) byId('miningRingStatus').textContent = remaining ? 'Session active · no ads required' : (miningSignedIn && miningStatusReady ? 'Mining not active' : 'Sign in to view status');
+  if (byId('timeLeft2')) byId('timeLeft2').textContent = active ? clock : '24:00:00';
+  if (byId('sessionLabel')) byId('sessionLabel').textContent = active
+    ? 'Free session active · no ads required'
+    : (claimable ? '24-hour session complete · claim required' : (miningSignedIn ? 'Ready for a free 24-hour session' : 'Sign in to start mining'));
+  if (byId('mineStatus')) byId('mineStatus').textContent = active
+    ? 'Free mining session active'
+    : (claimable ? 'Session complete · claim your tFUNDB' : (miningSignedIn ? 'Ready to start · no ads required' : 'Mining is locked'));
+  if (byId('miningStatusBadge')) byId('miningStatusBadge').textContent = active
+    ? '● MINING ACTIVE'
+    : (claimable ? '● CLAIM READY' : (miningSignedIn && miningStatusReady ? '● MINING READY' : '● MINING LOCKED'));
+  if (byId('miningRingStatus')) byId('miningRingStatus').textContent = active
+    ? 'Session active · no ads required'
+    : (claimable ? '24 hours complete · claim available' : (miningSignedIn && miningStatusReady ? 'Mining not active' : 'Sign in to view status'));
   ['progress','progress2'].forEach(id => { if (byId(id)) byId(id).style.width = progress + '%'; });
   if (byId('miningProgressPercent')) byId('miningProgressPercent').textContent = progress.toFixed(1) + '%';
+
   const button = byId('mineBtn');
   if (button) {
-    button.disabled = !miningSignedIn || !miningStatusReady || miningRequestBusy || Boolean(remaining);
+    button.disabled = !miningSignedIn || !miningStatusReady || miningRequestBusy || active || claimable;
     button.setAttribute('aria-disabled', String(button.disabled));
-    button.textContent = miningRequestBusy ? 'Connecting securely…' : (remaining ? 'Mining session active' : (miningSignedIn && miningStatusReady ? 'Start free 24-hour mining' : 'Sign in to check mining status'));
+    button.textContent = miningRequestBusy ? 'Connecting securely…'
+      : (active ? '⛏ Mining in Progress · Claim at 24:00:00'
+      : (claimable ? 'Claim your completed session below'
+      : (miningSignedIn && miningStatusReady && miningRewardReady
+        ? '⚡ Start Free 24h Testnet Mining (+3.00 tFUNDB)'
+        : (miningSignedIn && miningStatusReady ? 'Start free 24-hour mining' : 'Sign in to check mining status'))));
+  }
+  const claimCard = byId('miningClaimCard');
+  const claimButton = byId('claimMiningBtn');
+  if (claimCard) claimCard.hidden = !miningRewardReady || !claimable;
+  if (claimButton) {
+    claimButton.disabled = !miningSignedIn || !miningStatusReady || !miningRewardReady || !claimable || miningRequestBusy;
+    claimButton.textContent = miningRequestBusy ? 'Claiming securely…' : 'Claim 3.000000 tFUNDB';
   }
   const refresh = byId('refreshMiningBtn');
   if (refresh) refresh.disabled = !miningSignedIn || miningRequestBusy;
@@ -983,27 +1042,55 @@ const loadMiningStatus = async () => {
     const serverMs = Date.parse(result.serverTime);
     if (Number.isFinite(serverMs)) miningServerOffset = serverMs - Date.now();
     miningActiveSession = result.activeSession || null;
+    miningClaimableSession = result.claimableSession || null;
+    miningRewardReady = Boolean(result.rewardLedgerReady && result.rewardsEnabled);
+    miningConfirmedBalance = Number.isFinite(Number(result.confirmedBalance)) && Number(result.confirmedBalance) >= 0
+      ? Number(result.confirmedBalance) : 0;
+    miningTotalQualifiedCycles = Number.isInteger(Number(result.totalQualifiedCycles)) && Number(result.totalQualifiedCycles) >= 0
+      ? Number(result.totalQualifiedCycles) : 0;
     miningStatusReady = true;
-    setMiningMessage(miningActiveSession ? 'Your free 24-hour session is active. Ads are not required and no rewards are credited.' : 'Your account is ready for one free 24-hour session. No ads are required; reward points remain zero.');
+    if (!miningRewardReady) {
+      setMiningMessage('Your free 24-hour mining status is connected. The tFUNDB reward ledger is not enabled on this API deployment yet; no reward is being displayed or credited.');
+    } else if (miningClaimableSession) {
+      setMiningMessage('Your 24-hour session is complete. Claim 3.000000 tFUNDB to add it once to your confirmed test ledger.');
+    } else if (miningActiveSession) {
+      setMiningMessage('Your free 24-hour session is active. Up to 3.000000 tFUNDB accrues over the session. No ads are required.');
+    } else {
+      setMiningMessage('Your account is ready for a free 24-hour session. Up to 3.000000 tFUNDB accrues; claim after completion. No ads are required.');
+    }
   } catch (error) {
-    miningActiveSession = null; miningStatusReady = false;
+    miningActiveSession = null; miningClaimableSession = null; miningStatusReady = false;
     setMiningMessage('Mining status could not be loaded: ' + (error.message || 'Please try again.'));
   } finally { miningRequestBusy = false; updateMiningClock(); }
 };
 const startFreeMining = async () => {
-  if (!miningSignedIn || !miningStatusReady || miningRequestBusy || miningRemainingSeconds() > 0) return;
+  if (!miningSignedIn || !miningStatusReady || miningRequestBusy || miningActiveSession || miningClaimableSession) return;
   miningRequestBusy = true; updateMiningClock(); setMiningMessage('Starting your free 24-hour session securely…');
   try {
     const result = await miningApi('miningStart');
     miningActiveSession = result.session || null;
-    setMiningMessage('Your free 24-hour session has started. No ads were required; no FUNDB rewards were credited.');
+    setMiningMessage('Your free 24-hour session has started. Up to 3.000000 tFUNDB accrues over 24 hours; claim after completion. No ads were required.');
   } catch (error) {
-    if (error.statusCode === 409 || error.code === 'ACTIVE_MINING_SESSION_EXISTS' || error.code === 'MINING_START_CONFLICT') {
-      setMiningMessage('A 24-hour session is already active or was just started. Refreshing the server status…');
+    if (error.statusCode === 409 || error.code === 'ACTIVE_MINING_SESSION_EXISTS' ||
+        error.code === 'MINING_START_CONFLICT' || error.code === 'MINING_CLAIM_REQUIRED') {
+      setMiningMessage(error.code === 'MINING_CLAIM_REQUIRED'
+        ? 'Your previous 24-hour session is complete. Refresh your status and claim it before starting another session.'
+        : 'A mining session is already active or was just started. Refreshing the server status…');
     } else setMiningMessage('Could not start mining: ' + (error.message || 'Please try again.'));
   } finally { miningRequestBusy = false; await loadMiningStatus(); updateMiningClock(); }
 };
+const claimFreeMining = async () => {
+  if (!miningSignedIn || !miningStatusReady || !miningRewardReady || !miningClaimableSession || miningRequestBusy) return;
+  miningRequestBusy = true; updateMiningClock(); setMiningMessage('Verifying your completed 24-hour session and claiming securely…');
+  try {
+    const result = await miningApi('miningClaim');
+    setMiningMessage('Claim successful: 3.000000 tFUNDB added to your confirmed preview ledger. This is not a live token or cash payout.');
+  } catch (error) {
+    setMiningMessage('Claim was not completed: ' + (error.message || 'Refresh your mining status and try again.'));
+  } finally { miningRequestBusy = false; await loadMiningStatus(); updateMiningClock(); }
+};
 byId('mineBtn')?.addEventListener('click', startFreeMining);
+byId('claimMiningBtn')?.addEventListener('click', claimFreeMining);
 byId('refreshMiningBtn')?.addEventListener('click', loadMiningStatus);
 setInterval(updateMiningClock, 1000);
 
@@ -1049,7 +1136,7 @@ const syncCloudProfile = async (referralCodeOverride = '') => {
     }
     const pointsDisplay = 'FUNDB $0.00'; // Preview balance display is fixed at zero; stored participation records remain unchanged.
     byId('cloudPoints').textContent = pointsDisplay;
-    ['balance','miningBalance','walletBalance'].forEach(id => { const el = byId(id); if (el) el.textContent = pointsDisplay; });
+    ['miningBalance','walletBalance'].forEach(id => { const el = byId(id); if (el) el.textContent = pointsDisplay; });
     byId('cloudReferral').textContent = result.profile.referralCode || 'Not assigned';
     byId('refCode').textContent = result.profile.referralCode || 'Not assigned';
     byId('copyBtn').disabled = !result.profile.referralCode;
@@ -1383,7 +1470,7 @@ const showSignedIn = async (user, referralCode = '') => {
   Promise.resolve().then(() => loadAdminMissionQueue()).catch(e => console.warn('Admin queue unavailable:', e?.message || 'unknown error'));
 };
 const showSignedOut = () => {
-  miningSignedIn = false; miningStatusReady = false; miningActiveSession = null; miningServerOffset = 0;
+  miningSignedIn = false; miningStatusReady = false; miningActiveSession = null; miningClaimableSession = null; miningRewardReady = false; miningConfirmedBalance = 0; miningTotalQualifiedCycles = 0; miningServerOffset = 0;
   if (byId('mineBtn')) { byId('mineBtn').disabled = true; byId('mineBtn').setAttribute('aria-disabled', 'true'); }
   if (byId('refreshMiningBtn')) byId('refreshMiningBtn').disabled = true;
   setMiningMessage('Sign in to check your secure mining status. No ads are required.');
