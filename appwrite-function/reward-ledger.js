@@ -19,6 +19,7 @@ const AUDIT_COLUMNS = Object.freeze({
   userId: 'string',
   eventType: 'string',
   amount: 'double',
+  txHash: 'string',
   timestamp: 'datetime'
 });
 
