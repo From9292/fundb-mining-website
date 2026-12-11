@@ -123,14 +123,18 @@ function makeResponse() {
   };
 }
 
-async function invoke(bodyJson = { action: 'miningClaim' }) {
+async function invoke(
+  bodyJson = { action: 'miningClaim' },
+  origin = 'https://feat-free-mining-status-api.fundb-mining-website.pages.dev',
+  method = 'POST'
+) {
   const res = makeResponse();
   delete require.cache[require.resolve('../index.js')];
   await require('../index.js')({
     req: {
-      method: 'POST',
+      method,
       headers: {
-        origin: 'https://feat-free-mining-status-api.fundb-mining-website.pages.dev',
+        origin,
         'x-appwrite-user-jwt': 'test-user-jwt',
         'x-appwrite-key': 'test-function-key'
       },
@@ -327,6 +331,14 @@ test('mining status disables the reward display for an invalid ledger balance', 
   assert.equal(res.payload.rewardsEnabled, false);
   assert.equal(res.payload.confirmedBalance, 0);
   assert.equal(calls.some(call => call.method !== 'GET'), false);
+});
+
+test('reward-ledger dashboard preview receives exact-origin CORS preflight approval', async () => {
+  const origin = 'https://feat-fundb-reward-ledger-ui.fundb-mining-website.pages.dev';
+  const res = await invoke({}, origin, 'OPTIONS');
+  assert.equal(res.statusCode, 204);
+  assert.equal(res.headers['Access-Control-Allow-Origin'], origin);
+  assert.equal(res.headers['Access-Control-Allow-Methods'], 'POST, OPTIONS');
 });
 
 test.after(() => {
