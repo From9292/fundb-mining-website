@@ -23,7 +23,7 @@ test('reward schedule is exactly 3 tFUNDB per 86,400 seconds', () => {
     sessionEndTime: 'datetime', totalQualifiedCycles: 'integer', lastClaimAt: 'datetime'
   });
   assert.deepEqual(AUDIT_COLUMNS, {
-    userId: 'string', eventType: 'string', amount: 'double', timestamp: 'datetime'
+    userId: 'string', eventType: 'string', amount: 'double', txHash: 'string', timestamp: 'datetime'
   });
 });
 
@@ -75,6 +75,7 @@ test('schema contract accepts only columns with exact expected types', () => {
       { key: 'testnetBalance', type: 'double' },
       { key: 'sessionStartTime', type: 'datetime' },
       { key: 'sessionEndTime', type: 'datetime' },
+      { key: 'totalQualifiedCycles', type: 'integer' },
       { key: 'lastClaimAt', type: 'datetime' }
     ]
   };
@@ -83,6 +84,7 @@ test('schema contract accepts only columns with exact expected types', () => {
     testnetBalance: 'double',
     sessionStartTime: 'datetime',
     sessionEndTime: 'datetime',
+    totalQualifiedCycles: 'integer',
     lastClaimAt: 'datetime'
   }), true);
 });
