@@ -642,6 +642,48 @@ module.exports = async ({ req, res, log, error }) => {
         }, origin);
       }
 
+      // Never begin a new cycle while an earlier completed session is unclaimed.
+      // A deterministic audit-row ID is the durable, transactionally-created
+      // claim marker; no extra column or mutation to mining_sessions is needed.
+      const rewardTables = await loadRewardTables(adminHeaders);
+      const unclaimedExpired = [];
+      for (const row of existingResult.rows || []) {
+        if (String(row.status || '').toLowerCase() !== 'active') continue;
+        const priorStart = Date.parse(row.start_time);
+        const priorEnd = Date.parse(row.end_time);
+        if (!Number.isFinite(priorStart) || !Number.isFinite(priorEnd) ||
+            priorStart > nowMs || priorEnd - priorStart !== 24 * 60 * 60 * 1000 ||
+            Number(row.duration_hours) !== 24) {
+          return json(res, 409, {
+            ok: false,
+            code: 'MINING_SESSION_HISTORY_REQUIRES_REVIEW',
+            message: 'An existing mining session has invalid timing data. Please contact FundB Support before starting another session.'
+          }, origin);
+        }
+        if (priorEnd > nowMs) continue;
+        const priorClaimId = deterministicRowId('fundb-session-claim', row.$id);
+        try {
+          await appwriteRequest(
+            rewardTables.auditPath + '/' + encodeURIComponent(priorClaimId),
+            'GET', adminHeaders
+          );
+        } catch (auditError) {
+          if (auditError.statusCode === 404 || auditError.type === 'row_not_found') {
+            unclaimedExpired.push(row);
+          } else {
+            throw auditError;
+          }
+        }
+      }
+      if (unclaimedExpired.length) {
+        return json(res, 409, {
+          ok: false,
+          code: 'MINING_CLAIM_REQUIRED',
+          message: 'Claim your completed 24-hour mining session before starting another one.',
+          claimRequired: true
+        }, origin);
+      }
+
       // A stable per-user lock row serializes starts. Existing lock rows are
       // updated transactionally; first-time lock rows use a deterministic ID.
       const lockRowId = crypto.createHash('sha256')
