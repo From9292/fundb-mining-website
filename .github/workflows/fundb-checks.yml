@@ -140,7 +140,7 @@ jobs:
           html = Path("index.html").read_text(encoding="utf-8")
           backend = Path("appwrite-function/index.js").read_text(encoding="utf-8")
           required_html = [
-              "const FUNDB_FUNCTION_ID = '6b1a9fb07f9ddf30fac6'",
+              "const FUNDB_FUNCTION_ID = 'FundBRewardsAPI'",
               "miningApi('miningStatus')",
               "miningApi('miningStart')",
               "await account.get()",
