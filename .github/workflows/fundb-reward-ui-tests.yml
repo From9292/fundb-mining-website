@@ -34,7 +34,7 @@ jobs:
           const path = require('node:path');
           const { spawnSync } = require('node:child_process');
           const html = fs.readFileSync('index.html', 'utf8');
-          const blocks = [...html.matchAll(/<script\b([^>]*)>([\s\\S]*?)<\/script>/gi)];
+          const blocks = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
           let checked = 0;
           for (let i = 0; i < blocks.length; i += 1) {
             const attrs = blocks[i][1] || '';
