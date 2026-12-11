@@ -191,6 +191,7 @@ test('claim atomically credits exactly 3 tFUNDB and writes one audit row', async
   assert.equal(auditOperation.data.userId, 'verified-miner-1');
   assert.equal(auditOperation.data.eventType, 'SESSION_CLAIM');
   assert.equal(auditOperation.data.amount, 3);
+  assert.equal(auditOperation.data.txHash, '');
   assert.equal(calls.some(call => call.method === 'PATCH' && call.body && call.body.commit), true);
 });
 
