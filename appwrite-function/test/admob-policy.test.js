@@ -43,19 +43,27 @@ test('the 10-ad dashboard section is preserved as an inactive preview, not a min
   assert.match(html, /ADMOB PREVIEW/);
   assert.match(html, /id="adCount">0 \/ 10/);
   assert.match(html, /Inactive · not required for check-in/);
-  assert.match(html, /The planned 24-hour check-in will be free and will not require ads/);
-  assert.match(html, /Ad views never create FUNDB/);
-  assert.match(html, /Mining locked · preview only/);
+  assert.match(html, /Free 24-hour sessions are available after sign-in and require no ads/);
+  assert.match(html, /The separate 10-ad preview does not affect mining/);
+  assert.match(html, /ad views do not unlock check-ins, mining or FUNDB rewards/i);
+  assert.match(html, /id="mineBtn" type="button" disabled/);
+  assert.match(html, /miningApi\('miningStart'\)/);
   assert.match(html, /adCount'\)\.textContent='0\/10'/);
   assert.doesNotMatch(html, /if\s*\([^)]*adCount[^)]*\)/i, 'the 10-ad count must never be an eligibility condition');
 });
 
-test('the authenticated FundB API does not expose AdMob reward or callback actions', () => {
+test('the authenticated API permits free mining but exposes no AdMob reward or claim actions', () => {
   const api = read('appwrite-function/index.js');
   const allowlist = api.match(/const allowedActions = new Set\(\[([\s\S]*?)\]\);/);
   assert.ok(allowlist, 'explicit API action allowlist must remain present');
-  assert.doesNotMatch(allowlist[1], /admob|rewarded|ssv|miningStart|claimMining/i,
-    'AdMob callback and mining-credit actions must not be added to the user-JWT API');
+  assert.match(allowlist[1], /'miningStart'/, 'the separate ad-free mining start action must be available');
+  assert.doesNotMatch(allowlist[1], /admob|rewarded|ssv|miningClaim|claimMining/i,
+    'AdMob callbacks and reward-claim actions must remain unavailable');
+  const startHandler = api.split("if (requestBody.action === 'miningStart') {")[1].split("if (requestBody.action === 'transactionHistory') {")[0];
+  assert.ok(startHandler, 'free mining start handler must exist');
+  assert.match(startHandler, /reward_points: 0/);
+  assert.match(startHandler, /adRequired: false/);
+  assert.match(startHandler, /rewardsEnabled: false/);
 });
 
 test('mining design documents the blocking AdMob cryptocurrency/compensation policy gate', () => {

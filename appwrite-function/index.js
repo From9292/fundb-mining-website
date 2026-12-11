@@ -10,6 +10,10 @@ const DATABASE_ID = process.env.FUNDB_DATABASE_ID || process.env.FUNBDATAID || '
 const PROFILE_TABLE_ID = process.env.FUNDB_PROFILE_TABLE_ID || '6aedcd650007f44a070f';
 const MISSION_SUBMISSIONS_TABLE_ID = process.env.FUNDB_MISSION_SUBMISSIONS_TABLE_ID || 'fundb_mission_submissions';
 const DEVICE_REGISTRY_TABLE_ID = process.env.FUNDB_DEVICE_REGISTRY_TABLE_ID || 'fundb_device_registry';
+const MINING_SESSIONS_TABLE_ID = process.env.FUNDB_MINING_SESSIONS_TABLE_ID || 'mining_sessions';
+// Exact protective lock-table ID confirmed in the existing FundB database.
+// Keep the environment override for future staging/production database migrations.
+const MINING_LOCKS_TABLE_ID = process.env.FUNDB_MINING_LOCKS_TABLE_ID || '6b1a7f72001b95d516eb';
 const DEVICE_HMAC_SECRET = process.env.FUNDB_DEVICE_HMAC_SECRET || '';
 const ALLOWED_MISSION_IDS = new Set([
   'digital-safety-checklist',
@@ -21,7 +25,7 @@ const ALLOWED_MISSION_IDS = new Set([
 const API_ENDPOINT = process.env.APPWRITE_FUNCTION_API_ENDPOINT || 'https://nyc.cloud.appwrite.io/v1';
 const ALLOWED_ORIGINS = new Set(
   (process.env.FUNDB_ALLOWED_ORIGIN ||
-    'https://cosmic-cupcake-cc56c4.netlify.app,https://fundb-production-hardening.fundb-mining-website.pages.dev,https://fundb-public-content-legal.fundb-mining-website.pages.dev,https://fundb-mission-submissions-ha.fundb-mining-website.pages.dev')
+    'https://cosmic-cupcake-cc56c4.netlify.app,https://fundb-production-hardening.fundb-mining-website.pages.dev,https://fundb-public-content-legal.fundb-mining-website.pages.dev,https://fundb-mission-submissions-ha.fundb-mining-website.pages.dev,https://feat-free-mining-status-api.fundb-mining-website.pages.dev')
     .split(',')
     .map(origin => origin.trim())
     .filter(Boolean)
@@ -51,6 +55,38 @@ function json(res, statusCode, payload, origin) {
 function missionSubmissionsTablePath() {
   return '/tablesdb/' + encodeURIComponent(DATABASE_ID) +
     '/tables/' + encodeURIComponent(MISSION_SUBMISSIONS_TABLE_ID) + '/rows';
+}
+function miningSessionsTablePath(tableId = MINING_SESSIONS_TABLE_ID) {
+  return '/tablesdb/' + encodeURIComponent(DATABASE_ID) +
+    '/tables/' + encodeURIComponent(tableId) + '/rows';
+}
+async function resolveMiningSessionsTableId(adminHeaders) {
+  // An explicit internal ID is authoritative for deployments that have
+  // separately verified their Appwrite table identifier.
+  if (process.env.FUNDB_MINING_SESSIONS_TABLE_ID) return MINING_SESSIONS_TABLE_ID;
+
+  // The configured default is the table's display name, not proof that its
+  // internal ID is identical. Resolve it through the read-only TablesDB list.
+  const result = await appwriteRequest(
+    '/tablesdb/' + encodeURIComponent(DATABASE_ID) + '/tables?search=' +
+      encodeURIComponent(MINING_SESSIONS_TABLE_ID),
+    'GET',
+    adminHeaders
+  );
+  const matches = (result.tables || []).filter(table =>
+    String(table.name || '').trim().toLowerCase() === MINING_SESSIONS_TABLE_ID.toLowerCase()
+  );
+  if (matches.length !== 1) {
+    const err = new Error(matches.length
+      ? 'More than one table is named ' + MINING_SESSIONS_TABLE_ID + '. Mining is unavailable until the table is unambiguous.'
+      : 'The existing ' + MINING_SESSIONS_TABLE_ID + ' table was not found in database ' + DATABASE_ID + '.');
+    err.statusCode = matches.length ? 409 : 404;
+    err.type = matches.length ? 'duplicate_mining_sessions_table' : 'mining_sessions_table_not_found';
+    throw err;
+  }
+  const id = String(matches[0].$id || matches[0].id || '').trim();
+  if (!id) throw new Error('Appwrite returned the mining sessions table without an internal ID.');
+  return id;
 }
 function appwriteQueryString(queries) {
   return queries.map(query => 'queries[]=' + encodeURIComponent(JSON.stringify(query))).join('&');
@@ -163,25 +199,42 @@ module.exports = async ({ req, res, log, error }) => {
     // A referral code is only considered when creating a brand-new profile.
     // Existing profiles are never retroactively reassigned by a URL parameter.
     let requestBody = {};
-    try {
-      if (req.bodyJson && typeof req.bodyJson === 'object' && !Array.isArray(req.bodyJson)) {
-        requestBody = req.bodyJson;
-      } else if (req.body && typeof req.body === 'object' && !Array.isArray(req.body)) {
-        // Some Appwrite runtimes expose parsed JSON through req.body rather
-        // than req.bodyJson. Do not silently turn an action into profile sync.
-        requestBody = req.body;
-      } else if (typeof req.body === 'string' && req.body.trim()) {
-        requestBody = JSON.parse(req.body);
-      } else if (typeof req.bodyRaw === 'string' && req.bodyRaw.trim()) {
-        requestBody = JSON.parse(req.bodyRaw);
+    let requestBodyPresent = false;
+    let requestBodyInvalid = false;
+    // Appwrite runtimes may expose the same request payload as an object or
+    // as a JSON string. Check each supported field and normalize up to two
+    // JSON-encoding layers, without accepting arrays or primitive values.
+    for (const candidate of [req.bodyJson, req.body, req.bodyRaw]) {
+      if (candidate === undefined || candidate === null || candidate === '') continue;
+      requestBodyPresent = true;
+      let parsed = candidate;
+      try {
+        for (let depth = 0; typeof parsed === 'string' && depth < 2; depth += 1) {
+          if (!parsed.trim()) break;
+          parsed = JSON.parse(parsed);
+        }
+      } catch (_) {
+        requestBodyInvalid = true;
+        continue;
       }
-      if (!requestBody || typeof requestBody !== 'object' || Array.isArray(requestBody)) requestBody = {};
-    } catch (_) {
-      requestBody = {};
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        requestBody = parsed;
+        requestBodyInvalid = false;
+        break;
+      }
+      requestBodyInvalid = true;
+    }
+    if (requestBodyInvalid && Object.keys(requestBody).length === 0) {
+      return json(res, 400, {
+        ok: false,
+        code: 'INVALID_REQUEST_BODY',
+        message: 'FundB expects a JSON object request body.'
+      }, origin);
     }
     log('FundB request action diagnostics: ' + JSON.stringify({
       bodyJsonPresent: Boolean(req.bodyJson),
-      bodyObjectPresent: Boolean(req.body && typeof req.body === 'object'),
+      bodyObjectPresent: Boolean(req.body && typeof req.body === 'object' && !Array.isArray(req.body)),
+      bodyRequestPresent: requestBodyPresent,
       action: typeof requestBody.action === 'string' ? requestBody.action : 'profileSync'
     }));
 
@@ -195,7 +248,9 @@ module.exports = async ({ req, res, log, error }) => {
       'myMissionSubmissions',
       'adminMissionQueue',
       'reviewMissionSubmission',
-      'deviceRegister'
+      'deviceRegister',
+      'miningStatus',
+      'miningStart'
     ]);
     if (requestBody.action !== undefined &&
         (typeof requestBody.action !== 'string' || !allowedActions.has(requestBody.action))) {
@@ -254,6 +309,212 @@ module.exports = async ({ req, res, log, error }) => {
       });
       log('Registered a new device pairing for the authenticated account; only an HMAC digest was stored.');
       return json(res, 200, { ok: true, registered: true, existingPairing: false, status: 'active' }, origin);
+    }
+
+    if (requestBody.action === 'miningStatus') {
+      // Read-only status for the ad-free 24-hour mining path. Identity is
+      // always taken from the Appwrite-verified JWT above; request-body IDs
+      // are ignored. This endpoint cannot start sessions or credit rewards.
+      // Use the existing user_id + status composite index. Sort in memory so
+      // status does not require a new start_time index.
+      const queries = [
+        { method: 'equal', attribute: 'user_id', values: [user.$id] },
+        { method: 'equal', attribute: 'status', values: ['active'] },
+        { method: 'limit', values: [100] }
+      ];
+      const adminHeaders = { 'X-Appwrite-Project': PROJECT_ID, 'X-Appwrite-Key': functionKey };
+      const miningSessionsTableId = await resolveMiningSessionsTableId(adminHeaders);
+      const result = await appwriteRequest(
+        miningSessionsTablePath(miningSessionsTableId) + '?' + appwriteQueryString(queries),
+        'GET',
+        adminHeaders
+      );
+      const serverNow = new Date();
+      const sessions = (result.rows || []).map(row => {
+        const startMs = Date.parse(row.start_time);
+        const endMs = Date.parse(row.end_time);
+        const validStart = Number.isFinite(startMs);
+        const validEnd = Number.isFinite(endMs);
+        const isActive = String(row.status || '').toLowerCase() === 'active' &&
+          validStart && validEnd && endMs > serverNow.getTime();
+        return {
+          id: String(row.$id || ''),
+          startTime: validStart ? new Date(startMs).toISOString() : null,
+          endTime: validEnd ? new Date(endMs).toISOString() : null,
+          status: String(row.status || 'unknown').slice(0, 20),
+          durationHours: Number.isInteger(Number(row.duration_hours)) ? Number(row.duration_hours) : null,
+          isActive,
+          remainingSeconds: isActive ? Math.ceil((endMs - serverNow.getTime()) / 1000) : 0
+        };
+      });
+      sessions.sort((a, b) => Date.parse(b.startTime || 0) - Date.parse(a.startTime || 0));
+      const recentSessions = sessions.slice(0, 10);
+      return json(res, 200, {
+        ok: true,
+        serverTime: serverNow.toISOString(),
+        sessions: recentSessions,
+        activeSession: sessions.find(session => session.isActive) || null,
+        sessionStartEnabled: false,
+        rewardClaimEnabled: false,
+        rewardsEnabled: false
+      }, origin);
+    }
+
+    if (requestBody.action === 'miningStart') {
+      // Free, ad-free 24-hour session. Rewards remain zero and disabled.
+      // The dedicated lock table is mandatory: fail closed until configured.
+      const locksTableId = MINING_LOCKS_TABLE_ID;
+
+      const adminHeaders = {
+        'X-Appwrite-Project': PROJECT_ID,
+        'X-Appwrite-Key': functionKey
+      };
+      const miningSessionsTableId = await resolveMiningSessionsTableId(adminHeaders);
+      const nowMs = Date.now();
+      const startTime = new Date(nowMs).toISOString();
+      const endTime = new Date(nowMs + 24 * 60 * 60 * 1000).toISOString();
+
+      // Check existing session history first. Only the verified account ID is used.
+      // Reuse the existing user_id + status index. Check end_time in memory
+      // rather than requiring an additional end_time index.
+      const existingQuery = [
+        { method: 'equal', attribute: 'user_id', values: [user.$id] },
+        { method: 'equal', attribute: 'status', values: ['active'] },
+        { method: 'limit', values: [100] }
+      ];
+      const existingResult = await appwriteRequest(
+        miningSessionsTablePath(miningSessionsTableId) + '?' + appwriteQueryString(existingQuery),
+        'GET',
+        adminHeaders
+      );
+      const activeSession = (existingResult.rows || []).find(row =>
+        String(row.status || '').toLowerCase() === 'active' &&
+        Number.isFinite(Date.parse(row.end_time)) &&
+        Date.parse(row.end_time) > nowMs
+      );
+      if (activeSession) {
+        return json(res, 409, {
+          ok: false,
+          code: 'ACTIVE_MINING_SESSION_EXISTS',
+          message: 'Your 24-hour mining session is already active.',
+          endTime: new Date(Date.parse(activeSession.end_time)).toISOString()
+        }, origin);
+      }
+
+      // A stable per-user lock row serializes starts. Existing lock rows are
+      // updated transactionally; first-time lock rows use a deterministic ID.
+      const lockRowId = crypto.createHash('sha256')
+        .update('fundb-mining-lock:' + user.$id, 'utf8')
+        .digest('hex')
+        .slice(0, 36);
+      const locksPath = '/tablesdb/' + encodeURIComponent(DATABASE_ID) +
+        '/tables/' + encodeURIComponent(locksTableId) + '/rows';
+      let existingLock = null;
+      try {
+        existingLock = await appwriteRequest(
+          locksPath + '/' + encodeURIComponent(lockRowId),
+          'GET',
+          adminHeaders
+        );
+      } catch (lookupError) {
+        if (lookupError.statusCode !== 404 && lookupError.type !== 'row_not_found') throw lookupError;
+      }
+      if (existingLock && Number.isFinite(Date.parse(existingLock.lock_expires_at)) &&
+          Date.parse(existingLock.lock_expires_at) > nowMs) {
+        return json(res, 409, {
+          ok: false,
+          code: 'ACTIVE_MINING_SESSION_EXISTS',
+          message: 'Your 24-hour mining session is already active.',
+          endTime: new Date(Date.parse(existingLock.lock_expires_at)).toISOString()
+        }, origin);
+      }
+
+      const sessionRowId = crypto.randomUUID();
+      const lockData = {
+        user_id: user.$id,
+        session_id: sessionRowId,
+        lock_expires_at: endTime
+      };
+      const operations = [
+        {
+          action: existingLock ? 'update' : 'create',
+          databaseId: DATABASE_ID,
+          tableId: locksTableId,
+          rowId: lockRowId,
+          data: lockData
+        },
+        {
+          action: 'create',
+          databaseId: DATABASE_ID,
+          tableId: miningSessionsTableId,
+          rowId: sessionRowId,
+          data: {
+            user_id: user.$id,
+            start_time: startTime,
+            end_time: endTime,
+            status: 'active',
+            reward_points: 0,
+            duration_hours: 24
+          }
+        }
+      ];
+
+      let transactionId = '';
+      try {
+        const transaction = await appwriteRequest('/tablesdb/transactions', 'POST', adminHeaders, { ttl: 60 });
+        transactionId = String(transaction.$id || '');
+        if (!transactionId) throw new Error('Appwrite did not return a mining transaction ID.');
+        await appwriteRequest(
+          '/tablesdb/transactions/' + encodeURIComponent(transactionId) + '/operations',
+          'POST',
+          adminHeaders,
+          { operations }
+        );
+        await appwriteRequest(
+          '/tablesdb/transactions/' + encodeURIComponent(transactionId),
+          'PATCH',
+          adminHeaders,
+          { commit: true }
+        );
+      } catch (startError) {
+        if (transactionId) {
+          try {
+            await appwriteRequest(
+              '/tablesdb/transactions/' + encodeURIComponent(transactionId),
+              'PATCH',
+              adminHeaders,
+              { rollback: true }
+            );
+          } catch (_) {
+            // A committed transaction cannot be rolled back; preserve the original result.
+          }
+        }
+        if (startError && (startError.statusCode === 409 ||
+            startError.type === 'transaction_conflict' ||
+            startError.type === 'row_already_exists')) {
+          return json(res, 409, {
+            ok: false,
+            code: 'MINING_START_CONFLICT',
+            message: 'A mining session was started at the same time. Refresh your mining status before trying again.'
+          }, origin);
+        }
+        throw startError;
+      }
+
+      return json(res, 201, {
+        ok: true,
+        session: {
+          id: sessionRowId,
+          startTime,
+          endTime,
+          durationHours: 24,
+          status: 'active'
+        },
+        adRequired: false,
+        rewardPoints: 0,
+        rewardsEnabled: false,
+        rewardClaimEnabled: false
+      }, origin);
     }
 
     if (requestBody.action === 'transactionHistory') {
