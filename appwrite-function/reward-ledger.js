@@ -12,7 +12,6 @@ const LEDGER_COLUMNS = Object.freeze({
   testnetBalance: 'double',
   sessionStartTime: 'datetime',
   sessionEndTime: 'datetime',
-  totalQualifiedCycles: 'integer',
   adCompletionsToday: 'integer',
   consecutiveDays: 'integer',
   lastClaimAt: 'datetime'
