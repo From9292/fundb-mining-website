@@ -2,9 +2,9 @@ name: FundB code checks
 
 on:
   pull_request:
-    branches: [main, fundb-production-hardening, fundb-wallet-foundation, fundb-guardian-v2-clean-rebuild, fundb-registration-clarity, fundb-secure-mining-staging, feat/free-mining-status-api]
+    branches: [main, fundb-production-hardening, fundb-wallet-foundation, fundb-guardian-v2-clean-rebuild, fundb-registration-clarity, fundb-secure-mining-staging, feat/free-mining-status-api, feat/fundb-team-streak-widget-fix]
   push:
-    branches: [main, fundb-production-hardening, fundb-mission-submissions-hardening-2026-11-22, fundb-wallet-foundation, fundb-guardian-v2-clean-rebuild, fundb-global-trust-centre, fundb-pi-inspired-clean-staging, fundb-secure-mining-staging, feat/free-mining-status-ui-integration-v2, feat/free-mining-status-api]
+    branches: [main, fundb-production-hardening, fundb-mission-submissions-hardening-2026-11-22, fundb-wallet-foundation, fundb-guardian-v2-clean-rebuild, fundb-global-trust-centre, fundb-pi-inspired-clean-staging, fundb-secure-mining-staging, feat/free-mining-status-ui-integration-v2, feat/free-mining-status-api, feat/fundb-team-streak-widget-fix]
 
 jobs:
   appwrite-function:
@@ -59,6 +59,7 @@ jobs:
               "local game best scores": "fundb_signal_best_v1" in html and "fundb_memory_best_v1" in html,
               "PWA install support": "beforeinstallprompt" in html and "manifest.webmanifest" in html and "navigator.serviceWorker.register('./sw.js')" in html,
               "notification modal": 'id="notificationBell"' in html and "fundbNotificationsModal" in html,
+              "dashboard Squad/check-in streak widget placement": 'id="checkinStreakCount"' in html and "miningCardForSummary.insertAdjacentElement('afterend',squadSummary)" in html and "checkinRecord.count" in html,
               "Guardian completion toast": "Guardian onboarding complete!" in html,
               "top-positioned toast": "#toast{top:" in html,
           }

@@ -1949,6 +1949,7 @@ import { Client, Account } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+e
   let checkinRecord = { count:0, lastAt:0 };
   const paintCheckin = () => {
     if ($('streak')) $('streak').textContent = String(checkinRecord.count || 0);
+    if ($('checkinStreakCount')) $('checkinStreakCount').textContent = String(checkinRecord.count || 0) + ' check-ins';
     if (!checkinButton || !checkinStatus) return;
     const elapsed = Date.now() - Number(checkinRecord.lastAt || 0);
     const remaining = 86400000 - elapsed;
@@ -2102,23 +2103,20 @@ import { Client, Account } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+e
   const squadSummary = document.createElement('section');
   squadSummary.className = 'squad-summary';
   squadSummary.setAttribute('aria-label','Squad and membership summary');
-  squadSummary.innerHTML = '<div class="squad-invite-strip"><span class="squad-mini-icon" aria-hidden="true">♧</span><span class="squad-invite-copy">Invite 1 friend to grow your Squad</span><button type="button" class="primary" id="squadInviteNow">Invite Now ›</button></div><div class="squad-summary-grid"><button type="button" class="squad-mini-card" id="membershipSummaryCard" aria-label="Open referral page; account membership age, not mining streak"><span class="squad-mini-icon" aria-hidden="true">◷</span><span class="squad-mini-copy"><strong id="membershipDays">— days</strong><small>Account age · not mining streak</small></span><span class="squad-mini-arrow">›</span></button><button type="button" class="squad-mini-card" id="teamSummaryCard" aria-label="Open your Squad and referral details"><span class="squad-mini-icon" aria-hidden="true">♧<sup id="teamMemberBadge">0</sup></span><span class="squad-mini-copy"><strong>Team</strong><small id="teamSummaryCount">0 referrals</small></span><span class="squad-mini-arrow">›</span></button></div>';
-  const adCard = home?.querySelector('.ad-separation-card');
-  if (home && adCard && !home.querySelector('.squad-summary')) home.insertBefore(squadSummary,adCard);
+  squadSummary.innerHTML = '<div class="squad-invite-strip"><span class="squad-mini-icon" aria-hidden="true">♧</span><span class="squad-invite-copy">Invite 1 friend to grow your Squad</span><button type="button" class="primary" id="squadInviteNow">Invite Now ›</button></div><div class="squad-summary-grid"><button type="button" class="squad-mini-card" id="checkinStreakCard" aria-label="Daily participation check-in streak; not mining time"><span class="squad-mini-icon" aria-hidden="true">✓</span><span class="squad-mini-copy"><strong id="checkinStreakCount">0 check-ins</strong><small>Daily check-in streak · not mining time</small></span><span class="squad-mini-arrow">›</span></button><button type="button" class="squad-mini-card" id="teamSummaryCard" aria-label="Open your Squad and referral details"><span class="squad-mini-icon" aria-hidden="true">♧<sup id="teamMemberBadge">0</sup></span><span class="squad-mini-copy"><strong>Team</strong><small id="teamSummaryCount">0 referrals</small></span><span class="squad-mini-arrow">›</span></button></div>';
+  const miningCardForSummary = home?.querySelector('.mining-command-card');
+  if (home && miningCardForSummary && !home.querySelector('.squad-summary')) miningCardForSummary.insertAdjacentElement('afterend',squadSummary);
   const openSquad = () => window.showTab?.('referral');
   $('squadInviteNow')?.addEventListener('click',openSquad);
-  $('membershipSummaryCard')?.addEventListener('click',openSquad);
+  $('checkinStreakCard')?.addEventListener('click',()=> $('fundbCheckinBtn')?.scrollIntoView({behavior:'smooth',block:'center'}));
   $('teamSummaryCard')?.addEventListener('click',openSquad);
-  const paintMembership = createdAt => {
-    const target=$('membershipDays');
-    if(!target)return;
-    const joined=Date.parse(createdAt||'');
-    target.textContent=Number.isFinite(joined)?Math.max(0,Math.floor((Date.now()-joined)/86400000))+' days':'— days';
+  const paintCheckinStreakSummary = () => {
+    const target=$('checkinStreakCount');
+    if(target){const count=Number($('streak')?.textContent||0);target.textContent=count+' check-ins';}
   };
-  paintMembership('');
-  const refreshMembership=async()=>{try{const member=await account.get();paintMembership(member.$createdAt||'');}catch(_){}};
-  window.addEventListener('fundb-auth-ready',refreshMembership);
-  refreshMembership();
+  paintCheckinStreakSummary();
+  const streakCounter=$('streak');
+  if(streakCounter)new MutationObserver(paintCheckinStreakSummary).observe(streakCounter,{childList:true,characterData:true,subtree:true});
 
 
   // Preview-only daily wheel. It stores a local cooldown and never credits FUNDB,
@@ -2201,7 +2199,7 @@ import { Client, Account } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+e
   const teamBadge=$('teamMemberBadge');
   const referralCount=$('cloudReferrals');
   if(referralCount&&teamCount){
-    const syncTeam=()=>{const value=Number((referralCount.textContent||'').replace(/[^0-9]/g,''));teamCount.textContent=(Number.isFinite(value)?value:0)+' referrals';if(teamBadge)teamBadge.textContent=String(Number.isFinite(value)?value:0);};
+    const syncTeam=()=>{const match=(referralCount.textContent||'').match(/\d+/);if(!match){teamCount.textContent='— referrals';if(teamBadge)teamBadge.textContent='—';return;}const value=Number(match[0]);teamCount.textContent=value+' referrals';if(teamBadge)teamBadge.textContent=String(value);};
     syncTeam();
     new MutationObserver(syncTeam).observe(referralCount,{childList:true,characterData:true,subtree:true});
   }
