@@ -498,7 +498,7 @@ module.exports = async ({ req, res, log, error }) => {
         } : {
           action: 'create',
           databaseId: DATABASE_ID,
-          tableId: ledgerPath.split('/')[4],
+          tableId: ledgerTableId,
           rowId: ledgerRowId,
           data: {
             ...ledgerData,
@@ -619,16 +619,6 @@ module.exports = async ({ req, res, log, error }) => {
       // Read the existing server ledger before starting. The client never
       // supplies a balance, cycle count, or session timestamp.
       const rewardTables = await loadRewardTables(adminHeaders);
-      const existingLedger = await findUserLedger(rewardTables.ledgerPath, user.$id, adminHeaders);
-      const currentBalance = existingLedger ? Number(existingLedger.testnetBalance || 0) : 0;
-      const currentCycles = existingLedger ? Number(existingLedger.totalQualifiedCycles || 0) : 0;
-      if (!Number.isFinite(currentBalance) || currentBalance < 0 ||
-          !Number.isInteger(currentCycles) || currentCycles < 0) {
-        const err = new Error('The existing FundB reward ledger contains invalid values. Mining start is paused to protect the balance.');
-        err.statusCode = 409;
-        err.type = 'invalid_reward_ledger_values';
-        throw err;
-      }
 
       // Check existing session history first. Only the verified account ID is used.
       const existingQuery = [
@@ -695,6 +685,17 @@ module.exports = async ({ req, res, log, error }) => {
           message: 'Claim your completed 24-hour mining session before starting another one.',
           claimRequired: true
         }, origin);
+      }
+
+      const existingLedger = await findUserLedger(rewardTables.ledgerPath, user.$id, adminHeaders);
+      const currentBalance = existingLedger ? Number(existingLedger.testnetBalance || 0) : 0;
+      const currentCycles = existingLedger ? Number(existingLedger.totalQualifiedCycles || 0) : 0;
+      if (!Number.isFinite(currentBalance) || currentBalance < 0 ||
+          !Number.isInteger(currentCycles) || currentCycles < 0) {
+        const err = new Error('The existing FundB reward ledger contains invalid values. Mining start is paused to protect the balance.');
+        err.statusCode = 409;
+        err.type = 'invalid_reward_ledger_values';
+        throw err;
       }
 
       // A stable per-user lock row serializes starts. Existing lock rows are
