@@ -30,6 +30,9 @@ const ALLOWED_ORIGINS = new Set(
     .map(origin => origin.trim())
     .filter(Boolean)
 );
+// Exact staging origin for the matching reward-ledger dashboard preview.
+ALLOWED_ORIGINS.add('https://feat-fundb-reward-ledger-ui.fundb-mining-website.pages.dev');
+ALLOWED_ORIGINS.add('https://feat-fundb-reward-ledger-ui-l75q.fundb-mining-website.pages.dev');
 
 function responseHeaders(origin) {
   const headers = {
@@ -60,6 +63,111 @@ function miningSessionsTablePath(tableId = MINING_SESSIONS_TABLE_ID) {
   return '/tablesdb/' + encodeURIComponent(DATABASE_ID) +
     '/tables/' + encodeURIComponent(tableId) + '/rows';
 }
+const USERS_LEDGER_TABLE_NAME = process.env.FUNDB_USERS_LEDGER_TABLE_NAME || 'users_ledger';
+const MINING_AUDIT_TABLE_NAME = process.env.FUNDB_MINING_AUDIT_TABLE_NAME || 'mining_audit_log';
+
+async function resolveExactTable(databaseId, tableName, adminHeaders) {
+  const result = await appwriteRequest(
+    '/tablesdb/' + encodeURIComponent(databaseId) + '/tables?search=' + encodeURIComponent(tableName),
+    'GET',
+    adminHeaders
+  );
+  const matches = (result.tables || []).filter(table =>
+    String(table.name || '').trim().toLowerCase() === tableName.toLowerCase()
+  );
+  if (matches.length !== 1) {
+    const err = new Error(matches.length
+      ? 'More than one table is named ' + tableName + '.'
+      : 'The existing ' + tableName + ' table was not found.');
+    err.statusCode = matches.length ? 409 : 404;
+    err.type = matches.length ? 'duplicate_reward_table' : 'reward_table_not_found';
+    throw err;
+  }
+  const tableId = String(matches[0].$id || matches[0].id || '').trim();
+  if (!tableId) throw new Error('Appwrite returned a reward table without an internal ID.');
+  const metadata = await appwriteRequest(
+    '/tablesdb/' + encodeURIComponent(databaseId) + '/tables/' + encodeURIComponent(tableId),
+    'GET',
+    adminHeaders
+  );
+  return { tableId, metadata };
+}
+
+function rewardRowPath(databaseId, tableId) {
+  return '/tablesdb/' + encodeURIComponent(databaseId) +
+    '/tables/' + encodeURIComponent(tableId) + '/rows';
+}
+
+function deterministicRowId(prefix, value) {
+  return crypto.createHash('sha256').update(prefix + ':' + value, 'utf8').digest('hex').slice(0, 36);
+}
+
+async function loadRewardTables(adminHeaders) {
+  const reward = require('./reward-ledger');
+  const [ledger, audit] = await Promise.all([
+    resolveExactTable(DATABASE_ID, USERS_LEDGER_TABLE_NAME, adminHeaders),
+    resolveExactTable(DATABASE_ID, MINING_AUDIT_TABLE_NAME, adminHeaders)
+  ]);
+  reward.validateColumnContract(ledger.metadata, reward.LEDGER_COLUMNS);
+  reward.validateColumnContract(audit.metadata, reward.AUDIT_COLUMNS);
+  return {
+    reward,
+    ledgerTableId: ledger.tableId,
+    auditTableId: audit.tableId,
+    ledgerPath: rewardRowPath(DATABASE_ID, ledger.tableId),
+    auditPath: rewardRowPath(DATABASE_ID, audit.tableId)
+  };
+}
+
+async function findUserLedger(ledgerPath, userId, adminHeaders) {
+  const result = await appwriteRequest(
+    ledgerPath + '?' + appwriteQueryString([
+      { method: 'equal', attribute: 'userId', values: [userId] },
+      { method: 'limit', values: [2] }
+    ]),
+    'GET',
+    adminHeaders
+  );
+  const rows = result.rows || [];
+  if (rows.length > 1) {
+    const err = new Error('Multiple users_ledger rows exist for this account. No reward was credited.');
+    err.statusCode = 409;
+    err.type = 'duplicate_user_ledger_rows';
+    throw err;
+  }
+  return rows[0] || null;
+}
+
+async function runRewardTransaction(operations, adminHeaders) {
+  let transactionId = '';
+  try {
+    const transaction = await appwriteRequest('/tablesdb/transactions', 'POST', adminHeaders, { ttl: 60 });
+    transactionId = String(transaction.$id || '');
+    if (!transactionId) throw new Error('Appwrite did not return a reward transaction ID.');
+    await appwriteRequest(
+      '/tablesdb/transactions/' + encodeURIComponent(transactionId) + '/operations',
+      'POST', adminHeaders, { operations }
+    );
+    await appwriteRequest(
+      '/tablesdb/transactions/' + encodeURIComponent(transactionId),
+      'PATCH', adminHeaders, { commit: true }
+    );
+  } catch (transactionError) {
+    if (transactionId) {
+      try {
+        await appwriteRequest(
+          '/tablesdb/transactions/' + encodeURIComponent(transactionId),
+          'PATCH', adminHeaders, { rollback: true }
+        );
+      } catch (_) {
+        // Preserve the original failure; a committed transaction cannot roll back.
+      }
+    }
+    throw transactionError;
+  }
+}
+
+
 async function resolveMiningSessionsTableId(adminHeaders) {
   // An explicit internal ID is authoritative for deployments that have
   // separately verified their Appwrite table identifier.
@@ -250,7 +358,8 @@ module.exports = async ({ req, res, log, error }) => {
       'reviewMissionSubmission',
       'deviceRegister',
       'miningStatus',
-      'miningStart'
+      'miningStart',
+      'miningClaim'
     ]);
     if (requestBody.action !== undefined &&
         (typeof requestBody.action !== 'string' || !allowedActions.has(requestBody.action))) {
@@ -311,12 +420,146 @@ module.exports = async ({ req, res, log, error }) => {
       return json(res, 200, { ok: true, registered: true, existingPairing: false, status: 'active' }, origin);
     }
 
+    if (requestBody.action === 'miningClaim') {
+      const adminHeaders = {
+        'X-Appwrite-Project': PROJECT_ID,
+        'X-Appwrite-Key': functionKey
+      };
+      const miningSessionsTableId = await resolveMiningSessionsTableId(adminHeaders);
+      const sessionsResult = await appwriteRequest(
+        miningSessionsTablePath(miningSessionsTableId) + '?' + appwriteQueryString([
+          { method: 'equal', attribute: 'user_id', values: [user.$id] },
+          { method: 'equal', attribute: 'status', values: ['active'] },
+            { method: 'limit', values: [100] }
+        ]),
+        'GET', adminHeaders
+      );
+      const nowMs = Date.now();
+      const eligible = (sessionsResult.rows || []).filter(row => {
+        const startMs = Date.parse(row.start_time);
+        const endMs = Date.parse(row.end_time);
+        return Number.isFinite(startMs) && Number.isFinite(endMs) &&
+          startMs <= nowMs && endMs <= nowMs &&
+          endMs - startMs === 24 * 60 * 60 * 1000 &&
+          Number(row.duration_hours) === 24 &&
+          String(row.status || '').toLowerCase() === 'active';
+      }).sort((a, b) => Date.parse(a.start_time) - Date.parse(b.start_time));
+      if (!eligible.length) {
+        return json(res, 409, {
+          ok: false,
+          code: 'MINING_REWARD_NOT_CLAIMABLE',
+          message: 'Your free 24-hour mining session has not completed yet.'
+        }, origin);
+      }
+
+      const { reward, ledgerTableId, auditTableId, ledgerPath, auditPath } = await loadRewardTables(adminHeaders);
+      const session = eligible[0];
+      const auditRowId = deterministicRowId('fundb-session-claim', session.$id);
+      try {
+        await appwriteRequest(auditPath + '/' + encodeURIComponent(auditRowId), 'GET', adminHeaders);
+        return json(res, 409, {
+          ok: false,
+          code: 'MINING_REWARD_ALREADY_CLAIMED',
+          message: 'This 24-hour mining session has already been claimed.'
+        }, origin);
+      } catch (auditLookupError) {
+        if (auditLookupError.statusCode !== 404 && auditLookupError.type !== 'row_not_found') {
+          throw auditLookupError;
+        }
+      }
+
+      const ledger = await findUserLedger(ledgerPath, user.$id, adminHeaders);
+      const currentBalance = ledger ? Number(ledger.testnetBalance || 0) : 0;
+      if (!Number.isFinite(currentBalance) || currentBalance < 0) {
+        const err = new Error('The existing FundB reward ledger contains an invalid balance.');
+        err.statusCode = 409;
+        err.type = 'invalid_reward_ledger_values';
+        throw err;
+      }
+      const nextBalance = Math.round((currentBalance + 3) * 1000000) / 1000000;
+      const claimedAt = new Date(nowMs).toISOString();
+      const ledgerRowId = ledger ? String(ledger.$id) : deterministicRowId('fundb-user-ledger', user.$id);
+      const ledgerData = {
+        userId: user.$id,
+        testnetBalance: nextBalance,
+        sessionStartTime: new Date(Date.parse(session.start_time)).toISOString(),
+        sessionEndTime: new Date(Date.parse(session.end_time)).toISOString(),
+        lastClaimAt: claimedAt
+      };
+      const operations = [
+        ledger ? {
+          action: 'update',
+          databaseId: DATABASE_ID,
+          tableId: ledgerTableId,
+          rowId: ledgerRowId,
+          data: ledgerData
+        } : {
+          action: 'create',
+          databaseId: DATABASE_ID,
+          tableId: ledgerTableId,
+          rowId: ledgerRowId,
+          data: {
+            ...ledgerData,
+            sessionStartTime: new Date(Date.parse(session.start_time)).toISOString(),
+            sessionEndTime: new Date(Date.parse(session.end_time)).toISOString(),
+            adCompletionsToday: 0,
+            consecutiveDays: 0
+          }
+        },
+        {
+          action: 'create',
+          databaseId: DATABASE_ID,
+          tableId: auditTableId,
+          rowId: auditRowId,
+          data: {
+            userId: user.$id,
+            eventType: 'SESSION_CLAIM',
+            amount: 3,
+            // The existing Appwrite audit schema marks txHash as required.
+            // This is an off-chain test-ledger claim, so store an empty value;
+            // never fabricate a blockchain transaction hash.
+            txHash: '',
+            timestamp: claimedAt
+          }
+        }
+      ];
+      try {
+        await runRewardTransaction(operations, adminHeaders);
+      } catch (claimError) {
+        if (claimError && (claimError.statusCode === 409 ||
+            claimError.type === 'transaction_conflict' ||
+            claimError.type === 'row_already_exists')) {
+          let alreadyClaimed = false;
+          try {
+            await appwriteRequest(auditPath + '/' + encodeURIComponent(auditRowId), 'GET', adminHeaders);
+            alreadyClaimed = true;
+          } catch (_) {}
+          return json(res, 409, {
+            ok: false,
+            code: alreadyClaimed ? 'MINING_REWARD_ALREADY_CLAIMED' : 'MINING_CLAIM_CONFLICT',
+            message: alreadyClaimed
+              ? 'This 24-hour mining session has already been claimed.'
+              : 'A mining claim was processed at the same time. Refresh your mining status before retrying.'
+          }, origin);
+        }
+        throw claimError;
+      }
+      return json(res, 200, {
+        ok: true,
+        claimed: true,
+        sessionId: String(session.$id),
+        claimedAmount: 3,
+        confirmedBalance: nextBalance,
+        claimedAt,
+        rewardUnit: 'tFUNDB',
+        transferable: false,
+        network: 'BSC testnet preview'
+      }, origin);
+    }
+
     if (requestBody.action === 'miningStatus') {
-      // Read-only status for the ad-free 24-hour mining path. Identity is
-      // always taken from the Appwrite-verified JWT above; request-body IDs
-      // are ignored. This endpoint cannot start sessions or credit rewards.
-      // Use the existing user_id + status composite index. Sort in memory so
-      // status does not require a new start_time index.
+      // Read-only mining and reward status. All identity and timing inputs are
+      // server-derived; the browser only animates the returned server snapshot.
       const queries = [
         { method: 'equal', attribute: 'user_id', values: [user.$id] },
         { method: 'equal', attribute: 'status', values: ['active'] },
@@ -330,13 +573,57 @@ module.exports = async ({ req, res, log, error }) => {
         adminHeaders
       );
       const serverNow = new Date();
-      const sessions = (result.rows || []).map(row => {
+      const nowMs = serverNow.getTime();
+
+      let rewardTables = null;
+      let ledger = null;
+      let rewardLedgerReady = false;
+      try {
+        rewardTables = await loadRewardTables(adminHeaders);
+        ledger = await findUserLedger(rewardTables.ledgerPath, user.$id, adminHeaders);
+        const statusBalance = ledger ? Number(ledger.testnetBalance || 0) : 0;
+        if (!Number.isFinite(statusBalance) || statusBalance < 0) {
+          throw new Error('The existing FundB reward ledger contains an invalid balance.');
+        }
+        rewardLedgerReady = true;
+      } catch (rewardReadError) {
+        log('FundB reward status unavailable; mining session status remains available: ' + JSON.stringify({
+          statusCode: Number(rewardReadError && rewardReadError.statusCode) || null,
+          type: rewardReadError && rewardReadError.type ? String(rewardReadError.type).slice(0, 80) : null,
+          code: rewardReadError && rewardReadError.code ? String(rewardReadError.code).slice(0, 80) : null
+        }));
+      }
+
+      const sessions = await Promise.all((result.rows || []).map(async row => {
         const startMs = Date.parse(row.start_time);
         const endMs = Date.parse(row.end_time);
         const validStart = Number.isFinite(startMs);
         const validEnd = Number.isFinite(endMs);
-        const isActive = String(row.status || '').toLowerCase() === 'active' &&
-          validStart && validEnd && endMs > serverNow.getTime();
+        const validWindow = validStart && validEnd && startMs <= nowMs &&
+          endMs - startMs === 24 * 60 * 60 * 1000 && Number(row.duration_hours) === 24;
+        const isActive = validWindow && endMs > nowMs &&
+          String(row.status || '').toLowerCase() === 'active';
+        let claimed = false;
+        let claimable = false;
+        if (rewardLedgerReady && validWindow && endMs <= nowMs &&
+            String(row.status || '').toLowerCase() === 'active') {
+          const auditRowId = deterministicRowId('fundb-session-claim', row.$id);
+          try {
+            await appwriteRequest(
+              rewardTables.auditPath + '/' + encodeURIComponent(auditRowId),
+              'GET', adminHeaders
+            );
+            claimed = true;
+          } catch (auditError) {
+            if (auditError.statusCode === 404 || auditError.type === 'row_not_found') claimable = true;
+            else {
+              log('FundB claim marker lookup failed safely: ' + JSON.stringify({
+                statusCode: Number(auditError && auditError.statusCode) || null,
+                type: auditError && auditError.type ? String(auditError.type).slice(0, 80) : null
+              }));
+            }
+          }
+        }
         return {
           id: String(row.$id || ''),
           startTime: validStart ? new Date(startMs).toISOString() : null,
@@ -344,24 +631,52 @@ module.exports = async ({ req, res, log, error }) => {
           status: String(row.status || 'unknown').slice(0, 20),
           durationHours: Number.isInteger(Number(row.duration_hours)) ? Number(row.duration_hours) : null,
           isActive,
-          remainingSeconds: isActive ? Math.ceil((endMs - serverNow.getTime()) / 1000) : 0
+          claimed,
+          claimable,
+          remainingSeconds: isActive ? Math.ceil((endMs - nowMs) / 1000) : 0
         };
-      });
-      sessions.sort((a, b) => Date.parse(b.startTime || 0) - Date.parse(a.startTime || 0));
-      const recentSessions = sessions.slice(0, 10);
+      }));
+
+      const activeSession = sessions.find(session => session.isActive) || null;
+      const claimableSession = sessions.find(session => session.claimable) || null;
+      const confirmedBalance = ledger ? Number(ledger.testnetBalance || 0) : 0;
+      const accrualSession = activeSession || claimableSession;
+      let liveSessionEarned = 0;
+      let remainingSeconds = 0;
+      if (rewardLedgerReady && accrualSession) {
+        try {
+          const accrued = rewardTables.reward.calculateSessionAccrual(accrualSession.startTime, nowMs);
+          liveSessionEarned = accrued.earned;
+          remainingSeconds = accrued.remainingSeconds;
+        } catch (_) {}
+      }
       return json(res, 200, {
         ok: true,
         serverTime: serverNow.toISOString(),
-        sessions: recentSessions,
-        activeSession: sessions.find(session => session.isActive) || null,
-        sessionStartEnabled: false,
-        rewardClaimEnabled: false,
-        rewardsEnabled: false
+        sessions,
+        activeSession,
+        claimableSession,
+        confirmedBalance: Number.isFinite(confirmedBalance) && confirmedBalance >= 0 ? confirmedBalance : 0,
+        liveSessionEarned,
+        displayedBalance: (Number.isFinite(confirmedBalance) && confirmedBalance >= 0 ? confirmedBalance : 0) + liveSessionEarned,
+        illustrativeUsdPerToken: 0.60,
+        illustrativeTargetUsdValue: ((Number.isFinite(confirmedBalance) && confirmedBalance >= 0 ? confirmedBalance : 0) + liveSessionEarned) * 0.60,
+        remainingSeconds,
+        rewardLedgerReady,
+        sessionStartEnabled: !activeSession && !claimableSession,
+        rewardClaimEnabled: Boolean(claimableSession),
+        rewardsEnabled: rewardLedgerReady,
+        rewardRatePerSecond: 3 / 86400,
+        rewardPerFullSession: 3,
+        rewardUnit: 'tFUNDB',
+        transferable: false,
+        network: 'BSC testnet preview'
       }, origin);
     }
 
     if (requestBody.action === 'miningStart') {
-      // Free, ad-free 24-hour session. Rewards remain zero and disabled.
+      // Free, ad-free 24-hour session. Accrual is recorded against the server
+      // ledger; confirmed balance changes only after the authenticated claim.
       // The dedicated lock table is mandatory: fail closed until configured.
       const locksTableId = MINING_LOCKS_TABLE_ID;
 
@@ -374,9 +689,33 @@ module.exports = async ({ req, res, log, error }) => {
       const startTime = new Date(nowMs).toISOString();
       const endTime = new Date(nowMs + 24 * 60 * 60 * 1000).toISOString();
 
+      // Reward tables are optional for free mining. A ledger/schema outage must
+      // never prevent an authenticated user from starting the ad-free session.
+      // Claiming remains unavailable until the reward tables can be verified.
+      let rewardTables = null;
+      let existingLedger = null;
+      let currentBalance = null;
+      let rewardLedgerReady = false;
+      try {
+        rewardTables = await loadRewardTables(adminHeaders);
+        existingLedger = await findUserLedger(rewardTables.ledgerPath, user.$id, adminHeaders);
+        currentBalance = existingLedger ? Number(existingLedger.testnetBalance || 0) : 0;
+        if (!Number.isFinite(currentBalance) || currentBalance < 0) {
+          throw new Error('The existing FundB reward ledger contains an invalid balance.');
+        }
+        rewardLedgerReady = true;
+      } catch (rewardReadError) {
+        rewardTables = null;
+        existingLedger = null;
+        currentBalance = null;
+        log('FundB reward ledger unavailable; continuing free mining without reward writes: ' + JSON.stringify({
+          statusCode: Number(rewardReadError && rewardReadError.statusCode) || null,
+          type: rewardReadError && rewardReadError.type ? String(rewardReadError.type).slice(0, 80) : null,
+          code: rewardReadError && rewardReadError.code ? String(rewardReadError.code).slice(0, 80) : null
+        }));
+      }
+
       // Check existing session history first. Only the verified account ID is used.
-      // Reuse the existing user_id + status index. Check end_time in memory
-      // rather than requiring an additional end_time index.
       const existingQuery = [
         { method: 'equal', attribute: 'user_id', values: [user.$id] },
         { method: 'equal', attribute: 'status', values: ['active'] },
@@ -398,6 +737,48 @@ module.exports = async ({ req, res, log, error }) => {
           code: 'ACTIVE_MINING_SESSION_EXISTS',
           message: 'Your 24-hour mining session is already active.',
           endTime: new Date(Date.parse(activeSession.end_time)).toISOString()
+        }, origin);
+      }
+
+      // Never begin a new cycle while an earlier completed session is unclaimed.
+      // A deterministic audit-row ID is the durable, transactionally-created
+      // claim marker; no extra column or mutation to mining_sessions is needed.
+      const unclaimedExpired = [];
+      for (const row of existingResult.rows || []) {
+        if (String(row.status || '').toLowerCase() !== 'active') continue;
+        const priorStart = Date.parse(row.start_time);
+        const priorEnd = Date.parse(row.end_time);
+        if (!Number.isFinite(priorStart) || !Number.isFinite(priorEnd) ||
+            priorStart > nowMs || priorEnd - priorStart !== 24 * 60 * 60 * 1000 ||
+            Number(row.duration_hours) !== 24) {
+          return json(res, 409, {
+            ok: false,
+            code: 'MINING_SESSION_HISTORY_REQUIRES_REVIEW',
+            message: 'An existing mining session has invalid timing data. Please contact FundB Support before starting another session.'
+          }, origin);
+        }
+        if (priorEnd > nowMs) continue;
+        const priorClaimId = deterministicRowId('fundb-session-claim', row.$id);
+        if (!rewardTables) continue;
+        try {
+          await appwriteRequest(
+            rewardTables.auditPath + '/' + encodeURIComponent(priorClaimId),
+            'GET', adminHeaders
+          );
+        } catch (auditError) {
+          if (auditError.statusCode === 404 || auditError.type === 'row_not_found') {
+            unclaimedExpired.push(row);
+          } else {
+            throw auditError;
+          }
+        }
+      }
+      if (unclaimedExpired.length) {
+        return json(res, 409, {
+          ok: false,
+          code: 'MINING_CLAIM_REQUIRED',
+          message: 'Claim your completed 24-hour mining session before starting another one.',
+          claimRequired: true
         }, origin);
       }
 
@@ -512,8 +893,13 @@ module.exports = async ({ req, res, log, error }) => {
         },
         adRequired: false,
         rewardPoints: 0,
-        rewardsEnabled: false,
-        rewardClaimEnabled: false
+        confirmedBalance: currentBalance,
+        rewardLedgerReady,
+        rewardsEnabled: rewardLedgerReady,
+        rewardClaimEnabled: false,
+        rewardUnit: 'tFUNDB',
+        transferable: false,
+        network: 'BSC testnet preview'
       }, origin);
     }
 

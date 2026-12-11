@@ -1,0 +1,35 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+test('all inline dashboard scripts have valid JavaScript syntax', () => {
+  const html = fs.readFileSync(path.join(__dirname, '../../index.html'), 'utf8');
+  const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
+  const inline = scripts.filter(match => !/\bsrc\s*=/.test(match[1]));
+  assert.ok(inline.length > 0, 'dashboard must contain inline application scripts');
+
+  inline.forEach((match, index) => {
+    let source = match[2];
+    const isModule = match[1].includes('type="module"') || match[1].includes("type='module'");
+    if (isModule) {
+      source = source.replace(/^\s*import\s+.*?from\s+['"][^'"]+['"];?\s*$/gm, '');
+      source = source.replace(/^\s*export\s+\{[^}]*\};?\s*$/gm, '');
+    }
+    assert.doesNotThrow(
+      () => new vm.Script(isModule ? '(async function(){' + String.fromCharCode(10) + source + String.fromCharCode(10) + '})' : source, { filename: 'index.html:inline-script-' + index }),
+      'inline script ' + index + ' must parse'
+    );
+  });
+});
+
+test('dashboard has one final HTML document boundary', () => {
+  const html = fs.readFileSync(path.join(__dirname, '../../index.html'), 'utf8');
+  assert.equal((html.match(/<\/body>/gi) || []).length, 1);
+  assert.equal((html.match(/<\/html>/gi) || []).length, 1);
+  assert.ok(html.includes('id="miningUsdBenchmark"'));
+  assert.ok(!html.includes("? '≈   if (byId('sessionYield'))"));
+});

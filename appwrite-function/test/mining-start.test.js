@@ -132,6 +132,7 @@ test('mining start creates one ad-free 24-hour zero-reward session transactional
   assert.equal(res.payload.adRequired, false);
   assert.equal(res.payload.rewardPoints, 0);
   assert.equal(res.payload.rewardsEnabled, false);
+  assert.equal(res.payload.rewardLedgerReady, false);
 
   const operationsCall = calls.find(call => call.path.endsWith('/transactions/tx-mining-test/operations'));
   assert.ok(operationsCall);
