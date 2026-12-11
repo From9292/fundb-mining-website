@@ -1,0 +1,58 @@
+name: FundB Mining UI Syntax Checks
+
+on:
+  pull_request:
+    branches:
+      - feat/free-mining-status-api
+    paths:
+      - "index.html"
+      - ".github/workflows/fundb-reward-ui-tests.yml"
+  push:
+    branches:
+      - feat/fundb-reward-ledger-ui
+    paths:
+      - "index.html"
+      - ".github/workflows/fundb-reward-ui-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  syntax:
+    name: Validate inline dashboard scripts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+      - name: Parse inline JavaScript without executing it
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const os = require('node:os');
+          const path = require('node:path');
+          const { spawnSync } = require('node:child_process');
+          const html = fs.readFileSync('index.html', 'utf8');
+          const blocks = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
+          let checked = 0;
+          for (let i = 0; i < blocks.length; i += 1) {
+            const attrs = blocks[i][1] || '';
+            const source = blocks[i][2] || '';
+            if (!source.trim()) continue;
+            const isModule = /\\btype=["']module["']/i.test(attrs);
+            const file = path.join(os.tmpdir(), 'fundb-inline-' + i + (isModule ? '.mjs' : '.js'));
+            fs.writeFileSync(file, source);
+            const result = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
+            if (result.status !== 0) {
+              process.stderr.write(result.stderr || result.stdout || ('Syntax check failed for inline script ' + i));
+              process.exit(result.status || 1);
+            }
+            checked += 1;
+          }
+          if (checked < 4) throw new Error('Expected the existing FundB inline scripts to be checked.');
+          for (const required of ['id="miningClaimCard"', 'id="claimMiningBtn"', "miningApi('miningClaim')", '10-ad preview remains optional']) {
+            if (!html.includes(required)) throw new Error('Missing expected FundB mining UI feature: ' + required);
+          }
+          console.log('Parsed ' + checked + ' inline scripts and verified the mining claim UI hooks.');
+          NODE
