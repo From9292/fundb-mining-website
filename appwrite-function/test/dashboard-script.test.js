@@ -8,15 +8,15 @@ const vm = require('node:vm');
 
 test('all inline dashboard scripts have valid JavaScript syntax', () => {
   const html = fs.readFileSync(path.join(__dirname, '../../index.html'), 'utf8');
-  const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
-  const inline = scripts.filter(match => !/\\bsrc\\s*=/.test(match[1]));
+  const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
+  const inline = scripts.filter(match => !/\bsrc\s*=/.test(match[1]));
   assert.ok(inline.length > 0, 'dashboard must contain inline application scripts');
 
   inline.forEach((match, index) => {
     let source = match[2];
-    if (/\\btype\\s*=\\s*["']module["']/i.test(match[1])) {
-      source = source.replace(/^\\s*import\\s+.*?from\\s+['"][^'"]+['"];?\\s*$/gm, '');
-      source = source.replace(/^\\s*export\\s+\\{[^}]*\\};?\\s*$/gm, '');
+    if (/\btype\s*=\s*["']module["']/i.test(match[1])) {
+      source = source.replace(/^\s*import\s+.*?from\s+['"][^'"]+['"];?\s*$/gm, '');
+      source = source.replace(/^\s*export\s+\{[^}]*\};?\s*$/gm, '');
     }
     assert.doesNotThrow(
       () => new vm.Script(source, { filename: 'index.html:inline-script-' + index }),
@@ -27,8 +27,8 @@ test('all inline dashboard scripts have valid JavaScript syntax', () => {
 
 test('dashboard has one final HTML document boundary', () => {
   const html = fs.readFileSync(path.join(__dirname, '../../index.html'), 'utf8');
-  assert.equal((html.match(/<\\/body>/gi) || []).length, 1);
-  assert.equal((html.match(/<\\/html>/gi) || []).length, 1);
+  assert.equal((html.match(/<\/body>/gi) || []).length, 1);
+  assert.equal((html.match(/<\/html>/gi) || []).length, 1);
   assert.ok(html.includes('id="miningUsdBenchmark"'));
   assert.ok(!html.includes("? '≈   if (byId('sessionYield'))"));
 });
