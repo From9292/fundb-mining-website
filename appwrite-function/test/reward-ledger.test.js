@@ -57,7 +57,7 @@ test('weekly withdrawal cooldown blocks early repeat requests and opens at seven
 test('weekly withdrawal consumption rejects under-minimum and over-balance amounts', () => {
   const now = new Date('2026-12-11T12:00:00.000Z');
   const common = { consecutiveDays: 7, availableBalance: 25, now };
-  assert.equal(consumeWeeklyWithdrawal({ ...common, requestedAmount: 20 }).code, 'WITHDRAWAL_NOT_ELIGIBLE');
+  assert.equal(consumeWeeklyWithdrawal({ ...common, requestedAmount: 20 }).code, 'WITHDRAWAL_BELOW_MINIMUM');
   assert.equal(consumeWeeklyWithdrawal({ ...common, requestedAmount: 26 }).code, 'INSUFFICIENT_AVAILABLE_BALANCE');
 });
 
@@ -75,12 +75,14 @@ test('valid weekly withdrawal reserves balance and requires a fresh seven-day st
 });
 
 test('weekly withdrawal gate fails closed for a future-dated prior withdrawal', () => {
-  assert.throws(() => getWithdrawalEligibility({
+  const eligibility = getWithdrawalEligibility({
     consecutiveDays: 7,
     availableBalance: 21,
     lastWeeklyWithdrawalAt: '2026-12-12T12:00:00.000Z',
     now: new Date('2026-12-11T12:00:00.000Z')
-  }));
+  });
+  assert.equal(eligibility.weeklyWindowPassed, false);
+  assert.equal(eligibility.eligible, false);
 });
 
 test('accrual is zero at session start and rejects a future start', () => {
