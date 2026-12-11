@@ -5,13 +5,13 @@ on:
     branches:
       - feat/free-mining-status-api
       - feat/fundb-reward-ledger-ui
-      - fundb-reward-ledger-combined-staging
     paths:
       - "index.html"
       - ".github/workflows/fundb-reward-ui-tests.yml"
   push:
     branches:
       - feat/fundb-reward-ledger-ui
+      - fundb-reward-ledger-combined-staging
     paths:
       - "index.html"
       - ".github/workflows/fundb-reward-ui-tests.yml"
