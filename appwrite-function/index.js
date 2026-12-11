@@ -111,6 +111,8 @@ async function loadRewardTables(adminHeaders) {
   reward.validateColumnContract(audit.metadata, reward.AUDIT_COLUMNS);
   return {
     reward,
+    ledgerTableId: ledger.tableId,
+    auditTableId: audit.tableId,
     ledgerPath: rewardRowPath(DATABASE_ID, ledger.tableId),
     auditPath: rewardRowPath(DATABASE_ID, audit.tableId)
   };
@@ -449,7 +451,7 @@ module.exports = async ({ req, res, log, error }) => {
         }, origin);
       }
 
-      const { reward, ledgerPath, auditPath } = await loadRewardTables(adminHeaders);
+      const { reward, ledgerTableId, auditTableId, ledgerPath, auditPath } = await loadRewardTables(adminHeaders);
       const session = eligible[0];
       const auditRowId = deterministicRowId('fundb-session-claim', session.$id);
       try {
@@ -482,13 +484,15 @@ module.exports = async ({ req, res, log, error }) => {
         userId: user.$id,
         testnetBalance: nextBalance,
         totalQualifiedCycles: currentCycles + 1,
+        sessionStartTime: new Date(Date.parse(session.start_time)).toISOString(),
+        sessionEndTime: new Date(Date.parse(session.end_time)).toISOString(),
         lastClaimAt: claimedAt
       };
       const operations = [
         ledger ? {
           action: 'update',
           databaseId: DATABASE_ID,
-          tableId: ledgerPath.split('/')[4],
+          tableId: ledgerTableId,
           rowId: ledgerRowId,
           data: ledgerData
         } : {
@@ -507,7 +511,7 @@ module.exports = async ({ req, res, log, error }) => {
         {
           action: 'create',
           databaseId: DATABASE_ID,
-          tableId: auditPath.split('/')[4],
+          tableId: auditTableId,
           rowId: auditRowId,
           data: {
             userId: user.$id,
