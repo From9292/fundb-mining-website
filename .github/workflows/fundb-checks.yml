@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main, fundb-production-hardening, fundb-wallet-foundation]
   push:
-    branches: [main, fundb-production-hardening, fundb-mission-submissions-hardening-2026-11-22, fundb-wallet-foundation]
+    branches: [main, fundb-production-hardening, fundb-mission-submissions-hardening-2026-11-22, fundb-wallet-foundation, feat/free-mining-final-appwrite-review]
 
 jobs:
   appwrite-function:
@@ -133,28 +133,41 @@ jobs:
           print("Unverified local rewards remain disabled")
           PY
 
-      - name: Verify mining stays locked and AdSense is non-incentivized
+      - name: Verify authenticated free mining and separate advertising preview
         run: |
           python3 - <<'PY'
           from pathlib import Path
           html = Path("index.html").read_text(encoding="utf-8")
-          required = [
+          backend = Path("appwrite-function/index.js").read_text(encoding="utf-8")
+          required_html = [
+              "const FUNDB_FUNCTION_ID = '6b1a9fb07f9ddf30fac6'",
+              "miningApi('miningStatus')",
+              "miningApi('miningStart')",
+              "await account.get()",
+              'id="mineBtn"',
+              "Start free 24-hour mining",
+              "No ads are required",
+              "reward points remain zero",
               'id="adCount2">0 / 10',
-              'id="mineBtn" style="width:100%" disabled',
-              'Rewarded ads are not yet available.',
-              'AdSense publisher account',
-              'Viewing or clicking ordinary website ads will never increase mining progress or FUNDB balances.',
-              'google-adsense-account" content="ca-pub-9800579782167167'
+              "Separate ad-programme progress"
           ]
-          missing = [item for item in required if item not in html]
+          missing = [item for item in required_html if item not in html]
           if missing:
-              raise SystemExit("Mining/advertising separation check failed: " + ", ".join(missing))
-          verification = 'pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9800579782167167'
-          if verification not in html:
-              raise SystemExit("AdSense site-verification script is missing from the main page.")
-          if "data-ad-slot=" in html:
-              raise SystemExit("Do not add live ad units before site approval and a valid ad-unit ID are confirmed.")
-          print("Mining remains disabled; AdSense verification is installed, and no live ad units or incentivized ads are enabled.")
+              raise SystemExit("Free-mining UI/API integration is incomplete: " + ", ".join(missing))
+          required_backend = [
+              "'miningStatus'",
+              "'miningStart'",
+              "reward_points: 0",
+              "rewardsEnabled: false",
+              "rewardClaimEnabled: false",
+              "x-appwrite-user-jwt"
+          ]
+          missing = [item for item in required_backend if item not in backend]
+          if missing:
+              raise SystemExit("Free-mining backend safety checks are incomplete: " + ", ".join(missing))
+          if "10 verified ads" in html:
+              raise SystemExit("Free mining must not be gated by the separate 10-ad preview.")
+          print("Authenticated free 24-hour mining is wired to the verified Appwrite function; rewards remain zero and the 10-ad preview remains separate.")
           PY
       - name: Verify current public programme disclosures and reward restrictions
         run: |

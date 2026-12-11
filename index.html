@@ -101,7 +101,7 @@ input,textarea,select{border-radius:14px!important}
   </section>
   <section aria-labelledby="pointsStatus"><h2 id="pointsStatus">FUNDB balance, mining and wallet status</h2>
     <p>The displayed FUNDB balance is a preview-only interface value. It is not money, a stablecoin, an investment, or a claim on funds, and it has no guaranteed conversion or redemption value. The BNB Smart Chain testnet is used for development and testing only; testnet tokens are not mainnet FUNDB.</p>
-    <p>Mining and reward crediting are not active. Any future rewarded-ad programme must use an advertising provider that permits the proposed reward format and must verify completions on the server. Ordinary display advertisements are separate from participation and must never be clicked or viewed as a condition for receiving rewards.</p>
+    <p>Free 24-hour participation sessions are available after sign-in; reward crediting remains disabled. Any future rewarded-ad programme must use an advertising provider that permits the proposed reward format and must verify completions on the server. Ordinary display advertisements are separate from participation and must never be clicked or viewed as a condition for receiving rewards.</p>
     <p>The wallet area is a development placeholder. Real wallet creation, deposits, transfers, swaps and withdrawals remain disabled until secure on-device key protection, transaction controls, testing and independent security review are complete. Never send funds to an address shown in an unofficial message.</p>
   </section>
   <section aria-labelledby="fundBLearn"><h2 id="fundBLearn">Learn, build and grow with FundB</h2>
@@ -137,7 +137,7 @@ input,textarea,select{border-radius:14px!important}
 </nav>
 
 <section id="home">
-<div class="card"><div class="eyebrow">Your FUNDB Balance</div><div class="balance" id="balance">FUNDB $0.00</div><div class="unit">Preview display only · no cash value or withdrawals</div><div class="progress"><div class="bar" id="progress"></div></div><div class="row"><span class="muted" id="mineStatus">Mining is locked</span><span class="muted" id="timeLeft">24:00:00</span></div><p class="muted" id="adStatus" role="status">Mining will open when eligible ad verification, reward rules and account safeguards are ready. Standard website ads are separate and never affect your FUNDB balance.</p><button class="primary" style="width:100%" onclick="showTab('mining')">Go to mining</button></div>
+<div class="card"><div class="eyebrow">Your FUNDB Balance</div><div class="balance" id="balance">FUNDB $0.00</div><div class="unit">Preview display only · no cash value or withdrawals</div><div class="progress"><div class="bar" id="progress"></div></div><div class="row"><span class="muted" id="mineStatus">Mining is locked</span><span class="muted" id="timeLeft">24:00:00</span></div><p class="muted" id="adStatus" role="status">Free 24-hour sessions are available after sign-in. No ads are required. No FUNDB tokens or cash rewards are credited. Advertising remains separate from your FUNDB balance.</p><button class="primary" style="width:100%" onclick="showTab('mining')">Go to mining</button></div>
 <div class="grid"><div class="stat"><span class="eyebrow">Today's FUNDB</span><strong id="today">0.00</strong></div><div class="stat"><span class="eyebrow">Daily check-ins</span><strong id="streak">0</strong></div><div class="stat"><span class="eyebrow">Ad progress</span><strong id="adCount">0 / 10</strong></div></div>
 <div class="card"><div class="eyebrow">Quick access</div><div class="two" style="margin-top:12px"><button class="primary" onclick="showTab('tasks')">✦ Explore missions</button><button class="secondary" onclick="showTab('media')">◎ Open FundB Media</button><button class="secondary" onclick="showTab('referral')">↗ Invite friends</button><button class="secondary" onclick="showTab('account')">♙ My account</button></div></div>
 <div class="card"><h2>Welcome to FundB Mining</h2><p class="muted">Welcome to FundB Mining — a global community built around learning, useful activities, community learning and the proposed FundB ecosystem. Explore missions, mining information, games and FundB Media to connect with members worldwide. Our goal is to make participation accessible and easy to understand.</p></div>
@@ -158,12 +158,12 @@ input,textarea,select{border-radius:14px!important}
 <div class="card">
   <div class="eyebrow">FUNDB mining programme</div>
   <h2>24-hour mining</h2>
-  <div class="notice" role="note"><b>Testnet status — development phase</b><br>The BNB Smart Chain testnet token is a developer-testing asset, not the live FUNDB mainnet token. Users are not currently mining or receiving on-chain FUNDB tokens. The app's current balance is a community display only.</div>
+  <div class="notice" role="note"><b>Testnet status — development phase</b><br>Free 24-hour sessions record participation only. No FUNDB tokens, points or cash rewards are credited. The BNB Smart Chain testnet token remains a developer-testing asset, not the live FUNDB mainnet token.</div>
   <p class="muted">During the test phase, eligible participation records may be retained for review under a future community distribution policy. Keeping a record does not guarantee eligibility, an allocation, a token conversion or a 1:1 exchange. Any mainnet programme will have published rules, a defined snapshot period, anti-fraud checks and an appeal process before distribution.</p>
-  <p class="muted">An early design concept is 3 FUNDB for a verified 24-hour session, subject to change or cancellation. This is not a promised reward or an entitlement. Mining and reward crediting are disabled. No rate or eligibility rule becomes active until a compliant rewarded-ad provider, server-side verification, anti-fraud protection, a secure ledger and final published programme terms are ready and tested.</p>
+  <p class="muted">A free session lasts 24 hours and is recorded by the authenticated FundB service. The session requires no advertisement. The server stores zero reward points; no FUNDB token, cash value or payout is created. Any future rewards would require separate published rules and independent security and policy checks.</p>
   <div class="grid">
-    <div class="stat"><span class="eyebrow">Verified ad completions</span><strong id="adCount2">0 / 10</strong></div>
-    <div class="stat"><span class="eyebrow">Mining eligibility</span><strong>10 verified ads</strong></div>
+    <div class="stat"><span class="eyebrow">Separate ad-programme progress</span><strong id="adCount2">0 / 10</strong></div>
+    <div class="stat"><span class="eyebrow">Free mining requirement</span><strong>No ads required</strong></div>
   </div>
   <div class="progress" role="progressbar" aria-label="Verified rewarded-ad completions" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0"><div class="bar" id="adProgress"></div></div>
   <div class="notice" role="status"><b>Rewarded ads are not connected.</b> Rewarded ads are not yet available. Eligible completions will count only after a trusted provider sends a signed server confirmation and the FundB service records it securely.</div>
@@ -189,8 +189,10 @@ input,textarea,select{border-radius:14px!important}
   <div class="balance" id="miningBalance">FUNDB $0.00</div>
   <div class="progress" role="progressbar" aria-label="Mining session progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="bar" id="progress2"></div></div>
   <div class="row"><span class="muted" id="sessionLabel">Mining is not active</span><span class="muted" id="timeLeft2">Not started</span></div>
-  <button class="primary" id="mineBtn" style="width:100%" disabled aria-disabled="true">Mining unavailable · secure rewards not enabled</button>
-  <p class="muted">A future session must use server-authoritative timestamps and ledger entries. Browser timers, ad impressions and client-side counters are not proof of eligible activity.</p>
+  <button class="primary" id="mineBtn" style="width:100%" disabled aria-disabled="true" type="button">Start free 24-hour mining</button>
+  <p class="muted" id="mineActionStatus" role="status" aria-live="polite">Sign in to check your mining status. This session is free and does not require ads.</p>
+  <button class="secondary" id="refreshMiningBtn" type="button" style="width:100%">Refresh mining status</button>
+  <p class="muted">Session times are controlled by the FundB service. The balance stays FUNDB $0.00; this session does not create tokens, points or cash rewards.</p>
 </div>
 </section>
 
@@ -269,8 +271,7 @@ window.showTab=showTab;
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
 function render(){settle();let a=false,earned=0,total=0,pct=0;
 // The authenticated cloud profile owns the points display; local demo state must not overwrite it.$('today').textContent='0.00';$('streak').textContent=state.streak;$('adCount').textContent='0 / 10';$('adCount2').textContent='0 / 10';$('adProgress').style.width='0%';
-$('mineStatus').textContent='Mining is not active yet';$('sessionLabel').textContent='Not started';$('mineBtn').disabled=true;$('mineBtn').textContent=a?'Session running':'Ad provider not connected';$('progress').style.width=pct+'%';$('progress2').style.width=pct+'%';
-let ms=a?state.end-Date.now():SESSION,h=Math.floor(ms/3600000),m=Math.floor(ms%3600000/60000),s=Math.floor(ms%60000/1000),clock=[h,m,s].map(v=>String(v).padStart(2,'0')).join(':');$('timeLeft').textContent=clock;$('timeLeft2').textContent=clock;
+// Mining status is rendered only from the authenticated server API; local demo state never controls mining.
 $('claimBtn').disabled=true;$('claimStatus').textContent='Daily rewards are paused until secure server-side reward verification is enabled.'}
 $('claimBtn').onclick=()=>toast('Daily rewards are not active yet. Please check back after secure rewards are enabled.');
 $('copyBtn').onclick=async()=>{const code=$('refCode').textContent.trim();if(!$('copyBtn').disabled && /^FB[A-Z0-9]{8}$/.test(code)){const link=location.origin+location.pathname+'?ref='+encodeURIComponent(code);try{await navigator.clipboard.writeText(link);toast('FundB invite link copied')}catch{toast('Share this invite link: '+link)}}else{toast('Sign in and load your cloud profile first.')}};
@@ -339,7 +340,7 @@ const APPWRITE_PROJECT_ID = '6aedc1580001af2161b0';
 const client = new Client().setEndpoint(APPWRITE_ENDPOINT).setProject(APPWRITE_PROJECT_ID);
 const account = new Account(client);
 const functions = new Functions(client);
-const FUNDB_FUNCTION_ID = 'FundBRewardsAPI';
+const FUNDB_FUNCTION_ID = '6b1a9fb07f9ddf30fac6';
 const byId = id => document.getElementById(id);
 const DEVICE_INSTALLATION_KEY = 'fundb_installation_token_v1';
 const getInstallationToken = () => {
@@ -370,6 +371,110 @@ const registerFundBDevice = async () => {
   }
   return result;
 };
+
+let miningSignedIn = false;
+let miningRequestBusy = false;
+let miningStatusReady = false;
+let miningServerOffset = 0;
+let miningActiveSession = null;
+const miningApi = async action => {
+  const execution = await functions.createExecution(
+    FUNDB_FUNCTION_ID,
+    JSON.stringify({ action }),
+    false,
+    '/',
+    'POST'
+  );
+  let result = {};
+  try { result = execution.responseBody ? JSON.parse(execution.responseBody) : {}; }
+  catch (_) { throw new Error('The mining service returned an unreadable response.'); }
+  if (execution.responseStatusCode < 200 || execution.responseStatusCode >= 300 || !result.ok) {
+    const error = new Error(result.message || ('Mining request failed (' + (execution.responseStatusCode || 'no response') + ').'));
+    error.statusCode = execution.responseStatusCode;
+    error.code = result.code || '';
+    throw error;
+  }
+  return result;
+};
+const formatMiningTime = seconds => {
+  const value = Math.max(0, Math.floor(seconds));
+  const h = Math.floor(value / 3600);
+  const m = Math.floor((value % 3600) / 60);
+  const s = value % 60;
+  return [h, m, s].map(part => String(part).padStart(2, '0')).join(':');
+};
+const setMiningMessage = message => {
+  const el = byId('mineActionStatus');
+  if (el) el.textContent = message;
+};
+const updateMiningClock = () => {
+  const now = Date.now() + miningServerOffset;
+  const active = miningActiveSession && Date.parse(miningActiveSession.endTime);
+  const remaining = active && active > now ? Math.ceil((active - now) / 1000) : 0;
+  const clock = remaining ? formatMiningTime(remaining) : '24:00:00';
+  const progress = remaining ? Math.max(0, Math.min(100, ((86400 - remaining) / 86400) * 100)) : 0;
+  if (byId('timeLeft')) byId('timeLeft').textContent = clock;
+  if (byId('timeLeft2')) byId('timeLeft2').textContent = remaining ? clock : 'Not started';
+  if (byId('sessionLabel')) byId('sessionLabel').textContent = remaining ? 'Free session active · no ads required' : (miningSignedIn ? 'Ready for a free 24-hour session' : 'Sign in to start mining');
+  if (byId('mineStatus')) byId('mineStatus').textContent = remaining ? 'Free mining session active' : (miningSignedIn ? 'Ready to start · no ads required' : 'Sign in to start free mining');
+  ['progress','progress2'].forEach(id => { if (byId(id)) byId(id).style.width = progress + '%'; });
+  const button = byId('mineBtn');
+  if (button) {
+    button.disabled = !miningSignedIn || !miningStatusReady || miningRequestBusy || Boolean(remaining);
+    button.setAttribute('aria-disabled', String(button.disabled));
+    button.textContent = miningRequestBusy ? 'Connecting securely…' : (remaining ? 'Mining session active' : (miningSignedIn ? 'Start free 24-hour mining' : 'Sign in to start mining'));
+  }
+};
+const loadMiningStatus = async () => {
+  if (!miningSignedIn || miningRequestBusy) return;
+  miningRequestBusy = true;
+  updateMiningClock();
+  setMiningMessage('Checking your secure mining status…');
+  try {
+    const result = await miningApi('miningStatus');
+    const serverMs = Date.parse(result.serverTime);
+    if (Number.isFinite(serverMs)) miningServerOffset = serverMs - Date.now();
+    miningActiveSession = result.activeSession || null;
+    miningStatusReady = true;
+    setMiningMessage(miningActiveSession
+      ? 'Your free 24-hour session is active. Ads are not required and no rewards are credited.'
+      : 'You can start one free 24-hour session. No ads are required; reward points remain zero.');
+  } catch (error) {
+    miningActiveSession = null;
+    miningStatusReady = false;
+    setMiningMessage('Mining status could not be loaded: ' + (error.message || 'Please try again.'));
+  } finally {
+    miningRequestBusy = false;
+    updateMiningClock();
+  }
+};
+const startFreeMining = async () => {
+  if (!miningSignedIn || !miningStatusReady || miningRequestBusy || miningActiveSession) return;
+  miningRequestBusy = true;
+  updateMiningClock();
+  setMiningMessage('Starting your free 24-hour session securely…');
+  try {
+    const result = await miningApi('miningStart');
+    miningActiveSession = result.session || null;
+    const serverNow = Date.now() + miningServerOffset;
+    if (miningActiveSession && !miningActiveSession.startTime) miningActiveSession.startTime = new Date(serverNow).toISOString();
+    setMiningMessage('Your free 24-hour session has started. No ads were required; no FUNDB rewards were credited.');
+  } catch (error) {
+    if (error.statusCode === 409 || error.code === 'ACTIVE_MINING_SESSION_EXISTS') {
+      setMiningMessage('A 24-hour session is already active. Refreshing its server status…');
+    } else {
+      setMiningMessage('Could not start mining: ' + (error.message || 'Please try again.'));
+    }
+  } finally {
+    miningRequestBusy = false;
+    await loadMiningStatus();
+    updateMiningClock();
+  }
+};
+byId('mineBtn')?.addEventListener('click', startFreeMining);
+byId('refreshMiningBtn')?.addEventListener('click', loadMiningStatus);
+setInterval(updateMiningClock, 1000);
+
 const REFERRAL_SESSION_KEY = 'fundb_pending_referral_v1';
 const referralParams = new URLSearchParams(location.search);
 const referralFromUrl = (referralParams.get('ref') || referralParams.get('referral') || referralParams.get('referralCode') || '').trim().toUpperCase();
@@ -729,12 +834,21 @@ const showSignedIn = async (user, referralCode = '') => {
     byId('profileStatus').textContent = (byId('profileStatus').textContent || '') + ' Device security is temporarily unavailable; your account remains accessible.';
     console.warn('FundB device registration unavailable:', deviceError?.message || 'unknown error');
   }
+  miningSignedIn = true;
   await syncCloudProfile(referralCode);
+  await loadMiningStatus();
   await loadMyMissionSubmissions();
   await loadAdminMissionQueue();
   showTab('home');
 };
 const showSignedOut = () => {
+  miningSignedIn = false;
+  miningStatusReady = false;
+  miningActiveSession = null;
+  byId('mineBtn').disabled=true;
+  byId('mineBtn').setAttribute('aria-disabled', 'true');
+  setMiningMessage('Sign in to check your mining status. No ads are required.');
+  updateMiningClock();
   byId('authGate').hidden=false; byId('appShell').hidden=true; Object.keys(missionIds).forEach(number => { const statusEl = byId('missionStatus' + number); const button = byId('submitMissionBtn' + number); if (statusEl) statusEl.textContent = 'Sign in to submit missions and view your submission status.'; if (button) button.disabled = false; }); byId('refCode').textContent='Sign in to view your code'; byId('copyBtn').disabled=true; byId('copyBtn').textContent='Sign in to copy referral code'; byId('authForm').hidden=false; byId('signedInPanel').hidden=true; byId('cloudPoints').textContent='—'; byId('cloudReferral').textContent='—'; byId('cloudReferrals').textContent='—'; byId('cloudReferralStatus').textContent='Referral status: —'; byId('cloudProfileStatus').textContent='Sign in to load your saved profile.'; };
 const getError = e => e?.message || 'Something went wrong. Please try again.';
 try { const user=await account.get(); await showSignedIn(user); }
