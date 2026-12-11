@@ -442,7 +442,7 @@ module.exports = async ({ req, res, log, error }) => {
           endMs - startMs === 24 * 60 * 60 * 1000 &&
           Number(row.duration_hours) === 24 &&
           String(row.status || '').toLowerCase() === 'active';
-      });
+      }).sort((a, b) => Date.parse(a.start_time) - Date.parse(b.start_time));
       if (!eligible.length) {
         return json(res, 409, {
           ok: false,
