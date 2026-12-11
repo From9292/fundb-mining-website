@@ -1,0 +1,34 @@
+name: FundB Rewards API Tests
+# Final regression run for the completed atomic claim implementation and regression suite.
+
+on:
+  pull_request:
+    branches:
+      - feat/fundb-reward-ledger-ui
+    paths:
+      - "appwrite-function/**"
+      - ".github/workflows/fundb-rewards-api-tests.yml"
+  push:
+    branches:
+      - feat/fundb-reward-ledger-ui-api-integration
+    paths:
+      - "appwrite-function/**"
+      - ".github/workflows/fundb-rewards-api-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Node.js API regression tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+      - name: Run FundB API tests
+        working-directory: appwrite-function
+        run: node --test
