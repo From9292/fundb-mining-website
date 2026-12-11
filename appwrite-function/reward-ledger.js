@@ -6,6 +6,21 @@ const SESSION_SECONDS = 24 * 60 * 60;
 const SESSION_REWARD_MICRO = 3_000_000;
 const MICRO_PER_TOKEN = 1_000_000;
 const ILLUSTRATIVE_USD_PER_TOKEN = 0.60;
+const MINING_CLAIM_EVENT = 'SESSION_CLAIM';
+const LEDGER_COLUMNS = Object.freeze({
+  userId: 'string',
+  testnetBalance: 'double',
+  sessionStartTime: 'datetime',
+  sessionEndTime: 'datetime',
+  totalQualifiedCycles: 'integer',
+  lastClaimAt: 'datetime'
+});
+const AUDIT_COLUMNS = Object.freeze({
+  userId: 'string',
+  eventType: 'string',
+  amount: 'double',
+  timestamp: 'datetime'
+});
 
 function calculateSessionAccrual(sessionStartTime, now = Date.now()) {
   const startMs = Date.parse(sessionStartTime);
@@ -73,6 +88,9 @@ module.exports = {
   SESSION_SECONDS,
   SESSION_REWARD_MICRO,
   ILLUSTRATIVE_USD_PER_TOKEN,
+  MINING_CLAIM_EVENT,
+  LEDGER_COLUMNS,
+  AUDIT_COLUMNS,
   calculateSessionAccrual,
   validateColumnContract
 };
