@@ -304,6 +304,31 @@ test('mining status returns authoritative balance, live accrual, and claimabilit
   assert.equal(calls.some(call => call.method !== 'GET'), false);
 });
 
+test('mining status disables the reward display for an invalid ledger balance', async () => {
+  process.env.APPWRITE_FUNCTION_PROJECT_ID = 'fundb-ci-test-project';
+  process.env.APPWRITE_FUNCTION_API_ENDPOINT = 'https://nyc.cloud.appwrite.io/v1';
+  process.env.FUNDB_DATABASE_ID = 'fundB_database';
+  const end = Date.now() - 30_000;
+  const session = {
+    $id: 'invalid-balance-session',
+    user_id: 'verified-miner-1',
+    start_time: new Date(end - 24 * 60 * 60 * 1000).toISOString(),
+    end_time: new Date(end).toISOString(),
+    status: 'active',
+    duration_hours: 24
+  };
+  const calls = installMock({
+    sessions: [session],
+    ledger: { $id: 'ledger-row-1', userId: 'verified-miner-1', testnetBalance: -1 }
+  });
+  const res = await invoke({ action: 'miningStatus' });
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.payload.rewardLedgerReady, false);
+  assert.equal(res.payload.rewardsEnabled, false);
+  assert.equal(res.payload.confirmedBalance, 0);
+  assert.equal(calls.some(call => call.method !== 'GET'), false);
+});
+
 test.after(() => {
   https.request = originalRequest;
   for (const name of envNames) {
