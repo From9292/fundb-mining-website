@@ -28,6 +28,22 @@ function installMock({ sessions = [], lock = null } = {}) {
         payload = { $id: 'verified-miner-1' };
       } else if (parsed.pathname === '/v1/tablesdb/fundB_database/tables' && parsed.search.includes('search=mining_sessions') && options.method === 'GET') {
         payload = { tables: [{ $id: 'mining_sessions', name: 'mining_sessions' }] };
+      } else if (parsed.pathname === '/v1/tablesdb/fundB_database/tables' && parsed.search.includes('search=users_ledger') && options.method === 'GET') {
+        payload = { tables: [{ $id: 'users_ledger_internal', name: 'users_ledger' }] };
+      } else if (parsed.pathname === '/v1/tablesdb/fundB_database/tables' && parsed.search.includes('search=mining_audit_log') && options.method === 'GET') {
+        payload = { tables: [{ $id: 'mining_audit_internal', name: 'mining_audit_log' }] };
+      } else if (parsed.pathname.endsWith('/tables/users_ledger_internal') && options.method === 'GET') {
+        payload = { columns: [
+          { key: 'userId', type: 'string' }, { key: 'testnetBalance', type: 'double' },
+          { key: 'sessionStartTime', type: 'datetime' }, { key: 'sessionEndTime', type: 'datetime' },
+          { key: 'totalQualifiedCycles', type: 'integer' }, { key: 'lastClaimAt', type: 'datetime' }
+        ] };
+      } else if (parsed.pathname.endsWith('/tables/mining_audit_internal') && options.method === 'GET') {
+        payload = { columns: [
+          { key: 'userId', type: 'string' }, { key: 'eventType', type: 'string' },
+          { key: 'amount', type: 'double' }, { key: 'txHash', type: 'string' },
+          { key: 'timestamp', type: 'datetime' }
+        ] };
       } else if (parsed.pathname.endsWith('/tables/mining_sessions/rows') && options.method === 'GET') {
         payload = { rows: sessions };
       } else if (parsed.pathname.endsWith('/tables/mining_session_locks/rows/')) {
