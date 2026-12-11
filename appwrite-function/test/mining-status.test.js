@@ -163,3 +163,43 @@ test.after(() => {
     else process.env[name] = value;
   }
 });
+
+test('mining status rejects future-start, expired, and non-24-hour session records', async () => {
+  process.env.APPWRITE_FUNCTION_PROJECT_ID = 'fundb-ci-test-project';
+  process.env.APPWRITE_FUNCTION_API_ENDPOINT = 'https://nyc.cloud.appwrite.io/v1';
+  process.env.FUNDB_DATABASE_ID = 'fundB_database';
+  const now = Date.now();
+  const hour = 60 * 60 * 1000;
+  const rows = [
+    {
+      $id: 'future-start',
+      user_id: 'verified-miner-1',
+      start_time: new Date(now + hour).toISOString(),
+      end_time: new Date(now + 25 * hour).toISOString(),
+      status: 'active',
+      duration_hours: 24
+    },
+    {
+      $id: 'expired',
+      user_id: 'verified-miner-1',
+      start_time: new Date(now - 25 * hour).toISOString(),
+      end_time: new Date(now - hour).toISOString(),
+      status: 'active',
+      duration_hours: 24
+    },
+    {
+      $id: 'wrong-window',
+      user_id: 'verified-miner-1',
+      start_time: new Date(now - hour).toISOString(),
+      end_time: new Date(now + 24 * hour).toISOString(),
+      status: 'active',
+      duration_hours: 25
+    }
+  ];
+  installMock(rows);
+  const res = await invoke({ action: 'miningStatus' });
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.payload.activeSession, null);
+  assert.equal(res.payload.sessions.every(session => session.isActive === false), true);
+  assert.equal(res.payload.rewardsEnabled, false);
+});
