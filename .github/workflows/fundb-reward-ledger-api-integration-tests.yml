@@ -11,6 +11,7 @@ on:
   push:
     branches:
       - feat/fundb-reward-ledger-ui-api-integration
+      - fundb-reward-ledger-combined-staging
     paths:
       - "appwrite-function/**"
       - ".github/workflows/fundb-reward-ledger-api-integration-tests.yml"
