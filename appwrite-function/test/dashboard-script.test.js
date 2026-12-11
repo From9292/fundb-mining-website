@@ -19,7 +19,7 @@ test('all inline dashboard scripts have valid JavaScript syntax', () => {
       source = source.replace(/^\s*export\s+\{[^}]*\};?\s*$/gm, '');
     }
     assert.doesNotThrow(
-      () => new vm.Script(source, { filename: 'index.html:inline-script-' + index }),
+      () => new vm.Script(/\\btype\\s*=\\s*["']module["']/i.test(match[1]) ? '(async function(){\\n' + source + '\\n})' : source, { filename: 'index.html:inline-script-' + index }),
       'inline script ' + index + ' must parse'
     );
   });
