@@ -2108,7 +2108,7 @@ import { Client, Account } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+e
   if (home && miningCardForSummary && !home.querySelector('.squad-summary')) miningCardForSummary.insertAdjacentElement('afterend',squadSummary);
   const openSquad = () => window.showTab?.('referral');
   $('squadInviteNow')?.addEventListener('click',openSquad);
-  $('checkinStreakCard')?.addEventListener('click',()=>window.showTab?.('home'));
+  $('checkinStreakCard')?.addEventListener('click',()=> $('fundbCheckinBtn')?.scrollIntoView({behavior:'smooth',block:'center'}));
   $('teamSummaryCard')?.addEventListener('click',openSquad);
   const paintCheckinStreakSummary = () => {
     const target=$('checkinStreakCount');
@@ -2199,7 +2199,7 @@ import { Client, Account } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+e
   const teamBadge=$('teamMemberBadge');
   const referralCount=$('cloudReferrals');
   if(referralCount&&teamCount){
-    const syncTeam=()=>{const value=Number((referralCount.textContent||'').replace(/[^0-9]/g,''));teamCount.textContent=(Number.isFinite(value)?value:0)+' referrals';if(teamBadge)teamBadge.textContent=String(Number.isFinite(value)?value:0);};
+    const syncTeam=()=>{const match=(referralCount.textContent||'').match(/\d+/);if(!match){teamCount.textContent='— referrals';if(teamBadge)teamBadge.textContent='—';return;}const value=Number(match[0]);teamCount.textContent=value+' referrals';if(teamBadge)teamBadge.textContent=String(value);};
     syncTeam();
     new MutationObserver(syncTeam).observe(referralCount,{childList:true,characterData:true,subtree:true});
   }
