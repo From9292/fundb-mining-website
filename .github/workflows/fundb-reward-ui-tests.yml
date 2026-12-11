@@ -40,7 +40,8 @@ jobs:
           }
           if (count(/<section\b[^>]*\bid="assistant"/g) !== 1 ||
               !html.includes("['assistant','AI Assistant'") ||
-              !html.includes("showTab('assistant')")) {
+              !html.includes('data-tab="assistant"') ||
+              !html.includes("assistantButton.addEventListener('click', () => window.showTab?.('assistant'))")) {
             throw new Error('AI Assistant must remain a single in-app FundB destination.');
           }
           const requiredRoutes = ['home','tasks','media','games','wifi','wallet','referral','assistant','support','how','profile','settings','communityHub'];
