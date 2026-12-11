@@ -278,6 +278,55 @@ test('claim creates the first private ledger row and audit marker in the same tr
   assert.equal(operationsCall.body.operations[1].action, 'create');
 });
 
+test('claim advances the authenticated main-mining streak and persists day seven atomically', async () => {
+  process.env.APPWRITE_FUNCTION_PROJECT_ID = 'fundb-ci-test-project';
+  process.env.APPWRITE_FUNCTION_API_ENDPOINT = 'https://nyc.cloud.appwrite.io/v1';
+  process.env.FUNDB_DATABASE_ID = 'fundB_database';
+  const session = expiredSession('streak-session-7');
+  const priorClaim = new Date(Date.parse(session.start_time) - 60 * 60 * 1000).toISOString();
+  const calls = installMock({
+    sessions: [session],
+    ledger: {
+      $id: 'ledger-row-streak',
+      userId: 'verified-miner-1',
+      testnetBalance: 18,
+      consecutiveDays: 6,
+      lastClaimAt: priorClaim
+    }
+  });
+  const res = await invoke();
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.payload.consecutiveDays, 7);
+  assert.equal(res.payload.withdrawalStreakComplete, true);
+  const operationsCall = calls.find(call => call.path.endsWith('/transactions/tx-claim-test/operations'));
+  assert.ok(operationsCall);
+  const ledgerOperation = operationsCall.body.operations.find(operation => operation.tableId === 'users_ledger_internal');
+  assert.equal(ledgerOperation.data.consecutiveDays, 7);
+  assert.equal(ledgerOperation.data.testnetBalance, 21);
+  assert.ok(ledgerOperation.data.lastClaimAt);
+});
+
+test('claim rejects a future-dated prior streak timestamp without writing', async () => {
+  process.env.APPWRITE_FUNCTION_PROJECT_ID = 'fundb-ci-test-project';
+  process.env.APPWRITE_FUNCTION_API_ENDPOINT = 'https://nyc.cloud.appwrite.io/v1';
+  process.env.FUNDB_DATABASE_ID = 'fundB_database';
+  const session = expiredSession('future-streak-session');
+  const calls = installMock({
+    sessions: [session],
+    ledger: {
+      $id: 'ledger-row-future',
+      userId: 'verified-miner-1',
+      testnetBalance: 18,
+      consecutiveDays: 6,
+      lastClaimAt: new Date(Date.now() + 60 * 60 * 1000).toISOString()
+    }
+  });
+  const res = await invoke();
+  assert.equal(res.statusCode, 409);
+  assert.equal(res.payload.code, 'MINING_STREAK_VALIDATION_FAILED');
+  assert.equal(calls.some(call => call.path.includes('/transactions')), false);
+});
+
 test('mining status returns authoritative balance, live accrual, and claimability', async () => {
   process.env.APPWRITE_FUNCTION_PROJECT_ID = 'fundb-ci-test-project';
   process.env.APPWRITE_FUNCTION_API_ENDPOINT = 'https://nyc.cloud.appwrite.io/v1';
