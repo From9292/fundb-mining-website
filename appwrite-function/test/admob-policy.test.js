@@ -43,8 +43,10 @@ test('the 10-ad dashboard section is preserved as an inactive preview, not a min
   assert.match(html, /ADMOB PREVIEW/);
   assert.match(html, /id="adCount">0 \/ 10/);
   assert.match(html, /Inactive · not required for check-in/);
-  assert.match(html, /Free 24-hour sessions are available after sign-in and require no ads/);
-  assert.match(html, /The separate 10-ad preview does not affect mining/);
+  assert.ok(html.includes('Free 24-hour mining accrues up to 3.000000 tFUNDB in an off-chain test ledger'));
+
+  assert.match(html, /Session active · no ads required/);
+  assert.match(html, /separate 10-ad preview remains optional and does not affect mining/);
   assert.match(html, /ad views do not unlock check-ins, mining or FUNDB rewards/i);
   assert.match(html, /id="mineBtn" type="button" disabled/);
   assert.match(html, /miningApi\('miningStart'\)/);
