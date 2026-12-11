@@ -32,20 +32,20 @@ jobs:
           const fs = require('node:fs');
           const html = fs.readFileSync('index.html', 'utf8');
           const count = (pattern) => [...html.matchAll(pattern)].length;
-          if (count(/<section\\b[^>]*\\bid=["']authGate["']/gi) !== 1) {
+          if (count(/<section\b[^>]*\bid="authGate"/g) !== 1) {
             throw new Error('FundB must have exactly one visible sign-in gate.');
           }
-          if (!/<section id="account" class="legacy-auth-compat" hidden aria-hidden="true">/.test(html)) {
+          if (!html.includes('<section id="account" class="legacy-auth-compat" hidden aria-hidden="true">')) {
             throw new Error('Legacy account compatibility markup must remain hidden, not become a second sign-in page.');
           }
-          if (count(/<section\\b[^>]*\\bid=["']assistant["']/gi) !== 1 ||
+          if (count(/<section\b[^>]*\bid="assistant"/g) !== 1 ||
               !html.includes("['assistant','AI Assistant'") ||
               !html.includes("showTab('assistant')")) {
             throw new Error('AI Assistant must remain a single in-app FundB destination.');
           }
           const requiredRoutes = ['home','tasks','media','games','wifi','wallet','referral','assistant','support','how','profile','settings','communityHub'];
           for (const route of requiredRoutes) {
-            if (!new RegExp('<section\\\\b[^>]*\\\\bid=["\\\\']' + route + '["\\\\']').test(html)) {
+            if (!html.includes('<section id="' + route + '"')) {
               throw new Error('Missing FundB page section: ' + route);
             }
           }
