@@ -36,7 +36,8 @@ function installMock({ sessions = [], lock = null } = {}) {
         payload = { columns: [
           { key: 'userId', type: 'string' }, { key: 'testnetBalance', type: 'double' },
           { key: 'sessionStartTime', type: 'datetime' }, { key: 'sessionEndTime', type: 'datetime' },
-          { key: 'totalQualifiedCycles', type: 'integer' }, { key: 'lastClaimAt', type: 'datetime' }
+          { key: 'totalQualifiedCycles', type: 'integer' }, { key: 'adCompletionsToday', type: 'integer' },
+          { key: 'consecutiveDays', type: 'integer' }, { key: 'lastClaimAt', type: 'datetime' }
         ] };
       } else if (parsed.pathname.endsWith('/tables/mining_audit_internal') && options.method === 'GET') {
         payload = { columns: [
@@ -44,6 +45,8 @@ function installMock({ sessions = [], lock = null } = {}) {
           { key: 'amount', type: 'double' }, { key: 'txHash', type: 'string' },
           { key: 'timestamp', type: 'datetime' }
         ] };
+      } else if (parsed.pathname.endsWith('/tables/users_ledger_internal/rows') && options.method === 'GET') {
+        payload = { rows: [] };
       } else if (parsed.pathname.endsWith('/tables/mining_sessions/rows') && options.method === 'GET') {
         payload = { rows: sessions };
       } else if (parsed.pathname.endsWith('/tables/mining_session_locks/rows/')) {
@@ -150,7 +153,7 @@ test('mining start creates one ad-free 24-hour zero-reward session transactional
 
   const operationsCall = calls.find(call => call.path.endsWith('/transactions/tx-mining-test/operations'));
   assert.ok(operationsCall);
-  assert.equal(operationsCall.body.operations.length, 2);
+  assert.equal(operationsCall.body.operations.length, 3);
   const [lockOperation, sessionOperation] = operationsCall.body.operations;
   assert.equal(lockOperation.action, 'create');
   assert.equal(lockOperation.tableId, 'mining_session_locks');
