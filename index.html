@@ -543,7 +543,7 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
   <p id="mineActionStatus" class="mining-disclosure" role="status" aria-live="polite">Sign in to check your secure mining status. No ads are required.</p>
   <button class="secondary" id="refreshMiningBtn" type="button" disabled>Refresh mining status</button>
   <p id="adStatus" class="mining-disclosure">Free 24-hour sessions are available after sign-in and require no ads. The server records participation only; no FUNDB tokens, points or cash rewards are credited. The separate 10-ad preview does not affect mining.</p>
-  <div class="mining-progress"><div class="progress"><div class="bar" id="progress"></div></div><div class="progress-labels"><span>Session progress</span><span>0%</span></div></div>
+  <div class="mining-progress"><div class="progress"><div class="bar" id="progress"></div></div><div class="progress-labels"><span>Session progress</span><span id="miningProgressPercent">0%</span></div></div>
 </div>
 <div class="dashboard-metrics">
   <div class="metric-card"><span class="metric-icon">◷</span><span class="eyebrow">TODAY</span><strong id="today">0.00</strong><small>FUNDB preview</small></div>
@@ -965,6 +965,7 @@ const updateMiningClock = () => {
   if (byId('miningStatusBadge')) byId('miningStatusBadge').textContent = remaining ? '● MINING ACTIVE' : (miningSignedIn && miningStatusReady ? '● MINING READY' : '● MINING LOCKED');
   if (byId('miningRingStatus')) byId('miningRingStatus').textContent = remaining ? 'Session active · no ads required' : (miningSignedIn && miningStatusReady ? 'Mining not active' : 'Sign in to view status');
   ['progress','progress2'].forEach(id => { if (byId(id)) byId(id).style.width = progress + '%'; });
+  if (byId('miningProgressPercent')) byId('miningProgressPercent').textContent = progress.toFixed(1) + '%';
   const button = byId('mineBtn');
   if (button) {
     button.disabled = !miningSignedIn || !miningStatusReady || miningRequestBusy || Boolean(remaining);
