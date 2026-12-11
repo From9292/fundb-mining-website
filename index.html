@@ -1149,7 +1149,7 @@ const syncCloudProfile = async (referralCodeOverride = '') => {
     if (byId('profileReferralCount')) byId('profileReferralCount').textContent = String(result.profile.totalReferrals ?? 0);
     byId('cloudReferralStatus').textContent = result.profile.referralLinked ? 'Referral status: Linked to an inviter.' : (referralCode ? 'Referral status: invitation code received, but no matching inviter was saved. Check the code and try again.' : 'Referral status: No inviter linked to this account.');
     if (referralCode && result.profile.referralLinked) { try { sessionStorage.removeItem(REFERRAL_SESSION_KEY); } catch (_) {} }
-    cloudStatus.textContent = 'Saved cloud profile loaded. Reward earning is not enabled yet.';
+    cloudStatus.textContent = 'Saved cloud profile loaded. Your server-verified mining ledger appears in the mining dashboard.';
     await loadTransactionHistory();
   } catch (err) {
     byId('refCode').textContent = 'Code unavailable';
