@@ -6,6 +6,9 @@ const {
   SESSION_SECONDS,
   SESSION_REWARD_MICRO,
   ILLUSTRATIVE_USD_PER_TOKEN,
+  MINING_CLAIM_EVENT,
+  LEDGER_COLUMNS,
+  AUDIT_COLUMNS,
   calculateSessionAccrual,
   validateColumnContract
 } = require('../reward-ledger');
@@ -14,6 +17,14 @@ test('reward schedule is exactly 3 tFUNDB per 86,400 seconds', () => {
   assert.equal(SESSION_SECONDS, 86400);
   assert.equal(SESSION_REWARD_MICRO, 3000000);
   assert.equal(ILLUSTRATIVE_USD_PER_TOKEN, 0.60);
+  assert.equal(MINING_CLAIM_EVENT, 'SESSION_CLAIM');
+  assert.deepEqual(LEDGER_COLUMNS, {
+    userId: 'string', testnetBalance: 'double', sessionStartTime: 'datetime',
+    sessionEndTime: 'datetime', totalQualifiedCycles: 'integer', lastClaimAt: 'datetime'
+  });
+  assert.deepEqual(AUDIT_COLUMNS, {
+    userId: 'string', eventType: 'string', amount: 'double', timestamp: 'datetime'
+  });
 });
 
 test('accrual is zero at session start and rejects a future start', () => {
