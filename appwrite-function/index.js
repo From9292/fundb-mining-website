@@ -616,6 +616,20 @@ module.exports = async ({ req, res, log, error }) => {
       const startTime = new Date(nowMs).toISOString();
       const endTime = new Date(nowMs + 24 * 60 * 60 * 1000).toISOString();
 
+      // Read the existing server ledger before starting. The client never
+      // supplies a balance, cycle count, or session timestamp.
+      const rewardTables = await loadRewardTables(adminHeaders);
+      const existingLedger = await findUserLedger(rewardTables.ledgerPath, user.$id, adminHeaders);
+      const currentBalance = existingLedger ? Number(existingLedger.testnetBalance || 0) : 0;
+      const currentCycles = existingLedger ? Number(existingLedger.totalQualifiedCycles || 0) : 0;
+      if (!Number.isFinite(currentBalance) || currentBalance < 0 ||
+          !Number.isInteger(currentCycles) || currentCycles < 0) {
+        const err = new Error('The existing FundB reward ledger contains invalid values. Mining start is paused to protect the balance.');
+        err.statusCode = 409;
+        err.type = 'invalid_reward_ledger_values';
+        throw err;
+      }
+
       // Check existing session history first. Only the verified account ID is used.
       const existingQuery = [
         { method: 'equal', attribute: 'user_id', values: [user.$id] },
@@ -645,7 +659,6 @@ module.exports = async ({ req, res, log, error }) => {
       // Never begin a new cycle while an earlier completed session is unclaimed.
       // A deterministic audit-row ID is the durable, transactionally-created
       // claim marker; no extra column or mutation to mining_sessions is needed.
-      const rewardTables = await loadRewardTables(adminHeaders);
       const unclaimedExpired = [];
       for (const row of existingResult.rows || []) {
         if (String(row.status || '').toLowerCase() !== 'active') continue;
@@ -738,6 +751,33 @@ module.exports = async ({ req, res, log, error }) => {
             status: 'active',
             reward_points: 0,
             duration_hours: 24
+          }
+        },
+        existingLedger ? {
+          action: 'update',
+          databaseId: DATABASE_ID,
+          tableId: rewardTables.ledgerTableId,
+          rowId: String(existingLedger.$id),
+          data: {
+            userId: user.$id,
+            testnetBalance: currentBalance,
+            totalQualifiedCycles: currentCycles,
+            sessionStartTime: startTime,
+            sessionEndTime: endTime
+          }
+        } : {
+          action: 'create',
+          databaseId: DATABASE_ID,
+          tableId: rewardTables.ledgerTableId,
+          rowId: deterministicRowId('fundb-user-ledger', user.$id),
+          data: {
+            userId: user.$id,
+            testnetBalance: 0,
+            totalQualifiedCycles: 0,
+            sessionStartTime: startTime,
+            sessionEndTime: endTime,
+            adCompletionsToday: 0,
+            consecutiveDays: 0
           }
         }
       ];
