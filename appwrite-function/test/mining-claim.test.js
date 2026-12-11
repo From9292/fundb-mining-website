@@ -52,6 +52,8 @@ function installMock({ sessions, ledger, auditExists = false, schemaValid = true
           { key: 'sessionStartTime', type: 'datetime' },
           { key: 'sessionEndTime', type: 'datetime' },
           { key: 'totalQualifiedCycles', type: 'integer' },
+          { key: 'adCompletionsToday', type: 'integer' },
+          { key: 'consecutiveDays', type: 'integer' },
           { key: 'lastClaimAt', type: 'datetime' }
         ] };
       } else if (path.endsWith('/tables/mining_audit_internal') && method === 'GET') {
