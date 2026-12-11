@@ -7,13 +7,13 @@ on:
       - feat/fundb-reward-ledger-ui
     paths:
       - "appwrite-function/**"
-      - ".github/workflows/fundb-rewards-api-tests.yml"
+      - ".github/workflows/fundb-reward-ledger-api-integration-tests.yml"
   push:
     branches:
       - feat/fundb-reward-ledger-ui-api-integration
     paths:
       - "appwrite-function/**"
-      - ".github/workflows/fundb-rewards-api-tests.yml"
+      - ".github/workflows/fundb-reward-ledger-api-integration-tests.yml"
 
 permissions:
   contents: read
