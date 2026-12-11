@@ -507,7 +507,7 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
   </button>
 </div>
 <div class="mining-command-card">
-  <div class="mining-card-top"><div><span class="eyebrow">FUNDB MINING</span><h2>Your mining session</h2></div><span class="status-lock">● MINING LOCKED</span></div>
+  <div class="mining-card-top"><div><span class="eyebrow">FUNDB MINING</span><h2>Your mining session</h2></div><span class="status-lock" id="miningStatusBadge">● MINING LOCKED</span></div>
   <div class="mining-balance-label">YOUR FUNDB BALANCE</div>
   <div class="balance mining-main-balance" id="balance">FUNDB $0.00</div>
   <div class="unit">FUNDB · BNB Smart Chain testnet · no market price or cash value</div>
@@ -537,7 +537,7 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
   <circle cx="47" cy="82" r="3" fill="#f4dc9c"/><circle cx="314" cy="77" r="3" fill="#72e0b2"/>
   <path d="M180 10v12M180 134v12M111 78h12M237 78h12" stroke="#e8c875" stroke-width="1" opacity=".5"/>
 </svg>
-<div class="mining-ring-wrap"><div class="mining-ring"><span class="ring-caption">FREE 24-HOUR SESSION</span><strong id="timeLeft" class="timer">24:00:00</strong><small>Mining not active</small></div></div>
+<div class="mining-ring-wrap"><div class="mining-ring"><span class="ring-caption">FREE 24-HOUR SESSION</span><strong id="timeLeft" class="timer">24:00:00</strong><small id="miningRingStatus">Mining not active</small></div></div>
   <div class="mining-state-row"><span id="mineStatus">Mining is locked</span><span class="pill">PREVIEW MODE</span></div>
   <button class="mine-primary" id="mineBtn" type="button" disabled aria-disabled="true">Sign in to check mining status</button>
   <p id="mineActionStatus" class="mining-disclosure" role="status" aria-live="polite">Sign in to check your secure mining status. No ads are required.</p>
@@ -962,6 +962,8 @@ const updateMiningClock = () => {
   if (byId('timeLeft2')) byId('timeLeft2').textContent = remaining ? clock : '24:00:00';
   if (byId('sessionLabel')) byId('sessionLabel').textContent = remaining ? 'Free session active · no ads required' : (miningSignedIn ? 'Ready for a free 24-hour session' : 'Sign in to start mining');
   if (byId('mineStatus')) byId('mineStatus').textContent = remaining ? 'Free mining session active' : (miningSignedIn ? 'Ready to start · no ads required' : 'Mining is locked');
+  if (byId('miningStatusBadge')) byId('miningStatusBadge').textContent = remaining ? '● MINING ACTIVE' : (miningSignedIn && miningStatusReady ? '● MINING READY' : '● MINING LOCKED');
+  if (byId('miningRingStatus')) byId('miningRingStatus').textContent = remaining ? 'Session active · no ads required' : (miningSignedIn && miningStatusReady ? 'Mining not active' : 'Sign in to view status');
   ['progress','progress2'].forEach(id => { if (byId(id)) byId(id).style.width = progress + '%'; });
   const button = byId('mineBtn');
   if (button) {
