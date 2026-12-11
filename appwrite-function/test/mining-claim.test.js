@@ -10,7 +10,8 @@ const originalRequest = https.request;
 const envNames = [
   'APPWRITE_FUNCTION_PROJECT_ID',
   'APPWRITE_FUNCTION_API_ENDPOINT',
-  'FUNDB_DATABASE_ID'
+  'FUNDB_DATABASE_ID',
+  'FUNDB_ALLOWED_ORIGIN'
 ];
 const originalEnv = Object.fromEntries(envNames.map(name => [name, process.env[name]]));
 
@@ -348,6 +349,19 @@ test('current reward-ledger branch preview receives exact-origin CORS preflight 
   assert.equal(res.statusCode, 204);
   assert.equal(res.headers['Access-Control-Allow-Origin'], origin);
   assert.equal(res.headers['Access-Control-Allow-Methods'], 'POST, OPTIONS');
+});
+
+test('staging preview remains allowed when an explicit origin override is configured', async () => {
+  process.env.FUNDB_ALLOWED_ORIGIN = 'https://another-approved.example';
+  const stagingOrigin = 'https://feat-fundb-reward-ledger-ui-l75q.fundb-mining-website.pages.dev';
+  const stagingRes = await invoke({}, stagingOrigin, 'OPTIONS');
+  assert.equal(stagingRes.statusCode, 204);
+  assert.equal(stagingRes.headers['Access-Control-Allow-Origin'], stagingOrigin);
+
+  const unrelatedOrigin = 'https://untrusted.example';
+  const unrelatedRes = await invoke({}, unrelatedOrigin, 'OPTIONS');
+  assert.equal(unrelatedRes.statusCode, 403);
+  assert.equal(unrelatedRes.headers['Access-Control-Allow-Origin'], undefined);
 });
 
 test.after(() => {
