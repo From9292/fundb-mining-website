@@ -13,7 +13,7 @@ const envNames = [
 ];
 const originalEnv = Object.fromEntries(envNames.map(name => [name, process.env[name]]));
 
-function installMock({ sessions = [], lock = null } = {}) {
+function installMock({ sessions = [], lock = null, auditClaimed = false } = {}) {
   const calls = [];
   https.request = (url, options, callback) => {
     const request = new EventEmitter();
@@ -47,6 +47,9 @@ function installMock({ sessions = [], lock = null } = {}) {
         ] };
       } else if (parsed.pathname.endsWith('/tables/users_ledger_internal/rows') && options.method === 'GET') {
         payload = { rows: [] };
+      } else if (parsed.pathname.includes('/tables/mining_audit_internal/rows/') && options.method === 'GET') {
+        if (auditClaimed) payload = { $id: parsed.pathname.split('/').pop(), eventType: 'SESSION_CLAIM' };
+        else { statusCode = 404; payload = { type: 'row_not_found', message: 'Row not found' }; }
       } else if (parsed.pathname.endsWith('/tables/mining_sessions/rows') && options.method === 'GET') {
         payload = { rows: sessions };
       } else if (parsed.pathname.endsWith('/tables/mining_session_locks/rows/')) {
@@ -226,6 +229,29 @@ test('mining start reuses an expired lock row instead of creating a duplicate lo
   assert.equal(operationsCall.body.operations[0].action, 'update');
   assert.match(operationsCall.body.operations[0].rowId, /^[a-f0-9]{36}$/);
   assert.equal(operationsCall.body.operations[1].action, 'create');
+});
+
+test('mining start blocks a completed session until its claim audit marker exists', async () => {
+  process.env.APPWRITE_FUNCTION_PROJECT_ID = 'fundb-ci-test-project';
+  process.env.APPWRITE_FUNCTION_API_ENDPOINT = 'https://nyc.cloud.appwrite.io/v1';
+  process.env.FUNDB_DATABASE_ID = 'fundB_database';
+  process.env.FUNDB_MINING_LOCKS_TABLE_ID = 'mining_session_locks';
+  const end = Date.now() - 60_000;
+  const calls = installMock({
+    sessions: [{
+      $id: 'completed-session',
+      user_id: 'verified-miner-1',
+      start_time: new Date(end - 24 * 60 * 60 * 1000).toISOString(),
+      end_time: new Date(end).toISOString(),
+      status: 'active',
+      duration_hours: 24
+    }]
+  });
+  const res = await invoke();
+  assert.equal(res.statusCode, 409);
+  assert.equal(res.payload.code, 'MINING_CLAIM_REQUIRED');
+  assert.equal(res.payload.claimRequired, true);
+  assert.equal(calls.some(call => call.path.includes('/transactions')), false);
 });
 
 test.after(() => {
