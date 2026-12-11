@@ -576,6 +576,10 @@ module.exports = async ({ req, res, log, error }) => {
       try {
         rewardTables = await loadRewardTables(adminHeaders);
         ledger = await findUserLedger(rewardTables.ledgerPath, user.$id, adminHeaders);
+        const statusBalance = ledger ? Number(ledger.testnetBalance || 0) : 0;
+        if (!Number.isFinite(statusBalance) || statusBalance < 0) {
+          throw new Error('The existing FundB reward ledger contains an invalid balance.');
+        }
         rewardLedgerReady = true;
       } catch (rewardReadError) {
         log('FundB reward status unavailable; mining session status remains available: ' + JSON.stringify({
