@@ -469,6 +469,35 @@ module.exports = async ({ req, res, log, error }) => {
       }
 
       const ledger = await findUserLedger(ledgerPath, user.$id, adminHeaders);
+      const rawConsecutiveDays = ledger ? Number(ledger.consecutiveDays ?? 0) : 0;
+      if (!Number.isInteger(rawConsecutiveDays) || rawConsecutiveDays < 0) {
+        const err = new Error('The existing FundB mining streak value is invalid.');
+        err.statusCode = 409;
+        err.type = 'invalid_mining_streak';
+        throw err;
+      }
+      let streakResult;
+      try {
+        const { completeMainMiningCycle } = require('./mining-rules');
+        streakResult = completeMainMiningCycle({
+          consecutiveDays: rawConsecutiveDays,
+          lastClaimAt: ledger ? (ledger.lastClaimAt || null) : null,
+          sessionStartTime: session.start_time,
+          now: new Date(nowMs)
+        });
+      } catch (streakError) {
+        const err = new Error('The existing FundB mining streak timestamps are invalid.');
+        err.statusCode = 409;
+        err.type = 'invalid_mining_streak_timestamps';
+        throw err;
+      }
+      if (!streakResult.accepted) {
+        return json(res, 409, {
+          ok: false,
+          code: 'MINING_STREAK_VALIDATION_FAILED',
+          message: 'This mining claim could not be verified against your previous server-recorded mining cycle. Please contact FundB Support.'
+        }, origin);
+      }
       const currentBalance = ledger ? Number(ledger.testnetBalance || 0) : 0;
       if (!Number.isFinite(currentBalance) || currentBalance < 0) {
         const err = new Error('The existing FundB reward ledger contains an invalid balance.');
@@ -484,7 +513,8 @@ module.exports = async ({ req, res, log, error }) => {
         testnetBalance: nextBalance,
         sessionStartTime: new Date(Date.parse(session.start_time)).toISOString(),
         sessionEndTime: new Date(Date.parse(session.end_time)).toISOString(),
-        lastClaimAt: claimedAt
+        lastClaimAt: claimedAt,
+        consecutiveDays: streakResult.consecutiveDays
       };
       const operations = [
         ledger ? {
@@ -503,7 +533,7 @@ module.exports = async ({ req, res, log, error }) => {
             sessionStartTime: new Date(Date.parse(session.start_time)).toISOString(),
             sessionEndTime: new Date(Date.parse(session.end_time)).toISOString(),
             adCompletionsToday: 0,
-            consecutiveDays: 0
+            consecutiveDays: streakResult.consecutiveDays
           }
         },
         {
@@ -551,6 +581,8 @@ module.exports = async ({ req, res, log, error }) => {
         claimedAmount: 3,
         confirmedBalance: nextBalance,
         claimedAt,
+        consecutiveDays: streakResult.consecutiveDays,
+        withdrawalStreakComplete: streakResult.withdrawalStreakComplete,
         rewardUnit: 'tFUNDB',
         transferable: false,
         network: 'BSC testnet preview'
