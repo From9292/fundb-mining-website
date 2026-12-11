@@ -747,6 +747,42 @@ module.exports = async ({ req, res, log, error }) => {
         }));
       }
 
+      // Evaluate the seven-day streak at the server-recorded start time.
+      // A missed next-session window resets the streak in the same transaction
+      // that creates the next session; a future/invalid prior claim fails closed.
+      let startStreakDecision = null;
+      if (rewardLedgerReady && existingLedger) {
+        const streakDays = Number(existingLedger.consecutiveDays ?? 0);
+        if (!Number.isInteger(streakDays) || streakDays < 0) {
+          return json(res, 409, {
+            ok: false,
+            code: 'INVALID_MINING_STREAK',
+            message: 'Your mining streak record needs review before a new session can start.'
+          }, origin);
+        }
+        try {
+          const { getSessionStartDecision } = require('./mining-rules');
+          startStreakDecision = getSessionStartDecision({
+            consecutiveDays: streakDays,
+            lastClaimAt: existingLedger.lastClaimAt || null,
+            now: new Date(nowMs)
+          });
+        } catch (_) {
+          return json(res, 409, {
+            ok: false,
+            code: 'INVALID_MINING_STREAK_TIMESTAMP',
+            message: 'Your previous mining claim timestamp could not be verified. Please contact FundB Support.'
+          }, origin);
+        }
+        if (!startStreakDecision.allowed) {
+          return json(res, 409, {
+            ok: false,
+            code: 'MINING_STREAK_TIMESTAMP_IN_FUTURE',
+            message: 'Your previous mining claim timestamp is ahead of server time. Please contact FundB Support.'
+          }, origin);
+        }
+      }
+
       // Check existing session history first. Only the verified account ID is used.
       const existingQuery = [
         { method: 'equal', attribute: 'user_id', values: [user.$id] },
@@ -849,6 +885,13 @@ module.exports = async ({ req, res, log, error }) => {
         lock_expires_at: endTime
       };
       const operations = [
+        ...(rewardLedgerReady && existingLedger && startStreakDecision && startStreakDecision.streakReset ? [{
+          action: 'update',
+          databaseId: DATABASE_ID,
+          tableId: rewardTables.ledgerTableId,
+          rowId: String(existingLedger.$id),
+          data: { consecutiveDays: 0 }
+        }] : []),
         {
           action: existingLock ? 'update' : 'create',
           databaseId: DATABASE_ID,
