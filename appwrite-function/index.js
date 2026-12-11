@@ -337,7 +337,10 @@ module.exports = async ({ req, res, log, error }) => {
         const validStart = Number.isFinite(startMs);
         const validEnd = Number.isFinite(endMs);
         const isActive = String(row.status || '').toLowerCase() === 'active' &&
-          validStart && validEnd && endMs > serverNow.getTime();
+          validStart && validEnd &&
+          startMs <= serverNow.getTime() &&
+          endMs > serverNow.getTime() &&
+          endMs - startMs === 24 * 60 * 60 * 1000;
         return {
           id: String(row.$id || ''),
           startTime: validStart ? new Date(startMs).toISOString() : null,
