@@ -13,7 +13,7 @@ const envNames = [
 ];
 const originalEnv = Object.fromEntries(envNames.map(name => [name, process.env[name]]));
 
-function installMock({ sessions = [], lock = null, auditClaimed = false } = {}) {
+function installMock({ sessions = [], lock = null, auditClaimed = false, rewardTablesUnavailable = false } = {}) {
   const calls = [];
   https.request = (url, options, callback) => {
     const request = new EventEmitter();
@@ -29,14 +29,19 @@ function installMock({ sessions = [], lock = null, auditClaimed = false } = {}) 
       } else if (parsed.pathname === '/v1/tablesdb/fundB_database/tables' && parsed.search.includes('search=mining_sessions') && options.method === 'GET') {
         payload = { tables: [{ $id: 'mining_sessions', name: 'mining_sessions' }] };
       } else if (parsed.pathname === '/v1/tablesdb/fundB_database/tables' && parsed.search.includes('search=users_ledger') && options.method === 'GET') {
-        payload = { tables: [{ $id: 'users_ledger_internal', name: 'users_ledger' }] };
+        if (rewardTablesUnavailable) {
+          statusCode = 404;
+          payload = { type: 'table_not_found', message: 'Optional reward table unavailable' };
+        } else {
+          payload = { tables: [{ $id: 'users_ledger_internal', name: 'users_ledger' }] };
+        }
       } else if (parsed.pathname === '/v1/tablesdb/fundB_database/tables' && parsed.search.includes('search=mining_audit_log') && options.method === 'GET') {
         payload = { tables: [{ $id: 'mining_audit_internal', name: 'mining_audit_log' }] };
       } else if (parsed.pathname.endsWith('/tables/users_ledger_internal') && options.method === 'GET') {
         payload = { columns: [
           { key: 'userId', type: 'string' }, { key: 'testnetBalance', type: 'double' },
           { key: 'sessionStartTime', type: 'datetime' }, { key: 'sessionEndTime', type: 'datetime' },
-          { key: 'totalQualifiedCycles', type: 'integer' }, { key: 'adCompletionsToday', type: 'integer' },
+          { key: 'adCompletionsToday', type: 'integer' },
           { key: 'consecutiveDays', type: 'integer' }, { key: 'lastClaimAt', type: 'datetime' }
         ] };
       } else if (parsed.pathname.endsWith('/tables/mining_audit_internal') && options.method === 'GET') {
@@ -159,7 +164,7 @@ test('mining start creates one ad-free 24-hour zero-reward session transactional
 
   const operationsCall = calls.find(call => call.path.endsWith('/transactions/tx-mining-test/operations'));
   assert.ok(operationsCall);
-  assert.equal(operationsCall.body.operations.length, 3);
+  assert.equal(operationsCall.body.operations.length, 2);
   const [lockOperation, sessionOperation] = operationsCall.body.operations;
   assert.equal(lockOperation.action, 'create');
   assert.equal(lockOperation.tableId, 'mining_session_locks');
@@ -170,15 +175,26 @@ test('mining start creates one ad-free 24-hour zero-reward session transactional
   assert.equal(sessionOperation.data.duration_hours, 24);
   assert.equal(sessionOperation.data.reward_points, 0);
   assert.equal(sessionOperation.data.status, 'active');
-  const ledgerOperation = operationsCall.body.operations[2];
-  assert.equal(ledgerOperation.action, 'create');
-  assert.equal(ledgerOperation.tableId, 'users_ledger_internal');
-  assert.equal(ledgerOperation.data.userId, 'verified-miner-1');
-  assert.equal(ledgerOperation.data.testnetBalance, 0);
-  assert.equal(ledgerOperation.data.sessionStartTime, res.payload.session.startTime);
-  assert.equal(ledgerOperation.data.sessionEndTime, res.payload.session.endTime);
   assert.equal(calls.some(call => call.path.endsWith('/transactions/tx-mining-test') && call.body && call.body.commit), true);
   assert.equal(calls.some(call => call.method === 'POST' && call.path.endsWith('/tables/mining_sessions/rows')), false);
+});
+
+test('free mining start succeeds when the optional reward ledger is unavailable', async () => {
+  process.env.APPWRITE_FUNCTION_PROJECT_ID = 'fundb-ci-test-project';
+  process.env.APPWRITE_FUNCTION_API_ENDPOINT = 'https://nyc.cloud.appwrite.io/v1';
+  process.env.FUNDB_DATABASE_ID = 'fundB_database';
+  process.env.FUNDB_MINING_LOCKS_TABLE_ID = 'mining_session_locks';
+  const calls = installMock({ rewardTablesUnavailable: true });
+  const res = await invoke();
+  assert.equal(res.statusCode, 201);
+  assert.equal(res.payload.ok, true);
+  assert.equal(res.payload.adRequired, false);
+  assert.equal(res.payload.rewardLedgerReady, false);
+  assert.equal(res.payload.rewardsEnabled, false);
+  const transaction = calls.find(call => call.path.endsWith('/transactions/tx-mining-test/operations'));
+  assert.ok(transaction);
+  assert.equal(transaction.body.operations.length, 2);
+  assert.equal(transaction.body.operations.some(operation => operation.tableId === 'users_ledger_internal'), false);
 });
 
 test('mining start rejects an already active session without creating a transaction', async () => {
