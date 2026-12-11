@@ -54,18 +54,21 @@ test('the 10-ad dashboard section is preserved as an inactive preview, not a min
   assert.doesNotMatch(html, /if\s*\([^)]*adCount[^)]*\)/i, 'the 10-ad count must never be an eligibility condition');
 });
 
-test('the authenticated API permits free mining but exposes no AdMob reward or claim actions', () => {
+test('the authenticated API permits free mining and separate test-ledger claims without AdMob rewards', () => {
   const api = read('appwrite-function/index.js');
   const allowlist = api.match(/const allowedActions = new Set\(\[([\s\S]*?)\]\);/);
   assert.ok(allowlist, 'explicit API action allowlist must remain present');
   assert.match(allowlist[1], /'miningStart'/, 'the separate ad-free mining start action must be available');
-  assert.doesNotMatch(allowlist[1], /admob|rewarded|ssv|miningClaim|claimMining/i,
-    'AdMob callbacks and reward-claim actions must remain unavailable');
+  assert.match(allowlist[1], /'miningClaim'/, 'the authenticated 24-hour test-ledger claim action must be available');
+  assert.doesNotMatch(allowlist[1], /admob|rewarded|ssv|adReward|admobReward/i,
+    'AdMob callback and ad-reward actions must remain unavailable');
   const startHandler = api.split("if (requestBody.action === 'miningStart') {")[1].split("if (requestBody.action === 'transactionHistory') {")[0];
   assert.ok(startHandler, 'free mining start handler must exist');
   assert.match(startHandler, /reward_points: 0/);
   assert.match(startHandler, /adRequired: false/);
-  assert.match(startHandler, /rewardsEnabled: false/);
+  assert.match(startHandler, /Reward tables are optional for free mining/);
+  assert.match(startHandler, /rewardsEnabled: rewardLedgerReady/);
+  assert.doesNotMatch(startHandler, /admob|rewarded|ssv/i);
 });
 
 test('mining design documents the blocking AdMob cryptocurrency/compensation policy gate', () => {
