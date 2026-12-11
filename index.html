@@ -232,7 +232,7 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
 .mining-yield-row{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:9px 0 0;padding:10px 12px;border:1px solid #8a6b343d;border-radius:12px;background:#111b18;color:#f0d58b;font-size:10px;font-weight:850}
 .mining-claim-panel{display:grid;gap:10px;margin:13px 0 0;padding:14px;border:1px solid #d2a84e;border-radius:16px;background:linear-gradient(140deg,#302513,#17251f);box-shadow:inset 0 1px #fff2}
 .mining-claim-panel>div{display:grid;gap:5px}.mining-claim-panel b{color:#ffe39a;font-size:14px}.mining-claim-panel span{color:#d1d5ce;font-size:11px;line-height:1.5}
-.mining-claim-button{min-height:50px;font-size:14px}
+.mining-claim-button{min-height:50px;font-size:14px}#miningClaimCard[hidden]{display:none}
 .checkin-card{margin:8px 0 0;padding:9px 0 0;border:0!important;border-top:1px solid #d8bd7033!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
 .checkin-card .row{align-items:center}
 .checkin-card h2{font-size:14px;margin:3px 0}
@@ -515,7 +515,7 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
   <div class="mining-card-top"><div><span class="eyebrow">FUNDB MINING</span><h2>Your mining session</h2></div><span class="status-lock" id="miningStatusBadge">● MINING LOCKED</span></div>
   <div class="mining-balance-label">YOUR tFUNDB TEST LEDGER BALANCE</div>
   <div class="balance mining-main-balance" id="balance">0.000000 tFUNDB</div>
-  <div class="unit">tFUNDB · off-chain BSC testnet preview ledger · not a live token or transferable asset</div>
+  <div class="unit" id="miningBalanceUnit">tFUNDB · off-chain BSC testnet preview ledger · not a live token or transferable asset</div>
   <div class="mining-usd-benchmark" id="miningUsdBenchmark">≈ $0.0000 USD · illustrative target benchmark only, not a market price or cash value</div>
   <div class="mining-yield-row"><span id="sessionYield">Session Yield: +0.000000 / 3.000000 tFUNDB</span><span id="sessionCountdown">24:00:00 Remaining</span></div>
   <svg class="mining-visual" viewBox="0 0 360 160" role="img" aria-label="FundB global orbital mining illustration">
@@ -967,7 +967,7 @@ const currentMiningSession = () => miningActiveSession || miningClaimableSession
 const miningElapsedSeconds = () => {
   const startMs = Date.parse(currentMiningSession()?.startTime || '');
   const nowMs = Date.now() + miningServerOffset;
-  if (!Number.isFinite(startMs) || !miningRewardReady) return 0;
+  if (!Number.isFinite(startMs)) return 0;
   return Math.max(0, Math.min(86400, Math.floor((nowMs - startMs) / 1000)));
 };
 const miningRemainingSeconds = () => miningActiveSession
@@ -987,6 +987,9 @@ const updateMiningClock = () => {
   if (byId('balance')) byId('balance').textContent = miningRewardReady
     ? displayedBalance.toFixed(6) + ' tFUNDB'
     : 'FUNDB $0.00';
+  if (byId('miningBalanceUnit')) byId('miningBalanceUnit').textContent = miningRewardReady
+    ? 'tFUNDB · off-chain BSC testnet preview ledger · not a live token or transferable asset'
+    : 'FUNDB · BNB Smart Chain testnet preview · rewards not enabled on this API deployment';
   if (byId('miningUsdBenchmark')) byId('miningUsdBenchmark').textContent = miningRewardReady
     ? '≈ $' + (displayedBalance * 0.60).toFixed(4) + ' USD · illustrative target benchmark only ($0.60 / tFUNDB), not a market price or cash value'
     : 'Reward ledger is not enabled on this API version yet. No reward value is displayed.';
