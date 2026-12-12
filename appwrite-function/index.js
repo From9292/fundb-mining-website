@@ -1,6 +1,7 @@
 // FundB API deployment trigger: source-preserving commit to refresh the connected Appwrite VCS deployment.
 const https = require('https');
 const crypto = require('crypto');
+const { getStagingIsolationError } = require('./staging-isolation');
 const { URL } = require('url');
 
 const PROJECT_ID = process.env.APPWRITE_FUNCTION_PROJECT_ID;
@@ -342,6 +343,17 @@ module.exports = async ({ req, res, log, error }) => {
     }
     if (req.method !== 'POST') {
       return json(res, 405, { ok: false, message: 'Method not allowed.' }, origin);
+    }
+
+    // A staging function must never fall back to FundB's production database.
+    // Require a separate database and explicit table IDs before any API action.
+    const stagingIsolationError = getStagingIsolationError(process.env);
+    if (stagingIsolationError) {
+      return json(res, 503, {
+        ok: false,
+        code: 'STAGING_DATABASE_NOT_ISOLATED',
+        message: 'The staging API is disabled until its separate Appwrite database and table IDs are configured. No FundB data was changed.'
+      }, origin);
     }
 
     // Accept the authenticated user's JWT only from Appwrite's trusted request header.
