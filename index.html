@@ -971,6 +971,37 @@ const miningApi = async (action, payload = {}) => {
   }
   return result;
 };
+// Temporary owner-only, read-only schema diagnostic. Activated only by an explicit staging URL flag.
+if (new URLSearchParams(location.search).get('fundbSchemaDiagnostic') === '1') {
+  (async () => {
+    const panel = document.createElement('pre');
+    panel.id = 'fundbSchemaDiagnosticResult';
+    panel.style.cssText = 'position:fixed;z-index:99999;inset:12px;overflow:auto;padding:16px;background:#101713;color:#d9f5df;border:1px solid #b78b35;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 monospace';
+    panel.textContent = 'Checking signed-in account…';
+    document.body.append(panel);
+    try {
+      const currentUser = await account.get();
+      if (currentUser.$id !== '6aedc10ca990edcd41ee') {
+        panel.textContent = 'Access denied. This diagnostic is restricted to the project owner.';
+        return;
+      }
+      panel.textContent = 'Running read-only FundB schema diagnostic…';
+      const execution = await functions.createExecution(
+        FUNDB_FUNCTION_ID,
+        JSON.stringify({ action: 'miningSchemaDiagnostic' }),
+        false,
+        '/',
+        'POST'
+      );
+      let payload = {};
+      try { payload = execution.responseBody ? JSON.parse(execution.responseBody) : {}; }
+      catch (_) { throw new Error('The diagnostic returned an unreadable response.'); }
+      panel.textContent = 'HTTP ' + execution.responseStatusCode + '\n\n' + JSON.stringify(payload, null, 2);
+    } catch (diagnosticError) {
+      panel.textContent = 'Diagnostic did not complete: ' + (diagnosticError?.message || 'Unknown error');
+    }
+  })();
+}
 const formatMiningTime = seconds => {
   const value = Math.max(0, Math.floor(seconds));
   const h = Math.floor(value / 3600), m = Math.floor((value % 3600) / 60), s = value % 60;
