@@ -65,8 +65,14 @@ function miningSessionsTablePath(tableId = MINING_SESSIONS_TABLE_ID) {
 }
 const USERS_LEDGER_TABLE_NAME = process.env.FUNDB_USERS_LEDGER_TABLE_NAME || 'users_ledger';
 const MINING_AUDIT_TABLE_NAME = process.env.FUNDB_MINING_AUDIT_TABLE_NAME || 'mining_audit_log';
+// Existing Appwrite TablesDB internal IDs confirmed for FundB. Resolve by
+// exact display name first; use these exact IDs only if Appwrite's search
+// endpoint does not return the matching table (for example, search indexing
+// or display-name differences). Metadata is still fetched and schema-checked.
+const USERS_LEDGER_TABLE_ID = process.env.FUNDB_USERS_LEDGER_TABLE_ID || 'fundBusers_ledger';
+const MINING_AUDIT_TABLE_ID = process.env.FUNDB_MINING_AUDIT_TABLE_ID || 'fundBmining_audit_log';
 
-async function resolveExactTable(databaseId, tableName, adminHeaders) {
+async function resolveExactTable(databaseId, tableName, fallbackTableId, adminHeaders) {
   const result = await appwriteRequest(
     '/tablesdb/' + encodeURIComponent(databaseId) + '/tables?search=' + encodeURIComponent(tableName),
     'GET',
@@ -75,16 +81,26 @@ async function resolveExactTable(databaseId, tableName, adminHeaders) {
   const matches = (result.tables || []).filter(table =>
     String(table.name || '').trim().toLowerCase() === tableName.toLowerCase()
   );
-  if (matches.length !== 1) {
-    const err = new Error(matches.length
-      ? 'More than one table is named ' + tableName + '.'
-      : 'The existing ' + tableName + ' table was not found.');
-    err.statusCode = matches.length ? 409 : 404;
-    err.type = matches.length ? 'duplicate_reward_table' : 'reward_table_not_found';
+  if (matches.length > 1) {
+    const err = new Error('More than one table is named ' + tableName + '.');
+    err.statusCode = 409;
+    err.type = 'duplicate_reward_table';
     throw err;
   }
-  const tableId = String(matches[0].$id || matches[0].id || '').trim();
-  if (!tableId) throw new Error('Appwrite returned a reward table without an internal ID.');
+  let tableId = matches.length === 1
+    ? String(matches[0].$id || matches[0].id || '').trim()
+    : '';
+  if (!tableId && fallbackTableId) {
+    // A direct read is safe: it cannot create, rename, or alter a table.
+    // The required-column contract below prevents using an unrelated table.
+    tableId = fallbackTableId;
+  }
+  if (!tableId) {
+    const err = new Error('The existing ' + tableName + ' table was not found.');
+    err.statusCode = 404;
+    err.type = 'reward_table_not_found';
+    throw err;
+  }
   const metadata = await appwriteRequest(
     '/tablesdb/' + encodeURIComponent(databaseId) + '/tables/' + encodeURIComponent(tableId),
     'GET',
@@ -105,8 +121,8 @@ function deterministicRowId(prefix, value) {
 async function loadRewardTables(adminHeaders) {
   const reward = require('./reward-ledger');
   const [ledger, audit] = await Promise.all([
-    resolveExactTable(DATABASE_ID, USERS_LEDGER_TABLE_NAME, adminHeaders),
-    resolveExactTable(DATABASE_ID, MINING_AUDIT_TABLE_NAME, adminHeaders)
+    resolveExactTable(DATABASE_ID, USERS_LEDGER_TABLE_NAME, USERS_LEDGER_TABLE_ID, adminHeaders),
+    resolveExactTable(DATABASE_ID, MINING_AUDIT_TABLE_NAME, MINING_AUDIT_TABLE_ID, adminHeaders)
   ]);
   reward.validateColumnContract(ledger.metadata, reward.LEDGER_COLUMNS);
   reward.validateColumnContract(audit.metadata, reward.AUDIT_COLUMNS);
