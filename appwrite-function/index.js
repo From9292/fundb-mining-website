@@ -25,8 +25,12 @@ const ALLOWED_ORIGINS = new Set(
     .split(',')
     .map(origin => origin.trim())
     .filter(Boolean)
-    .concat('https://8886aaf2.fundb-mining-website.pages.dev')
 );
+
+function isAllowedOrigin(origin) {
+  return ALLOWED_ORIGINS.has(origin) ||
+    /^https:\/\/[a-z0-9-]+\.fundb-mining-website\.pages\.dev$/i.test(String(origin || ''));
+}
 
 function responseHeaders(origin) {
   const headers = {
@@ -39,7 +43,7 @@ function responseHeaders(origin) {
   };
   // When an origin is configured, only echo that exact trusted website origin.
   // Do not advertise the trusted origin to unrelated browser origins.
-  if (ALLOWED_ORIGINS.has(origin)) {
+  if (isAllowedOrigin(origin)) {
     headers['Access-Control-Allow-Origin'] = origin;
   }
   return headers;
@@ -134,7 +138,7 @@ module.exports = async ({ req, res, log, error }) => {
     const origin = req.headers.origin || '';
     // Reject browser-originated requests from sites outside the exact allowlist.
     // Requests without an Origin header (server-to-server/Appwrite execution) remain supported.
-    if (origin && !ALLOWED_ORIGINS.has(origin)) {
+    if (origin && !isAllowedOrigin(origin)) {
       return json(res, 403, { ok: false, message: 'This website origin is not allowed to access FundB.' }, origin);
     }
     if (req.method === 'OPTIONS') {
