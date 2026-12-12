@@ -195,7 +195,8 @@ module.exports = async ({ req, res, log, error }) => {
       'myMissionSubmissions',
       'adminMissionQueue',
       'reviewMissionSubmission',
-      'deviceRegister'
+      'deviceRegister',
+      'miningSchemaDiagnostic'
     ]);
     if (requestBody.action !== undefined &&
         (typeof requestBody.action !== 'string' || !allowedActions.has(requestBody.action))) {
@@ -205,6 +206,121 @@ module.exports = async ({ req, res, log, error }) => {
         message: 'This FundB action is not available.'
       }, origin);
     }
+    if (requestBody.action === 'miningSchemaDiagnostic') {
+      // Read-only schema inspection. Never reads row contents or mutates Appwrite.
+      const schemaHeaders = {
+        'X-Appwrite-Project': PROJECT_ID,
+        'X-Appwrite-Key': functionKey
+      };
+      const targets = [
+        { key: 'users_ledger', aliases: ['fundBusers_ledger', 'users_ledger'] },
+        { key: 'mining_audit_log', aliases: ['fundBmining_audit_log', 'mining_audit_log'] },
+        { key: 'withdrawal_requests', aliases: ['withdrawal_requests', 'fundB withdrawal'] },
+        { key: 'mining_sessions', aliases: ['mining_sessions'] }
+      ];
+      const normalize = value => String(value || '').trim().toLowerCase();
+      const diagnostics = [];
+      for (const target of targets) {
+        const matchesById = new Map();
+        for (const alias of target.aliases) {
+          try {
+            const listed = await appwriteRequest(
+              '/tablesdb/' + encodeURIComponent(DATABASE_ID) +
+                '/tables?search=' + encodeURIComponent(alias) + '&limit=100',
+              'GET',
+              schemaHeaders
+            );
+            for (const table of listed.tables || []) {
+              const tableId = String(table.$id || table.id || '');
+              const tableName = String(table.name || '');
+              if (tableId && target.aliases.some(value =>
+                normalize(value) === normalize(tableId) || normalize(value) === normalize(tableName)
+              )) {
+                matchesById.set(tableId, { tableId, tableName });
+              }
+            }
+          } catch (lookupError) {
+            diagnostics.push({
+              target: target.key,
+              status: 'lookup_unavailable',
+              httpStatus: Number(lookupError && lookupError.statusCode) || null,
+              errorType: lookupError && lookupError.type ? String(lookupError.type).slice(0, 80) : null
+            });
+            break;
+          }
+        }
+        if (diagnostics.some(item => item.target === target.key && item.status === 'lookup_unavailable')) continue;
+        if (matchesById.size === 0) {
+          diagnostics.push({ target: target.key, status: 'not_found' });
+          continue;
+        }
+        if (matchesById.size > 1) {
+          diagnostics.push({
+            target: target.key,
+            status: 'ambiguous',
+            matches: Array.from(matchesById.values())
+          });
+          continue;
+        }
+        const match = Array.from(matchesById.values())[0];
+        const basePath = '/tablesdb/' + encodeURIComponent(DATABASE_ID) +
+          '/tables/' + encodeURIComponent(match.tableId);
+        try {
+          const [table, columnList, indexList] = await Promise.all([
+            appwriteRequest(basePath, 'GET', schemaHeaders),
+            appwriteRequest(basePath + '/columns?limit=100', 'GET', schemaHeaders),
+            appwriteRequest(basePath + '/indexes?limit=100', 'GET', schemaHeaders)
+          ]);
+          const safeFields = ['key', 'type', 'required', 'array', 'size', 'default',
+            'min', 'max', 'elements', 'status', 'format', 'relatedTable',
+            'relatedColumn', 'onDelete', 'filters', 'orders'];
+          const columns = (columnList.columns || []).map(column => {
+            const safe = {};
+            for (const field of safeFields) {
+              if (column[field] !== undefined) safe[field] = column[field];
+            }
+            return safe;
+          });
+          const indexes = (indexList.indexes || []).map(index => ({
+            key: index.key,
+            type: index.type,
+            status: index.status,
+            columns: index.columns,
+            orders: index.orders
+          }));
+          diagnostics.push({
+            target: target.key,
+            status: 'ok',
+            table: {
+              id: table.$id || match.tableId,
+              name: table.name || match.tableName,
+              enabled: table.enabled,
+              rowSecurity: table.rowSecurity
+            },
+            columns,
+            indexes
+          });
+        } catch (schemaError) {
+          diagnostics.push({
+            target: target.key,
+            status: 'schema_unavailable',
+            httpStatus: Number(schemaError && schemaError.statusCode) || null,
+            errorType: schemaError && schemaError.type ? String(schemaError.type).slice(0, 80) : null
+          });
+        }
+      }
+      log('Read-only mining schema diagnostic completed: ' + JSON.stringify({
+        databaseId: DATABASE_ID,
+        targets: diagnostics.map(item => ({ target: item.target, status: item.status }))
+      }));
+      return json(res, 200, {
+        ok: true,
+        readOnly: true,
+        databaseId: DATABASE_ID,
+        diagnostics
+      }, origin);
+    }
+
     if (requestBody.action === 'deviceRegister') {
       // A browser-generated random installation token is HMACed on the server.
       // Only the digest is stored; no browser fingerprint, IP address, or raw token.
