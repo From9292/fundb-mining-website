@@ -1307,7 +1307,14 @@ const fundBMiningUI = (() => {
  async function call(action){
   const ex=await functions.createExecution(FUNDB_FUNCTION_ID,JSON.stringify({action}),false,'/','POST');
   let data={};try{data=ex.responseBody?JSON.parse(ex.responseBody):{};}catch(_){throw new Error('Unreadable mining response.');}
-  if(ex.responseStatusCode<200||ex.responseStatusCode>=300||!data.ok)throw new Error(data.message||'Mining service unavailable.');
+  if(ex.responseStatusCode<200||ex.responseStatusCode>=300||!data.ok){
+   let message=data.message||'Mining service unavailable.';
+   if(data.code==='DUPLICATE_ACTIVE_SESSIONS'&&Array.isArray(data.diagnostics?.activeSessions)){
+    const rows=data.diagnostics.activeSessions.map(row=>'ID: '+(row.id||'unavailable')+' · status: '+(row.status||'unknown')+' · start: '+(row.startTime||'missing')+' · end: '+(row.endTime||'missing')+' · created: '+(row.createdAt||'unknown')).join(' | ');
+    message+=' Recovery details — ledger '+(data.diagnostics.ledgerFound?'found':'missing')+'; balance: '+(data.diagnostics.ledgerBalance??'unknown')+' tFUNDB; last claim: '+(data.diagnostics.lastClaimAt||'missing')+'. '+rows;
+   }
+   throw new Error(message);
+  }
   return data;
  }
  function paint(){
