@@ -36,6 +36,20 @@ Optional environment variables:
 
 Appwrite automatically provides `APPWRITE_FUNCTION_PROJECT_ID`, the ephemeral key in `x-appwrite-key`, and the authenticated user's JWT in `x-appwrite-user-jwt`. Do not put API keys, passwords, or JWTs in GitHub.
 
+## Mining schema diagnostic (read-only, staging verification)
+
+The authenticated `miningSchemaDiagnostic` action inspects only schema metadata for the four known mining-related tables in the configured database: `fundBusers_ledger`, `fundBmining_audit_log`, `withdrawal_requests` (including the known display name `fundB withdrawal`), and `mining_sessions`.
+
+Request body:
+
+```json
+{ "action": "miningSchemaDiagnostic" }
+```
+
+It uses the already-verified Appwrite account and the existing function key. It lists matching tables and reads table, column, and index metadata only. It never reads row contents, creates or updates tables, changes permissions, or issues rewards. The result reports each target as `ok`, `not_found`, `ambiguous`, `lookup_unavailable`, or `schema_unavailable`. A missing/insufficient `tables.read` scope will prevent complete inspection; do not broaden permissions blindly.
+
+Test this action only on the existing **FundB Rewards API** deployment after deploying this staging source. Use an authenticated session and the same request authentication method used by the existing successful execution. Do not deploy this staging commit to production. This diagnostic does not enable mining, claims, rewards, or withdrawals.
+
 ## Transaction history (read-only)
 
 The website's transaction-history refresh calls the authenticated `transactionHistory` action. The function searches the configured `fundB_database` for exactly one table whose display name is **FundB Transactions**, then uses the internal table ID returned by Appwrite. It does not assume that the display name and internal ID are the same. The function verifies the signed-in user and returns only rows whose `userId` matches that verified account, newest first, up to 50 rows. An empty table correctly returns an empty history. If the table is missing or duplicated, the request fails closed and reads no ledger rows. This action is read-only: it does not create ledger rows or enable rewards, deposits, transfers, or withdrawals.
