@@ -28,7 +28,7 @@ test('mining start creates a 24-hour session and atomically stages ledger, sessi
   const ops = store.calls.find(c=>c.path.endsWith('/operations')).body.operations;
   assert.equal(ops.length, 3);
   assert.deepEqual(ops.map(x=>x.action), ['create','create','create']);
-  assert.ok(store.calls.some(call => call.path.includes('/tables/mining_audit_log/rows?')),
+  assert.ok(ops.some(operation => operation.tableId === 'mining_audit_log'),
     'audit writes must target the internal Appwrite table ID');
 });
 test('status never invents an active session', async () => {
