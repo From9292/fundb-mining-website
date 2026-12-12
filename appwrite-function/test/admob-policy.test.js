@@ -54,8 +54,18 @@ test('the authenticated FundB API does not expose AdMob reward or callback actio
   const api = read('appwrite-function/index.js');
   const allowlist = api.match(/const allowedActions = new Set\(\[([\s\S]*?)\]\);/);
   assert.ok(allowlist, 'explicit API action allowlist must remain present');
-  assert.doesNotMatch(allowlist[1], /admob|rewarded|ssv|miningStart|claimMining/i,
-    'AdMob callback and mining-credit actions must not be added to the user-JWT API');
+  assert.doesNotMatch(allowlist[1], /admob|rewarded|ssv|claimMining/i,
+    'AdMob callback actions must not be added to the user-JWT API');
+  for (const action of ["miningStart", "miningStatus", "miningClaim"]) {
+    assert.match(allowlist[1], new RegExp("'" + action + "'"),
+      action + " must use the authenticated server-side mining API");
+  }
+  const mining = read('appwrite-function/mining-api.js');
+  assert.match(mining, /userId, request, databaseId, headers, tableIds/);
+  assert.match(mining, /transactions/);
+  assert.match(mining, /SESSION_CLAIM/);
+  assert.doesNotMatch(mining, /admob|rewarded|ssv/i,
+    'mining credits must not depend on advertising callbacks');
 });
 
 test('mining design documents the blocking AdMob cryptocurrency/compensation policy gate', () => {
