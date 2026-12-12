@@ -360,7 +360,8 @@ module.exports = async ({ req, res, log, error }) => {
       'miningStatus',
       'miningStart',
       'miningClaim',
-      'weeklyWithdrawalRequest'
+      'weeklyWithdrawalRequest',
+      'reviewWeeklyWithdrawal'
     ]);
     if (requestBody.action !== undefined &&
         (typeof requestBody.action !== 'string' || !allowedActions.has(requestBody.action))) {
@@ -686,6 +687,129 @@ module.exports = async ({ req, res, log, error }) => {
         transferable: false,
         network: 'BSC testnet preview',
         message: 'Your testnet withdrawal request is recorded for review. No blockchain transfer has been made.'
+      }, origin);
+    }
+
+    if (requestBody.action === 'reviewWeeklyWithdrawal') {
+      const adminIds = (process.env.FUNDB_ADMIN_USER_IDS || '')
+        .split(',')
+        .map(value => value.trim())
+        .filter(Boolean);
+      if (!adminIds.includes(user.$id)) {
+        return json(res, 403, {
+          ok: false,
+          code: 'ADMIN_ONLY',
+          message: 'This action is restricted to authorized FundB reviewers.'
+        }, origin);
+      }
+      const requestId = String(requestBody.requestId || '').trim();
+      const decision = String(requestBody.decision || '').trim().toLowerCase();
+      const reason = String(requestBody.rejectionReason || '').trim();
+      if (!/^[A-Za-z0-9_-]{1,36}$/.test(requestId) ||
+          decision !== 'reject' || !reason || reason.length > 500) {
+        return json(res, 400, {
+          ok: false,
+          code: 'INVALID_WITHDRAWAL_REVIEW',
+          message: 'Only rejection with a reason (up to 500 characters) is enabled. Blockchain approval is not available in testnet preview.'
+        }, origin);
+      }
+      const adminHeaders = {
+        'X-Appwrite-Project': PROJECT_ID,
+        'X-Appwrite-Key': functionKey
+      };
+      const withdrawal = await resolveExactTable(DATABASE_ID, 'fundB withdrawal', adminHeaders);
+      const withdrawalRowsPath = rewardRowPath(DATABASE_ID, withdrawal.tableId);
+      const target = await appwriteRequest(
+        withdrawalRowsPath + '/' + encodeURIComponent(requestId),
+        'GET',
+        adminHeaders
+      );
+      if (String(target.status || '').toLowerCase() !== 'pending') {
+        return json(res, 409, {
+          ok: false,
+          code: 'WITHDRAWAL_NOT_PENDING',
+          message: 'This withdrawal request is no longer pending.'
+        }, origin);
+      }
+      const refundAmount = Number(target.amount);
+      const targetUserId = String(target.userId || '');
+      if (!targetUserId || !Number.isFinite(refundAmount) || refundAmount < 21) {
+        return json(res, 409, {
+          ok: false,
+          code: 'WITHDRAWAL_RECORD_INVALID',
+          message: 'This withdrawal record cannot be safely refunded. No balance was changed.'
+        }, origin);
+      }
+      const { ledgerTableId, auditTableId, ledgerPath } = await loadRewardTables(adminHeaders);
+      const ledger = await findUserLedger(ledgerPath, targetUserId, adminHeaders);
+      if (!ledger) {
+        return json(res, 409, {
+          ok: false,
+          code: 'WITHDRAWAL_LEDGER_MISSING',
+          message: 'The original mining ledger could not be found. No refund was applied.'
+        }, origin);
+      }
+      const currentBalance = Number(ledger.testnetBalance);
+      if (!Number.isFinite(currentBalance) || currentBalance < 0) {
+        return json(res, 409, {
+          ok: false,
+          code: 'WITHDRAWAL_LEDGER_INVALID',
+          message: 'The original mining balance could not be verified. No refund was applied.'
+        }, origin);
+      }
+      const nextBalance = Math.round((currentBalance + refundAmount) * 1000000) / 1000000;
+      const reviewedAt = new Date().toISOString();
+      const refundAuditId = deterministicRowId('fundb-withdrawal-refund', requestId);
+      try {
+        await runRewardTransaction([
+          {
+            action: 'update',
+            databaseId: DATABASE_ID,
+            tableId: ledgerTableId,
+            rowId: String(ledger.$id),
+            data: { testnetBalance: nextBalance }
+          },
+          {
+            action: 'update',
+            databaseId: DATABASE_ID,
+            tableId: withdrawal.tableId,
+            rowId: requestId,
+            data: { status: 'rejected' }
+          },
+          {
+            action: 'create',
+            databaseId: DATABASE_ID,
+            tableId: auditTableId,
+            rowId: refundAuditId,
+            data: {
+              userId: targetUserId,
+              eventType: 'WITHDRAWAL_REFUND',
+              amount: refundAmount,
+              txHash: '',
+              timestamp: reviewedAt
+            }
+          }
+        ], adminHeaders);
+      } catch (reviewError) {
+        if (reviewError && (reviewError.statusCode === 409 ||
+            reviewError.type === 'transaction_conflict' ||
+            reviewError.type === 'row_already_exists')) {
+          return json(res, 409, {
+            ok: false,
+            code: 'WITHDRAWAL_REVIEW_CONFLICT',
+            message: 'This request was updated at the same time. Refresh the withdrawal queue before retrying.'
+          }, origin);
+        }
+        throw reviewError;
+      }
+      return json(res, 200, {
+        ok: true,
+        requestId,
+        status: 'rejected',
+        refundedAmount: refundAmount,
+        confirmedBalance: nextBalance,
+        consecutiveDays: Number(ledger.consecutiveDays || 0),
+        message: 'The request was rejected and its reserved tFUNDB was refunded atomically. A fresh seven-day mining streak is required.'
       }, origin);
     }
 
