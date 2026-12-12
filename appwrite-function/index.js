@@ -332,21 +332,44 @@ module.exports = async ({ req, res, log, error }) => {
     }
 
     if (['miningStart', 'miningStatus', 'miningClaim'].includes(requestBody.action)) {
-      const miningResult = await handleMiningAction({
-        action: requestBody.action,
-        // Keep staging mining rows separate inside the existing shared database.
-        // The verified Appwrite identity remains user.$id; only the storage namespace changes.
-        userId: resolveMiningStorageUserId(user.$id, origin),
-        request: appwriteRequest,
-        databaseId: DATABASE_ID,
-        headers: { 'X-Appwrite-Project': PROJECT_ID, 'X-Appwrite-Key': functionKey },
-        tableIds: {
-          ledger: process.env.FUNDB_MINING_LEDGER_TABLE_ID || 'fundBusers_ledger',
-          audit: process.env.FUNDB_MINING_AUDIT_TABLE_ID || 'mining_audit_log',
-          sessions: process.env.FUNDB_MINING_SESSIONS_TABLE_ID || 'mining_sessions'
-        }
-      });
-      return json(res, 200, miningResult, origin);
+      try {
+        const miningResult = await handleMiningAction({
+          action: requestBody.action,
+          // Keep staging mining rows separate inside the existing shared database.
+          // The verified Appwrite identity remains user.$id; only the storage namespace changes.
+          userId: resolveMiningStorageUserId(user.$id, origin),
+          request: appwriteRequest,
+          databaseId: DATABASE_ID,
+          headers: { 'X-Appwrite-Project': PROJECT_ID, 'X-Appwrite-Key': functionKey },
+          tableIds: {
+            ledger: process.env.FUNDB_MINING_LEDGER_TABLE_ID || 'fundBusers_ledger',
+            audit: process.env.FUNDB_MINING_AUDIT_TABLE_ID || 'mining_audit_log',
+            sessions: process.env.FUNDB_MINING_SESSIONS_TABLE_ID || 'mining_sessions'
+          }
+        });
+        return json(res, 200, miningResult, origin);
+      } catch (miningError) {
+        // Preserve actionable policy errors for the signed-in UI, but never
+        // forward raw Appwrite/network diagnostics to the browser.
+        error('FundB mining action failed: ' + JSON.stringify({
+          action: requestBody.action,
+          code: miningError && miningError.code || null,
+          statusCode: Number(miningError && miningError.statusCode) || null,
+          type: miningError && miningError.type || null,
+          message: miningError && miningError.message || 'Unknown mining error',
+          stack: miningError && miningError.stack ? String(miningError.stack).split('\\n').slice(0, 6).join(' | ') : null
+        }));
+        const hasSafeDomainError = Boolean(miningError && miningError.code);
+        const statusCode = hasSafeDomainError && Number(miningError.statusCode) >= 400 &&
+          Number(miningError.statusCode) <= 499 ? Number(miningError.statusCode) : 503;
+        return json(res, statusCode, {
+          ok: false,
+          code: hasSafeDomainError ? miningError.code : 'MINING_SERVICE_UNAVAILABLE',
+          message: hasSafeDomainError
+            ? miningError.message
+            : 'FundB mining is temporarily unavailable. No reward or balance change was confirmed.'
+        }, origin);
+      }
     }
 
     if (requestBody.action === 'deviceRegister') {
