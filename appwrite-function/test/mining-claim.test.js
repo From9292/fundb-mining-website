@@ -11,7 +11,8 @@ const envNames = [
   'APPWRITE_FUNCTION_PROJECT_ID',
   'APPWRITE_FUNCTION_API_ENDPOINT',
   'FUNDB_DATABASE_ID',
-  'FUNDB_ALLOWED_ORIGIN'
+  'FUNDB_ALLOWED_ORIGIN',
+  'FUNDB_ADMIN_USER_IDS'
 ];
 const originalEnv = Object.fromEntries(envNames.map(name => [name, process.env[name]]));
 
@@ -21,7 +22,7 @@ function sessionIdForAudit(sessionId) {
     .digest('hex').slice(0, 36);
 }
 
-function installMock({ sessions, ledger, auditExists = false, schemaValid = true, conflict = false, withdrawalRows = [], withdrawalSchemaValid = true } = {}) {
+function installMock({ sessions, ledger, auditExists = false, schemaValid = true, conflict = false, withdrawalRows = [], withdrawalSchemaValid = true, withdrawalRequest = null } = {}) {
   const calls = [];
   let auditReadCount = 0;
   https.request = (url, options, callback) => {
@@ -77,8 +78,11 @@ function installMock({ sessions, ledger, auditExists = false, schemaValid = true
       } else if (path.endsWith('/tables/withdrawal_internal/rows') && method === 'GET') {
         payload = { rows: withdrawalRows, total: withdrawalRows.length };
       } else if (path.includes('/tables/withdrawal_internal/rows/') && method === 'GET') {
-        statusCode = 404;
-        payload = { type: 'row_not_found', message: 'Row not found' };
+        if (withdrawalRequest) payload = withdrawalRequest;
+        else {
+          statusCode = 404;
+          payload = { type: 'row_not_found', message: 'Row not found' };
+        }
       } else if (path.endsWith('/tables/mining_sessions/rows') && method === 'GET') {
         payload = { rows: sessions || [] };
       } else if (path.includes('/tables/mining_audit_internal/rows/') && method === 'GET') {
@@ -525,6 +529,60 @@ test('weekly withdrawal request blocks an existing pending request', async () =>
   }, 'https://another-approved.example');
   assert.equal(res.statusCode, 409);
   assert.equal(res.payload.code, 'WITHDRAWAL_ALREADY_PENDING');
+  assert.equal(calls.some(call => call.path.includes('/transactions')), false);
+});
+
+test('admin rejection atomically refunds a pending weekly withdrawal and audits the refund', async () => {
+  process.env.APPWRITE_FUNCTION_PROJECT_ID = 'fundb-ci-test-project';
+  process.env.APPWRITE_FUNCTION_API_ENDPOINT = 'https://nyc.cloud.appwrite.io/v1';
+  process.env.FUNDB_DATABASE_ID = 'fundB_database';
+  process.env.FUNDB_ADMIN_USER_IDS = 'verified-miner-1';
+  const calls = installMock({
+    ledger: {
+      $id: 'ledger-withdrawal',
+      userId: 'verified-miner-1',
+      testnetBalance: 4,
+      consecutiveDays: 0
+    },
+    withdrawalRequest: {
+      $id: 'withdrawal-request-1',
+      userId: 'verified-miner-1',
+      amount: 21,
+      status: 'pending'
+    }
+  });
+  const res = await invoke({
+    action: 'reviewWeeklyWithdrawal',
+    requestId: 'withdrawal-request-1',
+    decision: 'reject',
+    rejectionReason: 'Unable to verify the destination.'
+  }, 'https://another-approved.example');
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.payload.status, 'rejected');
+  assert.equal(res.payload.refundedAmount, 21);
+  assert.equal(res.payload.confirmedBalance, 25);
+  const operationsCall = calls.find(call => call.path.endsWith('/transactions/tx-claim-test/operations'));
+  assert.ok(operationsCall);
+  assert.equal(operationsCall.body.operations.length, 3);
+  assert.equal(operationsCall.body.operations[0].data.testnetBalance, 25);
+  assert.deepEqual(operationsCall.body.operations[1].data, { status: 'rejected' });
+  assert.equal(operationsCall.body.operations[2].data.eventType, 'WITHDRAWAL_REFUND');
+});
+
+test('non-admin cannot review a weekly withdrawal', async () => {
+  process.env.APPWRITE_FUNCTION_PROJECT_ID = 'fundb-ci-test-project';
+  process.env.APPWRITE_FUNCTION_API_ENDPOINT = 'https://nyc.cloud.appwrite.io/v1';
+  process.env.FUNDB_DATABASE_ID = 'fundB_database';
+  process.env.FUNDB_ADMIN_USER_IDS = 'another-admin';
+  const calls = installMock();
+  const res = await invoke({
+    action: 'reviewWeeklyWithdrawal',
+    requestId: 'withdrawal-request-1',
+    decision: 'reject',
+    rejectionReason: 'Test reason'
+  }, 'https://another-approved.example');
+  assert.equal(res.statusCode, 403);
+  assert.equal(res.payload.code, 'ADMIN_ONLY');
   assert.equal(calls.some(call => call.path.includes('/transactions')), false);
 });
 
