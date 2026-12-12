@@ -38,7 +38,7 @@ Appwrite automatically provides `APPWRITE_FUNCTION_PROJECT_ID`, the ephemeral ke
 
 ## Mining schema diagnostic (read-only, staging verification)
 
-The authenticated `miningSchemaDiagnostic` action inspects only schema metadata for the four known mining-related tables in the configured database: `fundBusers_ledger`, `fundBmining_audit_log`, `withdrawal_requests` (including the known display name `fundB withdrawal`), and `mining_sessions`.
+The authenticated `miningSchemaDiagnostic` action inspects only schema metadata for the four known mining-related tables in the configured database: `fundBusers_ledger`, `mining_audit_log` (display name `fundBmining_audit_log`), `withdrawal_requests` (including the known display name `fundB withdrawal`), and `mining_sessions`.
 
 Request body:
 
@@ -99,3 +99,8 @@ Real rewards require separate server-side transaction records, idempotency keys,
 The profile API stores a one-time `referred_by` relationship for an eligible invite code. On subsequent profile syncs, it recalculates the inviter's `total_referrals` from saved relationships, so a missed counter update can be repaired without counting the same referred account twice. Referral codes may be submitted during registration or through the account's explicit one-time “Apply an invitation code” action while the profile has no inviter. A later sign-in or ordinary profile refresh does not silently attach a stale URL code. The referred account receives a boolean `referralLinked` status; its own `totalReferrals` remains the number of people it has invited.
 
 After changing `appwrite-function/index.js`, redeploy the existing **FundB Rewards API** function from this folder in Appwrite. A Cloudflare Pages deployment does not deploy this function automatically. Keep rewards disabled until a live Appwrite execution confirms the relationship and counter behavior.
+
+
+## Staging mining data isolation
+
+Mining requests from Cloudflare Pages preview deployments under `.fundb-mining-website.pages.dev` use a storage-only identity prefix `staging:` inside the existing ledger and session tables. The authenticated Appwrite user ID remains the authorization identity; only mining row ownership is namespaced. The production root hostname `fundb-mining-website.pages.dev` retains unprefixed production rows. This avoids requiring another database or Appwrite function. The source change takes effect only after the existing **FundB Rewards API** function is redeployed from this folder; a Cloudflare Pages deployment alone does not publish it.
