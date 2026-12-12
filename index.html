@@ -575,6 +575,17 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
 <section id="wallet" hidden>
 <div class="page-hero wallet-hero"><div class="hero-copy"><span class="eyebrow">FUNDB WALLET</span><h1>Your assets, with clarity.</h1><p>A secure wallet experience is part of the roadmap.</p></div><div class="hero-mark" aria-hidden="true">◇</div></div>
 <div class="card"><span class="pill">PREVIEW ONLY</span><h2>Wallet overview</h2><div class="balance" id="walletBalance">FUNDB $0.00</div><p class="muted">No live wallet, deposit address, custody, transfer, swap or withdrawal service is enabled. Do not send funds to any address claiming to be your FundB wallet.</p></div>
+<div class="card" id="weeklyWithdrawalCard">
+  <span class="pill">STAGING · NOT ENABLED</span>
+  <h2>Weekly tFUNDB request</h2>
+  <p class="muted">The request workflow is prepared for the off-chain test ledger only. Eligibility is checked by the server: seven consecutive days of main FundB mining and at least 21 tFUNDB. A submitted request would reserve test-ledger units for review; it does not send BNB, transfer a token or create cash value.</p>
+  <label for="weeklyWithdrawalAddress">BNB Smart Chain destination address</label>
+  <input id="weeklyWithdrawalAddress" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="0x…" disabled>
+  <label for="weeklyWithdrawalAmount">tFUNDB amount (minimum 21)</label>
+  <input id="weeklyWithdrawalAmount" type="number" inputmode="decimal" min="21" step="0.000001" placeholder="21.000000" disabled>
+  <button class="secondary full" id="weeklyWithdrawalSubmitBtn" type="button" disabled>Request service not deployed</button>
+  <p id="weeklyWithdrawalStatus" class="muted" role="status" aria-live="polite">Safely disabled: the existing active Appwrite deployment does not yet contain this staging action. No request can be submitted from this page.</p>
+</div>
 <div class="card"><h2>Wallet features</h2><div class="feature-list">
 <div class="feature-row"><span class="feature-icon">↓</span><span><b>Receive</b><small>Deposit addresses are not available</small></span><span class="pill">COMING SOON</span></div>
 <div class="feature-row"><span class="feature-icon">↑</span><span><b>Send</b><small>Transfers are not available</small></span><span class="pill">COMING SOON</span></div>
@@ -906,6 +917,8 @@ const client = new Client().setEndpoint(APPWRITE_ENDPOINT).setProject(APPWRITE_P
 const account = new Account(client);
 const functions = new Functions(client);
 const FUNDB_FUNCTION_ID = 'FundBRewardsAPI';
+// Keep weekly requests disabled until the existing Appwrite function is safely released with this action.
+const FUNDB_WEEKLY_WITHDRAWAL_API_READY = false;
 const byId = id => document.getElementById(id);
 const DEVICE_INSTALLATION_KEY = 'fundb_installation_token_v1';
 const getInstallationToken = () => {
@@ -945,8 +958,8 @@ let miningClaimableSession = null;
 let miningRewardReady = false;
 let miningConfirmedBalance = 0;
 let miningTotalQualifiedCycles = 0;
-const miningApi = async action => {
-  const execution = await functions.createExecution(FUNDB_FUNCTION_ID, JSON.stringify({ action }), false, '/', 'POST');
+const miningApi = async (action, payload = {}) => {
+  const execution = await functions.createExecution(FUNDB_FUNCTION_ID, JSON.stringify({ ...payload, action }), false, '/', 'POST');
   let result = {};
   try { result = execution.responseBody ? JSON.parse(execution.responseBody) : {}; }
   catch (_) { throw new Error('The mining service returned an unreadable response.'); }
@@ -1562,6 +1575,41 @@ byId('loginBtn').addEventListener('click', async()=>{
 });
 byId('refreshCloudProfileBtn').addEventListener('click', () => syncCloudProfile());
 byId('viewTransactionsBtn').addEventListener('click', loadTransactionHistory);
+const weeklyWithdrawalButton = byId('weeklyWithdrawalSubmitBtn');
+if (weeklyWithdrawalButton) {
+  weeklyWithdrawalButton.disabled = true;
+  byId('weeklyWithdrawalAddress').disabled = true;
+  byId('weeklyWithdrawalAmount').disabled = true;
+  weeklyWithdrawalButton.addEventListener('click', async () => {
+    const statusEl = byId('weeklyWithdrawalStatus');
+    if (!FUNDB_WEEKLY_WITHDRAWAL_API_READY || !miningSignedIn) {
+      statusEl.textContent = 'This request service is not deployed to the active Appwrite function. No request was sent.';
+      return;
+    }
+    const destinationAddress = String(byId('weeklyWithdrawalAddress').value || '').trim();
+    const amount = Number(byId('weeklyWithdrawalAmount').value);
+    if (!/^0x[a-fA-F0-9]{40}$/.test(destinationAddress)) {
+      statusEl.textContent = 'Enter a valid BNB Smart Chain address.';
+      return;
+    }
+    if (!Number.isFinite(amount) || amount < 21) {
+      statusEl.textContent = 'The minimum weekly request is 21 tFUNDB.';
+      return;
+    }
+    weeklyWithdrawalButton.disabled = true;
+    statusEl.textContent = 'Sending your request for server-side eligibility checks…';
+    try {
+      const result = await miningApi('weeklyWithdrawalRequest', { destinationAddress, amount });
+      statusEl.textContent = result.message || 'Your tFUNDB test-ledger request is pending review. No blockchain transfer has occurred.';
+      byId('weeklyWithdrawalAddress').value = '';
+      byId('weeklyWithdrawalAmount').value = '';
+    } catch (err) {
+      statusEl.textContent = err?.message || 'The request could not be completed. No client-side balance change was made.';
+    } finally {
+      weeklyWithdrawalButton.disabled = !FUNDB_WEEKLY_WITHDRAWAL_API_READY || !miningSignedIn;
+    }
+  });
+}
 byId('applyReferralBtn').addEventListener('click', async () => {
   const code = String(byId('existingReferralCode').value || '').trim().toUpperCase();
   if (!isValidReferralCode(code)) { status('Enter a valid FundB invitation code (FB followed by 8 letters or numbers).', true); return; }
