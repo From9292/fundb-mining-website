@@ -327,14 +327,21 @@ jobs:
           required = [
               "function active(){return false}",
               "function accrued(){return 0}",
-              "mineBtn').disabled=true"
+              'id="mineBtn" disabled',
+              "Mining locked · preview only",
+              "const fundBMiningUI = (() =>",
+              "resolveMiningStorageUserId"
           ]
           missing = [item for item in required if item not in source]
           if missing:
               raise SystemExit("Safety check failed; missing: " + ", ".join(missing))
           if "claimBtn" in source or "claimStatus" in source:
               raise SystemExit("Obsolete daily-claim controls must not be referenced when the claim UI is absent.")
-          print("Unverified local rewards remain disabled")
+          if "setInterval(render,1000)" in source or "setInterval(render, 1000)" in source:
+              raise SystemExit("Legacy local renderer must not overwrite authenticated mining state.")
+          if "function render(){\\n // Mining state is owned exclusively" not in source:
+              raise SystemExit("Legacy local renderer must remain detached from mining controls.")
+          print("Local reward simulation remains disabled; mining UI is controlled only by authenticated Appwrite responses.")
           PY
 
       - name: Verify mining stays locked and AdSense is non-incentivized
