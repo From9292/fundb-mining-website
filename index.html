@@ -893,9 +893,6 @@ const client = new Client().setEndpoint(APPWRITE_ENDPOINT).setProject(APPWRITE_P
 const account = new Account(client);
 const functions = new Functions(client);
 const FUNDB_FUNCTION_ID = 'FundBRewardsAPI';
-// Create a short-lived JWT for the currently signed-in member and forward it
-// in the exact header verified by FundBRewardsAPI. Never accept a caller-supplied
-// user ID or JWT from page input.
 // The Client SDK forwards the currently signed-in session automatically.
 // Appwrite injects x-appwrite-user-jwt into the function execution; never
 // accept a user ID or JWT from page input or try to override Appwrite's header.
