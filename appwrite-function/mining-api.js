@@ -47,6 +47,20 @@ function stableLedgerId(userId) {
   return crypto.createHash('sha256').update('fundb-ledger:' + userId).digest('hex').slice(0, 32);
 }
 function newRowId() { return crypto.randomBytes(18).toString('hex'); }
+function deterministicSessionId(userId, timestamp) {
+  return crypto.createHash('sha256')
+    .update('fundb-session-start:' + userId + ':' + Math.floor(timestamp / DAY_MS))
+    .digest('hex').slice(0, 32);
+}
+function sessionMatchesLedger(session, ledger) {
+  if (!session || !ledger) return false;
+  const start = Date.parse(session.start_time || '');
+  const end = Date.parse(session.end_time || '');
+  return Number.isFinite(start) && Number.isFinite(end) &&
+    end - start === DAY_MS &&
+    Date.parse(ledger.sessionStartTime || '') === start &&
+    Date.parse(ledger.sessionEndTime || '') === end;
+}
 async function transact(request, headers, operations) {
   const tx = await request('/tablesdb/transactions', 'POST', headers, { ttl: 60 });
   const transactionId = tx.$id;
@@ -171,7 +185,27 @@ async function handleMiningAction({ action, userId, request, databaseId, headers
   }
 
   if (action === 'miningStart') {
-    if (activeSession) fail('SESSION_ALREADY_ACTIVE', 'Your 24-hour mining session is already active.', 409);
+    if (activeSession) {
+      // A repeated start after a lost response is idempotent only when the
+      // existing row ID, authenticated owner, exact 24-hour interval and
+      // ledger pointer all prove it is the same server-created start.
+      const existingStart = Date.parse(activeSession.start_time || '');
+      const existingEnd = Date.parse(activeSession.end_time || '');
+      if (String(activeSession.user_id || '') === userId &&
+          Number.isFinite(existingStart) && Number.isFinite(existingEnd) &&
+          deterministicSessionId(userId, existingStart) === activeSession.$id &&
+          sessionMatchesLedger(activeSession, ledger) &&
+          existingStart <= now.getTime() && existingEnd > now.getTime()) {
+        return {
+          ok: true, started: false, idempotent: true, serverTime: nowIso,
+          balance: Number(ledger.testnetBalance || 0),
+          session: { id: activeSession.$id, status: 'active',
+            startTime: activeSession.start_time, endTime: activeSession.end_time,
+            remainingMs: Math.max(0, existingEnd - now.getTime()), claimable: existingEnd <= now.getTime() }
+        };
+      }
+      fail('SESSION_ALREADY_ACTIVE', 'A different or unverifiable 24-hour mining session is already active. No new session was created.', 409);
+    }
     if (ledger && ledger.sessionEndTime) {
       const previousEnd = new Date(ledger.sessionEndTime).getTime();
       if (!Number.isFinite(previousEnd)) fail('INVALID_LEDGER_TIMESTAMP', 'The saved mining ledger timestamp is invalid; mining is paused.', 409);
@@ -186,9 +220,7 @@ async function handleMiningAction({ action, userId, request, databaseId, headers
     // Same authenticated account + UTC day yields the same session row ID.
     // Simultaneous start requests therefore contend on one unique row instead
     // of creating parallel active sessions.
-    const sessionId = crypto.createHash('sha256')
-      .update('fundb-session-start:' + userId + ':' + Math.floor(now.getTime() / DAY_MS))
-      .digest('hex').slice(0, 32);
+    const sessionId = deterministicSessionId(userId, now.getTime());
     const startTime = nowIso;
     const endTime = new Date(now.getTime() + DAY_MS).toISOString();
     const ledgerData = { sessionStartTime: startTime, sessionEndTime: endTime };
@@ -204,7 +236,36 @@ async function handleMiningAction({ action, userId, request, databaseId, headers
       data: { user_id: userId, start_time: startTime, end_time: endTime, status: 'active', reward_points: 0, duration_hours: 24 } });
     operations.push({ action: 'create', databaseId, tableId: tableIds.audit, rowId: newRowId(),
       data: { userId, eventType: 'SESSION_START', amount: 0, timestamp: nowIso } });
-    await transact(request, headers, operations);
+    try {
+      await transact(request, headers, operations);
+    } catch (writeError) {
+      // A timeout or concurrent same-day request may hide a successful commit.
+      // Read back the exact deterministic row and ledger pointer before deciding
+      // whether this request can safely return the already-created session.
+      try {
+        const [savedSessions, savedLedgers] = await Promise.all([
+          listUserRows(request, sessionsPath, headers, 'user_id', userId, [
+            { method: 'equal', attribute: 'status', values: ['active'] }
+          ]),
+          listUserRows(request, ledgerPath, headers, 'userId', userId)
+        ]);
+        const savedLedger = savedLedgers.length === 1 ? savedLedgers[0] : null;
+        const savedSession = savedSessions.length === 1 ? savedSessions[0] : null;
+        if (savedSession && savedSession.$id === sessionId &&
+            String(savedSession.user_id || '') === userId &&
+            savedSession.start_time === startTime && savedSession.end_time === endTime &&
+            sessionMatchesLedger(savedSession, savedLedger)) {
+          return { ok: true, started: false, idempotent: true, serverTime: new Date().toISOString(),
+            balance: Number(savedLedger.testnetBalance || 0),
+            session: { id: sessionId, status: 'active', startTime, endTime,
+              remainingMs: Math.max(0, Date.parse(endTime) - Date.now()), claimable: Date.now() >= Date.parse(endTime) } };
+        }
+      } catch (_) {
+        // Preserve the original transaction error. A failed readback must not
+        // be interpreted as proof that the write succeeded.
+      }
+      throw writeError;
+    }
     return { ok: true, started: true, serverTime: nowIso, balance: Number(ledger.testnetBalance || 0),
       session: { id: sessionId, status: 'active', startTime, endTime, remainingMs: DAY_MS, claimable: false } };
   }
