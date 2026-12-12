@@ -61,7 +61,7 @@ test('the authenticated FundB API does not expose AdMob reward or callback actio
       action + " must use the authenticated server-side mining API");
   }
   const mining = read('appwrite-function/mining-api.js');
-  assert.match(mining, /userId, request, databaseId, headers, tableIds/);
+  assert.match(mining, /async function handleMiningAction\\(\\{ action, userId, request, databaseId, headers, tableIds \\}\\)/);
   assert.match(mining, /transactions/);
   assert.match(mining, /SESSION_CLAIM/);
   assert.doesNotMatch(mining, /admob|rewarded|ssv/i,
