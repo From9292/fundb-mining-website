@@ -1,6 +1,7 @@
 // FundB API deployment trigger: source-preserving commit to refresh the connected Appwrite VCS deployment.
 const https = require('https');
 const crypto = require('crypto');
+const { handleMiningAction } = require('./mining-api');
 const { URL } = require('url');
 
 const PROJECT_ID = process.env.APPWRITE_FUNCTION_PROJECT_ID;
@@ -201,7 +202,10 @@ module.exports = async ({ req, res, log, error }) => {
       'adminMissionQueue',
       'reviewMissionSubmission',
       'deviceRegister',
-      'miningSchemaDiagnostic'
+      'miningSchemaDiagnostic',
+      'miningStart',
+      'miningStatus',
+      'miningClaim'
     ]);
     if (requestBody.action !== undefined &&
         (typeof requestBody.action !== 'string' || !allowedActions.has(requestBody.action))) {
@@ -324,6 +328,22 @@ module.exports = async ({ req, res, log, error }) => {
         databaseId: DATABASE_ID,
         diagnostics
       }, origin);
+    }
+
+    if (['miningStart', 'miningStatus', 'miningClaim'].includes(requestBody.action)) {
+      const miningResult = await handleMiningAction({
+        action: requestBody.action,
+        userId: user.$id,
+        request: appwriteRequest,
+        databaseId: DATABASE_ID,
+        headers: { 'X-Appwrite-Project': PROJECT_ID, 'X-Appwrite-Key': functionKey },
+        tableIds: {
+          ledger: process.env.FUNDB_MINING_LEDGER_TABLE_ID || 'fundBusers_ledger',
+          audit: process.env.FUNDB_MINING_AUDIT_TABLE_ID || 'fundBmining_audit_log',
+          sessions: process.env.FUNDB_MINING_SESSIONS_TABLE_ID || 'mining_sessions'
+        }
+      });
+      return json(res, 200, miningResult, origin);
     }
 
     if (requestBody.action === 'deviceRegister') {
