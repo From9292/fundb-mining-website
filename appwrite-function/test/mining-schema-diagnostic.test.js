@@ -15,7 +15,7 @@ delete process.env.FUNBDATAID;
 
 const targets = [
   { id: 'fundBusers_ledger', name: 'fundBusers_ledger' },
-  { id: 'fundBmining_audit_log', name: 'fundBmining_audit_log' },
+  { id: 'mining_audit_log', name: 'fundBmining_audit_log' },
   { id: 'withdrawal_requests', name: 'withdrawal_requests' },
   { id: 'mining_sessions', name: 'mining_sessions' }
 ];
@@ -128,14 +128,14 @@ test('returns schema metadata for the four mining tables without reading rows', 
 });
 
 test('reports missing tables without attempting schema reads', async () => {
-  const calls = installAppwriteMock({ missing: ['fundBmining_audit_log'] });
+  const calls = installAppwriteMock({ missing: ['mining_audit_log'] });
   delete require.cache[require.resolve('../index.js')];
   const res = await invoke();
 
   assert.equal(res.statusCode, 200);
   const audit = res.payload.diagnostics.find(item => item.target === 'mining_audit_log');
   assert.equal(audit.status, 'not_found');
-  assert.equal(calls.some(call => call.path.endsWith('/tables/fundBmining_audit_log')), false);
+  assert.equal(calls.some(call => call.path.endsWith('/tables/mining_audit_log')), false);
 });
 
 test('reports insufficient tables-read scope without exposing upstream details', async () => {
