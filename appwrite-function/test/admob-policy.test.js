@@ -74,3 +74,15 @@ test('mining design documents the blocking AdMob cryptocurrency/compensation pol
   assert.match(design, /cryptocurrency as a direct monetary item/);
   assert.match(design, /Do not configure the AdMob SSV callback to credit tFUNDB/);
 });
+
+
+test('mining API uses the verified internal audit table ID and schema columns', () => {
+  const api = read('appwrite-function/index.js');
+  const mining = read('appwrite-function/mining-api.js');
+  assert.match(api, /audit: process\.env\.FUNDB_MINING_AUDIT_TABLE_ID \|\| 'mining_audit_log'/,
+    'use the internal table ID, not the display name fundBmining_audit_log');
+  assert.match(mining, /eventType: 'SESSION_START'/);
+  assert.match(mining, /eventType: 'SESSION_CLAIM'/);
+  assert.match(mining, /timestamp: nowIso/);
+  assert.match(mining, /totalQualifiedCycles/);
+});
