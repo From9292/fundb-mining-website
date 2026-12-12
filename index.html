@@ -896,18 +896,16 @@ const FUNDB_FUNCTION_ID = 'FundBRewardsAPI';
 // Create a short-lived JWT for the currently signed-in member and forward it
 // in the exact header verified by FundBRewardsAPI. Never accept a caller-supplied
 // user ID or JWT from page input.
-const createFundBExecution = async payload => {
-  const jwtResponse = await account.createJWT();
-  if (!jwtResponse || !jwtResponse.jwt) {
-    throw new Error('Appwrite did not issue a signed-in user JWT. Please sign in again.');
-  }
-  return createFundBExecution(payload || {}),
-    false,
-    '/',
-    'POST',
-    { 'X-Appwrite-User-JWT': jwtResponse.jwt }
-  );
-};
+// The Client SDK forwards the currently signed-in session automatically.
+// Appwrite injects x-appwrite-user-jwt into the function execution; never
+// accept a user ID or JWT from page input or try to override Appwrite's header.
+const createFundBExecution = async payload => functions.createExecution(
+  FUNDB_FUNCTION_ID,
+  JSON.stringify(payload || {}),
+  false,
+  '/',
+  'POST'
+);
 const byId = id => document.getElementById(id);
 const DEVICE_INSTALLATION_KEY = 'fundb_installation_token_v1';
 const getInstallationToken = () => {
