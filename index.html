@@ -1273,6 +1273,7 @@ const runFundBMiningSchemaDiagnostic = async () => {
   if (!host || byId('fundbMiningSchemaDiagnostic')) return;
   const panel = document.createElement('details');
   panel.id = 'fundbMiningSchemaDiagnostic';
+  panel.open = true; // Show the read-only result immediately after sign-in; do not require the user to discover a collapsed panel.
   panel.style.cssText = 'margin-top:10px;padding:10px;border:1px solid #6b5423;border-radius:10px;overflow-wrap:anywhere;';
   const summary = document.createElement('summary');
   summary.textContent = 'FundB mining database schema check (read-only)';
