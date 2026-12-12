@@ -118,14 +118,42 @@ function deterministicRowId(prefix, value) {
   return crypto.createHash('sha256').update(prefix + ':' + value, 'utf8').digest('hex').slice(0, 36);
 }
 
-async function loadRewardTables(adminHeaders) {
+async function loadRewardTables(adminHeaders, log = () => {}) {
   const reward = require('./reward-ledger');
+  async function resolveWithContext(tableName, tableId) {
+    try {
+      const resolved = await resolveExactTable(DATABASE_ID, tableName, tableId, adminHeaders);
+      log('FundB reward table metadata resolved: ' + JSON.stringify({
+        table: tableName, databaseId: DATABASE_ID, tableId: resolved.tableId
+      }));
+      return resolved;
+    } catch (err) {
+      err.fundbStage = 'table_metadata_lookup';
+      err.fundbTableName = tableName;
+      err.fundbTableId = tableId;
+      throw err;
+    }
+  }
   const [ledger, audit] = await Promise.all([
-    resolveExactTable(DATABASE_ID, USERS_LEDGER_TABLE_NAME, USERS_LEDGER_TABLE_ID, adminHeaders),
-    resolveExactTable(DATABASE_ID, MINING_AUDIT_TABLE_NAME, MINING_AUDIT_TABLE_ID, adminHeaders)
+    resolveWithContext(USERS_LEDGER_TABLE_NAME, USERS_LEDGER_TABLE_ID),
+    resolveWithContext(MINING_AUDIT_TABLE_NAME, MINING_AUDIT_TABLE_ID)
   ]);
-  reward.validateColumnContract(ledger.metadata, reward.LEDGER_COLUMNS);
-  reward.validateColumnContract(audit.metadata, reward.AUDIT_COLUMNS);
+  try {
+    reward.validateColumnContract(ledger.metadata, reward.LEDGER_COLUMNS);
+  } catch (err) {
+    err.fundbStage = 'ledger_schema_validation';
+    err.fundbTableName = USERS_LEDGER_TABLE_NAME;
+    err.fundbTableId = ledger.tableId;
+    throw err;
+  }
+  try {
+    reward.validateColumnContract(audit.metadata, reward.AUDIT_COLUMNS);
+  } catch (err) {
+    err.fundbStage = 'audit_schema_validation';
+    err.fundbTableName = MINING_AUDIT_TABLE_NAME;
+    err.fundbTableId = audit.tableId;
+    throw err;
+  }
   return {
     reward,
     ledgerTableId: ledger.tableId,
@@ -136,14 +164,20 @@ async function loadRewardTables(adminHeaders) {
 }
 
 async function findUserLedger(ledgerPath, userId, adminHeaders) {
-  const result = await appwriteRequest(
-    ledgerPath + '?' + appwriteQueryString([
-      { method: 'equal', attribute: 'userId', values: [userId] },
-      { method: 'limit', values: [2] }
-    ]),
-    'GET',
-    adminHeaders
-  );
+  let result;
+  try {
+    result = await appwriteRequest(
+      ledgerPath + '?' + appwriteQueryString([
+        { method: 'equal', attribute: 'userId', values: [userId] },
+        { method: 'limit', values: [2] }
+      ]),
+      'GET',
+      adminHeaders
+    );
+  } catch (err) {
+    err.fundbStage = 'ledger_row_lookup';
+    throw err;
+  }
   const rows = result.rows || [];
   if (rows.length > 1) {
     const err = new Error('Multiple users_ledger rows exist for this account. No reward was credited.');
@@ -1020,7 +1054,7 @@ module.exports = async ({ req, res, log, error }) => {
       let ledger = null;
       let rewardLedgerReady = false;
       try {
-        rewardTables = await loadRewardTables(adminHeaders);
+        rewardTables = await loadRewardTables(adminHeaders, log);
         ledger = await findUserLedger(rewardTables.ledgerPath, user.$id, adminHeaders);
         const statusBalance = ledger ? Number(ledger.testnetBalance || 0) : 0;
         if (!Number.isFinite(statusBalance) || statusBalance < 0) {
@@ -1029,9 +1063,14 @@ module.exports = async ({ req, res, log, error }) => {
         rewardLedgerReady = true;
       } catch (rewardReadError) {
         log('FundB reward status unavailable; mining session status remains available: ' + JSON.stringify({
+          stage: rewardReadError && rewardReadError.fundbStage ? String(rewardReadError.fundbStage) : 'reward_status_read',
+          table: rewardReadError && rewardReadError.fundbTableName ? String(rewardReadError.fundbTableName) : null,
+          tableId: rewardReadError && rewardReadError.fundbTableId ? String(rewardReadError.fundbTableId) : null,
+          databaseId: DATABASE_ID,
           statusCode: Number(rewardReadError && rewardReadError.statusCode) || null,
           type: rewardReadError && rewardReadError.type ? String(rewardReadError.type).slice(0, 80) : null,
-          code: rewardReadError && rewardReadError.code ? String(rewardReadError.code).slice(0, 80) : null
+          code: rewardReadError && rewardReadError.code ? String(rewardReadError.code).slice(0, 80) : null,
+          message: rewardReadError && rewardReadError.message ? String(rewardReadError.message).replace(/[\\r\\n]+/g, ' ').slice(0, 180) : 'Unknown reward lookup error'
         }));
       }
 
