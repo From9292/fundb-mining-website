@@ -6,11 +6,12 @@ const https = require('node:https');
 const { EventEmitter } = require('node:events');
 
 const originalRequest = https.request;
-const envNames = ['APPWRITE_FUNCTION_PROJECT_ID', 'APPWRITE_FUNCTION_API_ENDPOINT', 'FUNDB_DATABASE_ID', 'FUNBDATAID'];
+const envNames = ['APPWRITE_FUNCTION_PROJECT_ID', 'APPWRITE_FUNCTION_API_ENDPOINT', 'FUNDB_DATABASE_ID', 'FUNBDATAID', 'FUNDB_SCHEMA_DIAGNOSTIC_OWNER_ID'];
 const originalEnv = Object.fromEntries(envNames.map(name => [name, process.env[name]]));
 process.env.APPWRITE_FUNCTION_PROJECT_ID = 'fundb-schema-test-project';
 process.env.APPWRITE_FUNCTION_API_ENDPOINT = 'https://nyc.cloud.appwrite.io/v1';
 process.env.FUNDB_DATABASE_ID = 'fundB_database';
+process.env.FUNDB_SCHEMA_DIAGNOSTIC_OWNER_ID = 'verified-schema-test-user';
 delete process.env.FUNBDATAID;
 
 const targets = [
@@ -146,6 +147,19 @@ test('reports insufficient tables-read scope without exposing upstream details',
   assert.equal(res.statusCode, 200);
   assert.ok(res.payload.diagnostics.every(item => item.status === 'lookup_unavailable'));
   assert.equal(JSON.stringify(res.payload).includes('Permission denied'), false);
+});
+
+test('rejects a different authenticated user before any schema inspection', async () => {
+  const calls = installAppwriteMock();
+  process.env.FUNDB_SCHEMA_DIAGNOSTIC_OWNER_ID = 'another-owner';
+  delete require.cache[require.resolve('../index.js')];
+  const res = await invoke();
+
+  assert.equal(res.statusCode, 403);
+  assert.equal(res.payload.code, 'OWNER_ONLY_DIAGNOSTIC');
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].path, '/v1/account');
+  process.env.FUNDB_SCHEMA_DIAGNOSTIC_OWNER_ID = 'verified-schema-test-user';
 });
 
 test('requires a verified signed-in user before schema inspection', async () => {
