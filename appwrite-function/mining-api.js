@@ -23,20 +23,25 @@ function rowPath(databaseId, tableId) {
 function qs(queries) {
   return queries.map(q => 'queries[]=' + encodeURIComponent(JSON.stringify(q))).join('&');
 }
-async function listAllRows(request, path, headers) {
-  const rows = [];
-  let cursor = '';
-  for (let page = 0; page < 20; page++) {
-    const queries = [{ method: 'limit', values: [100] }];
-    if (cursor) queries.push({ method: 'cursorAfter', values: [cursor] });
-    const result = await request(path + '?' + qs(queries), 'GET', headers);
-    const batch = result.rows || [];
-    rows.push(...batch);
-    if (batch.length < 100) return rows;
-    cursor = String(batch[batch.length - 1].$id || '');
-    if (!cursor) return rows;
+async function listUserRows(request, path, headers, attribute, userId, extraQueries = []) {
+  // Never scan the shared table. Every read is scoped to the verified,
+  // server-derived storage identity and depends on the corresponding Appwrite
+  // query index. If the index/schema is missing, Appwrite rejects the read and
+  // the caller fails closed rather than falling back to a global scan.
+  const queries = [
+    { method: 'equal', attribute, values: [userId] },
+    ...extraQueries,
+    { method: 'limit', values: [100] }
+  ];
+  const result = await request(path + '?' + qs(queries), 'GET', headers);
+  const rows = result.rows || [];
+  if (Number(result.total) > 100) {
+    fail('MINING_USER_ROW_LIMIT', 'This account has too many mining records for safe automatic recovery. No changes were made.', 503);
   }
-  fail('MINING_SCAN_LIMIT', 'Mining records exceed the safe scan limit; no changes were made.', 503);
+  if (rows.some(row => String(row[attribute] || '') !== userId)) {
+    fail('MINING_QUERY_SCOPE_MISMATCH', 'The mining database returned a row outside the authenticated account scope.', 503);
+  }
+  return rows;
 }
 function stableLedgerId(userId) {
   return crypto.createHash('sha256').update('fundb-ledger:' + userId).digest('hex').slice(0, 32);
@@ -66,12 +71,12 @@ async function handleMiningAction({ action, userId, request, databaseId, headers
   const now = new Date();
   const nowIso = now.toISOString();
 
-  const [allSessions, allLedgers] = await Promise.all([
-    listAllRows(request, sessionsPath, headers),
-    listAllRows(request, ledgerPath, headers)
+  const [userSessions, userLedgers] = await Promise.all([
+    listUserRows(request, sessionsPath, headers, 'user_id', userId, [
+      { method: 'equal', attribute: 'status', values: ['active'] }
+    ]),
+    listUserRows(request, ledgerPath, headers, 'userId', userId)
   ]);
-  const userSessions = allSessions.filter(row => String(row.user_id || '') === userId);
-  const userLedgers = allLedgers.filter(row => String(row.userId || '') === userId);
   if (userLedgers.length > 1) fail('DUPLICATE_MINING_LEDGER', 'More than one mining ledger exists for this account. Mining is paused to protect the balance.', 409);
   let ledger = userLedgers[0] || null;
 
@@ -214,7 +219,10 @@ async function handleMiningAction({ action, userId, request, databaseId, headers
       { action: 'update', databaseId, tableId: tableIds.ledger, rowId: ledger.$id,
         data: { testnetBalance: nextBalance, consecutiveDays: decision.consecutiveDays,
           totalQualifiedCycles: Number(ledger.totalQualifiedCycles || 0) + 1, lastClaimAt: nowIso } },
-      { action: 'create', databaseId, tableId: tableIds.audit, rowId: newRowId(),
+      // Deterministic per-session audit row ID is the durable idempotency
+      // barrier: concurrent/retried claims must contend on the same unique row.
+      { action: 'create', databaseId, tableId: tableIds.audit,
+        rowId: crypto.createHash('sha256').update('fundb-session-claim:' + activeSession.$id).digest('hex').slice(0, 32),
         data: { userId, eventType: 'SESSION_CLAIM', amount: SESSION_REWARD, timestamp: nowIso } }
     ];
     await transact(request, headers, operations);
