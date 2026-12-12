@@ -818,10 +818,9 @@ window.showTab=showTab;
  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!drawer.hidden)setDrawer(false);});
 })()
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
-function render(){settle();let a=false,earned=0,total=0,pct=0;
-// The authenticated cloud profile owns the points display; local demo state must not overwrite it.$('today').textContent='0.00';/* Appwrite-backed preview check-in count is rendered by the enhancement module. */$('adCount').textContent='0/10';$('adCount2').textContent='0/10';$('adProgress').style.width='0%';
-$('mineStatus').textContent='Secure check-in pending';$('sessionLabel').textContent='Mining is not active';$('mineBtn').disabled=true;$('mineBtn').textContent='Mining locked · preview only';$('progress').style.width=pct+'%';$('progress2').style.width=pct+'%';
-let ms=a?state.end-Date.now():SESSION,h=Math.floor(ms/3600000),m=Math.floor(ms%3600000/60000),s=Math.floor(ms%60000/1000),clock=[h,m,s].map(v=>String(v).padStart(2,'0')).join(':');$('timeLeft').textContent=clock;$('timeLeft2').textContent=clock;
+function render(){
+ // Mining state is owned exclusively by the authenticated Appwrite mining controller.
+ // The legacy local-storage renderer must never overwrite its button, timer or progress.
 }
 $('copyBtn').onclick=async()=>{const code=$('refCode').textContent.trim();if(!$('copyBtn').disabled && /^FB[A-Z0-9]{8}$/.test(code)){const link=location.origin+location.pathname+'?ref='+encodeURIComponent(code);try{await navigator.clipboard.writeText(link);toast('FundB invite link copied')}catch{toast('Share this invite link: '+link)}}else{toast('Sign in and load your cloud profile first.')}};
 // Display-name saving is handled by the authenticated Appwrite account flow below.
@@ -880,7 +879,7 @@ function nextQuiz(){
 try{const savedLanguage=localStorage.getItem('fundb_media_language');if(savedLanguage){$('mediaLanguage').value=savedLanguage;$('chosenLanguage').textContent=savedLanguage;$('mediaInside').hidden=false;$('mediaLanguageStatus').textContent='Saved language: '+savedLanguage}}catch(e){}
 
 
-load();render();renderQuiz();renderCommunityFeed();showTab('home');setInterval(render,1000);
+load();renderQuiz();renderCommunityFeed();showTab('home');
 ;
 
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
