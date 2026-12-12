@@ -42,7 +42,7 @@ test('weekly tFUNDB request UI stays fail-closed until the existing Appwrite dep
   assert.ok(html.includes('id="weeklyWithdrawalSubmitBtn" type="button" disabled'));
   assert.ok(html.includes("miningApi('weeklyWithdrawalRequest', { destinationAddress, amount })"));
   assert.ok(html.includes('seven consecutive days of main FundB mining'));
-  assert.ok(html.includes('minimum 21 tFUNDB'));
+  assert.ok(html.includes('at least 21 tFUNDB'));
   assert.ok(html.includes('No request can be submitted from this page.'));
   assert.ok(html.includes('id="miningUsdBenchmark"'));
   assert.ok(html.includes('$0.60 / tFUNDB'));
