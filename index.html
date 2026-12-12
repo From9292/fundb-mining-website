@@ -982,7 +982,7 @@ if (new URLSearchParams(location.search).get('fundbSchemaDiagnostic') === '1') {
     try {
       const currentUser = await account.get();
       if (currentUser.$id !== '6aedc10ca990edcd41ee') {
-        panel.textContent = 'Access denied. This diagnostic is restricted to the project owner.\\n\\nAppwrite account ID returned by this website: ' + String(currentUser.$id || 'unavailable') + '\\n\\nNo database diagnostic was run.';
+        panel.textContent = 'Access denied. This diagnostic is restricted to the project owner.\n\nAppwrite account ID returned by this website: ' + String(currentUser.$id || 'unavailable') + '\n\nNo database diagnostic was run.';
         return;
       }
       panel.textContent = 'Running read-only FundB schema diagnostic…';
