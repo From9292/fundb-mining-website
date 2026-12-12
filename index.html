@@ -957,6 +957,8 @@ let miningActiveSession = null;
 let miningClaimableSession = null;
 let miningRewardReady = false;
 let miningConfirmedBalance = 0;
+let miningServerEarned = 0;
+let miningServerDisplayedBalance = 0;
 let miningTotalQualifiedCycles = 0;
 const miningApi = async (action, payload = {}) => {
   const execution = await functions.createExecution(FUNDB_FUNCTION_ID, JSON.stringify({ ...payload, action }), false, '/', 'POST');
@@ -1019,8 +1021,10 @@ const updateMiningClock = () => {
   const hasSession = active || claimable;
   const elapsed = miningElapsedSeconds();
   const remaining = active ? miningRemainingSeconds() : 0;
-  const earned = hasSession && miningRewardReady ? (elapsed * 3 / 86400) : 0;
-  const displayedBalance = miningRewardReady ? miningConfirmedBalance + earned : 0;
+  // Reward values are snapshots calculated by the trusted Appwrite function.
+  // The browser only renders them; it never calculates or credits FUNDB rewards.
+  const earned = miningRewardReady ? miningServerEarned : 0;
+  const displayedBalance = miningRewardReady ? miningServerDisplayedBalance : 0;
   const progress = hasSession ? Math.max(0, Math.min(100, elapsed / 86400 * 100)) : 0;
 
   if (byId('balance')) byId('balance').textContent = miningRewardReady
@@ -1088,6 +1092,11 @@ const loadMiningStatus = async () => {
     miningRewardReady = Boolean(result.rewardLedgerReady && result.rewardsEnabled);
     miningConfirmedBalance = Number.isFinite(Number(result.confirmedBalance)) && Number(result.confirmedBalance) >= 0
       ? Number(result.confirmedBalance) : 0;
+    const serverEarned = Number(result.liveSessionEarned);
+    miningServerEarned = Number.isFinite(serverEarned) && serverEarned >= 0 ? serverEarned : 0;
+    const serverDisplayedBalance = Number(result.displayedBalance);
+    miningServerDisplayedBalance = Number.isFinite(serverDisplayedBalance) && serverDisplayedBalance >= 0
+      ? serverDisplayedBalance : miningConfirmedBalance;
     miningTotalQualifiedCycles = Number.isInteger(Number(result.totalQualifiedCycles)) && Number(result.totalQualifiedCycles) >= 0
       ? Number(result.totalQualifiedCycles) : 0;
     miningStatusReady = true;
@@ -1102,6 +1111,7 @@ const loadMiningStatus = async () => {
     }
   } catch (error) {
     miningActiveSession = null; miningClaimableSession = null; miningStatusReady = false;
+    miningServerEarned = 0; miningServerDisplayedBalance = 0;
     setMiningMessage('Mining status could not be loaded: ' + (error.message || 'Please try again.'));
   } finally { miningRequestBusy = false; updateMiningClock(); }
 };
@@ -1135,6 +1145,11 @@ byId('mineBtn')?.addEventListener('click', startFreeMining);
 byId('claimMiningBtn')?.addEventListener('click', claimFreeMining);
 byId('refreshMiningBtn')?.addEventListener('click', loadMiningStatus);
 setInterval(updateMiningClock, 1000);
+// Refresh the server-authoritative reward snapshot while a session is active.
+// The one-second browser timer updates only the countdown/progress display.
+setInterval(() => {
+  if (miningSignedIn && miningActiveSession && !miningRequestBusy) loadMiningStatus();
+}, 30000);
 
 const REFERRAL_SESSION_KEY = 'fundb_pending_referral_v1';
 const referralParams = new URLSearchParams(location.search);
@@ -1512,7 +1527,7 @@ const showSignedIn = async (user, referralCode = '') => {
   Promise.resolve().then(() => loadAdminMissionQueue()).catch(e => console.warn('Admin queue unavailable:', e?.message || 'unknown error'));
 };
 const showSignedOut = () => {
-  miningSignedIn = false; miningStatusReady = false; miningActiveSession = null; miningClaimableSession = null; miningRewardReady = false; miningConfirmedBalance = 0; miningTotalQualifiedCycles = 0; miningServerOffset = 0;
+  miningSignedIn = false; miningStatusReady = false; miningActiveSession = null; miningClaimableSession = null; miningRewardReady = false; miningConfirmedBalance = 0; miningServerEarned = 0; miningServerDisplayedBalance = 0; miningTotalQualifiedCycles = 0; miningServerOffset = 0;
   if (byId('mineBtn')) { byId('mineBtn').disabled = true; byId('mineBtn').setAttribute('aria-disabled', 'true'); }
   if (byId('refreshMiningBtn')) byId('refreshMiningBtn').disabled = true;
   setMiningMessage('Sign in to check your secure mining status. No ads are required.');
