@@ -1,0 +1,171 @@
+'use strict';
+
+// Authenticated FundB mining handlers. All timestamps and reward amounts are
+// derived on the server. Writes spanning session, ledger and audit rows commit
+// in one Appwrite TablesDB transaction.
+const crypto = require('node:crypto');
+const rules = require('./mining-rules');
+
+const SESSION_REWARD = 3;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function fail(code, message, statusCode = 400) {
+  const error = new Error(message);
+  error.code = code;
+  error.statusCode = statusCode;
+  throw error;
+}
+function rowPath(databaseId, tableId) {
+  return '/tablesdb/' + encodeURIComponent(databaseId) + '/tables/' +
+    encodeURIComponent(tableId) + '/rows';
+}
+function qs(queries) {
+  return queries.map(q => 'queries[]=' + encodeURIComponent(JSON.stringify(q))).join('&');
+}
+async function listAllRows(request, path, headers) {
+  const rows = [];
+  let cursor = '';
+  for (let page = 0; page < 20; page++) {
+    const queries = [{ method: 'limit', values: [100] }];
+    if (cursor) queries.push({ method: 'cursorAfter', values: [cursor] });
+    const result = await request(path + '?' + qs(queries), 'GET', headers);
+    const batch = result.rows || [];
+    rows.push(...batch);
+    if (batch.length < 100) return rows;
+    cursor = String(batch[batch.length - 1].$id || '');
+    if (!cursor) return rows;
+  }
+  fail('MINING_SCAN_LIMIT', 'Mining records exceed the safe scan limit; no changes were made.', 503);
+}
+function stableLedgerId(userId) {
+  return crypto.createHash('sha256').update('fundb-ledger:' + userId).digest('hex').slice(0, 32);
+}
+function newRowId() { return crypto.randomBytes(18).toString('hex'); }
+async function transact(request, headers, operations) {
+  const tx = await request('/tablesdb/transactions', 'POST', headers, { ttl: 60 });
+  const transactionId = tx.$id;
+  if (!transactionId) fail('MINING_TRANSACTION_UNAVAILABLE', 'Secure mining transaction could not be created.', 503);
+  try {
+    await request('/tablesdb/transactions/' + encodeURIComponent(transactionId) + '/operations',
+      'POST', headers, { operations });
+    await request('/tablesdb/transactions/' + encodeURIComponent(transactionId),
+      'PATCH', headers, { commit: true });
+  } catch (error) {
+    try {
+      await request('/tablesdb/transactions/' + encodeURIComponent(transactionId),
+        'PATCH', headers, { rollback: true });
+    } catch (_) {}
+    throw error;
+  }
+}
+async function handleMiningAction({ action, userId, request, databaseId, headers, tableIds }) {
+  const sessionsPath = rowPath(databaseId, tableIds.sessions);
+  const ledgerPath = rowPath(databaseId, tableIds.ledger);
+  const auditPath = rowPath(databaseId, tableIds.audit);
+  const now = new Date();
+  const nowIso = now.toISOString();
+
+  const [allSessions, allLedgers] = await Promise.all([
+    listAllRows(request, sessionsPath, headers),
+    listAllRows(request, ledgerPath, headers)
+  ]);
+  const userSessions = allSessions.filter(row => String(row.user_id || '') === userId);
+  const userLedgers = allLedgers.filter(row => String(row.userId || '') === userId);
+  if (userLedgers.length > 1) fail('DUPLICATE_MINING_LEDGER', 'More than one mining ledger exists for this account. Mining is paused to protect the balance.', 409);
+  let ledger = userLedgers[0] || null;
+
+  const activeSessions = userSessions.filter(row => String(row.status || '').toLowerCase() === 'active');
+  if (activeSessions.length > 1) fail('DUPLICATE_ACTIVE_SESSIONS', 'Multiple active mining sessions were found. Mining is paused to protect your balance.', 409);
+  const activeSession = activeSessions[0] || null;
+
+  if (action === 'miningStatus') {
+    const balance = ledger ? Number(ledger.testnetBalance || 0) : 0;
+    if (!Number.isFinite(balance) || balance < 0) fail('INVALID_MINING_BALANCE', 'The saved mining balance is invalid; mining is paused.', 409);
+    const endMs = activeSession ? new Date(activeSession.end_time).getTime() : 0;
+    const startMs = activeSession ? new Date(activeSession.start_time).getTime() : 0;
+    if (activeSession && (!Number.isFinite(endMs) || !Number.isFinite(startMs) || startMs > now.getTime())) {
+      fail('INVALID_MINING_SESSION', 'The saved mining session has invalid timestamps; mining is paused.', 409);
+    }
+    const remainingMs = activeSession ? Math.max(0, endMs - now.getTime()) : 0;
+    return {
+      ok: true, serverTime: nowIso, balance: Number(balance.toFixed(2)),
+      consecutiveDays: ledger ? Number(ledger.consecutiveDays || 0) : 0,
+      session: activeSession ? {
+        id: activeSession.$id, status: 'active',
+        startTime: activeSession.start_time, endTime: activeSession.end_time,
+        remainingMs, claimable: remainingMs === 0
+      } : null,
+      rewardsEnabled: true
+    };
+  }
+
+  if (action === 'miningStart') {
+    if (activeSession) fail('SESSION_ALREADY_ACTIVE', 'Your 24-hour mining session is already active.', 409);
+    if (ledger && ledger.sessionEndTime) {
+      const previousEnd = new Date(ledger.sessionEndTime).getTime();
+      if (!Number.isFinite(previousEnd)) fail('INVALID_LEDGER_TIMESTAMP', 'The saved mining ledger timestamp is invalid; mining is paused.', 409);
+      if (previousEnd > now.getTime()) fail('SESSION_ALREADY_ACTIVE', 'Your 24-hour mining session is already active.', 409);
+    }
+    const streakDecision = rules.getSessionStartDecision({
+      consecutiveDays: ledger ? Number(ledger.consecutiveDays || 0) : 0,
+      lastClaimAt: ledger ? ledger.lastClaimAt || null : null,
+      now
+    });
+    if (!streakDecision.allowed) fail(streakDecision.reason || 'MINING_START_REJECTED', 'The saved mining streak has an invalid future timestamp. Mining is paused.', 409);
+    const sessionId = newRowId();
+    const startTime = nowIso;
+    const endTime = new Date(now.getTime() + DAY_MS).toISOString();
+    const ledgerData = { sessionStartTime: startTime, sessionEndTime: endTime };
+    const operations = [];
+    if (ledger) {
+      operations.push({ action: 'update', databaseId, tableId: tableIds.ledger, rowId: ledger.$id, data: ledgerData });
+    } else {
+      ledger = { $id: stableLedgerId(userId) };
+      operations.push({ action: 'create', databaseId, tableId: tableIds.ledger, rowId: ledger.$id,
+        data: { userId, testnetBalance: 0, consecutiveDays: 0, totalQualifiedCycles: 0, adCompletionsToday: 0, ...ledgerData } });
+    }
+    operations.push({ action: 'create', databaseId, tableId: tableIds.sessions, rowId: sessionId,
+      data: { user_id: userId, start_time: startTime, end_time: endTime, status: 'active', reward_points: 0, duration_hours: 24 } });
+    operations.push({ action: 'create', databaseId, tableId: tableIds.audit, rowId: newRowId(),
+      data: { userId, eventType: 'SESSION_START', amount: 0, timestamp: nowIso } });
+    await transact(request, headers, operations);
+    return { ok: true, started: true, serverTime: nowIso, balance: Number(ledger.testnetBalance || 0),
+      session: { id: sessionId, status: 'active', startTime, endTime, remainingMs: DAY_MS, claimable: false } };
+  }
+
+  if (action === 'miningClaim') {
+    if (!activeSession) fail('NO_CLAIMABLE_SESSION', 'There is no active mining session to claim.', 409);
+    const decision = rules.completeMainMiningCycle({
+      consecutiveDays: ledger ? Number(ledger.consecutiveDays || 0) : 0,
+      lastClaimAt: ledger ? ledger.lastClaimAt || null : null,
+      sessionStartTime: activeSession.start_time,
+      now
+    });
+    if (!decision.accepted) {
+      const messages = { SESSION_NOT_EXPIRED: 'Your 24-hour mining session has not finished yet.',
+        SESSION_START_IN_FUTURE: 'This session has a future start time and cannot be claimed.',
+        LAST_CLAIM_IN_FUTURE: 'The saved previous claim time is invalid; mining is paused.',
+        SESSION_STARTED_BEFORE_PREVIOUS_CLAIM: 'This session overlaps a previous claim and cannot be claimed.' };
+      fail(decision.code, messages[decision.code] || 'This mining session cannot be claimed.', 409);
+    }
+    if (!ledger) fail('MINING_LEDGER_MISSING', 'The mining ledger is missing; no reward was issued.', 409);
+    const oldBalance = Number(ledger.testnetBalance || 0);
+    if (!Number.isFinite(oldBalance) || oldBalance < 0) fail('INVALID_MINING_BALANCE', 'The saved mining balance is invalid; no reward was issued.', 409);
+    const nextBalance = Number((oldBalance + SESSION_REWARD).toFixed(2));
+    const operations = [
+      { action: 'update', databaseId, tableId: tableIds.sessions, rowId: activeSession.$id,
+        data: { status: 'completed', reward_points: SESSION_REWARD } },
+      { action: 'update', databaseId, tableId: tableIds.ledger, rowId: ledger.$id,
+        data: { testnetBalance: nextBalance, consecutiveDays: decision.consecutiveDays,
+          totalQualifiedCycles: Number(ledger.totalQualifiedCycles || 0) + 1, lastClaimAt: nowIso } },
+      { action: 'create', databaseId, tableId: tableIds.audit, rowId: newRowId(),
+        data: { userId, eventType: 'SESSION_CLAIM', amount: SESSION_REWARD, timestamp: nowIso } }
+    ];
+    await transact(request, headers, operations);
+    return { ok: true, claimed: true, amount: SESSION_REWARD, asset: 'tFUNDB',
+      balance: nextBalance, consecutiveDays: decision.consecutiveDays,
+      withdrawalStreakComplete: decision.withdrawalStreakComplete, serverTime: nowIso, session: null };
+  }
+  fail('UNSUPPORTED_ACTION', 'This FundB mining action is not available.');
+}
+module.exports = { handleMiningAction };
