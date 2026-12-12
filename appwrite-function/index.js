@@ -993,7 +993,8 @@ module.exports = async ({ req, res, log, error }) => {
       return json(res, Number(err.statusCode) || 409, {
         ok: false,
         code: err.code,
-        message: String(err.message || 'Mining is paused for a safe account review.')
+        message: String(err.message || 'Mining is paused for a safe account review.'),
+        ...(err.diagnostics ? { diagnostics: err.diagnostics } : {})
       }, req.headers.origin || '');
     }
     // Capture the network failure reason without logging credentials or JWTs.
