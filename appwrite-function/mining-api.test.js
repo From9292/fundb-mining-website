@@ -60,5 +60,8 @@ test('duplicate active rows remain blocked when ledger cannot identify a unique 
   });
   await assert.rejects(() => handleMiningAction({ action:'miningStatus', userId:'user-1', request:store.request,
     databaseId:'fundB_database', headers:{}, tableIds:{sessions:'mining_sessions',ledger:'fundBusers_ledger',audit:'mining_audit_log'} }),
-    error => error.code === 'DUPLICATE_ACTIVE_SESSIONS');
+    error => error.code === 'DUPLICATE_ACTIVE_SESSIONS' &&
+      error.diagnostics.activeSessionCount === 2 &&
+      error.diagnostics.ledgerFound === true &&
+      error.diagnostics.activeSessions.length === 2);
 });
