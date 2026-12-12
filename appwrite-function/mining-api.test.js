@@ -30,6 +30,14 @@ test('mining start creates a 24-hour session and atomically stages ledger, sessi
   assert.deepEqual(ops.map(x=>x.action), ['create','create','create']);
   assert.ok(ops.some(operation => operation.tableId === 'mining_audit_log'),
     'audit writes must target the internal Appwrite table ID');
+  const reads = store.calls.filter(call => call.method === 'GET' && call.path.includes('/rows?'));
+  assert.ok(reads.every(call => {
+    const decoded = decodeURIComponent(call.path.split('?')[1] || '');
+    return decoded.includes('"method":"equal"') && decoded.includes('"attribute":"user_id"') ||
+      decoded.includes('"method":"equal"') && decoded.includes('"attribute":"userId"');
+  }), 'every mining table read must be scoped to the authenticated storage identity');
+  assert.ok(reads.every(call => !decodeURIComponent(call.path.split('?')[1] || '').includes('"method":"cursorAfter"')),
+    'mining reads must not paginate through the shared table');
 });
 test('status never invents an active session', async () => {
   const store = mockStore();
@@ -68,4 +76,23 @@ test('duplicate active rows remain blocked when ledger cannot identify a unique 
       error.diagnostics.activeSessionCount === 2 &&
       error.diagnostics.ledgerFound === true &&
       error.diagnostics.activeSessions.length === 2);
+});
+
+test('claim uses a deterministic per-session audit row as an idempotency barrier', async () => {
+  const crypto = require('node:crypto');
+  const start = new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString();
+  const end = new Date(Date.parse(start) + 24 * 60 * 60 * 1000).toISOString();
+  const store = mockStore({
+    sessions: [{ $id:'session-claim-1', user_id:'user-1', start_time:start, end_time:end, status:'active' }],
+    ledgers: [{ $id:'ledger-1', userId:'user-1', testnetBalance:0, consecutiveDays:0, sessionStartTime:start, sessionEndTime:end }]
+  });
+  const result = await handleMiningAction({ action:'miningClaim', userId:'user-1', request:store.request,
+    databaseId:'fundB_database', headers:{}, tableIds:{sessions:'mining_sessions',ledger:'fundBusers_ledger',audit:'mining_audit_log'} });
+  assert.equal(result.claimed, true);
+  assert.equal(result.amount, 3);
+  assert.equal(result.asset, 'tFUNDB');
+  const operations = store.calls.find(call => call.path.endsWith('/operations')).body.operations;
+  const audit = operations.find(operation => operation.tableId === 'mining_audit_log');
+  const expectedId = crypto.createHash('sha256').update('fundb-session-claim:session-claim-1').digest('hex').slice(0, 32);
+  assert.equal(audit.rowId, expectedId);
 });
