@@ -22,17 +22,19 @@ function mockStore({ sessions = [], ledgers = [] } = {}) {
 test('mining start creates a 24-hour session and atomically stages ledger, session and audit', async () => {
   const store = mockStore();
   const result = await handleMiningAction({ action:'miningStart', userId:'user-1', request:store.request,
-    databaseId:'fundB_database', headers:{}, tableIds:{sessions:'mining_sessions',ledger:'fundBusers_ledger',audit:'fundBmining_audit_log'} });
+    databaseId:'fundB_database', headers:{}, tableIds:{sessions:'mining_sessions',ledger:'fundBusers_ledger',audit:'mining_audit_log'} });
   assert.equal(result.ok, true);
   assert.equal(Date.parse(result.session.endTime)-Date.parse(result.session.startTime), 86400000);
   const ops = store.calls.find(c=>c.path.endsWith('/operations')).body.operations;
   assert.equal(ops.length, 3);
   assert.deepEqual(ops.map(x=>x.action), ['create','create','create']);
+  assert.ok(store.calls.some(call => call.path.includes('/tables/mining_audit_log/rows?')),
+    'audit writes must target the internal Appwrite table ID');
 });
 test('status never invents an active session', async () => {
   const store = mockStore();
   const result = await handleMiningAction({ action:'miningStatus', userId:'user-1', request:store.request,
-    databaseId:'fundB_database', headers:{}, tableIds:{sessions:'mining_sessions',ledger:'fundBusers_ledger',audit:'fundBmining_audit_log'} });
+    databaseId:'fundB_database', headers:{}, tableIds:{sessions:'mining_sessions',ledger:'fundBusers_ledger',audit:'mining_audit_log'} });
   assert.equal(result.session, null);
   assert.equal(result.balance, 0);
 });
