@@ -921,9 +921,10 @@ const getInstallationToken = () => {
   return token;
 };
 const registerFundBDevice = async () => {
-  const execution = await functions.createExecution(
-    FUNDB_FUNCTION_ID,
-    JSON.stringify({ action: 'deviceRegister', installationToken: getInstallationToken() });
+  const execution = await createFundBExecution({
+    action: 'deviceRegister',
+    installationToken: getInstallationToken()
+  });
   let result = {};
   try { result = execution.responseBody ? JSON.parse(execution.responseBody) : {}; }
   catch (_) { throw new Error('The device security service returned an unreadable response.'); }
