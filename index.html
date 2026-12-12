@@ -1266,7 +1266,10 @@ window.submitMissionLive = async number => {
   }
 };
 const runFundBMiningSchemaDiagnostic = async () => {
-  const host = byId('cloudProfileStatus')?.parentElement;
+  // Put the diagnostic inside the visible Home dashboard. The legacy
+  // account section is intentionally hidden, so its profile panel is not a
+  // reliable place to display this result.
+  const host = byId('home');
   if (!host || byId('fundbMiningSchemaDiagnostic')) return;
   const panel = document.createElement('details');
   panel.id = 'fundbMiningSchemaDiagnostic';
