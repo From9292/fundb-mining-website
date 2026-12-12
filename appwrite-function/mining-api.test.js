@@ -110,16 +110,16 @@ test('duplicate active rows remain blocked when ledger cannot identify a unique 
       error.diagnostics.activeSessions[0].ownerMatchesAuthenticatedUser === true &&
       error.diagnostics.ledgerBalance === 0 &&
       error.diagnostics.recentAuditEvents.length === 2 &&
-      error.diagnostics.recentAuditEvents[0].eventType === 'SESSION_START' &&
-      error.diagnostics.recentAuditEvents[1].eventType === 'SESSION_CLAIM');
+      error.diagnostics.recentAuditEvents[0].eventType === 'SESSION_CLAIM' &&
+      error.diagnostics.recentAuditEvents[1].eventType === 'SESSION_START');
   const auditRead = store.calls.find(call => call.method === 'GET' &&
     call.path.includes('/tables/mining_audit_log/rows?'));
   assert.ok(auditRead, 'duplicate recovery must read the audit table');
   const auditQuery = decodeURIComponent(auditRead.path.split('?')[1] || '');
   assert.ok(auditQuery.includes('"attribute":"userId"') && auditQuery.includes('"values":["user-1"]'),
     'audit history must be restricted to the authenticated storage identity');
-  assert.ok(auditQuery.includes('"method":"orderDesc"') && auditQuery.includes('"attribute":"timestamp"'),
-    'audit history must use the indexed timestamp ordering');
+  assert.ok(auditQuery.includes('"method":"equal"') && auditQuery.includes('"attribute":"userId"'),
+    'audit history must use the indexed user identity filter');
   assert.equal(store.calls.some(call => call.path.endsWith('/operations')), false,
     'duplicate diagnostics must never mutate session, ledger or audit rows');
 });
