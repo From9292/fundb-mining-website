@@ -75,8 +75,46 @@ async function handleMiningAction({ action, userId, request, databaseId, headers
   let ledger = userLedgers[0] || null;
 
   const activeSessions = userSessions.filter(row => String(row.status || '').toLowerCase() === 'active');
-  if (activeSessions.length > 1) fail('DUPLICATE_ACTIVE_SESSIONS', 'Multiple active mining sessions were found. Mining is paused to protect your balance.', 409);
-  const activeSession = activeSessions[0] || null;
+  let activeSession = activeSessions[0] || null;
+
+  // The ledger is the authoritative pointer to the one session currently
+  // associated with this account. Older/duplicate active rows must never be
+  // allowed to block or replace that session, and must never be claimable.
+  if (activeSessions.length > 1) {
+    const ledgerStart = ledger && Date.parse(ledger.sessionStartTime || '');
+    const ledgerEnd = ledger && Date.parse(ledger.sessionEndTime || '');
+    const matchesLedger = Number.isFinite(ledgerStart) && Number.isFinite(ledgerEnd)
+      ? activeSessions.filter(row =>
+          Date.parse(row.start_time || '') === ledgerStart &&
+          Date.parse(row.end_time || '') === ledgerEnd)
+      : [];
+    if (matchesLedger.length === 1) {
+      activeSession = matchesLedger[0];
+    } else {
+      fail('DUPLICATE_ACTIVE_SESSIONS',
+        'Multiple active mining sessions exist and the ledger cannot identify one safely. Mining remains paused to protect your balance.',
+        409);
+    }
+  } else if (activeSessions.length === 1 && ledger &&
+      ledger.sessionStartTime && ledger.sessionEndTime) {
+    const ledgerStart = Date.parse(ledger.sessionStartTime);
+    const ledgerEnd = Date.parse(ledger.sessionEndTime);
+    const rowStart = Date.parse(activeSession.start_time || '');
+    const rowEnd = Date.parse(activeSession.end_time || '');
+    if (Number.isFinite(ledgerStart) && Number.isFinite(ledgerEnd) &&
+        (rowStart !== ledgerStart || rowEnd !== ledgerEnd)) {
+      // A previously claimed session can leave an old row marked active.
+      // Only ignore it when the ledger proves that cycle was already claimed.
+      const lastClaim = Date.parse(ledger.lastClaimAt || '');
+      if (Number.isFinite(lastClaim) && lastClaim >= ledgerEnd) {
+        activeSession = null;
+      } else {
+        fail('SESSION_LEDGER_MISMATCH',
+          'The active mining session does not match the account ledger. Mining remains paused for a safe review.',
+          409);
+      }
+    }
+  }
 
   if (action === 'miningStatus') {
     const balance = ledger ? Number(ledger.testnetBalance || 0) : 0;
