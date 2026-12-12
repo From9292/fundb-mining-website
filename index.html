@@ -893,6 +893,21 @@ const client = new Client().setEndpoint(APPWRITE_ENDPOINT).setProject(APPWRITE_P
 const account = new Account(client);
 const functions = new Functions(client);
 const FUNDB_FUNCTION_ID = 'FundBRewardsAPI';
+// Create a short-lived JWT for the currently signed-in member and forward it
+// in the exact header verified by FundBRewardsAPI. Never accept a caller-supplied
+// user ID or JWT from page input.
+const createFundBExecution = async payload => {
+  const jwtResponse = await account.createJWT();
+  if (!jwtResponse || !jwtResponse.jwt) {
+    throw new Error('Appwrite did not issue a signed-in user JWT. Please sign in again.');
+  }
+  return createFundBExecution(payload || {}),
+    false,
+    '/',
+    'POST',
+    { 'X-Appwrite-User-JWT': jwtResponse.jwt }
+  );
+};
 const byId = id => document.getElementById(id);
 const DEVICE_INSTALLATION_KEY = 'fundb_installation_token_v1';
 const getInstallationToken = () => {
@@ -910,11 +925,7 @@ const getInstallationToken = () => {
 const registerFundBDevice = async () => {
   const execution = await functions.createExecution(
     FUNDB_FUNCTION_ID,
-    JSON.stringify({ action: 'deviceRegister', installationToken: getInstallationToken() }),
-    false,
-    '/',
-    'POST'
-  );
+    JSON.stringify({ action: 'deviceRegister', installationToken: getInstallationToken() });
   let result = {};
   try { result = execution.responseBody ? JSON.parse(execution.responseBody) : {}; }
   catch (_) { throw new Error('The device security service returned an unreadable response.'); }
@@ -948,13 +959,7 @@ const syncCloudProfile = async (referralCodeOverride = '') => {
     cloudStatus.textContent = 'Loading your saved FundB profile…';
     // Invoke through the signed-in Appwrite Client SDK. Appwrite automatically
     // attaches the authenticated session and injects the function's ephemeral key.
-    const execution = await functions.createExecution(
-      FUNDB_FUNCTION_ID,
-      JSON.stringify({ referralCode }),
-      false,
-      '/',
-      'POST'
-    );
+    const execution = await createFundBExecution({ referralCode });
     const result = execution.responseBody ? JSON.parse(execution.responseBody) : {};
     if (execution.responseStatusCode < 200 || execution.responseStatusCode >= 300 || !result.ok || !result.profile) {
       const diagnostic = result.diagnostic && typeof result.diagnostic === 'object' ? result.diagnostic : null;
@@ -997,13 +1002,7 @@ const loadTransactionHistory = async () => {
   try {
     // Use the signed-in Appwrite SDK session. Appwrite forwards the user's
     // session JWT to the function; the server scopes the query to that user.
-    const execution = await functions.createExecution(
-      FUNDB_FUNCTION_ID,
-      JSON.stringify({ action: 'transactionHistory' }),
-      false,
-      '/',
-      'POST'
-    );
+    const execution = await createFundBExecution({ action: 'transactionHistory' });
     let result = {};
     try { result = execution.responseBody ? JSON.parse(execution.responseBody) : {}; }
     catch (_) { throw new Error('The transaction service returned an unreadable response.'); }
@@ -1047,13 +1046,7 @@ const missionIds = {
 };
 const loadMyMissionSubmissions = async () => {
   try {
-    const execution = await functions.createExecution(
-      FUNDB_FUNCTION_ID,
-      JSON.stringify({ action: 'myMissionSubmissions' }),
-      false,
-      '/',
-      'POST'
-    );
+    const execution = await createFundBExecution({ action: 'myMissionSubmissions' });
     let result = {};
     try { result = execution.responseBody ? JSON.parse(execution.responseBody) : {}; }
     catch (_) { throw new Error('The mission service returned an unreadable response.'); }
@@ -1093,13 +1086,7 @@ const loadAdminMissionQueue = async () => {
   if (fundbAdminMissionReviewLoading) return;
   fundbAdminMissionReviewLoading = true;
   try {
-    const execution = await functions.createExecution(
-      FUNDB_FUNCTION_ID,
-      JSON.stringify({ action: 'adminMissionQueue' }),
-      false,
-      '/',
-      'POST'
-    );
+    const execution = await createFundBExecution({ action: 'adminMissionQueue' });
     let result = {};
     try { result = execution.responseBody ? JSON.parse(execution.responseBody) : {}; }
     catch (_) { throw new Error('The reviewer service returned an unreadable response.'); }
@@ -1183,18 +1170,12 @@ const loadAdminMissionQueue = async () => {
         reject.disabled = true;
         feedback.textContent = 'Saving review decision…';
         try {
-          const review = await functions.createExecution(
-            FUNDB_FUNCTION_ID,
-            JSON.stringify({
+          const review = await createFundBExecution({
               action: 'reviewMissionSubmission',
               submissionId: submission.id,
               decision: 'reject',
               rejectionReason
-            }),
-            false,
-            '/',
-            'POST'
-          );
+            });
           let reviewResult = {};
           try { reviewResult = review.responseBody ? JSON.parse(review.responseBody) : {}; }
           catch (_) { throw new Error('The review service returned an unreadable response.'); }
@@ -1240,13 +1221,7 @@ window.submitMissionLive = async number => {
     }
     if (button) button.disabled = true;
     statusEl.textContent = 'Sending your mission evidence securely…';
-    const execution = await functions.createExecution(
-      FUNDB_FUNCTION_ID,
-      JSON.stringify({ action: 'submitMission', missionId, evidence }),
-      false,
-      '/',
-      'POST'
-    );
+    const execution = await createFundBExecution({ action: 'submitMission', missionId, evidence });
     let result = {};
     try { result = execution.responseBody ? JSON.parse(execution.responseBody) : {}; }
     catch (_) { throw new Error('The mission service returned an unreadable response.'); }
@@ -1260,6 +1235,32 @@ window.submitMissionLive = async number => {
   } catch (err) {
     statusEl.textContent = (err?.message || 'Could not submit this mission. Please sign in and try again.');
     if (button) button.disabled = false;
+  }
+};
+const runFundBMiningSchemaDiagnostic = async () => {
+  const host = byId('cloudProfileStatus')?.parentElement;
+  if (!host || byId('fundbMiningSchemaDiagnostic')) return;
+  const panel = document.createElement('details');
+  panel.id = 'fundbMiningSchemaDiagnostic';
+  panel.style.cssText = 'margin-top:10px;padding:10px;border:1px solid #6b5423;border-radius:10px;overflow-wrap:anywhere;';
+  const summary = document.createElement('summary');
+  summary.textContent = 'FundB mining database schema check (read-only)';
+  const output = document.createElement('pre');
+  output.style.cssText = 'white-space:pre-wrap;overflow-wrap:anywhere;max-height:360px;overflow:auto;font-size:11px;';
+  output.textContent = 'Checking existing FundB database tables…';
+  panel.append(summary, output);
+  host.append(panel);
+  try {
+    const execution = await createFundBExecution({ action: 'miningSchemaDiagnostic' });
+    let result = {};
+    try { result = execution.responseBody ? JSON.parse(execution.responseBody) : {}; }
+    catch (_) { throw new Error('The diagnostic returned an unreadable response.'); }
+    if (execution.responseStatusCode < 200 || execution.responseStatusCode >= 300 || !result.ok) {
+      throw new Error(result.message || ('Diagnostic failed (' + (execution.responseStatusCode || 'no response') + ').'));
+    }
+    output.textContent = JSON.stringify(result, null, 2);
+  } catch (err) {
+    output.textContent = 'Read-only diagnostic could not complete: ' + (err?.message || 'Please sign in again and retry.');
   }
 };
 const showSignedIn = async (user, referralCode = '') => {
@@ -1295,6 +1296,7 @@ const showSignedIn = async (user, referralCode = '') => {
   });
   Promise.resolve().then(() => loadMyMissionSubmissions()).catch(e => console.warn('Mission list unavailable:', e?.message || 'unknown error'));
   Promise.resolve().then(() => loadAdminMissionQueue()).catch(e => console.warn('Admin queue unavailable:', e?.message || 'unknown error'));
+  Promise.resolve().then(() => runFundBMiningSchemaDiagnostic()).catch(e => console.warn('Mining schema diagnostic unavailable:', e?.message || 'unknown error'));
 };
 const showSignedOut = () => {
   byId('dashboardProfilePanels').hidden = true;
