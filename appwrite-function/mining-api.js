@@ -114,11 +114,10 @@ async function handleMiningAction({ action, userId, request, databaseId, headers
       // Read only this authenticated storage identity's audit trail. The
       // composite userId/timestamp index supports this bounded query; there is
       // deliberately no table-wide scan and no mutation in this recovery path.
-      const userAuditRows = await listUserRows(request, auditPath, headers, 'userId', userId, [
-        { method: 'orderDesc', attribute: 'timestamp' }
-      ]);
+      const userAuditRows = await listUserRows(request, auditPath, headers, 'userId', userId);
       const relevantAuditEvents = userAuditRows
         .filter(row => ['SESSION_START', 'SESSION_CLAIM'].includes(String(row.eventType || '')))
+        .sort((left, right) => Date.parse(right.timestamp || '') - Date.parse(left.timestamp || ''))
         .slice(0, 50)
         .map(row => ({
           eventType: String(row.eventType),
