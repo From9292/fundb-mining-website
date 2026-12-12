@@ -977,7 +977,7 @@ if (new URLSearchParams(location.search).get('fundbSchemaDiagnostic') === '1') {
     const panel = document.createElement('pre');
     panel.id = 'fundbSchemaDiagnosticResult';
     panel.style.cssText = 'position:fixed;z-index:99999;inset:12px;overflow:auto;padding:16px;background:#101713;color:#d9f5df;border:1px solid #b78b35;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 monospace';
-    panel.textContent = 'Checking signed-in account…';
+    panel.textContent = 'Submitting authenticated owner-restricted diagnostic…';
     document.body.append(panel);
     try {
       panel.textContent = 'Running authenticated, owner-restricted, read-only FundB schema diagnostic…';
