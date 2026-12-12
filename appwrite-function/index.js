@@ -38,6 +38,8 @@ ALLOWED_ORIGINS.add('https://feat-fundb-reward-ledger-ui.fundb-mining-website.pa
 ALLOWED_ORIGINS.add('https://feat-fundb-reward-ledger-ui-l75q.fundb-mining-website.pages.dev');
 // Stable Cloudflare Pages branch alias for the isolated reward-ledger staging preview.
 ALLOWED_ORIGINS.add('https://fundb-reward-ledger-combined-staging.fundb-mining-website.pages.dev');
+// Exact Cloudflare Pages hostname currently used for the live FundB staging preview.
+ALLOWED_ORIGINS.add('https://8886aaf2.fundb-mining-website.pages.dev');
 
 function responseHeaders(origin) {
   const headers = {
