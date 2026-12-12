@@ -34,6 +34,16 @@ test('dashboard has one final HTML document boundary', () => {
   assert.ok(!html.includes("? '≈   if (byId('sessionYield'))"));
 });
 
+test('mining reward display uses Appwrite server snapshots and never calculates balances in the browser', () => {
+  const html = fs.readFileSync(path.join(__dirname, '../../index.html'), 'utf8');
+  assert.ok(html.includes('const earned = miningRewardReady ? miningServerEarned : 0;'));
+  assert.ok(html.includes('const displayedBalance = miningRewardReady ? miningServerDisplayedBalance : 0;'));
+  assert.ok(html.includes('const serverDisplayedBalance = Number(result.displayedBalance);'));
+  assert.ok(html.includes('setInterval(() => {'));
+  assert.ok(!html.includes('elapsed * 3 / 86400'));
+  assert.ok(!html.includes('miningConfirmedBalance + earned'));
+});
+
 test('weekly tFUNDB request UI stays fail-closed until the existing Appwrite deployment is released', () => {
   const html = fs.readFileSync(path.join(__dirname, '../../index.html'), 'utf8');
   assert.ok(html.includes('const FUNDB_WEEKLY_WITHDRAWAL_API_READY = false;'));
