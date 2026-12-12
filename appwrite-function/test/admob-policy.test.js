@@ -46,7 +46,9 @@ test('the 10-ad dashboard section is preserved as an inactive preview, not a min
   assert.match(html, /The planned 24-hour check-in will be free and will not require ads/);
   assert.match(html, /Ad views never create FUNDB/);
   assert.match(html, /Mining locked · preview only/);
-  assert.match(html, /adCount'\)\.textContent='0\/10'/);
+  assert.match(html, /function render\(\)\{\s*\/\/ Mining state is owned exclusively by the authenticated Appwrite mining controller\./);
+  assert.doesNotMatch(html, /setInterval\(render,\s*1000\)/,
+    'the legacy local renderer must not compete with the authenticated mining controller');
   assert.doesNotMatch(html, /if\s*\([^)]*adCount[^)]*\)/i, 'the 10-ad count must never be an eligibility condition');
 });
 
