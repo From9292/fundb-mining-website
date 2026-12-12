@@ -343,7 +343,7 @@ module.exports = async ({ req, res, log, error }) => {
           headers: { 'X-Appwrite-Project': PROJECT_ID, 'X-Appwrite-Key': functionKey },
           tableIds: {
             ledger: process.env.FUNDB_MINING_LEDGER_TABLE_ID || 'fundBusers_ledger',
-            audit: process.env.FUNDB_MINING_AUDIT_TABLE_ID || 'mining_audit_log',
+            audit: process.env.FUNDB_MINING_AUDIT_TABLE_ID || 'fundBmining_audit_log',
             sessions: process.env.FUNDB_MINING_SESSIONS_TABLE_ID || 'mining_sessions'
           }
         });
