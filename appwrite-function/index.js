@@ -974,6 +974,28 @@ module.exports = async ({ req, res, log, error }) => {
       rewardsEnabled: false
     }, origin);
   } catch (err) {
+    // Mining rule failures are expected, actionable outcomes (for example,
+    // duplicate sessions or an invalid ledger timestamp). Preserve their
+    // intended HTTP status and safe message instead of disguising them as 500s.
+    if (err && typeof err.code === 'string' &&
+        ['DUPLICATE_MINING_LEDGER', 'DUPLICATE_ACTIVE_SESSIONS',
+         'SESSION_LEDGER_MISMATCH', 'INVALID_MINING_BALANCE',
+         'INVALID_MINING_SESSION', 'SESSION_ALREADY_ACTIVE',
+         'INVALID_LEDGER_TIMESTAMP', 'NO_CLAIMABLE_SESSION',
+         'SESSION_NOT_EXPIRED', 'SESSION_START_IN_FUTURE',
+         'LAST_CLAIM_IN_FUTURE', 'SESSION_STARTED_BEFORE_PREVIOUS_CLAIM',
+         'MINING_SCAN_LIMIT', 'MINING_TRANSACTION_UNAVAILABLE',
+         'MINING_START_REJECTED'].includes(err.code)) {
+      log('FundB mining request safely rejected: ' + JSON.stringify({
+        code: err.code,
+        statusCode: Number(err.statusCode) || 409
+      }));
+      return json(res, Number(err.statusCode) || 409, {
+        ok: false,
+        code: err.code,
+        message: String(err.message || 'Mining is paused for a safe account review.')
+      }, req.headers.origin || '');
+    }
     // Capture the network failure reason without logging credentials or JWTs.
     const diagnostic = {
       name: err && err.name,
