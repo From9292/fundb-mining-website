@@ -97,15 +97,25 @@ async function handleMiningAction({ action, userId, request, databaseId, headers
     if (matchesLedger.length === 1) {
       activeSession = matchesLedger[0];
     } else {
+      // These details are returned only to the authenticated owner through the
+      // existing function response. Full row IDs are needed for an auditable
+      // Appwrite Console review; no credentials or other users' rows are exposed.
       const safeSessionSummary = row => ({
-        idSuffix: String(row.$id || '').slice(-8) || null,
+        id: String(row.$id || ''),
+        ownerMatchesAuthenticatedUser: String(row.user_id || '') === userId,
+        status: String(row.status || ''),
         startTime: row.start_time || null,
         endTime: row.end_time || null,
-        createdAt: row.$createdAt || null
+        rewardPoints: Number.isFinite(Number(row.reward_points)) ? Number(row.reward_points) : null,
+        createdAt: row.$createdAt || null,
+        updatedAt: row.$updatedAt || null
       });
       const diagnostics = {
         activeSessionCount: activeSessions.length,
         ledgerFound: Boolean(ledger),
+        ledgerId: ledger && ledger.$id || null,
+        ledgerBalance: ledger && ledger.testnetBalance !== undefined ? ledger.testnetBalance : null,
+        consecutiveDays: ledger && ledger.consecutiveDays !== undefined ? ledger.consecutiveDays : null,
         ledgerSessionStartTime: ledger && ledger.sessionStartTime || null,
         ledgerSessionEndTime: ledger && ledger.sessionEndTime || null,
         lastClaimAt: ledger && ledger.lastClaimAt || null,
