@@ -357,6 +357,7 @@ module.exports = async ({ req, res, log, error }) => {
           statusCode: Number(miningError && miningError.statusCode) || null,
           type: miningError && miningError.type || null,
           message: miningError && miningError.message || 'Unknown mining error',
+          diagnostics: miningError && miningError.diagnostics || null,
           stack: miningError && miningError.stack ? String(miningError.stack).split('\\n').slice(0, 6).join(' | ') : null
         }));
         const hasSafeDomainError = Boolean(miningError && miningError.code);
@@ -367,7 +368,10 @@ module.exports = async ({ req, res, log, error }) => {
           code: hasSafeDomainError ? miningError.code : 'MINING_SERVICE_UNAVAILABLE',
           message: hasSafeDomainError
             ? miningError.message
-            : 'FundB mining is temporarily unavailable. No reward or balance change was confirmed.'
+            : 'FundB mining is temporarily unavailable. No reward or balance change was confirmed.',
+          // Only structured, deliberately redacted diagnostics produced by the
+          // mining handler are forwarded; raw Appwrite/network errors stay private.
+          ...(miningError && miningError.diagnostics ? { diagnostics: miningError.diagnostics } : {})
         }, origin);
       }
     }
