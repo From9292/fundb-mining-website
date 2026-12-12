@@ -34,3 +34,31 @@ test('status never invents an active session', async () => {
   assert.equal(result.session, null);
   assert.equal(result.balance, 0);
 });
+
+test('duplicate active rows resolve only to the session identified by the ledger', async () => {
+  const start = new Date(Date.now() - 60_000).toISOString();
+  const end = new Date(Date.now() + 86_340_000).toISOString();
+  const store = mockStore({
+    sessions: [
+      { $id:'orphan-session', user_id:'user-1', start_time:'2026-01-01T00:00:00.000Z', end_time:'2026-01-02T00:00:00.000Z', status:'active' },
+      { $id:'ledger-session', user_id:'user-1', start_time:start, end_time:end, status:'active' }
+    ],
+    ledgers: [{ $id:'ledger-1', userId:'user-1', testnetBalance:0, consecutiveDays:0, sessionStartTime:start, sessionEndTime:end }]
+  });
+  const result = await handleMiningAction({ action:'miningStatus', userId:'user-1', request:store.request,
+    databaseId:'fundB_database', headers:{}, tableIds:{sessions:'mining_sessions',ledger:'fundBusers_ledger',audit:'mining_audit_log'} });
+  assert.equal(result.session.id, 'ledger-session');
+});
+
+test('duplicate active rows remain blocked when ledger cannot identify a unique session', async () => {
+  const store = mockStore({
+    sessions: [
+      { $id:'session-a', user_id:'user-1', start_time:'2026-01-01T00:00:00.000Z', end_time:'2026-01-02T00:00:00.000Z', status:'active' },
+      { $id:'session-b', user_id:'user-1', start_time:'2026-01-02T00:00:00.000Z', end_time:'2026-01-03T00:00:00.000Z', status:'active' }
+    ],
+    ledgers: [{ $id:'ledger-1', userId:'user-1', testnetBalance:0, consecutiveDays:0 }]
+  });
+  await assert.rejects(() => handleMiningAction({ action:'miningStatus', userId:'user-1', request:store.request,
+    databaseId:'fundB_database', headers:{}, tableIds:{sessions:'mining_sessions',ledger:'fundBusers_ledger',audit:'mining_audit_log'} }),
+    error => error.code === 'DUPLICATE_ACTIVE_SESSIONS');
+});
