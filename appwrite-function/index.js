@@ -25,6 +25,7 @@ const ALLOWED_ORIGINS = new Set(
     .split(',')
     .map(origin => origin.trim())
     .filter(Boolean)
+    .concat('https://8886aaf2.fundb-mining-website.pages.dev')
 );
 
 function responseHeaders(origin) {
