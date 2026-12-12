@@ -2257,7 +2257,6 @@ import { Client, Account } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+e
 
 </body></html> + Number(result.balance || 0).toFixed(2);
       });
-      if (byId('streak')) byId('streak').textContent = String(result.consecutiveDays || 0);
       paint();
     } catch (error) {
       button.disabled = true;
@@ -3176,7 +3175,6 @@ import { Client, Account } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+e
 </body></html> + Number(result.balance).toFixed(2);
           });
         }
-        if (byId('streak')) byId('streak').textContent = String(result.consecutiveDays || 0);
         setText('mineStatus', 'Claim verified. 3.00 FUNDB added to your testnet preview balance.');
       }
       await refresh();
