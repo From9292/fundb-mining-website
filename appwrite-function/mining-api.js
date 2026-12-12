@@ -173,7 +173,12 @@ async function handleMiningAction({ action, userId, request, databaseId, headers
       now
     });
     if (!streakDecision.allowed) fail(streakDecision.reason || 'MINING_START_REJECTED', 'The saved mining streak has an invalid future timestamp. Mining is paused.', 409);
-    const sessionId = newRowId();
+    // Same authenticated account + UTC day yields the same session row ID.
+    // Simultaneous start requests therefore contend on one unique row instead
+    // of creating parallel active sessions.
+    const sessionId = crypto.createHash('sha256')
+      .update('fundb-session-start:' + userId + ':' + Math.floor(now.getTime() / DAY_MS))
+      .digest('hex').slice(0, 32);
     const startTime = nowIso;
     const endTime = new Date(now.getTime() + DAY_MS).toISOString();
     const ledgerData = { sessionStartTime: startTime, sessionEndTime: endTime };
