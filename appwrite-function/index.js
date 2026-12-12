@@ -345,14 +345,14 @@ module.exports = async ({ req, res, log, error }) => {
       return json(res, 405, { ok: false, message: 'Method not allowed.' }, origin);
     }
 
-    // A staging function must never fall back to FundB's production database.
-    // Require a separate database and explicit table IDs before any API action.
+    // A staging function may share the existing database, but must never fall back to production tables.
+    // Require explicit, unique staging table IDs and ledger/audit names before any API action.
     const stagingIsolationError = getStagingIsolationError(process.env);
     if (stagingIsolationError) {
       return json(res, 503, {
         ok: false,
         code: 'STAGING_DATABASE_NOT_ISOLATED',
-        message: 'The staging API is disabled until its separate Appwrite database and table IDs are configured. No FundB data was changed.'
+        message: 'The staging API is disabled until separate staging table IDs and unique ledger/audit table names are configured in the existing database. No FundB data was changed.'
       }, origin);
     }
 
