@@ -9,10 +9,11 @@ const rules = require('./mining-rules');
 const SESSION_REWARD = 3;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-function fail(code, message, statusCode = 400) {
+function fail(code, message, statusCode = 400, diagnostics = null) {
   const error = new Error(message);
   error.code = code;
   error.statusCode = statusCode;
+  if (diagnostics) error.diagnostics = diagnostics;
   throw error;
 }
 function rowPath(databaseId, tableId) {
@@ -91,9 +92,26 @@ async function handleMiningAction({ action, userId, request, databaseId, headers
     if (matchesLedger.length === 1) {
       activeSession = matchesLedger[0];
     } else {
+      const safeSessionSummary = row => ({
+        idSuffix: String(row.$id || '').slice(-8) || null,
+        startTime: row.start_time || null,
+        endTime: row.end_time || null,
+        createdAt: row.$createdAt || null
+      });
+      const diagnostics = {
+        activeSessionCount: activeSessions.length,
+        ledgerFound: Boolean(ledger),
+        ledgerSessionStartTime: ledger && ledger.sessionStartTime || null,
+        ledgerSessionEndTime: ledger && ledger.sessionEndTime || null,
+        lastClaimAt: ledger && ledger.lastClaimAt || null,
+        activeSessions: activeSessions.map(safeSessionSummary)
+      };
       fail('DUPLICATE_ACTIVE_SESSIONS',
-        'Multiple active mining sessions exist and the ledger cannot identify one safely. Mining remains paused to protect your balance.',
-        409);
+        'Safe recovery check: ' + activeSessions.length + ' active mining sessions were found. Ledger start=' +
+          (diagnostics.ledgerSessionStartTime || 'missing') + ', ledger end=' +
+          (diagnostics.ledgerSessionEndTime || 'missing') + ', last claim=' +
+          (diagnostics.lastClaimAt || 'missing') + '. Session references and timestamps are included in this response. No records were changed; mining remains paused to protect your balance.',
+        409, diagnostics);
     }
   } else if (activeSessions.length === 1 && ledger &&
       ledger.sessionStartTime && ledger.sessionEndTime) {
