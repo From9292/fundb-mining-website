@@ -47,6 +47,31 @@ test('status never invents an active session', async () => {
   assert.equal(result.balance, 0);
 });
 
+test('repeated miningStart returns the same verified session instead of failing or creating another row', async () => {
+  const crypto = require('node:crypto');
+  const DAY = 24 * 60 * 60 * 1000;
+  const start = new Date(Date.now() - 60_000);
+  const end = new Date(start.getTime() + DAY);
+  const sessionId = crypto.createHash('sha256')
+    .update('fundb-session-start:user-1:' + Math.floor(start.getTime() / DAY))
+    .digest('hex').slice(0, 32);
+  const store = mockStore({
+    sessions: [{ $id:sessionId, user_id:'user-1', start_time:start.toISOString(),
+      end_time:end.toISOString(), status:'active', reward_points:0 }],
+    ledgers: [{ $id:'ledger-1', userId:'user-1', testnetBalance:4.5,
+      consecutiveDays:2, sessionStartTime:start.toISOString(), sessionEndTime:end.toISOString() }]
+  });
+  const result = await handleMiningAction({ action:'miningStart', userId:'user-1', request:store.request,
+    databaseId:'fundB_database', headers:{}, tableIds:{sessions:'mining_sessions',ledger:'fundBusers_ledger',audit:'mining_audit_log'} });
+  assert.equal(result.ok, true);
+  assert.equal(result.started, false);
+  assert.equal(result.idempotent, true);
+  assert.equal(result.session.id, sessionId);
+  assert.equal(result.balance, 4.5);
+  assert.equal(store.calls.some(call => call.path.endsWith('/operations')), false,
+    'an idempotent retry must not stage another session, ledger update or reward');
+});
+
 test('duplicate active rows resolve only to the session identified by the ledger', async () => {
   const start = new Date(Date.now() - 60_000).toISOString();
   const end = new Date(Date.now() + 86_340_000).toISOString();
