@@ -435,7 +435,7 @@ test('weekly withdrawal request rejects malformed BNB addresses before reading o
   const calls = installMock({
     ledger: { $id: 'ledger-withdrawal', userId: 'verified-miner-1', testnetBalance: 25, consecutiveDays: 7, lastClaimAt: new Date(Date.now() - 1000).toISOString() }
   });
-  const res = await invoke({ action: 'weeklyWithdrawalRequest', destinationAddress: '0x1234', amount: 21 });
+  const res = await invoke({ action: 'weeklyWithdrawalRequest', destinationAddress: '0x1234', amount: 21 }, 'https://another-approved.example');
   assert.equal(res.statusCode, 400);
   assert.equal(res.payload.code, 'INVALID_BNB_ADDRESS');
   assert.equal(calls.some(call => call.path.includes('/transactions')), false);
@@ -458,7 +458,7 @@ test('weekly withdrawal request atomically reserves balance, resets streak, and 
     action: 'weeklyWithdrawalRequest',
     destinationAddress: '0x1234567890123456789012345678901234567890',
     amount: 21
-  });
+  }, 'https://another-approved.example');
   assert.equal(res.statusCode, 200);
   assert.equal(res.payload.requestCreated, true);
   assert.equal(res.payload.status, 'pending');
@@ -498,7 +498,7 @@ test('weekly withdrawal request fails closed when withdrawal table schema is inc
     action: 'weeklyWithdrawalRequest',
     destinationAddress: '0x1234567890123456789012345678901234567890',
     amount: 21
-  });
+  }, 'https://another-approved.example');
   assert.equal(res.statusCode, 503);
   assert.equal(res.payload.code, 'WITHDRAWAL_SCHEMA_MISMATCH');
   assert.equal(calls.some(call => call.path.includes('/transactions')), false);
@@ -522,7 +522,7 @@ test('weekly withdrawal request blocks an existing pending request', async () =>
     action: 'weeklyWithdrawalRequest',
     destinationAddress: '0x1234567890123456789012345678901234567890',
     amount: 21
-  });
+  }, 'https://another-approved.example');
   assert.equal(res.statusCode, 409);
   assert.equal(res.payload.code, 'WITHDRAWAL_ALREADY_PENDING');
   assert.equal(calls.some(call => call.path.includes('/transactions')), false);
