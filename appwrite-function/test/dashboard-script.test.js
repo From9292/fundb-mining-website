@@ -33,3 +33,19 @@ test('dashboard has one final HTML document boundary', () => {
   assert.ok(html.includes('id="miningUsdBenchmark"'));
   assert.ok(!html.includes("? '≈   if (byId('sessionYield'))"));
 });
+
+test('weekly tFUNDB request UI stays fail-closed until the existing Appwrite deployment is released', () => {
+  const html = fs.readFileSync(path.join(__dirname, '../../index.html'), 'utf8');
+  assert.ok(html.includes('const FUNDB_WEEKLY_WITHDRAWAL_API_READY = false;'));
+  assert.ok(html.includes('id="weeklyWithdrawalAddress"'));
+  assert.ok(html.includes('id="weeklyWithdrawalAmount"'));
+  assert.ok(html.includes('id="weeklyWithdrawalSubmitBtn" type="button" disabled'));
+  assert.ok(html.includes("miningApi('weeklyWithdrawalRequest', { destinationAddress, amount })"));
+  assert.ok(html.includes('seven consecutive days of main FundB mining'));
+  assert.ok(html.includes('minimum 21 tFUNDB'));
+  assert.ok(html.includes('No request can be submitted from this page.'));
+  assert.ok(html.includes('id="miningUsdBenchmark"'));
+  assert.ok(html.includes('$0.60 / tFUNDB'));
+  assert.ok(html.includes('google-adsense-account'));
+  assert.ok(html.includes('id="viewTransactionsBtn"'));
+});
