@@ -75,7 +75,10 @@ test('duplicate active rows remain blocked when ledger cannot identify a unique 
     error => error.code === 'DUPLICATE_ACTIVE_SESSIONS' &&
       error.diagnostics.activeSessionCount === 2 &&
       error.diagnostics.ledgerFound === true &&
-      error.diagnostics.activeSessions.length === 2);
+      error.diagnostics.activeSessions.length === 2 &&
+      error.diagnostics.activeSessions[0].id === 'session-a' &&
+      error.diagnostics.activeSessions[0].ownerMatchesAuthenticatedUser === true &&
+      error.diagnostics.ledgerBalance === 0);
 });
 
 test('claim uses a deterministic per-session audit row as an idempotency barrier', async () => {
