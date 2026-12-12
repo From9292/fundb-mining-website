@@ -15,6 +15,9 @@ const MINING_SESSIONS_TABLE_ID = process.env.FUNDB_MINING_SESSIONS_TABLE_ID || '
 // Keep the environment override for future staging/production database migrations.
 const MINING_LOCKS_TABLE_ID = process.env.FUNDB_MINING_LOCKS_TABLE_ID || '6b1a7f72001b95d516eb';
 const DEVICE_HMAC_SECRET = process.env.FUNDB_DEVICE_HMAC_SECRET || '';
+// The signed-in FundB account verified by the owner during staging diagnosis.
+// The check is enforced server-side after Appwrite validates the user's JWT.
+const SCHEMA_DIAGNOSTIC_OWNER_ID = process.env.FUNDB_SCHEMA_DIAGNOSTIC_OWNER_ID || '6afccb6d00277313a897';
 const ALLOWED_MISSION_IDS = new Set([
   'digital-safety-checklist',
   'community-contribution',
@@ -33,6 +36,8 @@ const ALLOWED_ORIGINS = new Set(
 // Exact staging origin for the matching reward-ledger dashboard preview.
 ALLOWED_ORIGINS.add('https://feat-fundb-reward-ledger-ui.fundb-mining-website.pages.dev');
 ALLOWED_ORIGINS.add('https://feat-fundb-reward-ledger-ui-l75q.fundb-mining-website.pages.dev');
+// Stable Cloudflare Pages branch alias for the isolated reward-ledger staging preview.
+ALLOWED_ORIGINS.add('https://fundb-reward-ledger-combined-staging.fundb-mining-website.pages.dev');
 
 function responseHeaders(origin) {
   const headers = {
@@ -420,6 +425,13 @@ module.exports = async ({ req, res, log, error }) => {
         ok: false,
         code: 'UNSUPPORTED_ACTION',
         message: 'This FundB action is not available.'
+      }, origin);
+    }
+    if (requestBody.action === 'miningSchemaDiagnostic' && user.$id !== SCHEMA_DIAGNOSTIC_OWNER_ID) {
+      return json(res, 403, {
+        ok: false,
+        code: 'OWNER_ONLY_DIAGNOSTIC',
+        message: 'This read-only schema diagnostic is restricted to the verified project owner.'
       }, origin);
     }
     if (requestBody.action === 'miningSchemaDiagnostic') {
