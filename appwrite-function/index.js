@@ -359,7 +359,8 @@ module.exports = async ({ req, res, log, error }) => {
       'deviceRegister',
       'miningStatus',
       'miningStart',
-      'miningClaim'
+      'miningClaim',
+      'weeklyWithdrawalRequest'
     ]);
     if (requestBody.action !== undefined &&
         (typeof requestBody.action !== 'string' || !allowedActions.has(requestBody.action))) {
@@ -418,6 +419,274 @@ module.exports = async ({ req, res, log, error }) => {
       });
       log('Registered a new device pairing for the authenticated account; only an HMAC digest was stored.');
       return json(res, 200, { ok: true, registered: true, existingPairing: false, status: 'active' }, origin);
+    }
+
+    if (requestBody.action === 'weeklyWithdrawalRequest') {
+      const adminHeaders = {
+        'X-Appwrite-Project': PROJECT_ID,
+        'X-Appwrite-Key': functionKey
+      };
+      const destinationAddress = String(requestBody.destinationAddress || '').trim();
+      if (!/^0x[a-fA-F0-9]{40}$/.test(destinationAddress)) {
+        return json(res, 400, {
+          ok: false,
+          code: 'INVALID_BNB_ADDRESS',
+          message: 'Enter a valid BNB Smart Chain address.'
+        }, origin);
+      }
+      if (typeof requestBody.amount !== 'number' || !Number.isFinite(requestBody.amount) ||
+          Math.round(requestBody.amount * 1000000) / 1000000 !== requestBody.amount) {
+        return json(res, 400, {
+          ok: false,
+          code: 'INVALID_WITHDRAWAL_AMOUNT',
+          message: 'Enter a valid tFUNDB amount using up to six decimal places.'
+        }, origin);
+      }
+
+      const { ledgerTableId, auditTableId, ledgerPath, auditPath } = await loadRewardTables(adminHeaders);
+      const withdrawal = await resolveExactTable(DATABASE_ID, 'fundB withdrawal', adminHeaders);
+      const requiredWithdrawalColumns = {
+        userId: 'string',
+        destinationAddress: 'string',
+        amount: 'double',
+        status: 'string',
+        bscTestnetTxHash: 'string'
+      };
+      const withdrawalColumns = Array.isArray(withdrawal.metadata && withdrawal.metadata.columns)
+        ? withdrawal.metadata.columns
+        : Array.isArray(withdrawal.metadata && withdrawal.metadata.attributes)
+          ? withdrawal.metadata.attributes : [];
+      if (!withdrawalColumns.length) {
+        return json(res, 503, {
+          ok: false,
+          code: 'WITHDRAWAL_SCHEMA_UNAVAILABLE',
+          message: 'Weekly withdrawals are temporarily unavailable while the existing request table is verified.'
+        }, origin);
+      }
+      const actualWithdrawalColumns = new Map(withdrawalColumns.map(column => [
+        String(column.key || column.keyName || column.name || '').trim(),
+        String(column.type || '').trim().toLowerCase()
+      ]));
+      const missingWithdrawalColumns = [];
+      const mismatchedWithdrawalColumns = [];
+      for (const [columnName, expectedType] of Object.entries(requiredWithdrawalColumns)) {
+        const actualType = actualWithdrawalColumns.get(columnName);
+        if (!actualType) missingWithdrawalColumns.push(columnName);
+        else if (actualType !== expectedType) {
+          mismatchedWithdrawalColumns.push({ name: columnName, expected: expectedType, actual: actualType });
+        }
+      }
+      if (missingWithdrawalColumns.length || mismatchedWithdrawalColumns.length) {
+        log('Weekly withdrawal blocked by schema contract mismatch: ' + JSON.stringify({
+          missingColumns: missingWithdrawalColumns,
+          mismatchedColumns: mismatchedWithdrawalColumns
+        }));
+        return json(res, 503, {
+          ok: false,
+          code: 'WITHDRAWAL_SCHEMA_MISMATCH',
+          message: 'Weekly withdrawals are not enabled because the existing request table does not match FundB’s required schema.'
+        }, origin);
+      }
+
+      const ledger = await findUserLedger(ledgerPath, user.$id, adminHeaders);
+      if (!ledger) {
+        return json(res, 409, {
+          ok: false,
+          code: 'WITHDRAWAL_STREAK_REQUIRED',
+          message: 'Complete seven consecutive days of main FundB mining before requesting a withdrawal.'
+        }, origin);
+      }
+      const balance = Number(ledger.testnetBalance);
+      const consecutiveDays = Number(ledger.consecutiveDays);
+      if (!Number.isFinite(balance) || balance < 0 ||
+          !Number.isInteger(consecutiveDays) || consecutiveDays < 0) {
+        return json(res, 409, {
+          ok: false,
+          code: 'INVALID_REWARD_LEDGER',
+          message: 'Your mining ledger needs review before a withdrawal can be requested.'
+        }, origin);
+      }
+      const now = new Date();
+      const nowMs = now.getTime();
+      const lastClaimAt = ledger.lastClaimAt || null;
+      if (!lastClaimAt || !Number.isFinite(Date.parse(lastClaimAt)) || Date.parse(lastClaimAt) > nowMs) {
+        return json(res, 409, {
+          ok: false,
+          code: 'INVALID_MINING_STREAK_TIMESTAMP',
+          message: 'Your latest mining claim could not be verified. Please contact FundB Support.'
+        }, origin);
+      }
+
+      const { getWithdrawalEligibility, consumeWeeklyWithdrawal } = require('./mining-rules');
+      const withdrawalRowsPath = rewardRowPath(DATABASE_ID, withdrawal.tableId);
+      const previousRequestsResult = await appwriteRequest(
+        withdrawalRowsPath + '?' + appwriteQueryString([
+          { method: 'equal', attribute: 'userId', values: [user.$id] },
+          { method: 'limit', values: [1000] }
+        ]),
+        'GET',
+        adminHeaders
+      );
+      const previousRequests = previousRequestsResult.rows || [];
+      if (Number(previousRequestsResult.total || previousRequests.length) > previousRequests.length) {
+        return json(res, 503, {
+          ok: false,
+          code: 'WITHDRAWAL_HISTORY_INCOMPLETE',
+          message: 'FundB could not verify the complete withdrawal history. No balance was changed.'
+        }, origin);
+      }
+      if (previousRequests.some(row => String(row.status || '').toLowerCase() === 'pending')) {
+        return json(res, 409, {
+          ok: false,
+          code: 'WITHDRAWAL_ALREADY_PENDING',
+          message: 'You already have a weekly withdrawal request awaiting review.'
+        }, origin);
+      }
+      let lastWeeklyWithdrawalAt = null;
+      for (const row of previousRequests) {
+        const createdAt = row.$createdAt || row.createdAt;
+        if (!createdAt || !Number.isFinite(Date.parse(createdAt))) {
+          return json(res, 503, {
+            ok: false,
+            code: 'WITHDRAWAL_HISTORY_INVALID',
+            message: 'FundB could not verify a previous withdrawal date. No balance was changed.'
+          }, origin);
+        }
+        if (!lastWeeklyWithdrawalAt || Date.parse(createdAt) > Date.parse(lastWeeklyWithdrawalAt)) {
+          lastWeeklyWithdrawalAt = createdAt;
+        }
+      }
+
+      const eligibility = getWithdrawalEligibility({
+        consecutiveDays,
+        availableBalance: balance,
+        lastWeeklyWithdrawalAt,
+        now
+      });
+      if (!eligibility.eligible) {
+        const code = !eligibility.streakComplete ? 'WITHDRAWAL_STREAK_REQUIRED'
+          : !eligibility.balanceSufficient ? 'WITHDRAWAL_MINIMUM_NOT_MET'
+            : 'WITHDRAWAL_WEEKLY_COOLDOWN';
+        return json(res, 409, {
+          ok: false,
+          code,
+          message: !eligibility.streakComplete
+            ? 'Complete seven consecutive days of main FundB mining before requesting a withdrawal.'
+            : !eligibility.balanceSufficient
+              ? 'At least 21 tFUNDB is required for a weekly withdrawal.'
+              : 'A full seven-day cooldown must pass between weekly withdrawal requests.',
+          eligibility
+        }, origin);
+      }
+
+      const consumption = consumeWeeklyWithdrawal({
+        consecutiveDays,
+        availableBalance: balance,
+        requestedAmount: requestBody.amount,
+        lastWeeklyWithdrawalAt,
+        now
+      });
+      if (!consumption.accepted) {
+        return json(res, 400, {
+          ok: false,
+          code: consumption.code,
+          message: consumption.code === 'WITHDRAWAL_BELOW_MINIMUM'
+            ? 'The minimum weekly withdrawal is 21 tFUNDB.'
+            : 'The requested amount exceeds your available tFUNDB balance.',
+          eligibility
+        }, origin);
+      }
+
+      // One deterministic request per completed mining streak makes retries
+      // idempotent. The same seven-day streak can never reserve balance twice.
+      const withdrawalRowId = deterministicRowId(
+        'fundb-weekly-withdrawal',
+        user.$id + ':' + new Date(Date.parse(lastClaimAt)).toISOString()
+      );
+      try {
+        const existingRequest = await appwriteRequest(
+          withdrawalRowsPath + '/' + encodeURIComponent(withdrawalRowId),
+          'GET',
+          adminHeaders
+        );
+        return json(res, 409, {
+          ok: false,
+          code: 'WITHDRAWAL_ALREADY_REQUESTED_FOR_STREAK',
+          message: 'A withdrawal request has already been recorded for this completed mining streak.',
+          requestId: String(existingRequest.$id || withdrawalRowId)
+        }, origin);
+      } catch (lookupError) {
+        if (lookupError.statusCode !== 404 && lookupError.type !== 'row_not_found') throw lookupError;
+      }
+
+      const requestedAt = now.toISOString();
+      const nextBalance = Math.round(consumption.nextAvailableBalance * 1000000) / 1000000;
+      const auditRowId = deterministicRowId('fundb-weekly-withdrawal-audit', withdrawalRowId);
+      const operations = [
+        {
+          action: 'update',
+          databaseId: DATABASE_ID,
+          tableId: ledgerTableId,
+          rowId: String(ledger.$id),
+          data: {
+            testnetBalance: nextBalance,
+            consecutiveDays: 0
+          }
+        },
+        {
+          action: 'create',
+          databaseId: DATABASE_ID,
+          tableId: withdrawal.tableId,
+          rowId: withdrawalRowId,
+          data: {
+            userId: user.$id,
+            destinationAddress,
+            amount: requestBody.amount,
+            status: 'pending',
+            bscTestnetTxHash: ''
+          }
+        },
+        {
+          action: 'create',
+          databaseId: DATABASE_ID,
+          tableId: auditTableId,
+          rowId: auditRowId,
+          data: {
+            userId: user.$id,
+            eventType: 'TESTNET_WITHDRAWAL',
+            amount: requestBody.amount,
+            txHash: '',
+            timestamp: requestedAt
+          }
+        }
+      ];
+      try {
+        await runRewardTransaction(operations, adminHeaders);
+      } catch (withdrawalError) {
+        if (withdrawalError && (withdrawalError.statusCode === 409 ||
+            withdrawalError.type === 'transaction_conflict' ||
+            withdrawalError.type === 'row_already_exists')) {
+          return json(res, 409, {
+            ok: false,
+            code: 'WITHDRAWAL_REQUEST_CONFLICT',
+            message: 'A withdrawal request was processed at the same time. Refresh your withdrawal status before retrying.'
+          }, origin);
+        }
+        throw withdrawalError;
+      }
+      return json(res, 200, {
+        ok: true,
+        requestCreated: true,
+        requestId: withdrawalRowId,
+        status: 'pending',
+        amount: requestBody.amount,
+        reservedBalance: nextBalance,
+        consecutiveDays: 0,
+        rewardUnit: 'tFUNDB',
+        transferable: false,
+        network: 'BSC testnet preview',
+        message: 'Your testnet withdrawal request is recorded for review. No blockchain transfer has been made.'
+      }, origin);
     }
 
     if (requestBody.action === 'miningClaim') {
