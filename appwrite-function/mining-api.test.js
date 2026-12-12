@@ -10,8 +10,10 @@ function mockStore({ sessions = [], ledgers = [] } = {}) {
     if (path.includes('/transactions') && method === 'POST' && !path.includes('/operations')) return { $id: 'tx-1' };
     if (path.endsWith('/operations')) return { $id: 'tx-1' };
     if (path.endsWith('/tx-1') && method === 'PATCH') return { status: 'committed' };
-    if (path.includes('/tables/') && path.endsWith('/rows?queries%5B%5D=%7B%22method%22%3A%22limit%22%2C%22values%22%3A%5B100%5D%7D')) {
-      return { rows: path.includes('mining_sessions') ? sessions : ledgers };
+    if (path.includes('/tables/') && path.includes('/rows?') &&
+        decodeURIComponent(path.split('?')[1] || '').includes('"method":"limit"')) {
+      const tableId = path.split('/tables/')[1]?.split('/')[0];
+      return { rows: tableId === 'mining_sessions' ? sessions : ledgers };
     }
     return { rows: [] };
   };
