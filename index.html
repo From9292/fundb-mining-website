@@ -896,13 +896,6 @@ const FUNDB_FUNCTION_ID = 'FundBRewardsAPI';
 // The Client SDK forwards the currently signed-in session automatically.
 // Appwrite injects x-appwrite-user-jwt into the function execution; never
 // accept a user ID or JWT from page input or try to override Appwrite's header.
-const createFundBExecution = async payload => functions.createExecution(
-  FUNDB_FUNCTION_ID,
-  JSON.stringify(payload || {}),
-  false,
-  '/',
-  'POST'
-);
 const byId = id => document.getElementById(id);
 const DEVICE_INSTALLATION_KEY = 'fundb_installation_token_v1';
 const getInstallationToken = () => {
@@ -918,10 +911,13 @@ const getInstallationToken = () => {
   return token;
 };
 const registerFundBDevice = async () => {
-  const execution = await createFundBExecution({
-    action: 'deviceRegister',
-    installationToken: getInstallationToken()
-  });
+  const execution = await functions.createExecution(
+    FUNDB_FUNCTION_ID,
+    JSON.stringify({ action: 'deviceRegister', installationToken: getInstallationToken() }),
+    false,
+    '/',
+    'POST'
+  );
   let result = {};
   try { result = execution.responseBody ? JSON.parse(execution.responseBody) : {}; }
   catch (_) { throw new Error('The device security service returned an unreadable response.'); }
@@ -955,7 +951,13 @@ const syncCloudProfile = async (referralCodeOverride = '') => {
     cloudStatus.textContent = 'Loading your saved FundB profile…';
     // Invoke through the signed-in Appwrite Client SDK. Appwrite automatically
     // attaches the authenticated session and injects the function's ephemeral key.
-    const execution = await createFundBExecution({ referralCode });
+    const execution = await functions.createExecution(
+      FUNDB_FUNCTION_ID,
+      JSON.stringify({ referralCode }),
+      false,
+      '/',
+      'POST'
+    );
     const result = execution.responseBody ? JSON.parse(execution.responseBody) : {};
     if (execution.responseStatusCode < 200 || execution.responseStatusCode >= 300 || !result.ok || !result.profile) {
       const diagnostic = result.diagnostic && typeof result.diagnostic === 'object' ? result.diagnostic : null;
@@ -998,7 +1000,13 @@ const loadTransactionHistory = async () => {
   try {
     // Use the signed-in Appwrite SDK session. Appwrite forwards the user's
     // session JWT to the function; the server scopes the query to that user.
-    const execution = await createFundBExecution({ action: 'transactionHistory' });
+    const execution = await functions.createExecution(
+      FUNDB_FUNCTION_ID,
+      JSON.stringify({ action: 'transactionHistory' }),
+      false,
+      '/',
+      'POST'
+    );
     let result = {};
     try { result = execution.responseBody ? JSON.parse(execution.responseBody) : {}; }
     catch (_) { throw new Error('The transaction service returned an unreadable response.'); }
@@ -1042,7 +1050,13 @@ const missionIds = {
 };
 const loadMyMissionSubmissions = async () => {
   try {
-    const execution = await createFundBExecution({ action: 'myMissionSubmissions' });
+    const execution = await functions.createExecution(
+      FUNDB_FUNCTION_ID,
+      JSON.stringify({ action: 'myMissionSubmissions' }),
+      false,
+      '/',
+      'POST'
+    );
     let result = {};
     try { result = execution.responseBody ? JSON.parse(execution.responseBody) : {}; }
     catch (_) { throw new Error('The mission service returned an unreadable response.'); }
@@ -1082,7 +1096,13 @@ const loadAdminMissionQueue = async () => {
   if (fundbAdminMissionReviewLoading) return;
   fundbAdminMissionReviewLoading = true;
   try {
-    const execution = await createFundBExecution({ action: 'adminMissionQueue' });
+    const execution = await functions.createExecution(
+      FUNDB_FUNCTION_ID,
+      JSON.stringify({ action: 'adminMissionQueue' }),
+      false,
+      '/',
+      'POST'
+    );
     let result = {};
     try { result = execution.responseBody ? JSON.parse(execution.responseBody) : {}; }
     catch (_) { throw new Error('The reviewer service returned an unreadable response.'); }
@@ -1166,12 +1186,18 @@ const loadAdminMissionQueue = async () => {
         reject.disabled = true;
         feedback.textContent = 'Saving review decision…';
         try {
-          const review = await createFundBExecution({
+          const review = await functions.createExecution(
+            FUNDB_FUNCTION_ID,
+            JSON.stringify({
               action: 'reviewMissionSubmission',
               submissionId: submission.id,
               decision: 'reject',
               rejectionReason
-            });
+            }),
+            false,
+            '/',
+            'POST'
+          );
           let reviewResult = {};
           try { reviewResult = review.responseBody ? JSON.parse(review.responseBody) : {}; }
           catch (_) { throw new Error('The review service returned an unreadable response.'); }
@@ -1217,7 +1243,13 @@ window.submitMissionLive = async number => {
     }
     if (button) button.disabled = true;
     statusEl.textContent = 'Sending your mission evidence securely…';
-    const execution = await createFundBExecution({ action: 'submitMission', missionId, evidence });
+    const execution = await functions.createExecution(
+      FUNDB_FUNCTION_ID,
+      JSON.stringify({ action: 'submitMission', missionId, evidence }),
+      false,
+      '/',
+      'POST'
+    );
     let result = {};
     try { result = execution.responseBody ? JSON.parse(execution.responseBody) : {}; }
     catch (_) { throw new Error('The mission service returned an unreadable response.'); }
@@ -1247,7 +1279,13 @@ const runFundBMiningSchemaDiagnostic = async () => {
   panel.append(summary, output);
   host.append(panel);
   try {
-    const execution = await createFundBExecution({ action: 'miningSchemaDiagnostic' });
+    const execution = await functions.createExecution(
+      FUNDB_FUNCTION_ID,
+      JSON.stringify({ action: 'miningSchemaDiagnostic' }),
+      false,
+      '/',
+      'POST'
+    );
     let result = {};
     try { result = execution.responseBody ? JSON.parse(execution.responseBody) : {}; }
     catch (_) { throw new Error('The diagnostic returned an unreadable response.'); }
