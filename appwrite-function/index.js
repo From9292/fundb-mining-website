@@ -2,6 +2,7 @@
 const https = require('https');
 const crypto = require('crypto');
 const { handleMiningAction } = require('./mining-api');
+const { resolveMiningStorageUserId } = require('./mining-scope');
 const { URL } = require('url');
 
 const PROJECT_ID = process.env.APPWRITE_FUNCTION_PROJECT_ID;
@@ -333,7 +334,9 @@ module.exports = async ({ req, res, log, error }) => {
     if (['miningStart', 'miningStatus', 'miningClaim'].includes(requestBody.action)) {
       const miningResult = await handleMiningAction({
         action: requestBody.action,
-        userId: user.$id,
+        // Keep staging mining rows separate inside the existing shared database.
+        // The verified Appwrite identity remains user.$id; only the storage namespace changes.
+        userId: resolveMiningStorageUserId(user.$id, origin),
         request: appwriteRequest,
         databaseId: DATABASE_ID,
         headers: { 'X-Appwrite-Project': PROJECT_ID, 'X-Appwrite-Key': functionKey },
