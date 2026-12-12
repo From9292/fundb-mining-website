@@ -324,17 +324,19 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           source = Path("index.html").read_text(encoding="utf-8")
+          backend = Path("appwrite-function/index.js").read_text(encoding="utf-8")
           required = [
               "function active(){return false}",
               "function accrued(){return 0}",
               'id="mineBtn" disabled',
               "Mining locked · preview only",
-              "const fundBMiningUI = (() =>",
-              "resolveMiningStorageUserId"
+              "const fundBMiningUI = (() =>"
           ]
           missing = [item for item in required if item not in source]
           if missing:
               raise SystemExit("Safety check failed; missing: " + ", ".join(missing))
+          if "resolveMiningStorageUserId(user.$id, origin)" not in backend:
+              raise SystemExit("Staging mining storage namespace must be applied server-side after authentication.")
           if "claimBtn" in source or "claimStatus" in source:
               raise SystemExit("Obsolete daily-claim controls must not be referenced when the claim UI is absent.")
           if "setInterval(render,1000)" in source or "setInterval(render, 1000)" in source:
