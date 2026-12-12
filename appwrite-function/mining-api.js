@@ -111,6 +111,19 @@ async function handleMiningAction({ action, userId, request, databaseId, headers
     if (matchesLedger.length === 1) {
       activeSession = matchesLedger[0];
     } else {
+      // Read only this authenticated storage identity's audit trail. The
+      // composite userId/timestamp index supports this bounded query; there is
+      // deliberately no table-wide scan and no mutation in this recovery path.
+      const userAuditRows = await listUserRows(request, auditPath, headers, 'userId', userId);
+      const relevantAuditEvents = userAuditRows
+        .filter(row => ['SESSION_START', 'SESSION_CLAIM'].includes(String(row.eventType || '')))
+        .sort((left, right) => Date.parse(right.timestamp || '') - Date.parse(left.timestamp || ''))
+        .slice(0, 50)
+        .map(row => ({
+          eventType: String(row.eventType),
+          timestamp: row.timestamp || null,
+          amount: Number.isFinite(Number(row.amount)) ? Number(row.amount) : null
+        }));
       // These details are returned only to the authenticated owner through the
       // existing function response. Full row IDs are needed for an auditable
       // Appwrite Console review; no credentials or other users' rows are exposed.
@@ -133,7 +146,8 @@ async function handleMiningAction({ action, userId, request, databaseId, headers
         ledgerSessionStartTime: ledger && ledger.sessionStartTime || null,
         ledgerSessionEndTime: ledger && ledger.sessionEndTime || null,
         lastClaimAt: ledger && ledger.lastClaimAt || null,
-        activeSessions: activeSessions.map(safeSessionSummary)
+        activeSessions: activeSessions.map(safeSessionSummary),
+        recentAuditEvents: relevantAuditEvents
       };
       fail('DUPLICATE_ACTIVE_SESSIONS',
         'Safe recovery check: ' + activeSessions.length + ' active mining sessions were found. Ledger start=' +

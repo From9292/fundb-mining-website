@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { handleMiningAction } = require('./mining-api');
 
-function mockStore({ sessions = [], ledgers = [] } = {}) {
+function mockStore({ sessions = [], ledgers = [], audit = [] } = {}) {
   const calls = [];
   const request = async (path, method, headers, body) => {
     calls.push({ path, method, body });
@@ -13,7 +13,8 @@ function mockStore({ sessions = [], ledgers = [] } = {}) {
     if (path.includes('/tables/') && path.includes('/rows?') &&
         decodeURIComponent(path.split('?')[1] || '').includes('"method":"limit"')) {
       const tableId = path.split('/tables/')[1]?.split('/')[0];
-      return { rows: tableId === 'mining_sessions' ? sessions : ledgers };
+      return { rows: tableId === 'mining_sessions' ? sessions :
+        (tableId === 'mining_audit_log' ? audit : ledgers) };
     }
     return { rows: [] };
   };
@@ -93,7 +94,11 @@ test('duplicate active rows remain blocked when ledger cannot identify a unique 
       { $id:'session-a', user_id:'user-1', start_time:'2026-01-01T00:00:00.000Z', end_time:'2026-01-02T00:00:00.000Z', status:'active' },
       { $id:'session-b', user_id:'user-1', start_time:'2026-01-02T00:00:00.000Z', end_time:'2026-01-03T00:00:00.000Z', status:'active' }
     ],
-    ledgers: [{ $id:'ledger-1', userId:'user-1', testnetBalance:0, consecutiveDays:0 }]
+    ledgers: [{ $id:'ledger-1', userId:'user-1', testnetBalance:0, consecutiveDays:0 }],
+    audit: [
+      { $id:'audit-start', userId:'user-1', eventType:'SESSION_START', timestamp:'2026-12-11T03:41:54.534Z', amount:0 },
+      { $id:'audit-claim', userId:'user-1', eventType:'SESSION_CLAIM', timestamp:'2026-12-12T03:42:00.000Z', amount:3 }
+    ]
   });
   await assert.rejects(() => handleMiningAction({ action:'miningStatus', userId:'user-1', request:store.request,
     databaseId:'fundB_database', headers:{}, tableIds:{sessions:'mining_sessions',ledger:'fundBusers_ledger',audit:'mining_audit_log'} }),
@@ -103,7 +108,20 @@ test('duplicate active rows remain blocked when ledger cannot identify a unique 
       error.diagnostics.activeSessions.length === 2 &&
       error.diagnostics.activeSessions[0].id === 'session-a' &&
       error.diagnostics.activeSessions[0].ownerMatchesAuthenticatedUser === true &&
-      error.diagnostics.ledgerBalance === 0);
+      error.diagnostics.ledgerBalance === 0 &&
+      error.diagnostics.recentAuditEvents.length === 2 &&
+      error.diagnostics.recentAuditEvents[0].eventType === 'SESSION_CLAIM' &&
+      error.diagnostics.recentAuditEvents[1].eventType === 'SESSION_START');
+  const auditRead = store.calls.find(call => call.method === 'GET' &&
+    call.path.includes('/tables/mining_audit_log/rows?'));
+  assert.ok(auditRead, 'duplicate recovery must read the audit table');
+  const auditQuery = decodeURIComponent(auditRead.path.split('?')[1] || '');
+  assert.ok(auditQuery.includes('"attribute":"userId"') && auditQuery.includes('"values":["user-1"]'),
+    'audit history must be restricted to the authenticated storage identity');
+  assert.ok(auditQuery.includes('"method":"equal"') && auditQuery.includes('"attribute":"userId"'),
+    'audit history must use the indexed user identity filter');
+  assert.equal(store.calls.some(call => call.path.endsWith('/operations')), false,
+    'duplicate diagnostics must never mutate session, ledger or audit rows');
 });
 
 test('claim uses a deterministic per-session audit row as an idempotency barrier', async () => {
