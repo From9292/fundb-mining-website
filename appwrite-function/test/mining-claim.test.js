@@ -21,7 +21,7 @@ function sessionIdForAudit(sessionId) {
     .digest('hex').slice(0, 36);
 }
 
-function installMock({ sessions, ledger, auditExists = false, schemaValid = true, conflict = false } = {}) {
+function installMock({ sessions, ledger, auditExists = false, schemaValid = true, conflict = false, withdrawalRows = [], withdrawalSchemaValid = true } = {}) {
   const calls = [];
   let auditReadCount = 0;
   https.request = (url, options, callback) => {
@@ -64,6 +64,21 @@ function installMock({ sessions, ledger, auditExists = false, schemaValid = true
           { key: 'txHash', type: 'string' },
           { key: 'timestamp', type: 'datetime' }
         ] };
+      } else if (path === '/v1/tablesdb/fundB_database/tables' && parsed.search.includes('search=fundB%20withdrawal')) {
+        payload = { tables: [{ $id: 'withdrawal_internal', name: 'fundB withdrawal' }] };
+      } else if (path.endsWith('/tables/withdrawal_internal') && method === 'GET') {
+        payload = { columns: [
+          { key: 'userId', type: 'string' },
+          { key: 'destinationAddress', type: 'string' },
+          { key: 'amount', type: 'double' },
+          { key: 'status', type: 'string' },
+          { key: 'bscTestnetTxHash', type: withdrawalSchemaValid ? 'string' : 'integer' }
+        ] };
+      } else if (path.endsWith('/tables/withdrawal_internal/rows') && method === 'GET') {
+        payload = { rows: withdrawalRows, total: withdrawalRows.length };
+      } else if (path.includes('/tables/withdrawal_internal/rows/') && method === 'GET') {
+        statusCode = 404;
+        payload = { type: 'row_not_found', message: 'Row not found' };
       } else if (path.endsWith('/tables/mining_sessions/rows') && method === 'GET') {
         payload = { rows: sessions || [] };
       } else if (path.includes('/tables/mining_audit_internal/rows/') && method === 'GET') {
@@ -411,6 +426,106 @@ test('staging preview remains allowed when an explicit origin override is config
   const unrelatedRes = await invoke({}, unrelatedOrigin, 'OPTIONS');
   assert.equal(unrelatedRes.statusCode, 403);
   assert.equal(unrelatedRes.headers['Access-Control-Allow-Origin'], undefined);
+});
+
+test('weekly withdrawal request rejects malformed BNB addresses before reading or writing balances', async () => {
+  process.env.APPWRITE_FUNCTION_PROJECT_ID = 'fundb-ci-test-project';
+  process.env.APPWRITE_FUNCTION_API_ENDPOINT = 'https://nyc.cloud.appwrite.io/v1';
+  process.env.FUNDB_DATABASE_ID = 'fundB_database';
+  const calls = installMock({
+    ledger: { $id: 'ledger-withdrawal', userId: 'verified-miner-1', testnetBalance: 25, consecutiveDays: 7, lastClaimAt: new Date(Date.now() - 1000).toISOString() }
+  });
+  const res = await invoke({ action: 'weeklyWithdrawalRequest', destinationAddress: '0x1234', amount: 21 });
+  assert.equal(res.statusCode, 400);
+  assert.equal(res.payload.code, 'INVALID_BNB_ADDRESS');
+  assert.equal(calls.some(call => call.path.includes('/transactions')), false);
+});
+
+test('weekly withdrawal request atomically reserves balance, resets streak, and writes request plus audit', async () => {
+  process.env.APPWRITE_FUNCTION_PROJECT_ID = 'fundb-ci-test-project';
+  process.env.APPWRITE_FUNCTION_API_ENDPOINT = 'https://nyc.cloud.appwrite.io/v1';
+  process.env.FUNDB_DATABASE_ID = 'fundB_database';
+  const calls = installMock({
+    ledger: {
+      $id: 'ledger-withdrawal',
+      userId: 'verified-miner-1',
+      testnetBalance: 25,
+      consecutiveDays: 7,
+      lastClaimAt: new Date(Date.now() - 1000).toISOString()
+    }
+  });
+  const res = await invoke({
+    action: 'weeklyWithdrawalRequest',
+    destinationAddress: '0x1234567890123456789012345678901234567890',
+    amount: 21
+  });
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.payload.requestCreated, true);
+  assert.equal(res.payload.status, 'pending');
+  assert.equal(res.payload.reservedBalance, 4);
+  const operationsCall = calls.find(call => call.path.endsWith('/transactions/tx-claim-test/operations'));
+  assert.ok(operationsCall);
+  assert.equal(operationsCall.body.operations.length, 3);
+  const [ledgerOperation, withdrawalOperation, auditOperation] = operationsCall.body.operations;
+  assert.equal(ledgerOperation.action, 'update');
+  assert.equal(ledgerOperation.data.testnetBalance, 4);
+  assert.equal(ledgerOperation.data.consecutiveDays, 0);
+  assert.equal(withdrawalOperation.action, 'create');
+  assert.equal(withdrawalOperation.tableId, 'withdrawal_internal');
+  assert.equal(withdrawalOperation.data.status, 'pending');
+  assert.equal(withdrawalOperation.data.amount, 21);
+  assert.equal(withdrawalOperation.data.destinationAddress, '0x1234567890123456789012345678901234567890');
+  assert.equal(auditOperation.action, 'create');
+  assert.equal(auditOperation.data.eventType, 'TESTNET_WITHDRAWAL');
+  assert.equal(calls.some(call => call.method === 'PATCH' && call.body && call.body.commit), true);
+});
+
+test('weekly withdrawal request fails closed when withdrawal table schema is incompatible', async () => {
+  process.env.APPWRITE_FUNCTION_PROJECT_ID = 'fundb-ci-test-project';
+  process.env.APPWRITE_FUNCTION_API_ENDPOINT = 'https://nyc.cloud.appwrite.io/v1';
+  process.env.FUNDB_DATABASE_ID = 'fundB_database';
+  const calls = installMock({
+    ledger: {
+      $id: 'ledger-withdrawal',
+      userId: 'verified-miner-1',
+      testnetBalance: 25,
+      consecutiveDays: 7,
+      lastClaimAt: new Date(Date.now() - 1000).toISOString()
+    },
+    withdrawalSchemaValid: false
+  });
+  const res = await invoke({
+    action: 'weeklyWithdrawalRequest',
+    destinationAddress: '0x1234567890123456789012345678901234567890',
+    amount: 21
+  });
+  assert.equal(res.statusCode, 503);
+  assert.equal(res.payload.code, 'WITHDRAWAL_SCHEMA_MISMATCH');
+  assert.equal(calls.some(call => call.path.includes('/transactions')), false);
+});
+
+test('weekly withdrawal request blocks an existing pending request', async () => {
+  process.env.APPWRITE_FUNCTION_PROJECT_ID = 'fundb-ci-test-project';
+  process.env.APPWRITE_FUNCTION_API_ENDPOINT = 'https://nyc.cloud.appwrite.io/v1';
+  process.env.FUNDB_DATABASE_ID = 'fundB_database';
+  const calls = installMock({
+    ledger: {
+      $id: 'ledger-withdrawal',
+      userId: 'verified-miner-1',
+      testnetBalance: 25,
+      consecutiveDays: 7,
+      lastClaimAt: new Date(Date.now() - 1000).toISOString()
+    },
+    withdrawalRows: [{ $id: 'pending-request', userId: 'verified-miner-1', status: 'pending', $createdAt: new Date().toISOString() }]
+  });
+  const res = await invoke({
+    action: 'weeklyWithdrawalRequest',
+    destinationAddress: '0x1234567890123456789012345678901234567890',
+    amount: 21
+  });
+  assert.equal(res.statusCode, 409);
+  assert.equal(res.payload.code, 'WITHDRAWAL_ALREADY_PENDING');
+  assert.equal(calls.some(call => call.path.includes('/transactions')), false);
 });
 
 test.after(() => {
