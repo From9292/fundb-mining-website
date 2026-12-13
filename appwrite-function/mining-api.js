@@ -110,7 +110,7 @@ async function handleMiningAction({ action, userId, request, databaseId, headers
     newerStart: '2026-12-12T06:00:18.664Z',
     newerEnd: '2026-12-13T06:00:18.664Z'
   };
-  if (userId === recoveryTargetUserId && !ledger && userSessions.length === 2 &&
+  if (action === 'miningStatus' && userId === recoveryTargetUserId && !ledger && userSessions.length === 2 &&
       userSessions.every(row => String(row.status || '').toLowerCase() === 'active' &&
         String(row.user_id || '') === recoveryTargetUserId && Number(row.reward_points) === 0) &&
       userSessions.some(row => row.$id === recoverySessionIds.older &&
