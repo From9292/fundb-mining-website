@@ -891,7 +891,8 @@ const APPWRITE_PROJECT_ID = '6aedc1580001af2161b0';
 const client = new Client().setEndpoint(APPWRITE_ENDPOINT).setProject(APPWRITE_PROJECT_ID);
 const account = new Account(client);
 const functions = new Functions(client);
-const FUNDB_FUNCTION_ID = 'FundBRewardsStagingAPI';
+const FUNDB_FUNCTION_ID = 'FundBRewardsAPI';
+const FUNDB_MINING_FUNCTION_ID = 'FundBGuardianStagingAPI';
 // The Client SDK forwards the currently signed-in session automatically.
 // Appwrite injects x-appwrite-user-jwt into the function execution; never
 // accept a user ID or JWT from page input or try to override Appwrite's header.
@@ -1305,7 +1306,7 @@ const fundBMiningUI = (() => {
  let session=null, offset=0, busy=false;
  const set=(id,value)=>{const el=byId(id);if(el)el.textContent=value;};
  async function call(action){
-  const ex=await functions.createExecution(FUNDB_FUNCTION_ID,JSON.stringify({action}),false,'/','POST');
+  const ex=await functions.createExecution(FUNDB_MINING_FUNCTION_ID,JSON.stringify({action}),false,'/','POST');
   let data={};try{data=ex.responseBody?JSON.parse(ex.responseBody):{};}catch(_){throw new Error('Unreadable mining response.');}
   if(ex.responseStatusCode<200||ex.responseStatusCode>=300||!data.ok){
    let message=data.message||'Mining service unavailable.';
