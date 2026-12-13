@@ -13,8 +13,14 @@ function mockStore({ sessions = [], ledgers = [], audit = [] } = {}) {
     if (path.includes('/tables/') && path.includes('/rows?') &&
         decodeURIComponent(path.split('?')[1] || '').includes('"method":"limit"')) {
       const tableId = path.split('/tables/')[1]?.split('/')[0];
-      return { rows: tableId === 'mining_sessions' ? sessions :
-        (tableId === 'mining_audit_log' ? audit : ledgers) };
+      const decoded = decodeURIComponent(path.split('?')[1] || '');
+      const userMatch = decoded.match(/"attribute":"user_id","values":\["([^"]+)"\]/);
+      const ledgerMatch = decoded.match(/"attribute":"userId","values":\["([^"]+)"\]/);
+      const scopedSessions = userMatch ? sessions.filter(row => row.user_id === userMatch[1]) : sessions;
+      const scopedLedgers = ledgerMatch ? ledgers.filter(row => row.userId === ledgerMatch[1]) : ledgers;
+      const scopedAudit = ledgerMatch ? audit.filter(row => row.userId === ledgerMatch[1]) : audit;
+      return { rows: tableId === 'mining_sessions' ? scopedSessions :
+        (tableId === 'mining_audit_log' ? scopedAudit : scopedLedgers) };
     }
     return { rows: [] };
   };
@@ -173,6 +179,37 @@ test('the diagnosed staging account receives only the guarded zero-reward duplic
   assert.equal(operations[1].data.sessionStartTime, '2026-12-12T06:00:18.664Z');
   assert.equal(operations[2].data.eventType, 'SESSION_RECOVERY');
   assert.equal(operations[2].data.amount, 0);
+});
+
+test('legacy plain-ID sessions migrate once into staging without creating rewards', async () => {
+  const plain = '6afccb6d00277313a897';
+  const target = 'staging:' + plain;
+  const store = mockStore({
+    sessions: [
+      { $id:'b695ecf8-ffd7-4bd8-b1ab-ba299d039199', user_id:plain,
+        start_time:'2026-12-11T03:41:54.042Z', end_time:'2026-12-12T03:41:54.042Z',
+        status:'active', reward_points:0 },
+      { $id:'c8f1d360-fcd4-46e7-95f3-1673448acb70', user_id:plain,
+        start_time:'2026-12-12T06:00:18.664Z', end_time:'2026-12-13T06:00:18.664Z',
+        status:'active', reward_points:0 }
+    ]
+  });
+  const result = await handleMiningAction({ action:'miningStatus', userId:target, request:store.request,
+    databaseId:'fundB_database', headers:{}, tableIds:{sessions:'mining_sessions',ledger:'fundBusers_ledger',audit:'mining_audit_log'} });
+  assert.equal(result.ok, true);
+  assert.equal(result.balance, 0);
+  assert.equal(result.session.id, 'c8f1d360-fcd4-46e7-95f3-1673448acb70');
+  const operations = store.calls.find(call => call.path.endsWith('/operations')).body.operations;
+  assert.equal(operations.length, 4);
+  assert.deepEqual(operations.map(operation => operation.action), ['update','update','create','create']);
+  assert.equal(operations[0].rowId, 'b695ecf8-ffd7-4bd8-b1ab-ba299d039199');
+  assert.deepEqual(operations[0].data, { status:'expired', reward_points:0 });
+  assert.equal(operations[1].rowId, 'c8f1d360-fcd4-46e7-95f3-1673448acb70');
+  assert.deepEqual(operations[1].data, { user_id:target });
+  assert.equal(operations[2].data.userId, target);
+  assert.equal(operations[2].data.testnetBalance, 0);
+  assert.equal(operations[3].data.eventType, 'SESSION_RECOVERY');
+  assert.equal(operations[3].data.amount, 0);
 });
 
 test('the one-time staging repair never runs for a different account', async () => {
