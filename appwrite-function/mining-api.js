@@ -94,6 +94,88 @@ async function handleMiningAction({ action, userId, request, databaseId, headers
   if (userLedgers.length > 1) fail('DUPLICATE_MINING_LEDGER', 'More than one mining ledger exists for this account. Mining is paused to protect the balance.', 409);
   let ledger = userLedgers[0] || null;
 
+  // One-time migration of the two specifically verified legacy rows that were
+  // originally written without the staging namespace. This runs only for the
+  // authenticated staging identity, only on miningStatus, and only when the
+  // staging scope is empty. It moves the newer session into staging and expires
+  // the older row in the same transaction; it never creates a reward.
+  const legacyRecoveryUserId = '6afccb6d00277313a897';
+  const stagingRecoveryUserId = 'staging:' + legacyRecoveryUserId;
+  const legacyRecoveryIds = {
+    older: 'b695ecf8-ffd7-4bd8-b1ab-ba299d039199',
+    newer: 'c8f1d360-fcd4-46e7-95f3-1673448acb70'
+  };
+  const legacyRecoveryTimes = {
+    olderStart: '2026-12-11T03:41:54.042Z',
+    olderEnd: '2026-12-12T03:41:54.042Z',
+    newerStart: '2026-12-12T06:00:18.664Z',
+    newerEnd: '2026-12-13T06:00:18.664Z'
+  };
+  if (action === 'miningStatus' && userId === stagingRecoveryUserId &&
+      userSessions.length === 0 && !ledger && now.getTime() >= Date.parse(legacyRecoveryTimes.newerEnd)) {
+    const [legacySessions, legacyLedgers, legacyAudit, stagingAudit] = await Promise.all([
+      listUserRows(request, sessionsPath, headers, 'user_id', legacyRecoveryUserId, [
+        { method: 'equal', attribute: 'status', values: ['active'] }
+      ]),
+      listUserRows(request, ledgerPath, headers, 'userId', legacyRecoveryUserId),
+      listUserRows(request, auditPath, headers, 'userId', legacyRecoveryUserId),
+      listUserRows(request, auditPath, headers, 'userId', stagingRecoveryUserId)
+    ]);
+    const older = legacySessions.find(row => row.$id === legacyRecoveryIds.older);
+    const newer = legacySessions.find(row => row.$id === legacyRecoveryIds.newer);
+    const exactLegacyRows = legacySessions.length === 2 &&
+      legacySessions.every(row => String(row.status || '').toLowerCase() === 'active' &&
+        String(row.user_id || '') === legacyRecoveryUserId && Number(row.reward_points) === 0) &&
+      older && newer &&
+      Date.parse(older.start_time || '') === Date.parse(legacyRecoveryTimes.olderStart) &&
+      Date.parse(older.end_time || '') === Date.parse(legacyRecoveryTimes.olderEnd) &&
+      Date.parse(newer.start_time || '') === Date.parse(legacyRecoveryTimes.newerStart) &&
+      Date.parse(newer.end_time || '') === Date.parse(legacyRecoveryTimes.newerEnd);
+    if (exactLegacyRows && legacyLedgers.length === 0 &&
+        legacyAudit.length === 0 && stagingAudit.length === 0) {
+      const recoveredLedgerId = stableLedgerId(stagingRecoveryUserId);
+      const recoveryAuditId = crypto.createHash('sha256')
+        .update('fundb-session-recovery:' + legacyRecoveryIds.newer)
+        .digest('hex').slice(0, 32);
+      await transact(request, headers, [
+        { action: 'update', databaseId, tableId: tableIds.sessions,
+          rowId: legacyRecoveryIds.older,
+          data: { status: 'expired', reward_points: 0 } },
+        { action: 'update', databaseId, tableId: tableIds.sessions,
+          rowId: legacyRecoveryIds.newer,
+          data: { user_id: stagingRecoveryUserId } },
+        { action: 'create', databaseId, tableId: tableIds.ledger,
+          rowId: recoveredLedgerId,
+          data: {
+            userId: stagingRecoveryUserId,
+            testnetBalance: 0,
+            consecutiveDays: 0,
+            totalQualifiedCycles: 0,
+            adCompletionsToday: 0,
+            sessionStartTime: newer.start_time,
+            sessionEndTime: newer.end_time
+          } },
+        { action: 'create', databaseId, tableId: tableIds.audit,
+          rowId: recoveryAuditId,
+          data: { userId: stagingRecoveryUserId, eventType: 'SESSION_RECOVERY',
+            amount: 0, timestamp: nowIso } }
+      ]);
+      older.status = 'expired';
+      newer.user_id = stagingRecoveryUserId;
+      userSessions.push(newer);
+      ledger = {
+        $id: recoveredLedgerId,
+        userId: stagingRecoveryUserId,
+        testnetBalance: 0,
+        consecutiveDays: 0,
+        totalQualifiedCycles: 0,
+        adCompletionsToday: 0,
+        sessionStartTime: newer.start_time,
+        sessionEndTime: newer.end_time
+      };
+    }
+  }
+
   // One-time, narrowly scoped repair for the verified staging account whose
   // two zero-reward sessions were diagnosed on 2026-12-13. This is deliberately
   // not a public action: it runs only during that account's normal status read,
