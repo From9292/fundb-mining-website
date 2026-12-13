@@ -766,13 +766,20 @@ module.exports = async context => {
     const body = readBody(req);
     body.__guardianApiKey = functionApiKey;
     if (['miningStart', 'miningStatus', 'miningClaim'].includes(body.action)) {
+      const miningDatabaseId = process.env.FUNDB_MINING_DATABASE_ID || '';
+      if (!miningDatabaseId) {
+        return reply(res, 503, {
+          ok: false, code: 'MINING_DATABASE_NOT_CONFIGURED',
+          message: 'FundB mining is temporarily unavailable because its database setting is missing.'
+        }, origin);
+      }
       try {
         const miningResult = await handleMiningAction({
           action: body.action,
           userId: resolveMiningStorageUserId(account.$id, origin),
           request: (path, method, headers, payload) =>
             requestJson(API_ENDPOINT + path, method, headers, payload),
-          databaseId: process.env.FUNDB_DATABASE_ID || process.env.FUNBDATAID || 'fundB_database',
+          databaseId: miningDatabaseId,
           headers: { 'X-Appwrite-Project': PROJECT_ID, 'X-Appwrite-Key': functionApiKey },
           tableIds: {
             ledger: process.env.FUNDB_MINING_LEDGER_TABLE_ID || 'fundBusers_ledger',
