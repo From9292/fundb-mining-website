@@ -142,3 +142,53 @@ test('claim uses a deterministic per-session audit row as an idempotency barrier
   const expectedId = crypto.createHash('sha256').update('fundb-session-claim:session-claim-1').digest('hex').slice(0, 32);
   assert.equal(audit.rowId, expectedId);
 });
+
+
+test('the diagnosed staging account receives only the guarded zero-reward duplicate-session recovery', async () => {
+  const target = 'staging:6afccb6d00277313a897';
+  const store = mockStore({
+    sessions: [
+      { $id:'b695ecf8-ffd7-4bd8-b1ab-ba299d039199', user_id:target,
+        start_time:'2026-12-11T03:41:54.042Z', end_time:'2026-12-12T03:41:54.042Z',
+        status:'active', reward_points:0 },
+      { $id:'c8f1d360-fcd4-46e7-95f3-1673448acb70', user_id:target,
+        start_time:'2026-12-12T06:00:18.664Z', end_time:'2026-12-13T06:00:18.664Z',
+        status:'active', reward_points:0 }
+    ]
+  });
+  const result = await handleMiningAction({ action:'miningStatus', userId:target, request:store.request,
+    databaseId:'fundB_database', headers:{}, tableIds:{sessions:'mining_sessions',ledger:'fundBusers_ledger',audit:'mining_audit_log'} });
+  assert.equal(result.ok, true);
+  assert.equal(result.balance, 0);
+  assert.equal(result.session.id, 'c8f1d360-fcd4-46e7-95f3-1673448acb70');
+  assert.equal(result.session.claimable, true);
+  const operations = store.calls.find(call => call.path.endsWith('/operations')).body.operations;
+  assert.equal(operations.length, 3);
+  assert.deepEqual(operations.map(operation => operation.action), ['update','create','create']);
+  assert.equal(operations[0].rowId, 'b695ecf8-ffd7-4bd8-b1ab-ba299d039199');
+  assert.deepEqual(operations[0].data, { status:'expired', reward_points:0 });
+  assert.equal(operations[1].tableId, 'fundBusers_ledger');
+  assert.equal(operations[1].data.userId, target);
+  assert.equal(operations[1].data.testnetBalance, 0);
+  assert.equal(operations[1].data.sessionStartTime, '2026-12-12T06:00:18.664Z');
+  assert.equal(operations[2].data.eventType, 'SESSION_RECOVERY');
+  assert.equal(operations[2].data.amount, 0);
+});
+
+test('the one-time staging repair never runs for a different account', async () => {
+  const target = 'user-not-the-recovery-target';
+  const store = mockStore({
+    sessions: [
+      { $id:'b695ecf8-ffd7-4bd8-b1ab-ba299d039199', user_id:target,
+        start_time:'2026-12-11T03:41:54.042Z', end_time:'2026-12-12T03:41:54.042Z',
+        status:'active', reward_points:0 },
+      { $id:'c8f1d360-fcd4-46e7-95f3-1673448acb70', user_id:target,
+        start_time:'2026-12-12T06:00:18.664Z', end_time:'2026-12-13T06:00:18.664Z',
+        status:'active', reward_points:0 }
+    ]
+  });
+  await assert.rejects(() => handleMiningAction({ action:'miningStatus', userId:target, request:store.request,
+    databaseId:'fundB_database', headers:{}, tableIds:{sessions:'mining_sessions',ledger:'fundBusers_ledger',audit:'mining_audit_log'} }),
+    error => error.code === 'DUPLICATE_ACTIVE_SESSIONS');
+  assert.equal(store.calls.some(call => call.path.endsWith('/operations')), false);
+});
