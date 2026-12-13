@@ -3,6 +3,8 @@
 // Isolated Guardian v2 API. This function never imports or writes to FundB Rewards API.
 const https = require('https');
 const crypto = require('crypto');
+const { handleMiningAction } = require('../mining-api');
+const { resolveMiningStorageUserId } = require('../mining-scope');
 const { URL } = require('url');
 
 const PROJECT_ID = process.env.APPWRITE_FUNCTION_PROJECT_ID || '';
@@ -15,7 +17,9 @@ const GUARDIAN_TABLE_ID = process.env.FUNDB_GUARDIAN_TABLE_ID || '';
 const ALLOWED_ORIGINS = new Set([
   'https://fundb-production-hardening.fundb-mining-website.pages.dev',
   'https://fundb-guardian-v2-clean-rebu.fundb-mining-website.pages.dev',
-  'https://fundb-bolt-orbit-redesign-st.fundb-mining-website.pages.dev'
+  'https://fundb-bolt-orbit-redesign-st.fundb-mining-website.pages.dev',
+  'https://fundb-secure-mining-staging.fundb-mining-website.pages.dev',
+  'https://fundb-staging-recovery-isolated.fundb-mining-website.pages.dev'
 ]);
 const WORDS = ['community', 'honesty', 'curiosity', 'respect', 'progress', 'resilience', 'discovery', 'kindness', 'responsibility', 'innovation', 'courage', 'patience', 'teamwork', 'integrity', 'opportunity', 'knowledge'];
 
@@ -760,6 +764,42 @@ module.exports = async context => {
     if (!account || typeof account.$id !== 'string') return reply(res, 401, { ok: false, code: 'AUTH_REQUIRED' }, origin);
     const body = readBody(req);
     body.__guardianApiKey = functionApiKey;
+    if (['miningStart', 'miningStatus', 'miningClaim'].includes(body.action)) {
+      try {
+        const miningResult = await handleMiningAction({
+          action: body.action,
+          userId: resolveMiningStorageUserId(account.$id, origin),
+          request: (path, method, headers, payload) =>
+            requestJson(API_ENDPOINT + path, method, headers, payload),
+          databaseId: process.env.FUNDB_DATABASE_ID || process.env.FUNBDATAID || 'fundB_database',
+          headers: { 'X-Appwrite-Project': PROJECT_ID, 'X-Appwrite-Key': functionApiKey },
+          tableIds: {
+            ledger: process.env.FUNDB_MINING_LEDGER_TABLE_ID || 'fundBusers_ledger',
+            audit: process.env.FUNDB_MINING_AUDIT_TABLE_ID || 'mining_audit_log',
+            sessions: process.env.FUNDB_MINING_SESSIONS_TABLE_ID || 'mining_sessions'
+          }
+        });
+        return reply(res, 200, miningResult, origin);
+      } catch (miningError) {
+        error('FundB staging mining request failed: ' + JSON.stringify({
+          action: body.action,
+          code: miningError && miningError.code || null,
+          statusCode: Number(miningError && miningError.statusCode) || null,
+          message: String(miningError && miningError.message || 'Unknown mining error').slice(0, 180)
+        }));
+        const hasSafeDomainError = Boolean(miningError && miningError.code);
+        const statusCode = hasSafeDomainError && Number(miningError.statusCode) >= 400 &&
+          Number(miningError.statusCode) <= 499 ? Number(miningError.statusCode) : 503;
+        return reply(res, statusCode, {
+          ok: false,
+          code: hasSafeDomainError ? miningError.code : 'MINING_SERVICE_UNAVAILABLE',
+          message: hasSafeDomainError
+            ? miningError.message
+            : 'FundB mining is temporarily unavailable. No reward or balance change was confirmed.',
+          ...(miningError && miningError.diagnostics ? { diagnostics: miningError.diagnostics } : {})
+        }, origin);
+      }
+    }
     let result;
     if (body.action === 'guardianQuestion') { stage = 'current_affairs_question'; result = await createCurrentAffairsTask(body, account.$id); }
     else if (body.action === 'guardianAnswer') { stage = 'current_affairs_answer'; result = await checkCurrentAffairs(body, account.$id); }
