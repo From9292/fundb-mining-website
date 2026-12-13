@@ -1,6 +1,7 @@
 'use strict';
 
 // Isolated Guardian v2 API. This function never imports or writes to FundB Rewards API.
+// Staging-only mining routes are added below without changing Guardian task handling.
 const https = require('https');
 const crypto = require('crypto');
 const { handleMiningAction } = require('../mining-api');
