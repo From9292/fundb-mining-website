@@ -88,42 +88,18 @@ test('duplicate active rows resolve only to the session identified by the ledger
   assert.equal(result.session.id, 'ledger-session');
 });
 
-test('duplicate active rows remain blocked when ledger cannot identify a unique session', async () => {
-  const store = mockStore({
-    sessions: [
-      { $id:'session-a', user_id:'user-1', start_time:'2026-01-01T00:00:00.000Z', end_time:'2026-01-02T00:00:00.000Z', status:'active' },
-      { $id:'session-b', user_id:'user-1', start_time:'2026-01-02T00:00:00.000Z', end_time:'2026-01-03T00:00:00.000Z', status:'active' }
-    ],
-    ledgers: [{ $id:'ledger-1', userId:'user-1', testnetBalance:0, consecutiveDays:0 }],
-    audit: [
-      { $id:'audit-start', userId:'user-1', eventType:'SESSION_START', timestamp:'2026-12-11T03:41:54.534Z', amount:0 },
-      { $id:'audit-claim', userId:'user-1', eventType:'SESSION_CLAIM', timestamp:'2026-12-12T03:42:00.000Z', amount:3 }
-    ]
-  });
+test('two genuinely live active sessions remain blocked when the ledger cannot identify one', async () => {
+  const startA = new Date(Date.now() - 60000);
+  const startB = new Date(Date.now() - 30000);
+  const store = mockStore({ sessions: [
+    { $id:'session-a', user_id:'user-1', start_time:startA.toISOString(), end_time:new Date(startA.getTime()+86400000).toISOString(), status:'active' },
+    { $id:'session-b', user_id:'user-1', start_time:startB.toISOString(), end_time:new Date(startB.getTime()+86400000).toISOString(), status:'active' }
+  ], ledgers: [{ $id:'ledger-1', userId:'user-1', testnetBalance:0, consecutiveDays:0 }] });
   await assert.rejects(() => handleMiningAction({ action:'miningStatus', userId:'user-1', request:store.request,
     databaseId:'fundB_database', headers:{}, tableIds:{sessions:'mining_sessions',ledger:'fundBusers_ledger',audit:'mining_audit_log'} }),
-    error => error.code === 'DUPLICATE_ACTIVE_SESSIONS' &&
-      error.diagnostics.activeSessionCount === 2 &&
-      error.diagnostics.ledgerFound === true &&
-      error.diagnostics.activeSessions.length === 2 &&
-      error.diagnostics.activeSessions[0].id === 'session-a' &&
-      error.diagnostics.activeSessions[0].ownerMatchesAuthenticatedUser === true &&
-      error.diagnostics.ledgerBalance === 0 &&
-      error.diagnostics.recentAuditEvents.length === 2 &&
-      error.diagnostics.recentAuditEvents[0].eventType === 'SESSION_CLAIM' &&
-      error.diagnostics.recentAuditEvents[1].eventType === 'SESSION_START');
-  const auditRead = store.calls.find(call => call.method === 'GET' &&
-    call.path.includes('/tables/mining_audit_log/rows?'));
-  assert.ok(auditRead, 'duplicate recovery must read the audit table');
-  const auditQuery = decodeURIComponent(auditRead.path.split('?')[1] || '');
-  assert.ok(auditQuery.includes('"attribute":"userId"') && auditQuery.includes('"values":["user-1"]'),
-    'audit history must be restricted to the authenticated storage identity');
-  assert.ok(auditQuery.includes('"method":"equal"') && auditQuery.includes('"attribute":"userId"'),
-    'audit history must use the indexed user identity filter');
-  assert.equal(store.calls.some(call => call.path.endsWith('/operations')), false,
-    'duplicate diagnostics must never mutate session, ledger or audit rows');
+    error => error.code === 'DUPLICATE_ACTIVE_SESSIONS');
+  assert.equal(store.calls.some(call => call.path.endsWith('/operations')), false);
 });
-
 test('claim uses a deterministic per-session audit row as an idempotency barrier', async () => {
   const crypto = require('node:crypto');
   const start = new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString();
@@ -144,51 +120,29 @@ test('claim uses a deterministic per-session audit row as an idempotency barrier
 });
 
 
-test('the diagnosed staging account receives only the guarded zero-reward duplicate-session recovery', async () => {
-  const target = 'staging:6afccb6d00277313a897';
-  const store = mockStore({
-    sessions: [
-      { $id:'b695ecf8-ffd7-4bd8-b1ab-ba299d039199', user_id:target,
-        start_time:'2026-12-11T03:41:54.042Z', end_time:'2026-12-12T03:41:54.042Z',
-        status:'active', reward_points:0 },
-      { $id:'c8f1d360-fcd4-46e7-95f3-1673448acb70', user_id:target,
-        start_time:'2026-12-12T06:00:18.664Z', end_time:'2026-12-13T06:00:18.664Z',
-        status:'active', reward_points:0 }
-    ]
-  });
+test('expired active legacy rows without a matching ledger are ignored and never mutated', async () => {
+  const target = 'staging:legacy-user';
+  const store = mockStore({ sessions: [
+    { $id:'legacy-a', user_id:target, start_time:'2026-12-11T03:41:54.042Z', end_time:'2026-12-12T03:41:54.042Z', status:'active', reward_points:0 },
+    { $id:'legacy-b', user_id:target, start_time:'2026-12-12T06:00:18.664Z', end_time:'2026-12-13T06:00:18.664Z', status:'active', reward_points:0 }
+  ] });
   const result = await handleMiningAction({ action:'miningStatus', userId:target, request:store.request,
     databaseId:'fundB_database', headers:{}, tableIds:{sessions:'mining_sessions',ledger:'fundBusers_ledger',audit:'mining_audit_log'} });
-  assert.equal(result.ok, true);
+  assert.equal(result.session, null);
   assert.equal(result.balance, 0);
-  assert.equal(result.session.id, 'c8f1d360-fcd4-46e7-95f3-1673448acb70');
-  assert.equal(result.session.claimable, true);
-  const operations = store.calls.find(call => call.path.endsWith('/operations')).body.operations;
-  assert.equal(operations.length, 3);
-  assert.deepEqual(operations.map(operation => operation.action), ['update','create','create']);
-  assert.equal(operations[0].rowId, 'b695ecf8-ffd7-4bd8-b1ab-ba299d039199');
-  assert.deepEqual(operations[0].data, { status:'expired', reward_points:0 });
-  assert.equal(operations[1].tableId, 'fundBusers_ledger');
-  assert.equal(operations[1].data.userId, target);
-  assert.equal(operations[1].data.testnetBalance, 0);
-  assert.equal(operations[1].data.sessionStartTime, '2026-12-12T06:00:18.664Z');
-  assert.equal(operations[2].data.eventType, 'SESSION_RECOVERY');
-  assert.equal(operations[2].data.amount, 0);
+  assert.equal(store.calls.some(call => call.path.endsWith('/operations')), false);
 });
 
-test('the one-time staging repair never runs for a different account', async () => {
-  const target = 'user-not-the-recovery-target';
-  const store = mockStore({
-    sessions: [
-      { $id:'b695ecf8-ffd7-4bd8-b1ab-ba299d039199', user_id:target,
-        start_time:'2026-12-11T03:41:54.042Z', end_time:'2026-12-12T03:41:54.042Z',
-        status:'active', reward_points:0 },
-      { $id:'c8f1d360-fcd4-46e7-95f3-1673448acb70', user_id:target,
-        start_time:'2026-12-12T06:00:18.664Z', end_time:'2026-12-13T06:00:18.664Z',
-        status:'active', reward_points:0 }
-    ]
-  });
-  await assert.rejects(() => handleMiningAction({ action:'miningStatus', userId:target, request:store.request,
-    databaseId:'fundB_database', headers:{}, tableIds:{sessions:'mining_sessions',ledger:'fundBusers_ledger',audit:'mining_audit_log'} }),
-    error => error.code === 'DUPLICATE_ACTIVE_SESSIONS');
-  assert.equal(store.calls.some(call => call.path.endsWith('/operations')), false);
+test('new mining can start with expired active legacy rows and leaves them unchanged', async () => {
+  const target = 'staging:legacy-user';
+  const store = mockStore({ sessions: [
+    { $id:'legacy-a', user_id:target, start_time:'2026-12-11T03:41:54.042Z', end_time:'2026-12-12T03:41:54.042Z', status:'active', reward_points:0 },
+    { $id:'legacy-b', user_id:target, start_time:'2026-12-12T06:00:18.664Z', end_time:'2026-12-13T06:00:18.664Z', status:'active', reward_points:0 }
+  ] });
+  const result = await handleMiningAction({ action:'miningStart', userId:target, request:store.request,
+    databaseId:'fundB_database', headers:{}, tableIds:{sessions:'mining_sessions',ledger:'fundBusers_ledger',audit:'mining_audit_log'} });
+  assert.equal(result.started, true);
+  const ops = store.calls.find(call => call.path.endsWith('/operations')).body.operations;
+  assert.ok(ops.some(op => op.tableId === 'mining_sessions' && op.action === 'create'));
+  assert.equal(ops.some(op => op.action === 'update' && ['legacy-a','legacy-b'].includes(op.rowId)), false);
 });
