@@ -8,7 +8,8 @@ const STAGING_PREFIX = 'staging:';
 // This exact Pages deployment is the user's established FundB app URL and
 // owns the existing canonical mining rows. Keep other preview hosts isolated.
 const CANONICAL_MINING_ORIGINS = new Set([
-  'https://87642894.fundb-mining-website.pages.dev'
+  'https://87642894.fundb-mining-website.pages.dev',
+  'https://fundb-secure-mining-staging.fundb-mining-website.pages.dev'
 ]);
 
 function isPreviewOrigin(origin) {
