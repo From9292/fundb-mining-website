@@ -15,7 +15,8 @@ function isPreviewOrigin(origin) {
   try {
     const parsed = new URL(String(origin || ''));
     return parsed.protocol === 'https:' &&
-      parsed.hostname.endsWith('.' + PRODUCTION_HOST);
+      parsed.hostname.endsWith('.' + PRODUCTION_HOST) &&
+      !CANONICAL_MINING_ORIGINS.has(parsed.origin);
   } catch (_) {
     return false;
   }
