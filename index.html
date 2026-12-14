@@ -238,7 +238,7 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
 .mining-command-card:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.34;background-image:linear-gradient(130deg,transparent 20%,#f6d17a13 50%,transparent 72%)}
 .mining-card-top,.mining-state-row{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px}
 .mining-card-top h2{font-size:18px;margin:4px 0 0}
-.status-lock{font-size:9px;font-weight:950;letter-spacing:.8px;color:#ffd783;border:1px solid #80612e;background:#3a2b13;padding:7px 9px;border-radius:99px;white-space:nowrap}
+.status-lock{font-size:9px;font-weight:950;letter-spacing:.8px;color:#ffd783;border:1px solid #80612e;background:#3a2b13;padding:7px 9px;border-radius:99px;white-space:nowrap}.status-lock.status-active{color:#8ff0bd;border-color:#287b55;background:#123b2b}.status-lock.status-error{color:#ffb4a8;border-color:#8a4038;background:#421f1b}
 .mining-balance-label{margin-top:21px;color:#b5bbc1;font-size:9px;font-weight:900;letter-spacing:1.5px}
 .mining-main-balance{font-size:clamp(38px,10vw,50px);margin:2px 0 0;line-height:1.1}
 .mining-ring-wrap{display:flex;justify-content:center;padding:20px 0 16px}
@@ -507,7 +507,7 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
   </button>
 </div>
 <div class="mining-command-card">
-  <div class="mining-card-top"><div><span class="eyebrow">FUNDB MINING</span><h2>Your mining session</h2></div><span class="status-lock">● MINING LOCKED</span></div>
+  <div class="mining-card-top"><div><span class="eyebrow">FUNDB MINING</span><h2>Your mining session</h2></div><span class="status-lock" id="miningTopStatus" aria-live="polite">● CHECKING MINING</span></div>
   <div class="mining-balance-label">YOUR FUNDB BALANCE</div>
   <div class="balance mining-main-balance" id="balance">FUNDB $0.00</div>
   <div class="unit">FUNDB · BNB Smart Chain testnet · no market price or cash value</div>
@@ -1268,6 +1268,7 @@ const fundBMiningUI = (() => {
  const button=byId('mineBtn'), timer=byId('timeLeft'), progress=byId('progress');
  let session=null, offset=0, busy=false;
  const set=(id,value)=>{const el=byId(id);if(el)el.textContent=value;};
+ function topStatus(state){const el=byId('miningTopStatus');if(!el)return;el.classList.remove('status-active','status-error');if(state==='active'){el.textContent='● MINING ACTIVE';el.classList.add('status-active');}else if(state==='claim'){el.textContent='● CLAIM READY';el.classList.add('status-active');}else if(state==='error'){el.textContent='● STATUS UNAVAILABLE';el.classList.add('status-error');}else{el.textContent='● MINING LOCKED';}}
  async function call(action){
   const ex=await functions.createExecution(FUNDB_FUNCTION_ID,JSON.stringify({action}),false,'/','POST');
   let data={};try{data=ex.responseBody?JSON.parse(ex.responseBody):{};}catch(_){throw new Error('Unreadable mining response.');}
@@ -1283,11 +1284,11 @@ const fundBMiningUI = (() => {
  }
  function paint(){
   if(!button)return;
-  if(!session){button.disabled=busy;button.textContent=busy?'Connecting securely…':'Start 24-hour mining';if(timer)timer.textContent='24:00:00';if(progress)progress.style.width='0%';set('miningProgressPercent','0%');set('miningRingState','Not mining');return;}
+  if(!session){topStatus('locked');button.disabled=busy;button.textContent=busy?'Connecting securely…':'Start 24-hour mining';if(timer)timer.textContent='24:00:00';if(progress)progress.style.width='0%';set('miningProgressPercent','0%');set('miningRingState','Not mining');return;}
   const now=Date.now()+offset,start=Date.parse(session.startTime),end=Date.parse(session.endTime),left=Math.max(0,end-now);
   if(timer){const sec=Math.floor(left/1000);timer.textContent=[Math.floor(sec/3600),Math.floor(sec%3600/60),sec%60].map(v=>String(v).padStart(2,'0')).join(':');}
   const percent=Math.min(100,Math.max(0,(now-start)/(end-start)*100));if(progress)progress.style.width=percent+'%';set('miningProgressPercent',Math.floor(percent)+'%');
-  button.disabled=left>0||busy;button.textContent=left>0?'Mining session active':busy?'Verifying claim…':'Claim 3.00 tFUNDB';
+  topStatus(left>0?'active':'claim');button.disabled=left>0||busy;button.textContent=left>0?'Mining session active':busy?'Verifying claim…':'Claim 3.00 tFUNDB';
   set('miningRingState',left>0?'Mining active':'Claim ready');set('mineStatus',left>0?'Your secure 24-hour mining session is active.':'Your 24-hour session is complete. Claim is ready.');
  }
  async function refresh(){
@@ -1295,7 +1296,7 @@ const fundBMiningUI = (() => {
   try{const d=await call('miningStatus');offset=Date.parse(d.serverTime)-Date.now();session=d.session||null;
    ['balance','miningBalance','walletBalance'].forEach(id=>{const el=byId(id);if(el)el.textContent=Number(d.balance||0).toFixed(2)+' tFUNDB';});
    paint();
-  }catch(e){button.disabled=true;button.textContent='Mining unavailable';set('miningRingState','Service unavailable');set('mineStatus','Secure mining service is not ready: '+e.message);}
+  }catch(e){topStatus('error');button.disabled=true;button.textContent='Mining unavailable';set('miningRingState','Service unavailable');set('mineStatus','Secure mining service is not ready: '+e.message);}
  }
  async function act(){
   if(busy||!button)return;busy=true;button.disabled=true;
