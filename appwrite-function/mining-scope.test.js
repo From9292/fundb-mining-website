@@ -15,6 +15,12 @@ test('immutable Cloudflare preview deployments are also isolated', () => {
   assert.equal(resolveMiningStorageUserId('user-123', origin), 'staging:user-123');
 });
 
+test('the established FundB immutable app URL retains its existing canonical mining identity', () => {
+  const origin = 'https://87642894.fundb-mining-website.pages.dev';
+  assert.equal(isPreviewOrigin(origin), false);
+  assert.equal(resolveMiningStorageUserId('user-123', origin), 'user-123');
+});
+
 test('production root hostname retains the original authenticated identity', () => {
   const origin = 'https://fundb-mining-website.pages.dev';
   assert.equal(isPreviewOrigin(origin), false);
