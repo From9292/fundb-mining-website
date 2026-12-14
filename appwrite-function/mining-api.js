@@ -43,6 +43,11 @@ async function listUserRows(request, path, headers, attribute, userId, extraQuer
   }
   return rows;
 }
+function hasMiningHistory(rows) {
+  const miningEvents = new Set(['SESSION_START', 'SESSION_CLAIM', 'SESSION_RECOVERY']);
+  return (Array.isArray(rows) ? rows : []).some(row =>
+    miningEvents.has(String(row && row.eventType || '').toUpperCase()));
+}
 function stableLedgerId(userId) {
   return crypto.createHash('sha256').update('fundb-ledger:' + userId).digest('hex').slice(0, 32);
 }
@@ -132,7 +137,7 @@ async function handleMiningAction({ action, userId, request, databaseId, headers
       Date.parse(newer.start_time || '') === Date.parse(legacyRecoveryTimes.newerStart) &&
       Date.parse(newer.end_time || '') === Date.parse(legacyRecoveryTimes.newerEnd);
     if (exactLegacyRows && legacyLedgers.length === 0 &&
-        legacyAudit.length === 0 && stagingAudit.length === 0) {
+        !hasMiningHistory(legacyAudit) && !hasMiningHistory(stagingAudit)) {
       const recoveredLedgerId = stableLedgerId(stagingRecoveryUserId);
       const recoveryAuditId = crypto.createHash('sha256')
         .update('fundb-session-recovery:' + legacyRecoveryIds.newer)
@@ -205,7 +210,7 @@ async function handleMiningAction({ action, userId, request, databaseId, headers
     const [recoveryAuditRows] = await Promise.all([
       listUserRows(request, auditPath, headers, 'userId', recoveryTargetUserId)
     ]);
-    if (recoveryAuditRows.length === 0) {
+    if (!hasMiningHistory(recoveryAuditRows)) {
       const older = userSessions.find(row => row.$id === recoverySessionIds.older);
       const newer = userSessions.find(row => row.$id === recoverySessionIds.newer);
       const recoveredLedgerId = stableLedgerId(recoveryTargetUserId);
