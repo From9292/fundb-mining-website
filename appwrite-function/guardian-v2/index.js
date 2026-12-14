@@ -810,6 +810,11 @@ module.exports = async context => {
                 : []
             }
           : null;
+        // context.log() is surfaced in Appwrite's Logs tab; response bodies are
+        // not captured there. Keep this separate from the error summary.
+        if (safeDiagnostics) {
+          log('FundB staging mining diagnostics: ' + JSON.stringify(safeDiagnostics));
+        }
         error('FundB staging mining request failed: ' + JSON.stringify({
           action: body.action,
           code: miningError && miningError.code || null,
