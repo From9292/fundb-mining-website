@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main, fundb-production-hardening, fundb-wallet-foundation]
   push:
-    branches: [main, fundb-production-hardening, fundb-mission-submissions-hardening-2026-11-22, fundb-wallet-foundation]
+    branches: [main, fundb-production-hardening, fundb-mission-submissions-hardening-2026-11-22, fundb-wallet-foundation, fundb-mining-minimal-repair-staging]
 
 jobs:
   appwrite-function:
@@ -22,8 +22,8 @@ jobs:
         run: node --check appwrite-function/index.js
       - name: Verify function module loads
         run: node -e "require('./appwrite-function/index.js')"
-      - name: Run mocked Appwrite safety tests
-        run: node --test appwrite-function/test/*.test.js
+      - name: Run all Appwrite and mining safety tests
+        run: npm test --prefix appwrite-function
       - name: Check embedded website JavaScript
         run: |
           python3 - <<'PY'
