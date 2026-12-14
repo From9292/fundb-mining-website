@@ -43,8 +43,11 @@ test('the 10-ad dashboard section remains separate and never gates secure mining
   assert.match(html, /ADMOB PREVIEW/);
   assert.match(html, /id="adCount">0 \/ 10/);
   assert.match(html, /Inactive · not required for check-in/);
-  assert.match(html, /Secure 24-hour mining is enabled for signed-in accounts/);\n  assert.match(html, /Ads are not required and never create FUNDB/);
-  assert.doesNotMatch(html, /adCount[^\\n]{0,120}(?:claim|eligib|reward)/i,\n    'the ad counter must not be used as a mining eligibility condition');
+  assert.match(html, /Secure 24-hour mining is enabled for signed-in accounts/);
+  assert.match(html, /Ads are not required and never create FUNDB/);
+  assert.doesNotMatch(html, /adCount[^\
+]{0,120}(?:claim|eligib|reward)/i,
+    'the ad counter must not be used as a mining eligibility condition');
   assert.match(html, /Checking secure mining status…/);
   assert.match(html, /function render\(\)\{\s*\/\/ Mining state is owned exclusively by the authenticated Appwrite mining controller\./);
   assert.doesNotMatch(html, /setInterval\(render,\s*1000\)/,
