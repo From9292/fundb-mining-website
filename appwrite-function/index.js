@@ -27,6 +27,7 @@ const DEFAULT_ALLOWED_ORIGINS = [
   'https://fundb-public-content-legal.fundb-mining-website.pages.dev',
   'https://fundb-mission-submissions-ha.fundb-mining-website.pages.dev',
   'https://87642894.fundb-mining-website.pages.dev',
+  'https://fundb-secure-mining-staging.fundb-mining-website.pages.dev',
   'https://fundb-mining-minimal-repair-staging.fundb-mining-website.pages.dev'
 ];
 const CONFIGURED_ALLOWED_ORIGINS = String(process.env.FUNDB_ALLOWED_ORIGIN || '')
