@@ -5,6 +5,11 @@
 // and therefore receives an isolated mining namespace in the shared database.
 const PRODUCTION_HOST = 'fundb-mining-website.pages.dev';
 const STAGING_PREFIX = 'staging:';
+// This exact Pages deployment is the user's established FundB app URL and
+// owns the existing canonical mining rows. Keep other preview hosts isolated.
+const CANONICAL_MINING_ORIGINS = new Set([
+  'https://87642894.fundb-mining-website.pages.dev'
+]);
 
 function isPreviewOrigin(origin) {
   try {
