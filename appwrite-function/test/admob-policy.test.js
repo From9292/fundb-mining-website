@@ -38,14 +38,14 @@ test('the Android manifest contains only the publisher app ID, not a live ad uni
 });
 
 
-test('the 10-ad dashboard section is preserved as an inactive preview, not a mining gate', () => {
+test('the 10-ad dashboard section remains separate and never gates secure mining', () => {
   const html = read('index.html');
   assert.match(html, /ADMOB PREVIEW/);
   assert.match(html, /id="adCount">0 \/ 10/);
   assert.match(html, /Inactive · not required for check-in/);
-  assert.match(html, /The planned 24-hour check-in will be free and will not require ads/);
-  assert.match(html, /Ad views never create FUNDB/);
-  assert.match(html, /Mining locked · preview only/);
+  assert.match(html, /Secure 24-hour mining is enabled for signed-in accounts/);\n  assert.match(html, /Ads are not required and never create FUNDB/);
+  assert.doesNotMatch(html, /adCount[^\\n]{0,120}(?:claim|eligib|reward)/i,\n    'the ad counter must not be used as a mining eligibility condition');
+  assert.match(html, /Checking secure mining status…/);
   assert.match(html, /function render\(\)\{\s*\/\/ Mining state is owned exclusively by the authenticated Appwrite mining controller\./);
   assert.doesNotMatch(html, /setInterval\(render,\s*1000\)/,
     'the legacy local renderer must not compete with the authenticated mining controller');
