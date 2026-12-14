@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main, fundb-production-hardening, fundb-wallet-foundation, fundb-guardian-v2-clean-rebuild, fundb-guardian-mining-bridge]
   push:
-    branches: [main, fundb-production-hardening, fundb-mission-submissions-hardening-2026-11-22, fundb-wallet-foundation, fundb-guardian-v2-clean-rebuild]
+    branches: [main, fundb-production-hardening, fundb-mission-submissions-hardening-2026-11-22, fundb-wallet-foundation, fundb-guardian-v2-clean-rebuild, fundb-mining-expired-session-repair]
 
 jobs:
   appwrite-function:
