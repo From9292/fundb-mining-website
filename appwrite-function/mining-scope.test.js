@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const { isPreviewOrigin, resolveMiningStorageUserId } = require('./mining-scope');
 
 test('stable staging branch origin receives a separate storage identity', () => {
-  const origin = 'https://fundb-secure-mining-staging.fundb-mining-website.pages.dev';
+  const origin = 'https://fundb-mining-minimal-repair-staging.fundb-mining-website.pages.dev';
   assert.equal(isPreviewOrigin(origin), true);
   assert.equal(resolveMiningStorageUserId('user-123', origin), 'staging:user-123');
 });
@@ -22,7 +22,7 @@ test('the established FundB immutable app URL retains its existing canonical min
 });
 
 test('the secure mining dashboard branch alias shares the canonical session identity', () => {
-  const origin = 'https://fundb-secure-mining-staging.fundb-mining-website.pages.dev';
+  const origin = 'https://fundb-mining-minimal-repair-staging.fundb-mining-website.pages.dev';
   assert.equal(isPreviewOrigin(origin), false);
   assert.equal(resolveMiningStorageUserId('user-123', origin), 'user-123');
 });
@@ -39,5 +39,5 @@ test('unrelated and missing origins never select the staging namespace', () => {
 });
 
 test('missing authenticated identity fails closed', () => {
-  assert.throws(() => resolveMiningStorageUserId('', 'https://fundb-secure-mining-staging.fundb-mining-website.pages.dev'), /authenticated Appwrite user ID/);
+  assert.throws(() => resolveMiningStorageUserId('', 'https://fundb-mining-minimal-repair-staging.fundb-mining-website.pages.dev'), /authenticated Appwrite user ID/);
 });
