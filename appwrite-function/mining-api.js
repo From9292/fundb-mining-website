@@ -43,15 +43,6 @@ async function listUserRows(request, path, headers, attribute, userId, extraQuer
   }
   return rows;
 }
-function hasMiningHistory(rows) {
-  // A SESSION_START audit entry is expected for an existing session and is not
-  // evidence that rewards were credited. Recovery must be blocked only by a
-  // claim or a prior recovery event; the exact zero-reward session checks below
-  // remain the authority for this one-time repair.
-  const creditedEvents = new Set(['SESSION_CLAIM', 'SESSION_RECOVERY']);
-  return (Array.isArray(rows) ? rows : []).some(row =>
-    creditedEvents.has(String(row && row.eventType || '').toUpperCase()));
-}
 function stableLedgerId(userId) {
   return crypto.createHash('sha256').update('fundb-ledger:' + userId).digest('hex').slice(0, 32);
 }
@@ -95,167 +86,21 @@ async function handleMiningAction({ action, userId, request, databaseId, headers
   const nowIso = now.toISOString();
 
   const [userSessions, userLedgers] = await Promise.all([
-    listUserRows(request, sessionsPath, headers, 'user_id', userId, [
-      { method: 'equal', attribute: 'status', values: ['active'] }
-    ]),
+    listUserRows(request, sessionsPath, headers, 'user_id', userId),
     listUserRows(request, ledgerPath, headers, 'userId', userId)
   ]);
   if (userLedgers.length > 1) fail('DUPLICATE_MINING_LEDGER', 'More than one mining ledger exists for this account. Mining is paused to protect the balance.', 409);
   let ledger = userLedgers[0] || null;
 
-  // One-time migration of the two specifically verified legacy rows that were
-  // originally written without the staging namespace. This runs only for the
-  // authenticated staging identity, only on miningStatus, and only when the
-  // staging scope is empty. It moves the newer session into staging and expires
-  // the older row in the same transaction; it never creates a reward.
-  const legacyRecoveryUserId = '6afccb6d00277313a897';
-  const stagingRecoveryUserId = 'staging:' + legacyRecoveryUserId;
-  const legacyRecoveryIds = {
-    older: 'b695ecf8-ffd7-4bd8-b1ab-ba299d039199',
-    newer: 'c8f1d360-fcd4-46e7-95f3-1673448acb70'
-  };
-  const legacyRecoveryTimes = {
-    olderStart: '2026-12-11T03:41:54.042Z',
-    olderEnd: '2026-12-12T03:41:54.042Z',
-    newerStart: '2026-12-12T06:00:18.664Z',
-    newerEnd: '2026-12-13T06:00:18.664Z'
-  };
-  if (action === 'miningStatus' && userId === stagingRecoveryUserId &&
-      userSessions.length === 0 && !ledger && now.getTime() >= Date.parse(legacyRecoveryTimes.newerEnd)) {
-    const [legacySessions, legacyLedgers, legacyAudit, stagingAudit] = await Promise.all([
-      listUserRows(request, sessionsPath, headers, 'user_id', legacyRecoveryUserId, [
-        { method: 'equal', attribute: 'status', values: ['active'] }
-      ]),
-      listUserRows(request, ledgerPath, headers, 'userId', legacyRecoveryUserId),
-      listUserRows(request, auditPath, headers, 'userId', legacyRecoveryUserId),
-      listUserRows(request, auditPath, headers, 'userId', stagingRecoveryUserId)
-    ]);
-    const older = legacySessions.find(row => row.$id === legacyRecoveryIds.older);
-    const newer = legacySessions.find(row => row.$id === legacyRecoveryIds.newer);
-    const exactLegacyRows = legacySessions.length === 2 &&
-      legacySessions.every(row => String(row.status || '').toLowerCase() === 'active' &&
-        String(row.user_id || '') === legacyRecoveryUserId && Number(row.reward_points) === 0) &&
-      older && newer &&
-      Date.parse(older.start_time || '') === Date.parse(legacyRecoveryTimes.olderStart) &&
-      Date.parse(older.end_time || '') === Date.parse(legacyRecoveryTimes.olderEnd) &&
-      Date.parse(newer.start_time || '') === Date.parse(legacyRecoveryTimes.newerStart) &&
-      Date.parse(newer.end_time || '') === Date.parse(legacyRecoveryTimes.newerEnd);
-    if (exactLegacyRows && legacyLedgers.length === 0 &&
-        !hasMiningHistory(legacyAudit) && !hasMiningHistory(stagingAudit)) {
-      const recoveredLedgerId = stableLedgerId(stagingRecoveryUserId);
-      const recoveryAuditId = crypto.createHash('sha256')
-        .update('fundb-session-recovery:' + legacyRecoveryIds.newer)
-        .digest('hex').slice(0, 32);
-      await transact(request, headers, [
-        { action: 'update', databaseId, tableId: tableIds.sessions,
-          rowId: legacyRecoveryIds.older,
-          data: { status: 'expired', reward_points: 0 } },
-        { action: 'update', databaseId, tableId: tableIds.sessions,
-          rowId: legacyRecoveryIds.newer,
-          data: { user_id: stagingRecoveryUserId } },
-        { action: 'create', databaseId, tableId: tableIds.ledger,
-          rowId: recoveredLedgerId,
-          data: {
-            userId: stagingRecoveryUserId,
-            testnetBalance: 0,
-            consecutiveDays: 0,
-            totalQualifiedCycles: 0,
-            adCompletionsToday: 0,
-            sessionStartTime: newer.start_time,
-            sessionEndTime: newer.end_time
-          } },
-        { action: 'create', databaseId, tableId: tableIds.audit,
-          rowId: recoveryAuditId,
-          data: { userId: stagingRecoveryUserId, eventType: 'SESSION_RECOVERY',
-            amount: 0, timestamp: nowIso } }
-      ]);
-      older.status = 'expired';
-      newer.user_id = stagingRecoveryUserId;
-      userSessions.push(newer);
-      ledger = {
-        $id: recoveredLedgerId,
-        userId: stagingRecoveryUserId,
-        testnetBalance: 0,
-        consecutiveDays: 0,
-        totalQualifiedCycles: 0,
-        adCompletionsToday: 0,
-        sessionStartTime: newer.start_time,
-        sessionEndTime: newer.end_time
-      };
-    }
-  }
-
-  // One-time, narrowly scoped repair for the verified staging account whose
-  // two zero-reward sessions were diagnosed on 2026-12-13. This is deliberately
-  // not a public action: it runs only during that account's normal status read,
-  // and only if every immutable row ID, timestamp, owner, reward and empty-ledger
-  // condition matches. Production user IDs and all other accounts are excluded.
-  const recoveryTargetUserId = 'staging:6afccb6d00277313a897';
-  const recoverySessionIds = {
-    older: 'b695ecf8-ffd7-4bd8-b1ab-ba299d039199',
-    newer: 'c8f1d360-fcd4-46e7-95f3-1673448acb70'
-  };
-  const recoveryTimes = {
-    olderStart: '2026-12-11T03:41:54.042Z',
-    olderEnd: '2026-12-12T03:41:54.042Z',
-    newerStart: '2026-12-12T06:00:18.664Z',
-    newerEnd: '2026-12-13T06:00:18.664Z'
-  };
-  if (action === 'miningStatus' && userId === recoveryTargetUserId && !ledger && userSessions.length === 2 &&
-      userSessions.every(row => String(row.status || '').toLowerCase() === 'active' &&
-        String(row.user_id || '') === recoveryTargetUserId && Number(row.reward_points) === 0) &&
-      userSessions.some(row => row.$id === recoverySessionIds.older &&
-        Date.parse(row.start_time || '') === Date.parse(recoveryTimes.olderStart) &&
-        Date.parse(row.end_time || '') === Date.parse(recoveryTimes.olderEnd)) &&
-      userSessions.some(row => row.$id === recoverySessionIds.newer &&
-        Date.parse(row.start_time || '') === Date.parse(recoveryTimes.newerStart) &&
-        Date.parse(row.end_time || '') === Date.parse(recoveryTimes.newerEnd)) &&
-      now.getTime() >= Date.parse(recoveryTimes.newerEnd)) {
-    const [recoveryAuditRows] = await Promise.all([
-      listUserRows(request, auditPath, headers, 'userId', recoveryTargetUserId)
-    ]);
-    if (!hasMiningHistory(recoveryAuditRows)) {
-      const older = userSessions.find(row => row.$id === recoverySessionIds.older);
-      const newer = userSessions.find(row => row.$id === recoverySessionIds.newer);
-      const recoveredLedgerId = stableLedgerId(recoveryTargetUserId);
-      const recoveryAuditId = crypto.createHash('sha256')
-        .update('fundb-session-recovery:' + recoverySessionIds.newer)
-        .digest('hex').slice(0, 32);
-      await transact(request, headers, [
-        { action: 'update', databaseId, tableId: tableIds.sessions,
-          rowId: recoverySessionIds.older,
-          data: { status: 'expired', reward_points: 0 } },
-        { action: 'create', databaseId, tableId: tableIds.ledger,
-          rowId: recoveredLedgerId,
-          data: {
-            userId: recoveryTargetUserId,
-            testnetBalance: 0,
-            consecutiveDays: 0,
-            totalQualifiedCycles: 0,
-            adCompletionsToday: 0,
-            sessionStartTime: newer.start_time,
-            sessionEndTime: newer.end_time
-          } },
-        { action: 'create', databaseId, tableId: tableIds.audit,
-          rowId: recoveryAuditId,
-          data: { userId: recoveryTargetUserId, eventType: 'SESSION_RECOVERY',
-            amount: 0, timestamp: nowIso } }
-      ]);
-      older.status = 'expired';
-      ledger = {
-        $id: recoveredLedgerId,
-        userId: recoveryTargetUserId,
-        testnetBalance: 0,
-        consecutiveDays: 0,
-        totalQualifiedCycles: 0,
-        adCompletionsToday: 0,
-        sessionStartTime: newer.start_time,
-        sessionEndTime: newer.end_time
-      };
-    }
-  }
-
-  const activeSessions = userSessions.filter(row => String(row.status || '').toLowerCase() === 'active');
+  const activeRows = userSessions.filter(row => String(row.status || '').toLowerCase() === 'active');
+  // A database status flag is not proof that a session is still running.
+  // Only a well-formed 24-hour interval containing server time is live.
+  const activeSessions = activeRows.filter(row => {
+    const start = Date.parse(row.start_time || '');
+    const end = Date.parse(row.end_time || '');
+    return Number.isFinite(start) && Number.isFinite(end) &&
+      end - start === DAY_MS && start <= now.getTime() && now.getTime() < end;
+  });
   let activeSession = activeSessions[0] || null;
 
   // The ledger is the authoritative pointer to the one session currently
@@ -336,6 +181,26 @@ async function handleMiningAction({ action, userId, request, databaseId, headers
           409);
       }
     }
+  }
+
+  // An expired row remains claimable only when the authenticated account's
+  // ledger points to that exact 24-hour session and it has not already been
+  // claimed. Legacy rows without a matching ledger are deliberately ignored:
+  // they cannot create or imply a reward.
+  if (!activeSession && ledger && ['miningStatus', 'miningClaim', 'miningStart'].includes(action)) {
+    const lastClaim = Date.parse(ledger.lastClaimAt || '');
+    const expiredMatches = activeRows.filter(row => {
+      const start = Date.parse(row.start_time || '');
+      const end = Date.parse(row.end_time || '');
+      return Number.isFinite(start) && Number.isFinite(end) &&
+        end - start === DAY_MS && start <= now.getTime() && end <= now.getTime() &&
+        sessionMatchesLedger(row, ledger) &&
+        (!Number.isFinite(lastClaim) || lastClaim < end);
+    });
+    if (expiredMatches.length > 1) {
+      fail('DUPLICATE_CLAIMABLE_SESSIONS', 'More than one expired session matches the mining ledger. No reward was issued.', 409);
+    }
+    activeSession = expiredMatches[0] || null;
   }
 
   if (action === 'miningStatus') {
@@ -419,9 +284,7 @@ async function handleMiningAction({ action, userId, request, databaseId, headers
       // whether this request can safely return the already-created session.
       try {
         const [savedSessions, savedLedgers] = await Promise.all([
-          listUserRows(request, sessionsPath, headers, 'user_id', userId, [
-            { method: 'equal', attribute: 'status', values: ['active'] }
-          ]),
+          listUserRows(request, sessionsPath, headers, 'user_id', userId),
           listUserRows(request, ledgerPath, headers, 'userId', userId)
         ]);
         const savedLedger = savedLedgers.length === 1 ? savedLedgers[0] : null;
