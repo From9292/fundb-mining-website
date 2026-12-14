@@ -21,6 +21,12 @@ test('the established FundB immutable app URL retains its existing canonical min
   assert.equal(resolveMiningStorageUserId('user-123', origin), 'user-123');
 });
 
+test('the secure mining dashboard branch alias shares the canonical session identity', () => {
+  const origin = 'https://fundb-secure-mining-staging.fundb-mining-website.pages.dev';
+  assert.equal(isPreviewOrigin(origin), false);
+  assert.equal(resolveMiningStorageUserId('user-123', origin), 'user-123');
+});
+
 test('production root hostname retains the original authenticated identity', () => {
   const origin = 'https://fundb-mining-website.pages.dev';
   assert.equal(isPreviewOrigin(origin), false);
