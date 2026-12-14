@@ -108,7 +108,7 @@ function makeResponse() {
   };
 }
 
-async function invoke(action, origin = 'https://fundb-secure-mining-staging.fundb-mining-website.pages.dev', withJwt = true) {
+async function invoke(action, origin = 'https://fundb-mining-minimal-repair-staging.fundb-mining-website.pages.dev', withJwt = true) {
   const res = makeResponse();
   delete require.cache[require.resolve('../index.js')];
   const handler = require('../index.js');
@@ -137,7 +137,7 @@ test('authenticated miningStatus reaches the handler in the preview-only storage
   assert.equal(response.payload.session, null);
   assert.equal(response.payload.balance, 0);
   assert.equal(response.headers['Access-Control-Allow-Origin'],
-    'https://fundb-secure-mining-staging.fundb-mining-website.pages.dev');
+    'https://fundb-mining-minimal-repair-staging.fundb-mining-website.pages.dev');
   const sessionQuery = store.calls.find(call => call.path.endsWith('/tables/mining_sessions/rows'));
   const ledgerQuery = store.calls.find(call => call.path.endsWith('/tables/fundBusers_ledger/rows'));
   assert.ok(decodeURIComponent(sessionQuery.search).includes('"values":["staging:route-test-user"]'));
