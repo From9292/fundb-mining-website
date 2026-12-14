@@ -329,7 +329,7 @@ jobs:
               "function active(){return false}",
               "function accrued(){return 0}",
               'id="mineBtn" disabled',
-              "Mining locked · preview only",
+              "Checking secure mining status…",
               "const fundBMiningUI = (() =>",
               "miningRingState", "miningProgressPercent", "Claim 3.00 tFUNDB", "miningClaim"
           ]
