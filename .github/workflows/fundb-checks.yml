@@ -2,9 +2,9 @@ name: FundB code checks
 
 on:
   pull_request:
-    branches: [main, fundb-production-hardening, fundb-wallet-foundation, fundb-guardian-v2-clean-rebuild]
+    branches: [main, fundb-production-hardening, fundb-wallet-foundation, fundb-guardian-v2-clean-rebuild, fundb-guardian-mining-bridge]
   push:
-    branches: [main, fundb-production-hardening, fundb-mission-submissions-hardening-2026-11-22, fundb-wallet-foundation, fundb-guardian-v2-clean-rebuild]
+    branches: [main, fundb-production-hardening, fundb-mission-submissions-hardening-2026-11-22, fundb-wallet-foundation, fundb-guardian-v2-clean-rebuild, fundb-mining-expired-session-repair]
 
 jobs:
   appwrite-function:
@@ -22,8 +22,13 @@ jobs:
         run: node --check appwrite-function/index.js
       - name: Verify function module loads
         run: node -e "require('./appwrite-function/index.js')"
-      - name: Run mocked Appwrite safety tests
-        run: node --test appwrite-function/test/*.test.js
+      - name: Run all mocked Appwrite and mining safety tests
+        run: npm test --prefix appwrite-function
+      - name: Verify secure mining session and claim regressions
+        run: |
+          node --check appwrite-function/mining-api.js
+          node --test appwrite-function/mining-api.test.js appwrite-function/mining-rules.test.js appwrite-function/mining-scope.test.js
+
       - name: Verify isolated Guardian v2 API and challenge safety
         run: |
           node --check appwrite-function/guardian-v2/index.js
