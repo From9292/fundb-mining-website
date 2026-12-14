@@ -789,11 +789,33 @@ module.exports = async context => {
         });
         return reply(res, 200, miningResult, origin);
       } catch (miningError) {
+        // Appwrite does not capture HTTP response bodies in the execution view.
+        // Log the already-sanitized, account-scoped diagnostics so failed recovery
+        // guards can be identified without exposing request bodies or credentials.
+        const safeDiagnostics = miningError && miningError.diagnostics
+          ? {
+              activeSessionCount: miningError.diagnostics.activeSessionCount,
+              ledgerFound: miningError.diagnostics.ledgerFound,
+              ledgerId: miningError.diagnostics.ledgerId || null,
+              ledgerBalance: miningError.diagnostics.ledgerBalance ?? null,
+              consecutiveDays: miningError.diagnostics.consecutiveDays ?? null,
+              ledgerSessionStartTime: miningError.diagnostics.ledgerSessionStartTime || null,
+              ledgerSessionEndTime: miningError.diagnostics.ledgerSessionEndTime || null,
+              lastClaimAt: miningError.diagnostics.lastClaimAt || null,
+              activeSessions: Array.isArray(miningError.diagnostics.activeSessions)
+                ? miningError.diagnostics.activeSessions.slice(0, 5)
+                : [],
+              recentAuditEvents: Array.isArray(miningError.diagnostics.recentAuditEvents)
+                ? miningError.diagnostics.recentAuditEvents.slice(0, 20)
+                : []
+            }
+          : null;
         error('FundB staging mining request failed: ' + JSON.stringify({
           action: body.action,
           code: miningError && miningError.code || null,
           statusCode: Number(miningError && miningError.statusCode) || null,
-          message: String(miningError && miningError.message || 'Unknown mining error').slice(0, 180)
+          message: String(miningError && miningError.message || 'Unknown mining error').slice(0, 180),
+          diagnostics: safeDiagnostics
         }));
         const hasSafeDomainError = Boolean(miningError && miningError.code);
         const statusCode = hasSafeDomainError && Number(miningError.statusCode) >= 400 &&
