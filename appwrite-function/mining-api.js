@@ -44,9 +44,13 @@ async function listUserRows(request, path, headers, attribute, userId, extraQuer
   return rows;
 }
 function hasMiningHistory(rows) {
-  const miningEvents = new Set(['SESSION_START', 'SESSION_CLAIM', 'SESSION_RECOVERY']);
+  // A SESSION_START audit entry is expected for an existing session and is not
+  // evidence that rewards were credited. Recovery must be blocked only by a
+  // claim or a prior recovery event; the exact zero-reward session checks below
+  // remain the authority for this one-time repair.
+  const creditedEvents = new Set(['SESSION_CLAIM', 'SESSION_RECOVERY']);
   return (Array.isArray(rows) ? rows : []).some(row =>
-    miningEvents.has(String(row && row.eventType || '').toUpperCase()));
+    creditedEvents.has(String(row && row.eventType || '').toUpperCase()));
 }
 function stableLedgerId(userId) {
   return crypto.createHash('sha256').update('fundb-ledger:' + userId).digest('hex').slice(0, 32);
