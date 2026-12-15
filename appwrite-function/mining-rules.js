@@ -6,6 +6,9 @@ const SESSION_DURATION_MS = 24 * 60 * 60 * 1000;
 const NEXT_SESSION_START_WINDOW_MS = 24 * 60 * 60 * 1000;
 const REQUIRED_CONSECUTIVE_DAYS = 7;
 const MIN_WITHDRAWAL_FUNDB = 21;
+const MAX_WITHDRAWAL_FUNDB = 105;
+const WITHDRAWAL_COOLDOWN_MS = 168 * 60 * 60 * 1000;
+const AMOUNT_PRECISION = 1_000_000;
 
 function validDate(value, fieldName) {
   const date = value instanceof Date ? value : new Date(value);
@@ -82,16 +85,19 @@ function getWithdrawalEligibility({ consecutiveDays = 0, availableBalance = 0, l
   if (lastWeeklyWithdrawalAt) {
     const lastWithdrawal = validDate(lastWeeklyWithdrawalAt, 'lastWeeklyWithdrawalAt');
     weeklyWindowPassed = lastWithdrawal.getTime() <= currentTime.getTime() &&
-      currentTime.getTime() - lastWithdrawal.getTime() >= 7 * 24 * 60 * 60 * 1000;
+      currentTime.getTime() - lastWithdrawal.getTime() >= WITHDRAWAL_COOLDOWN_MS;
   }
 
   return {
-    eligible: days >= REQUIRED_CONSECUTIVE_DAYS && validBalance && balance >= MIN_WITHDRAWAL_FUNDB && weeklyWindowPassed,
+    eligible: days >= REQUIRED_CONSECUTIVE_DAYS && validBalance &&
+      balance >= MIN_WITHDRAWAL_FUNDB && weeklyWindowPassed,
     streakComplete: days >= REQUIRED_CONSECUTIVE_DAYS,
     balanceSufficient: validBalance && balance >= MIN_WITHDRAWAL_FUNDB,
     weeklyWindowPassed,
     requiredConsecutiveDays: REQUIRED_CONSECUTIVE_DAYS,
-    minimumBalance: MIN_WITHDRAWAL_FUNDB
+    minimumBalance: MIN_WITHDRAWAL_FUNDB,
+    maximumWithdrawal: MAX_WITHDRAWAL_FUNDB,
+    cooldownMs: WITHDRAWAL_COOLDOWN_MS
   };
 }
 
@@ -106,6 +112,13 @@ function consumeWeeklyWithdrawal({ consecutiveDays = 0, availableBalance = 0, re
   if (!Number.isFinite(amount) || amount < MIN_WITHDRAWAL_FUNDB) {
     return { accepted: false, code: 'WITHDRAWAL_BELOW_MINIMUM', eligibility };
   }
+  if (amount > MAX_WITHDRAWAL_FUNDB) {
+    return { accepted: false, code: 'WITHDRAWAL_ABOVE_MAXIMUM', eligibility };
+  }
+  if (!Number.isInteger(Math.round(amount * AMOUNT_PRECISION)) ||
+      Math.abs(amount * AMOUNT_PRECISION - Math.round(amount * AMOUNT_PRECISION)) > 1e-6) {
+    return { accepted: false, code: 'WITHDRAWAL_PRECISION_EXCEEDED', eligibility };
+  }
   if (amount > balance) {
     return { accepted: false, code: 'INSUFFICIENT_AVAILABLE_BALANCE', eligibility };
   }
@@ -115,7 +128,7 @@ function consumeWeeklyWithdrawal({ consecutiveDays = 0, availableBalance = 0, re
   return {
     accepted: true,
     nextConsecutiveDays: 0,
-    nextAvailableBalance: balance - amount,
+    nextAvailableBalance: Number((balance - amount).toFixed(6)),
     requiresNewSevenDayStreak: true
   };
 }
@@ -125,6 +138,8 @@ module.exports = {
   NEXT_SESSION_START_WINDOW_MS,
   REQUIRED_CONSECUTIVE_DAYS,
   MIN_WITHDRAWAL_FUNDB,
+  MAX_WITHDRAWAL_FUNDB,
+  WITHDRAWAL_COOLDOWN_MS,
   getSessionStartDecision,
   completeMainMiningCycle,
   getWithdrawalEligibility,
