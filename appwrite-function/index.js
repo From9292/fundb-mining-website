@@ -2,6 +2,8 @@
 const https = require('https');
 const crypto = require('crypto');
 const { handleMiningAction } = require('./mining-api');
+const { createWithdrawalRequest } = require('./withdrawal-request-service');
+const { createAppwriteWithdrawalStore } = require('./withdrawal-appwrite-store');
 const { resolveMiningStorageUserId } = require('./mining-scope');
 const { URL } = require('url');
 
@@ -206,7 +208,8 @@ module.exports = async ({ req, res, log, error }) => {
       'miningSchemaDiagnostic',
       'miningStart',
       'miningStatus',
-      'miningClaim'
+      'miningClaim',
+      'withdrawalRequest'
     ]);
     if (requestBody.action !== undefined &&
         (typeof requestBody.action !== 'string' || !allowedActions.has(requestBody.action))) {
@@ -372,6 +375,69 @@ module.exports = async ({ req, res, log, error }) => {
           // Only structured, deliberately redacted diagnostics produced by the
           // mining handler are forwarded; raw Appwrite/network errors stay private.
           ...(miningError && miningError.diagnostics ? { diagnostics: miningError.diagnostics } : {})
+        }, origin);
+      }
+    }
+
+    if (requestBody.action === 'withdrawalRequest') {
+      // Request creation is authenticated and server-authoritative. The browser
+      // cannot choose the user, destination wallet, token contract, chain, or
+      // payout status. Treasury remains explicitly disabled until separately
+      // audited and funded; this route must never broadcast a transaction.
+      try {
+        if (typeof requestBody.amount !== 'string' && typeof requestBody.amount !== 'number') {
+          return json(res, 400, {
+            ok: false, code: 'INVALID_WITHDRAWAL_AMOUNT',
+            message: 'Enter a valid FUNDB withdrawal amount.'
+          }, origin);
+        }
+        const storageUserId = resolveMiningStorageUserId(user.$id, origin);
+        const withdrawalStore = createAppwriteWithdrawalStore({
+          request: appwriteRequest,
+          headers: { 'X-Appwrite-Project': PROJECT_ID, 'X-Appwrite-Key': functionKey },
+          databaseId: DATABASE_ID,
+          ledgerTableId: process.env.FUNDB_MINING_LEDGER_TABLE_ID || 'fundBusers_ledger',
+          requestsTableId: process.env.FUNDB_WITHDRAWAL_REQUESTS_TABLE_ID || 'withdrawal_requests',
+          auditTableId: process.env.FUNDB_MINING_AUDIT_TABLE_ID || 'mining_audit_log',
+          treasuryTableId: process.env.FUNDB_WITHDRAWAL_TREASURY_TABLE_ID || 'fundb_withdrawal_treasury'
+        });
+        const result = await createWithdrawalRequest({
+          store: withdrawalStore,
+          authenticatedUserId: storageUserId,
+          amount: String(requestBody.amount),
+          idempotencyKey: requestBody.idempotencyKey,
+          // Destination is read only from the server-owned ledger's
+          // externalBscAddress field; never accept a browser override.
+          now: new Date()
+        });
+        return json(res, 200, {
+          ok: true,
+          created: result.created,
+          request: {
+            id: result.request.$id,
+            amountUnits: result.request.amountUnits,
+            status: result.request.statusCode || result.request.status,
+            chainId: result.request.chainId,
+            tokenContract: result.request.tokenContract,
+            createdAt: result.request.createdAt
+          },
+          availableBalanceUnits: result.availableBalanceUnits || null,
+          message: 'Your withdrawal request was recorded. No blockchain transfer has been sent.'
+        }, origin);
+      } catch (withdrawalError) {
+        const statusCode = Number(withdrawalError && withdrawalError.statusCode);
+        const safeStatus = statusCode >= 400 && statusCode <= 499 ? statusCode :
+          (statusCode === 503 ? 503 : 503);
+        log('FundB withdrawal request safely stopped: ' + JSON.stringify({
+          code: withdrawalError && withdrawalError.code || null,
+          statusCode: statusCode || null,
+          type: withdrawalError && withdrawalError.type || null
+        }));
+        return json(res, safeStatus, {
+          ok: false,
+          code: withdrawalError && withdrawalError.code || 'WITHDRAWAL_SERVICE_UNAVAILABLE',
+          message: withdrawalError && withdrawalError.message ||
+            'FundB could not safely record this withdrawal request. No blockchain transfer was sent.'
         }, origin);
       }
     }
