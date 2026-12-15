@@ -5,7 +5,8 @@ const FUNDB_TOKEN = Object.freeze({
   holder: '0xeccfc01cbf7dcbfad98f87485361f70c8080e833',
   rpcUrls: [
     'https://bsc-testnet-dataseed.bnbchain.org',
-    'https://bsc-testnet.bnbchain.org'
+    'https://bsc-testnet.bnbchain.org',
+    'https://bsc-prebsc-dataseed.bnbchain.org'
   ]
 });
 
@@ -122,12 +123,18 @@ async function refreshTokenData() {
       contractCall(encodeAddressCall(selectors.balanceOf, FUNDB_TOKEN.holder))
     ]);
     if (!code || code === '0x' || code === '0x0') throw new Error('No contract bytecode was returned at the selected address.');
+    const name = decodeString(nameRaw);
+    const symbol = decodeString(symbolRaw);
     const decimals = Number(decodeUint(decimalsRaw));
-    if (!Number.isInteger(decimals) || decimals < 0 || decimals > 36) throw new Error('The contract returned an invalid decimals value.');
+    if (!Number.isInteger(decimals) || decimals !== 18) throw new Error('Unexpected token decimals. Expected 18; refusing to label this as FUNDB.');
     const supply = decodeUint(supplyRaw);
+    const expectedSupply = 10000000000n * (10n ** 18n);
+    if (name !== 'FundB' || symbol !== 'FUNDB' || supply !== expectedSupply) {
+      throw new Error('The contract identity or total supply does not match the selected FundB token. Display is blocked for safety.');
+    }
     const balance = decodeUint(balanceRaw);
-    setText('fundbTokenName', decodeString(nameRaw));
-    setText('fundbTokenSymbol', decodeString(symbolRaw));
+    setText('fundbTokenName', name);
+    setText('fundbTokenSymbol', symbol);
     setText('fundbTokenDecimals', decimals);
     setText('fundbTokenSupply', formatUnits(supply, decimals));
     setText('fundbHolderBalance', formatUnits(balance, decimals));
@@ -226,6 +233,38 @@ async function connectRabby() {
   }
 }
 
+async function addFundbToRabby() {
+  const provider = findRabbyProvider();
+  if (!provider) {
+    setText('fundbRabbyStatus', 'Rabby provider not detected. Open FundB inside the Rabby app browser and retry.');
+    return;
+  }
+  try {
+    const chain = await provider.request({ method: 'eth_chainId' });
+    if (Number.parseInt(chain, 16) !== FUNDB_TOKEN.chainId) {
+      setText('fundbRabbyStatus', 'Switch Rabby to BNB Smart Chain Testnet (97) before adding FUNDB. No network switch or transaction was requested.');
+      return;
+    }
+    const added = await provider.request({
+      method: 'wallet_watchAsset',
+      params: {
+        type: 'ERC20',
+        options: {
+          address: FUNDB_TOKEN.contract,
+          symbol: 'FUNDB',
+          decimals: 18
+        }
+      }
+    });
+    setText('fundbRabbyStatus', added
+      ? 'FUNDB token display request accepted by Rabby. This did not transfer tokens or spend gas.'
+      : 'Rabby did not add the token. You can retry or import the selected contract manually.');
+  } catch (error) {
+    setText('fundbRabbyStatus', 'Rabby could not add the token: ' + (error?.message || 'Request was rejected or unsupported.'));
+  }
+}
+
 byId('connectRabbyBtn')?.addEventListener('click', connectRabby);
+byId('addFundbTokenBtn')?.addEventListener('click', addFundbToRabby);
 byId('refreshFundbTokenBtn')?.addEventListener('click', refreshTokenData);
 refreshTokenData();
