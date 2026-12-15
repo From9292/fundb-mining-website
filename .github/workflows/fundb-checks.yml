@@ -2,9 +2,9 @@ name: FundB code checks
 
 on:
   pull_request:
-    branches: [main, fundb-production-hardening, fundb-wallet-foundation]
+    branches: [main, fundb-production-hardening, fundb-wallet-foundation, fundb-guardian-v2-clean-rebuild]
   push:
-    branches: [main, fundb-production-hardening, fundb-mission-submissions-hardening-2026-11-22, fundb-wallet-foundation]
+    branches: [main, fundb-production-hardening, fundb-mission-submissions-hardening-2026-11-22, fundb-wallet-foundation, fundb-guardian-v2-clean-rebuild]
 
 jobs:
   appwrite-function:
@@ -24,6 +24,137 @@ jobs:
         run: node -e "require('./appwrite-function/index.js')"
       - name: Run mocked Appwrite safety tests
         run: node --test appwrite-function/test/*.test.js
+      - name: Verify isolated Guardian v2 API and challenge safety
+        run: |
+          node --check appwrite-function/guardian-v2/index.js
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path("appwrite-function/guardian-v2/index.js").read_text(encoding="utf-8")
+          docs = Path("appwrite-function/guardian-v2/README.md").read_text(encoding="utf-8")
+          required = [
+              "guardianQuestion", "guardianAnswer", "guardianSentenceWord",
+              "guardianSentenceCheck", "guardianVoiceToken",
+              "crypto.createCipheriv('aes-256-gcm'",
+              "Access-Control-Allow-Origin",
+              "x-appwrite-user-jwt",
+              "createAiCountryQuestion", "checkAiCountryAnswer", "ai-country-quiz", "web_search", "checkFreeSentence",
+              "createVoiceToken", "Live AI voice is paused to prevent paid API charges"
+          ]
+          missing = [item for item in required if item not in source]
+          if missing:
+              raise SystemExit("Guardian v2 safety/integration requirements missing: " + ", ".join(missing))
+          if "GUARDIAN_VOICE_FREE_FALLBACK" in source:
+              raise SystemExit("Live Guardian voice must not be hard-disabled by the free-mode fallback.")
+          for forbidden in ["require('../index.js')", "fundB_database", "total_referrals", "points:" ]:
+              if forbidden in source:
+                  raise SystemExit("Guardian v2 must not access the FundB rewards/profile backend: " + forbidden)
+          if "taskIndex 1–300" not in docs or "does **not** mean 300 unique questions" not in docs:
+              raise SystemExit("Guardian 300-task scope and limitations must be documented accurately.")
+          print("Guardian v2 is isolated from FundB rewards/profile writes; challenge encryption and free-mode checks are present.")
+          PY
+      - name: Check Guardian browser module and three-task wiring
+        run: |
+          node --check guardian-v2.mjs
+          python3 - <<'PY'
+          from pathlib import Path
+          html = Path("index.html").read_text(encoding="utf-8")
+          js = Path("guardian-v2.mjs").read_text(encoding="utf-8")
+          required_html = [
+              'id="guardianGate"', 'id="guardianCountryStep"',
+              'id="guardianCurrentStep"', 'id="guardianSentenceStep"',
+              'id="guardianCompleteStep"', 'id="guardianVoiceStart"', 'Start live AI voice',
+              'id="guardianSentenceRetryBtn"', 'id="guardianCountryReplay"', 'id="guardianQuestionReplay"', 'id="guardianSentenceReplay"', 'src="./guardian-v2.mjs"'
+          ]
+          missing = [item for item in required_html if item not in html]
+          if missing:
+              raise SystemExit("Guardian page wiring missing: " + ", ".join(missing))
+          if "startTimer(" in js or "formatCountdown(" in js or "Time is up" in js:
+              raise SystemExit("Guardian must not contain countdown or task-expiry timer UI logic.")
+          if "Country question " not in js or "Guardian prepares a country task locally" not in js:
+              raise SystemExit("Guardian must identify and explain country-specific AI current-affairs tasks.")
+          guardian_api = Path("appwrite-function/guardian-v2/index.js").read_text(encoding="utf-8")
+          if "topic: 'National History backup'" not in guardian_api or "National history (offline backup)" in guardian_api:
+              raise SystemExit("Offline country-history questions must use the concise National History backup label.")
+          if "return createCountrySelectionFallback(body, userId, country, taskIndex)" not in guardian_api:
+              raise SystemExit("Countries without a reviewed offline history fact must never be blocked by exhausted AI quota.")
+          if "result.topic || 'Current affairs'" not in js or "result.publishedDate ? ' · ' + result.publishedDate" not in js:
+              raise SystemExit("Guardian must show the concise topic label followed by its exact publication date.")
+          if "function resolveCountryConfirmation(countryCode)" not in js or "must never depend on OpenAI API credits" not in js:
+              raise SystemExit("Country confirmations must use bundled translations without paid API calls.")
+          if "function createCountrySelectionFallback" not in guardian_api or "country-selection-fallback" not in guardian_api:
+              raise SystemExit("Every selected country must have a no-cost authenticated offline fallback when AI quota is unavailable.")
+          if "function checkCountrySelectionFallback" not in guardian_api:
+              raise SystemExit("The offline country-selection fallback must have a server-side answer check.")
+          if "OpenAI is unavailable or has no free quota" not in guardian_api:
+              raise SystemExit("The fallback must disclose that it confirms country selection only, not identity or current-affairs knowledge.")
+          if 'data-tab="guardian"' in html:
+              raise SystemExit("Guardian must not be a tab inside the FundB dashboard.")
+          app_shell = html.index('id="appShell"')
+          nav = html.index('<nav class="nav"')
+          if nav < app_shell or '#appShell[hidden] .nav' not in html:
+              raise SystemExit("Main dashboard navigation must remain hidden until the signed-in app shell is shown.")
+          if '<nav class="bottom-nav" hidden' not in html or '.bottom-nav[hidden]{display:none!important}' not in html:
+              raise SystemExit("Quick dashboard navigation must be explicitly hidden on first sign-in.")
+          if "querySelector('.bottom-nav')?.setAttribute('hidden', '')" not in html:
+              raise SystemExit("Quick dashboard navigation must be explicitly hidden on sign-out.")
+          tasks_start = html.index('<section id="tasks" hidden>')
+          guardian_start = html.index('id="guardianGate"')
+          mission_start = html.index('id="missionProof1"')
+          if not (tasks_start < guardian_start < mission_start):
+              raise SystemExit("Guardian verification must appear inside the main Tasks page before community missions.")
+          if html.index('id="guardianGate"') < html.index('id="appShell"'):
+              raise SystemExit("Guardian verification must be part of the signed-in app shell, not a separate pre-login page.")
+          if html.count('id="authGate"') != 1:
+              raise SystemExit("FundB must expose exactly one welcome/sign-in gate.")
+          required_js = [
+              "account.get()", "guardianQuestion", "guardianAnswer",
+              "guardianSentenceWord", "guardianSentenceCheck", "guardianVoiceToken", "RTCPeerConnection",
+              "startRealtimeVoice", "guardianVoiceStart').addEventListener", "guardianQuestion", "ai-country-quiz",
+              "speechRecognition", "resolveCountryConfirmation(currentCountry)",
+              "COUNTRY_CONFIRMATION_TEMPLATES", "return COUNTRY_SPEECH_LOCALES[currentCountry] || null",
+              "if (voices.length && !matchingVoice)", "speechSynthesis.speak(utterance)", "speechSynthesis.resume()"
+          ]
+          missing = [item for item in required_js if item.lower() not in js.lower()]
+          if missing:
+              raise SystemExit("Guardian browser workflow missing: " + ", ".join(missing))
+          if "if (voices.length && !matchingVoice)" not in js or "utterance.lang = matchingVoice?.lang || locale" not in js or "speechSynthesis.speak(utterance)" not in js:
+              raise SystemExit("Guardian must retain browser speech fallback when a matching country voice is not installed.")
+          if "voices.find(voice => voice.default)" in js or "voices[0]" in js:
+              raise SystemExit("Guardian must not explicitly assign an unrelated language voice.")
+          if "No installed " in js or "Trying the browser default speech voice" in js or 'id="guardianSpeechText"' not in html:
+              raise SystemExit("Internal speech fallback diagnostics must not be displayed in the Guardian transcript.")
+          if "window.showTab('tasks')" not in js or "Continue to FundB tasks" not in js:
+              raise SystemExit("Guardian completion must return members to the main Tasks page.")
+          print("Guardian three-task UI is embedded in the signed-in Tasks page; the single auth gate and speech fallback are preserved.")
+          PY
+      - name: Verify every selectable country has a translated confirmation
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          source = Path("guardian-v2.mjs").read_text(encoding="utf-8")
+          country_match = re.search(r"const COUNTRY_CODES = '([^']+)'", source)
+          if not country_match:
+              raise SystemExit("Guardian country list is missing")
+          countries = country_match.group(1).split()
+          locale_entries = re.findall(r"([A-Z]{2}):'([a-z]{2,3})-[A-Z]{2}'", source)
+          locales = dict(locale_entries)
+          missing_countries = sorted(set(countries) - set(locales))
+          template_block = source.split("const COUNTRY_CONFIRMATION_TEMPLATES = {", 1)[1].split("\n};", 1)[0]
+          templates = set(re.findall(r"^\s{2}([a-z]{2,3}): name =>", template_block, re.M))
+          missing_languages = sorted({locales[code] for code in countries if code in locales} - templates)
+          if missing_countries or missing_languages:
+              raise SystemExit(
+                  "Country confirmation coverage incomplete; missing country locales: "
+                  + ", ".join(missing_countries)
+                  + "; missing translated templates: "
+                  + ", ".join(missing_languages)
+              )
+          if "translated: Boolean(template)" in source:
+              raise SystemExit("Country confirmations must use the complete locale/template coverage path.")
+          print(f"Translated confirmation configured for all {len(countries)} selectable country/region codes.")
+          PY
+
       - name: Check embedded website JavaScript
         run: |
           python3 - <<'PY'
@@ -124,12 +255,13 @@ jobs:
           required = [
               "function active(){return false}",
               "function accrued(){return 0}",
-              "$('claimBtn').disabled=true",
               "mineBtn').disabled=true"
           ]
           missing = [item for item in required if item not in source]
           if missing:
               raise SystemExit("Safety check failed; missing: " + ", ".join(missing))
+          if "claimBtn" in source or "claimStatus" in source:
+              raise SystemExit("Obsolete daily-claim controls must not be referenced when the claim UI is absent.")
           print("Unverified local rewards remain disabled")
           PY
 
