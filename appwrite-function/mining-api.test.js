@@ -13,7 +13,13 @@ function mockStore({ sessions = [], ledgers = [], audit = [], legacySessions = [
     if (path.includes('/tables/') && path.includes('/rows?') &&
         decodeURIComponent(path.split('?')[1] || '').includes('"method":"limit"')) {
       const tableId = path.split('/tables/')[1]?.split('/')[0];
-      const isLegacyNamespace = decodeURIComponent(path.split('?')[1] || '').includes('staging:user-1');
+      const decodedQuery = decodeURIComponent(path.split('?')[1] || '');
+      const userIdMatch = decodedQuery.match(/"values":\["([^"]+)"\]/);
+      const requestedUserId = userIdMatch ? userIdMatch[1] : '';
+      const currentRows = tableId === 'mining_sessions' ? sessions : ledgers;
+      const currentRowsContainUser = currentRows.some(row =>
+        String(tableId === 'mining_sessions' ? row.user_id : row.userId) === requestedUserId);
+      const isLegacyNamespace = requestedUserId.startsWith('staging:') && !currentRowsContainUser;
       return { rows: tableId === 'mining_sessions'
         ? (isLegacyNamespace ? legacySessions : sessions)
         : (tableId === 'mining_audit_log' ? audit : (isLegacyNamespace ? legacyLedgers : ledgers)) };
