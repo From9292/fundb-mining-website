@@ -19,6 +19,7 @@ android {
         applicationId = "com.fundb.mining"
         minSdk = 24
         targetSdk = 35
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         versionCode = 3
         versionName = "1.0.1"
     }
@@ -55,6 +56,9 @@ kotlin {
 }
 
 dependencies {
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test:core:1.6.1")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
     implementation("com.google.android.gms:play-services-ads:25.5.0")
     if (!trustWalletPackagesToken.isNullOrBlank()) {
         implementation("com.trustwallet:wallet-core:4.11.2")
