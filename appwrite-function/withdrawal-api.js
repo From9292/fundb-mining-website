@@ -1,0 +1,220 @@
+'use strict';
+
+const crypto = require('node:crypto');
+const rules = require('./withdrawal-rules');
+
+const UNIT_2DP = 10n ** 16n;
+const DAY_MS = 86400000;
+
+function fail(code, message, statusCode = 400) {
+  const error = new Error(message);
+  error.code = code;
+  error.statusCode = statusCode;
+  throw error;
+}
+function rowsPath(databaseId, tableId) {
+  return '/tablesdb/' + encodeURIComponent(databaseId) + '/tables/' +
+    encodeURIComponent(tableId) + '/rows';
+}
+function queryString(queries) {
+  return queries.map(q => 'queries[]=' + encodeURIComponent(JSON.stringify(q))).join('&');
+}
+function toLedgerRaw(value) {
+  const balance = Number(value);
+  if (!Number.isFinite(balance) || balance < 0 ||
+      Math.abs(balance * 100 - Math.round(balance * 100)) > 1e-7) {
+    fail('INVALID_MINING_BALANCE_PRECISION',
+      'The saved mining balance is not safely representable using the current ledger format. No withdrawal was reserved.', 409);
+  }
+  return (BigInt(Math.round(balance * 100)) * UNIT_2DP).toString();
+}
+function toLedgerNumber(raw) {
+  const value = BigInt(raw);
+  if (value % UNIT_2DP !== 0n) fail('UNSUPPORTED_LEDGER_PRECISION', 'The current mining ledger supports two decimal places only.', 409);
+  const cents = value / UNIT_2DP;
+  const number = Number(cents) / 100;
+  if (!Number.isFinite(number) || BigInt(Math.round(number * 100)) !== cents) {
+    fail('LEDGER_BALANCE_OUT_OF_RANGE', 'The mining balance is outside the supported safe range.', 409);
+  }
+  return number;
+}
+function verifyIdempotencyKey(value) {
+  const key = String(value || '').trim();
+  if (!/^[A-Za-z0-9._:-]{16,128}$/.test(key)) {
+    fail('INVALID_IDEMPOTENCY_KEY', 'A unique request key between 16 and 128 safe characters is required.');
+  }
+  return key;
+}
+async function readRow(request, path, headers, rowId) {
+  try { return await request(path + '/' + encodeURIComponent(rowId), 'GET', headers); }
+  catch (error) {
+    if (Number(error && error.statusCode) === 404 || error && error.type === 'row_not_found') return null;
+    throw error;
+  }
+}
+async function listRows(request, path, headers, attribute, value) {
+  const result = await request(path + '?' + queryString([
+    { method: 'equal', attribute, values: [value] },
+    { method: 'limit', values: [100] }
+  ]), 'GET', headers);
+  const rows = result.rows || [];
+  if (Number(result.total) > 100 || rows.some(row => String(row[attribute] || '') !== String(value))) {
+    fail('WITHDRAWAL_QUERY_SCOPE_UNSAFE', 'The withdrawal records could not be safely scoped to this account.', 503);
+  }
+  return rows;
+}
+async function transact(request, headers, operations) {
+  const tx = await request('/tablesdb/transactions', 'POST', headers, { ttl: 60 });
+  if (!tx.$id) fail('WITHDRAWAL_TRANSACTION_UNAVAILABLE', 'A secure withdrawal reservation could not be started.', 503);
+  try {
+    await request('/tablesdb/transactions/' + encodeURIComponent(tx.$id) + '/operations',
+      'POST', headers, { operations });
+    await request('/tablesdb/transactions/' + encodeURIComponent(tx.$id),
+      'PATCH', headers, { commit: true });
+  } catch (error) {
+    try {
+      await request('/tablesdb/transactions/' + encodeURIComponent(tx.$id),
+        'PATCH', headers, { rollback: true });
+    } catch (_) {}
+    throw error;
+  }
+}
+async function requireSchema(request, headers, databaseId, ledgerTableId, withdrawalTableId) {
+  const [ledgerColumns, withdrawalColumns] = await Promise.all([
+    request('/tablesdb/' + encodeURIComponent(databaseId) + '/tables/' +
+      encodeURIComponent(ledgerTableId) + '/columns?limit=100', 'GET', headers),
+    request('/tablesdb/' + encodeURIComponent(databaseId) + '/tables/' +
+      encodeURIComponent(withdrawalTableId) + '/columns?limit=100', 'GET', headers)
+  ]);
+  const ledger = new Map((ledgerColumns.columns || []).map(c => [c.key, c]));
+  const withdrawal = new Map((withdrawalColumns.columns || []).map(c => [c.key, c]));
+  const missing = [];
+  for (const key of ['userId', 'testnetBalance', 'consecutiveDays', 'lastWeeklyWithdrawalAt']) {
+    if (!ledger.has(key)) missing.push('ledger.' + key);
+  }
+  for (const key of ['userId', 'destinationAddress', 'amount', 'status', 'bscTestnetTxHash',
+    'createdAt', 'amountRaw', 'idempotencyKeyHash', 'updatedAt', 'reservedAt',
+    'attemptCount', 'failureCode', 'confirmedAt', 'chainId', 'tokenContract']) {
+    if (!withdrawal.has(key)) missing.push('withdrawal_requests.' + key);
+  }
+  const status = withdrawal.get('status');
+  if (status && Number(status.size || 0) < 32) missing.push('withdrawal_requests.status(size>=32)');
+  if (missing.length) {
+    fail('WITHDRAWAL_SCHEMA_NOT_READY',
+      'Withdrawals are safely disabled until the approved staging schema migration is applied. Missing: ' +
+      missing.join(', '), 503);
+  }
+}
+function requestRowMatches(row, idempotencyHash, destination, amountRaw) {
+  return row && row.idempotencyKeyHash === idempotencyHash &&
+    String(row.destinationAddress || '').toLowerCase() === destination.toLowerCase() &&
+    String(row.amountRaw || '') === amountRaw;
+}
+async function handleWithdrawalAction({ action, userId, body, request, databaseId, headers, tableIds, now = new Date() }) {
+  const ledgerPath = rowsPath(databaseId, tableIds.ledger);
+  const withdrawalsPath = rowsPath(databaseId, tableIds.withdrawals);
+  const auditPath = rowsPath(databaseId, tableIds.audit);
+
+  if (action === 'withdrawalStatus') {
+    const requestId = String(body.requestId || '').trim();
+    if (!/^[a-f0-9]{32}$/.test(requestId)) fail('INVALID_WITHDRAWAL_ID', 'A valid withdrawal request ID is required.');
+    const row = await readRow(request, withdrawalsPath, headers, requestId);
+    if (!row || String(row.userId || '') !== userId) fail('WITHDRAWAL_NOT_FOUND', 'This withdrawal request was not found.', 404);
+    return {
+      ok: true, requestId, status: String(row.status || ''),
+      amount: String(row.amountRaw || ''), destinationAddress: String(row.destinationAddress || ''),
+      transactionHash: row.bscTestnetTxHash || null,
+      createdAt: row.createdAt || null, updatedAt: row.updatedAt || null
+    };
+  }
+  if (action !== 'withdrawalRequest') fail('UNSUPPORTED_ACTION', 'This withdrawal action is not available.');
+  await requireSchema(request, headers, databaseId, tableIds.ledger, tableIds.withdrawals);
+
+  const idempotencyKey = verifyIdempotencyKey(body.idempotencyKey);
+  const idempotencyHash = crypto.createHash('sha256').update(idempotencyKey).digest('hex');
+  const requestId = crypto.createHash('sha256').update(userId + ':withdrawal:' + idempotencyKey).digest('hex').slice(0, 32);
+  const destination = rules.normalizeAddress(body.destinationAddress);
+  const amountRaw = rules.parseTokenAmount(body.amount).toString();
+  if (BigInt(amountRaw) % UNIT_2DP !== 0n) {
+    fail('UNSUPPORTED_LEDGER_PRECISION', 'Until the mining ledger is migrated to exact 18-decimal storage, withdrawal amounts must use at most two decimal places.');
+  }
+
+  const existingById = await readRow(request, withdrawalsPath, headers, requestId);
+  if (existingById) {
+    if (!requestRowMatches(existingById, idempotencyHash, destination, amountRaw)) {
+      fail('IDEMPOTENCY_KEY_REUSED', 'This request key was already used for a different withdrawal.', 409);
+    }
+    return { ok: true, created: false, idempotent: true, requestId, status: existingById.status, amount: amountRaw };
+  }
+
+  const [ledgerRows, userWithdrawals] = await Promise.all([
+    listRows(request, ledgerPath, headers, 'userId', userId),
+    listRows(request, withdrawalsPath, headers, 'userId', userId)
+  ]);
+  if (ledgerRows.length !== 1) fail('MINING_LEDGER_NOT_UNIQUE', 'Exactly one mining ledger is required before withdrawal. No balance was changed.', 409);
+  const ledger = ledgerRows[0];
+  const hasPending = userWithdrawals.some(row =>
+    ['PENDING', 'PENDING_SPONSOR_FUNDS', 'PROCESSING'].includes(String(row.status || '').toUpperCase()));
+  const balanceRaw = toLedgerRaw(ledger.testnetBalance);
+  const decision = rules.validateWithdrawal({
+    amount: String(body.amount), balanceRaw,
+    consecutiveDays: Number(ledger.consecutiveDays || 0),
+    lastWeeklyWithdrawalAt: ledger.lastWeeklyWithdrawalAt || null,
+    now, hasPending
+  });
+  if (!decision.eligible) {
+    const messages = {
+      WITHDRAWAL_ALREADY_PENDING: 'You already have a withdrawal being processed.',
+      SEVEN_DAY_MINING_STREAK_REQUIRED: 'Complete seven uninterrupted days of main FundB mining first.',
+      WEEKLY_WITHDRAWAL_COOLDOWN: 'A full seven-day interval is required between confirmed withdrawals.',
+      WITHDRAWAL_BELOW_MINIMUM: 'The minimum weekly withdrawal is 21 FUNDB.',
+      WITHDRAWAL_ABOVE_WEEKLY_MAXIMUM: 'The maximum weekly withdrawal is 105 FUNDB.',
+      INSUFFICIENT_AVAILABLE_BALANCE: 'Your available mining balance is not sufficient.'
+    };
+    fail(decision.code, messages[decision.code] || 'This withdrawal is not eligible.', 409);
+  }
+
+  const amountNumber = Number(rules.formatTokenAmount(amountRaw));
+  const nextBalance = toLedgerNumber(decision.nextAvailableRaw);
+  const nowIso = new Date(now).toISOString();
+  const operations = [
+    { action: 'update', databaseId, tableId: tableIds.ledger, rowId: ledger.$id,
+      data: { testnetBalance: nextBalance } },
+    { action: 'create', databaseId, tableId: tableIds.withdrawals, rowId: requestId,
+      data: {
+        userId, destinationAddress: destination, amount: amountNumber,
+        amountRaw, idempotencyKeyHash: idempotencyHash,
+        status: 'PENDING', bscTestnetTxHash: '',
+        createdAt: nowIso, updatedAt: nowIso, reservedAt: nowIso,
+        attemptCount: 0, failureCode: '', confirmedAt: null,
+        chainId: rules.CHAIN_ID, tokenContract: rules.CONTRACT_ADDRESS
+      } },
+    { action: 'create', databaseId, tableId: tableIds.audit,
+      rowId: crypto.createHash('sha256').update('fundb-withdrawal-request:' + requestId).digest('hex').slice(0, 32),
+      data: { userId, eventType: 'WITHDRAWAL_REQUESTED', amount: amountNumber, txHash: '', timestamp: nowIso } }
+  ];
+  try {
+    await transact(request, headers, operations);
+  } catch (writeError) {
+    // If the commit succeeded but its response was lost, only the deterministic
+    // request row plus matching immutable payload can prove idempotent success.
+    const saved = await readRow(request, withdrawalsPath, headers, requestId).catch(() => null);
+    if (requestRowMatches(saved, idempotencyHash, destination, amountRaw) &&
+        String(saved.userId || '') === userId) {
+      return { ok: true, created: false, idempotent: true, requestId, status: saved.status, amount: amountRaw };
+    }
+    if (Number(writeError && writeError.statusCode) === 409 || writeError && /conflict/i.test(String(writeError.type || writeError.message || ''))) {
+      fail('WITHDRAWAL_CONCURRENT_UPDATE', 'Another mining or withdrawal update occurred at the same time. Refresh your balance and retry with the same request key.', 409);
+    }
+    throw writeError;
+  }
+  return {
+    ok: true, created: true, requestId, status: 'PENDING',
+    amount: amountRaw, destinationAddress: destination,
+    tokenContract: rules.CONTRACT_ADDRESS, chainId: rules.CHAIN_ID,
+    sponsorPayout: 'NOT_YET_SUBMITTED',
+    message: 'Your FUNDB amount is reserved in the internal ledger. No blockchain transfer has been sent yet.'
+  };
+}
+
+module.exports = { handleWithdrawalAction, toLedgerRaw, toLedgerNumber, requireSchema };
