@@ -1,5 +1,6 @@
 package com.fundb.mining
 
+import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.AtomicFile
@@ -20,8 +21,8 @@ import javax.crypto.spec.GCMParameterSpec
  * to a server. Callers must keep plaintext short-lived and zero their input
  * and returned byte arrays when finished.
  */
-internal class EncryptedSeedVault(private val noBackupDirectory: File) {
-    private val file = AtomicFile(File(noBackupDirectory, FILE_NAME))
+internal class EncryptedSeedVault(context: Context) {
+    private val file = AtomicFile(File(context.noBackupFilesDir, FILE_NAME))
 
     @Synchronized
     @Throws(Exception::class)
