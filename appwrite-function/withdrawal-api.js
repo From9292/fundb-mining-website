@@ -122,7 +122,7 @@ async function handleWithdrawalAction({ action, userId, body, request, databaseI
     if (!row || String(row.userId || '') !== userId) fail('WITHDRAWAL_NOT_FOUND', 'This withdrawal request was not found.', 404);
     return {
       ok: true, requestId, status: String(row.status || ''),
-      amount: String(row.amountRaw || ''), destinationAddress: String(row.destinationAddress || ''),
+      amount: rules.formatTokenAmount(row.amountRaw || '0'), amountRaw: String(row.amountRaw || ''), destinationAddress: String(row.destinationAddress || ''),
       transactionHash: row.bscTestnetTxHash || null,
       createdAt: row.createdAt || null, updatedAt: row.updatedAt || null
     };
@@ -144,7 +144,7 @@ async function handleWithdrawalAction({ action, userId, body, request, databaseI
     if (!requestRowMatches(existingById, idempotencyHash, destination, amountRaw)) {
       fail('IDEMPOTENCY_KEY_REUSED', 'This request key was already used for a different withdrawal.', 409);
     }
-    return { ok: true, created: false, idempotent: true, requestId, status: existingById.status, amount: amountRaw };
+    return { ok: true, created: false, idempotent: true, requestId, status: existingById.status, amount: rules.formatTokenAmount(amountRaw), amountRaw };
   }
 
   const [ledgerRows, userWithdrawals] = await Promise.all([
@@ -201,7 +201,7 @@ async function handleWithdrawalAction({ action, userId, body, request, databaseI
     const saved = await readRow(request, withdrawalsPath, headers, requestId).catch(() => null);
     if (requestRowMatches(saved, idempotencyHash, destination, amountRaw) &&
         String(saved.userId || '') === userId) {
-      return { ok: true, created: false, idempotent: true, requestId, status: saved.status, amount: amountRaw };
+      return { ok: true, created: false, idempotent: true, requestId, status: saved.status, amount: rules.formatTokenAmount(amountRaw), amountRaw };
     }
     if (Number(writeError && writeError.statusCode) === 409 || writeError && /conflict/i.test(String(writeError.type || writeError.message || ''))) {
       fail('WITHDRAWAL_CONCURRENT_UPDATE', 'Another mining or withdrawal update occurred at the same time. Refresh your balance and retry with the same request key.', 409);
@@ -210,7 +210,7 @@ async function handleWithdrawalAction({ action, userId, body, request, databaseI
   }
   return {
     ok: true, created: true, requestId, status: 'PENDING',
-    amount: amountRaw, destinationAddress: destination,
+    amount: rules.formatTokenAmount(amountRaw), amountRaw, destinationAddress: destination,
     tokenContract: rules.CONTRACT_ADDRESS, chainId: rules.CHAIN_ID,
     sponsorPayout: 'NOT_YET_SUBMITTED',
     message: 'Your FUNDB amount is reserved in the internal ledger. No blockchain transfer has been sent yet.'
