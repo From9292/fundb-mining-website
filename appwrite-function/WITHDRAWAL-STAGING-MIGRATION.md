@@ -63,7 +63,7 @@ The authenticated `withdrawalRequest` action:
 4. uses Appwrite transaction conflict detection to reject stale concurrent updates;
 5. does not submit a blockchain transaction.
 
-A failed or cancelled request must be refunded exactly once in a separate atomic settlement operation. The initial staging API deliberately does not expose a client action for changing statuses or issuing refunds.
+A failed or cancelled request must be refunded exactly once in a separate atomic settlement operation. The internal `withdrawal-settlement.js` helper supports atomic confirmed settlement, verified failure refunds, and pre-submission cancellation refunds. It is not exposed as a client action and is not yet connected to an automated payout worker.
 
 ## Remaining payout-worker prerequisites
 
@@ -72,7 +72,7 @@ Do not enable automatic payouts until all of the following exist and pass review
 - A dedicated payout wallet with a limited FUNDB allocation, separate from the 10-billion-token holder.
 - A funded BNB gas reserve and configured minimum gas threshold.
 - A secure external signer (HSM/KMS or managed relayer) with narrowly scoped signing access. Never place private keys in GitHub, Appwrite non-secret variables, frontend code, or browser storage.
-- A worker with a single-claim queue protocol, transaction-hash persistence before confirmation polling, receipt/log verification against the exact token contract and recipient/amount, confirmation depth, reorg reconciliation, and idempotent settlement.
+- A worker with a single-claim queue protocol, transaction-hash persistence before confirmation polling, the read-only receipt verifier in `payout-sponsor.js`, confirmation depth, reorg reconciliation, and invocation of the internal idempotent settlement helper.
 - Atomic global reserve, daily cap, and weekly cap accounting.
 - A reconciliation job that checks actual token and native balances on chain and automatically pauses when the configured reserve or gas floor is breached.
 - Regression tests for simultaneous requests, duplicate worker delivery, RPC timeout, replaced/dropped transactions, reverted receipts, reorgs, sponsor depletion, and recovery.
