@@ -126,12 +126,12 @@ async function createWithdrawalRequest({ store, authenticatedUserId, amount, ide
     const weeklyCap = exactUnits(treasury.weeklyCapUnits, 'weeklyCapUnits');
     const dailyPaid = sameWindow(treasury.dailyWindowStart, windows.dailyWindowStart)
       ? exactUnits(treasury.dailyPaidUnits || '0', 'dailyPaidUnits') : 0n;
-    const dailyReserved = sameWindow(treasury.dailyWindowStart, windows.dailyWindowStart)
-      ? exactUnits(treasury.dailyReservedUnits || '0', 'dailyReservedUnits') : 0n;
+    // Carry unresolved reservations across calendar boundaries. Resetting them
+    // would let a queued request stop counting against the cap while still held.
+    const dailyReserved = exactUnits(treasury.dailyReservedUnits || '0', 'dailyReservedUnits');
     const weeklyPaid = sameWindow(treasury.weeklyWindowStart, windows.weeklyWindowStart)
       ? exactUnits(treasury.weeklyPaidUnits || '0', 'weeklyPaidUnits') : 0n;
-    const weeklyReserved = sameWindow(treasury.weeklyWindowStart, windows.weeklyWindowStart)
-      ? exactUnits(treasury.weeklyReservedUnits || '0', 'weeklyReservedUnits') : 0n;
+    const weeklyReserved = exactUnits(treasury.weeklyReservedUnits || '0', 'weeklyReservedUnits');
 
     if (paid + reserved + amountUnits > allocation) reject('PAYOUT_ALLOCATION_EXCEEDED', 'The available FundB payout allocation is currently reserved.', 409);
     if (dailyPaid + dailyReserved + amountUnits > dailyCap) reject('DAILY_PAYOUT_LIMIT_REACHED', 'The daily FundB payout limit has been reached.', 409);
