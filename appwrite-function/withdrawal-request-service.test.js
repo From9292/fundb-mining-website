@@ -152,3 +152,17 @@ test('rejects if seven-day main mining eligibility is not met', async () => {
   store.state.ledger.consecutiveDays = 6;
   await assert.rejects(createWithdrawalRequest({ store, ...baseInput }), { code: 'MINING_STREAK_INCOMPLETE' });
 });
+
+test('carries unresolved daily and weekly reservations into the next cap window', async () => {
+  const store = makeStore();
+  store.state.treasury.dailyWindowStart = '2026-12-14T00:00:00.000Z';
+  store.state.treasury.weeklyWindowStart = '2026-12-07T00:00:00.000Z';
+  store.state.treasury.dailyReservedUnits = '20000000000000000000';
+  store.state.treasury.weeklyReservedUnits = '20000000000000000000';
+  store.state.treasury.dailyCapUnits = '40000000000000000000';
+  store.state.treasury.weeklyCapUnits = '40000000000000000000';
+  await assert.rejects(
+    createWithdrawalRequest({ store, ...baseInput, now: '2026-12-15T09:00:00.000Z' }),
+    { code: 'DAILY_PAYOUT_LIMIT_REACHED' }
+  );
+});
