@@ -177,19 +177,28 @@ function findRabbyProvider() {
   return null;
 }
 
-function updateWalletDisplay(account, chainId) {
+async function updateWalletDisplay(account, chainId) {
   const connected = Boolean(account);
   setText('fundbConnectedAccount', connected ? account : 'Not connected');
   if (!connected) {
     setText('fundbHolderMatch', 'Not checked');
+    setText('fundbConnectedBalance', 'Not connected');
     return;
   }
   const matches = account.toLowerCase() === FUNDB_TOKEN.holder.toLowerCase();
   setText('fundbHolderMatch', matches ? 'Yes — connected account is the designated holder' : 'No — connected account differs from the designated holder');
   if (chainId !== FUNDB_TOKEN.chainId) {
-    setText('fundbRabbyStatus', 'Rabby is connected on chain ' + chainId + '. Switch to BNB Smart Chain Testnet (97) in Rabby before wallet-specific operations. No transaction was requested.');
-  } else {
-    setText('fundbRabbyStatus', 'Rabby account connected on BNB Smart Chain Testnet (97). This connection is read-only; no signature was requested.');
+    setText('fundbConnectedBalance', 'Switch Rabby to testnet (97)');
+    setText('fundbRabbyStatus', 'Rabby is connected on chain ' + chainId + '. Switch to BNB Smart Chain Testnet (97). No transaction was requested.');
+    return;
+  }
+  setText('fundbRabbyStatus', 'Rabby account connected on BNB Smart Chain Testnet (97). This connection is read-only; no signature was requested.');
+  setText('fundbConnectedBalance', 'Loading public balance…');
+  try {
+    const raw = await contractCall(encodeAddressCall(selectors.balanceOf, account));
+    setText('fundbConnectedBalance', formatUnits(decodeUint(raw), 18) + ' FUNDB · testnet');
+  } catch (_) {
+    setText('fundbConnectedBalance', 'Could not read balance. Retry token data.');
   }
 }
 
