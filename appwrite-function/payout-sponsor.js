@@ -120,6 +120,7 @@ async function verifyTransferReceipt({ rpcUrl, transactionHash, sponsorWallet, d
   if (String(receipt.status || '').toLowerCase() !== '0x1') {
     return { verified: false, pending: true, reason: 'RECEIPT_STATUS_UNAVAILABLE' };
   }
+  if (!receipt.blockNumber) return { verified: false, pending: true, reason: 'RECEIPT_BLOCK_UNAVAILABLE' };
   const receiptBlock = BigInt(receipt.blockNumber);
   const latestBlock = BigInt(latestHex);
   const confirmations = latestBlock >= receiptBlock ? Number(latestBlock - receiptBlock + 1n) : 0;
