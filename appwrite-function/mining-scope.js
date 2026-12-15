@@ -24,11 +24,15 @@ function isPreviewOrigin(origin) {
   return Boolean(parsed && parsed.hostname.endsWith('.' + PRODUCTION_HOST));
 }
 
-function resolveMiningStorageUserId(authenticatedUserId, origin) {
+function resolveMiningStorageUserId(authenticatedUserId, origin, clientOrigin) {
   const userId = String(authenticatedUserId || '').trim();
   if (!userId) throw new TypeError('An authenticated Appwrite user ID is required.');
 
-  const parsed = parseOrigin(origin);
+  // Appwrite Functions.createExecution may omit the browser Origin header.
+  // In that case, accept only the exact origin supplied by the signed-in
+  // FundB client. A present Origin header always takes precedence.
+  const suppliedOrigin = String(origin || '').trim() ? origin : clientOrigin;
+  const parsed = parseOrigin(suppliedOrigin);
   if (parsed && (parsed.origin === MINING_STAGING_ORIGIN || parsed.origin === PRODUCTION_ORIGIN)) {
     // Preserve the existing canonical identity so all previously earned
     // balance, active session, streak and audit rows remain visible.
