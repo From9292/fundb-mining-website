@@ -108,8 +108,9 @@ test('repeated miningStart returns the same verified session instead of failing 
 });
 
 test('duplicate active rows resolve only to the session identified by the ledger', async () => {
-  const start = new Date(Date.now() - 60_000).toISOString();
-  const end = new Date(Date.now() + 86_340_000).toISOString();
+  const now = Date.now();
+  const start = new Date(now - 60_000).toISOString();
+  const end = new Date(now + 86_340_000).toISOString();
   const store = mockStore({
     sessions: [
       { $id:'orphan-session', user_id:'user-1', start_time:'2026-01-01T00:00:00.000Z', end_time:'2026-01-02T00:00:00.000Z', status:'active' },
