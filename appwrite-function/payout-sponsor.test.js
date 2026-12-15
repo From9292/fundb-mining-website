@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { inspectSponsor, addressWord } = require('./payout-sponsor');
+const { inspectSponsor, addressWord, verifyTransferReceipt } = require('./payout-sponsor');
 
 const WALLET = '0xeccfc01cbf7dcbfad98f87485361f70c8080e833';
 
@@ -41,4 +41,86 @@ test('disables sponsor readiness on the wrong chain', async () => {
   });
   assert.equal(result.payoutEnabled, false);
   assert.equal(result.reason, 'WRONG_CHAIN');
+});
+
+test('verifies only a sufficiently confirmed exact FUNDB transfer receipt', async () => {
+  const txHash = '0x' + 'a'.repeat(64);
+  const amountRaw = (21n * 10n ** 18n).toString();
+  const amountHex = BigInt(amountRaw).toString(16).padStart(64, '0');
+  const rpc = async (_url, method) => {
+    if (method === 'eth_chainId') return '0x61';
+    if (method === 'eth_getTransactionByHash') return {
+      hash: txHash, from: WALLET, to: '0x6903A593920F9aA15D0673048A4D4eb40c5eE827',
+      input: '0xa9059cbb' + addressWord(WALLET) + amountHex
+    };
+    if (method === 'eth_getTransactionReceipt') return {
+      transactionHash: txHash, status: '0x1', blockNumber: '0xf5',
+      logs: [{
+        address: '0x6903A593920F9aA15D0673048A4D4eb40c5eE827',
+        topics: [
+          '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef',
+          '0x' + addressWord(WALLET), '0x' + addressWord(WALLET)
+        ],
+        data: '0x' + amountHex
+      }]
+    };
+    if (method === 'eth_blockNumber') return '0x100';
+    throw new Error('Unexpected RPC method ' + method);
+  };
+  const result = await verifyTransferReceipt({
+    rpcUrl: 'https://bsc-testnet-dataseed.bnbchain.org', transactionHash: txHash,
+    sponsorWallet: WALLET, destinationAddress: WALLET, amountRaw, minimumConfirmations: 12, rpc
+  });
+  assert.equal(result.verified, true);
+  assert.equal(result.chainId, 97);
+  assert.equal(result.tokenContract, '0x6903A593920F9aA15D0673048A4D4eb40c5eE827');
+  assert.equal(result.amountRaw, amountRaw);
+  assert.equal(result.confirmations, 12);
+});
+
+test('does not confirm a transfer before the required confirmation depth', async () => {
+  const txHash = '0x' + 'b'.repeat(64);
+  const amountRaw = (21n * 10n ** 18n).toString();
+  const amountHex = BigInt(amountRaw).toString(16).padStart(64, '0');
+  const rpc = async (_url, method) => {
+    if (method === 'eth_chainId') return '0x61';
+    if (method === 'eth_getTransactionByHash') return {
+      hash: txHash, from: WALLET, to: '0x6903A593920F9aA15D0673048A4D4eb40c5eE827',
+      input: '0xa9059cbb' + addressWord(WALLET) + amountHex
+    };
+    if (method === 'eth_getTransactionReceipt') return {
+      transactionHash: txHash, status: '0x1', blockNumber: '0x100', logs: []
+    };
+    if (method === 'eth_blockNumber') return '0x100';
+    throw new Error('Unexpected RPC method ' + method);
+  };
+  const result = await verifyTransferReceipt({
+    rpcUrl: 'https://bsc-testnet-dataseed.bnbchain.org', transactionHash: txHash,
+    sponsorWallet: WALLET, destinationAddress: WALLET, amountRaw, minimumConfirmations: 12, rpc
+  });
+  assert.equal(result.verified, false);
+  assert.equal(result.pending, true);
+  assert.equal(result.reason, 'CONFIRMATIONS_PENDING');
+});
+
+test('does not verify a reverted transfer as successful', async () => {
+  const txHash = '0x' + 'c'.repeat(64);
+  const amountRaw = (21n * 10n ** 18n).toString();
+  const amountHex = BigInt(amountRaw).toString(16).padStart(64, '0');
+  const rpc = async (_url, method) => {
+    if (method === 'eth_chainId') return '0x61';
+    if (method === 'eth_getTransactionByHash') return {
+      hash: txHash, from: WALLET, to: '0x6903A593920F9aA15D0673048A4D4eb40c5eE827',
+      input: '0xa9059cbb' + addressWord(WALLET) + amountHex
+    };
+    if (method === 'eth_getTransactionReceipt') return { transactionHash: txHash, status: '0x0', blockNumber: '0xf5', logs: [] };
+    if (method === 'eth_blockNumber') return '0x100';
+    throw new Error('Unexpected RPC method ' + method);
+  };
+  const result = await verifyTransferReceipt({
+    rpcUrl: 'https://bsc-testnet-dataseed.bnbchain.org', transactionHash: txHash,
+    sponsorWallet: WALLET, destinationAddress: WALLET, amountRaw, rpc
+  });
+  assert.equal(result.verified, false);
+  assert.equal(result.receiptFailed, true);
 });
