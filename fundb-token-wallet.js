@@ -1,0 +1,212 @@
+const FUNDB_TOKEN = Object.freeze({
+  chainId: 97,
+  chainHex: '0x61',
+  contract: '0x6903A593920F9aA15D0673048A4D4eb40c5eE827',
+  holder: '0xeccfc01cbf7dcbfad98f87485361f70c8080e833',
+  rpcUrls: [
+    'https://bsc-testnet-dataseed.bnbchain.org',
+    'https://bsc-testnet.bnbchain.org'
+  ]
+});
+
+const byId = (id) => document.getElementById(id);
+const providers = new Map();
+let selectedProvider = null;
+let rpcRequestId = 0;
+
+const selectors = Object.freeze({
+  name: '0x06fdde03',
+  symbol: '0x95d89b41',
+  decimals: '0x313ce567',
+  totalSupply: '0x18160ddd',
+  balanceOf: '0x70a08231'
+});
+
+function setText(id, value) {
+  const element = byId(id);
+  if (element) element.textContent = String(value);
+}
+
+function decodeUint(hex) {
+  if (!/^0x[0-9a-fA-F]{64,}$/.test(hex)) throw new Error('Invalid uint256 response.');
+  return BigInt(hex);
+}
+
+function decodeString(hex) {
+  if (!/^0x[0-9a-fA-F]+$/.test(hex) || hex.length < 66) throw new Error('Invalid token metadata response.');
+  const data = hex.slice(2);
+  const firstWord = BigInt('0x' + data.slice(0, 64));
+  let byteLength;
+  let start;
+  if (firstWord === 32n && data.length >= 128) {
+    byteLength = Number(BigInt('0x' + data.slice(64, 128)));
+    start = 128;
+  } else {
+    byteLength = 32;
+    start = 0;
+  }
+  if (!Number.isSafeInteger(byteLength) || byteLength < 0 || byteLength > 4096) throw new Error('Invalid token string length.');
+  const bytes = new Uint8Array(byteLength);
+  for (let i = 0; i < byteLength; i++) bytes[i] = parseInt(data.slice(start + i * 2, start + i * 2 + 2), 16);
+  return new TextDecoder().decode(bytes).replace(/\0+$/g, '');
+}
+
+function formatUnits(raw, decimals, maxFraction = 6) {
+  const base = 10n ** BigInt(decimals);
+  const whole = raw / base;
+  const fraction = (raw % base).toString().padStart(decimals, '0').slice(0, maxFraction).replace(/0+$/, '');
+  return whole.toLocaleString('en-US') + (fraction ? '.' + fraction : '');
+}
+
+function encodeAddressCall(selector, address) {
+  if (!/^0x[0-9a-fA-F]{40}$/.test(address)) throw new Error('Invalid holder address.');
+  return selector + address.slice(2).toLowerCase().padStart(64, '0');
+}
+
+async function rpcRequest(url, method, params = []) {
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: ++rpcRequestId, method, params })
+  });
+  if (!response.ok) throw new Error('RPC HTTP ' + response.status);
+  const payload = await response.json();
+  if (payload.error) throw new Error(payload.error.message || 'Blockchain RPC request failed.');
+  return payload.result;
+}
+
+async function withPublicRpc(method, params = []) {
+  let lastError;
+  for (const url of FUNDB_TOKEN.rpcUrls) {
+    try {
+      const result = await rpcRequest(url, method, params);
+      const chainId = await rpcRequest(url, 'eth_chainId');
+      if (Number.parseInt(chainId, 16) !== FUNDB_TOKEN.chainId) throw new Error('RPC endpoint is not BNB Smart Chain Testnet (97).');
+      return result;
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw lastError || new Error('No BNB Smart Chain Testnet RPC endpoint responded.');
+}
+
+async function contractCall(data) {
+  if (selectedProvider && await selectedProvider.request({ method: 'eth_chainId' }).then((id) => Number.parseInt(id, 16)).catch(() => 0) === FUNDB_TOKEN.chainId) {
+    return selectedProvider.request({
+      method: 'eth_call',
+      params: [{ to: FUNDB_TOKEN.contract, data }, 'latest']
+    });
+  }
+  return withPublicRpc('eth_call', [{ to: FUNDB_TOKEN.contract, data }, 'latest']);
+}
+
+async function refreshTokenData() {
+  setText('fundbTokenReadStatus', 'Reading the selected contract on BNB Smart Chain Testnet…');
+  setText('fundbTokenCode', 'Checking…');
+  try {
+    const [code, nameRaw, symbolRaw, decimalsRaw, supplyRaw, balanceRaw] = await Promise.all([
+      withPublicRpc('eth_getCode', [FUNDB_TOKEN.contract, 'latest']),
+      contractCall(selectors.name),
+      contractCall(selectors.symbol),
+      contractCall(selectors.decimals),
+      contractCall(selectors.totalSupply),
+      contractCall(encodeAddressCall(selectors.balanceOf, FUNDB_TOKEN.holder))
+    ]);
+    if (!code || code === '0x' || code === '0x0') throw new Error('No contract bytecode was returned at the selected address.');
+    const decimals = Number(decodeUint(decimalsRaw));
+    if (!Number.isInteger(decimals) || decimals < 0 || decimals > 36) throw new Error('The contract returned an invalid decimals value.');
+    const supply = decodeUint(supplyRaw);
+    const balance = decodeUint(balanceRaw);
+    setText('fundbTokenName', decodeString(nameRaw));
+    setText('fundbTokenSymbol', decodeString(symbolRaw));
+    setText('fundbTokenDecimals', decimals);
+    setText('fundbTokenSupply', formatUnits(supply, decimals));
+    setText('fundbHolderBalance', formatUnits(balance, decimals));
+    setText('fundbTokenCode', 'Present');
+    setText('fundbTokenReadStatus', 'Live read-only checks succeeded on BNB Smart Chain Testnet (97).');
+    return true;
+  } catch (error) {
+    setText('fundbTokenCode', 'Not verified');
+    setText('fundbTokenReadStatus', 'Could not verify token data: ' + (error?.message || 'RPC request failed. You can retry.'));
+    return false;
+  }
+}
+
+function isRabbyProvider(provider, info) {
+  return Boolean(info?.rdns === 'io.rabby' || provider?.isRabby === true);
+}
+
+function announceProvider(event) {
+  const detail = event?.detail;
+  if (!detail?.provider || !detail?.info) return;
+  providers.set(detail.info.uuid || detail.info.rdns || detail.info.name, {
+    provider: detail.provider,
+    info: detail.info,
+    rabby: isRabbyProvider(detail.provider, detail.info)
+  });
+}
+
+window.addEventListener('eip6963:announceProvider', announceProvider);
+window.dispatchEvent(new Event('eip6963:requestProvider'));
+
+function findRabbyProvider() {
+  const announced = [...providers.values()].find((entry) => entry.rabby);
+  if (announced) return announced.provider;
+  const injected = window.ethereum;
+  if (injected?.isRabby === true) return injected;
+  if (Array.isArray(injected?.providers)) {
+    const rabby = injected.providers.find((provider) => provider?.isRabby === true);
+    if (rabby) return rabby;
+  }
+  return null;
+}
+
+function updateWalletDisplay(account, chainId) {
+  const connected = Boolean(account);
+  setText('fundbConnectedAccount', connected ? account : 'Not connected');
+  if (!connected) {
+    setText('fundbHolderMatch', 'Not checked');
+    return;
+  }
+  const matches = account.toLowerCase() === FUNDB_TOKEN.holder.toLowerCase();
+  setText('fundbHolderMatch', matches ? 'Yes — connected account is the designated holder' : 'No — connected account differs from the designated holder');
+  if (chainId !== FUNDB_TOKEN.chainId) {
+    setText('fundbRabbyStatus', 'Rabby is connected on chain ' + chainId + '. Switch to BNB Smart Chain Testnet (97) in Rabby before wallet-specific operations. No transaction was requested.');
+  } else {
+    setText('fundbRabbyStatus', 'Rabby account connected on BNB Smart Chain Testnet (97). This connection is read-only; no signature was requested.');
+  }
+}
+
+async function connectRabby() {
+  const provider = findRabbyProvider();
+  if (!provider) {
+    setText('fundbRabbyStatus', 'Rabby provider not detected. Open FundB inside the Rabby app browser, then try again. No other wallet will be connected automatically.');
+    return;
+  }
+  try {
+    setText('fundbRabbyStatus', 'Waiting for your Rabby account connection approval…');
+    const accounts = await provider.request({ method: 'eth_requestAccounts' });
+    const chain = await provider.request({ method: 'eth_chainId' });
+    const account = Array.isArray(accounts) && accounts.length ? accounts[0] : '';
+    const chainId = Number.parseInt(chain, 16);
+    if (!account) throw new Error('Rabby did not return an account.');
+    selectedProvider = provider;
+    updateWalletDisplay(account, chainId);
+    provider.on?.('accountsChanged', (nextAccounts) => {
+      const nextAccount = Array.isArray(nextAccounts) && nextAccounts.length ? nextAccounts[0] : '';
+      updateWalletDisplay(nextAccount, Number.parseInt(String(provider.chainId || chain), 16));
+    });
+    provider.on?.('chainChanged', (nextChain) => {
+      const id = Number.parseInt(nextChain, 16);
+      provider.request({ method: 'eth_accounts' }).then((nextAccounts) => {
+        updateWalletDisplay(Array.isArray(nextAccounts) ? nextAccounts[0] || '' : '', id);
+      }).catch(() => updateWalletDisplay('', id));
+    });
+  } catch (error) {
+    setText('fundbRabbyStatus', 'Rabby connection was not completed: ' + (error?.message || 'Please retry.'));
+  }
+}
+
+byId('connectRabbyBtn')?.addEventListener('click', connectRabby);
+byId('refreshFundbTokenBtn')?.addEventListener('click', refreshTokenData);
+refreshTokenData();
