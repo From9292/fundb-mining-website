@@ -57,6 +57,14 @@ jobs:
           TRUST_WALLET_PACKAGES_TOKEN: ${{ secrets.TRUST_WALLET_PACKAGES_TOKEN }}
           TRUST_WALLET_PACKAGES_USERNAME: From9292
         run: gradle --no-daemon assembleDebug
+      - name: Run encrypted vault tests on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          script: cd android && gradle --no-daemon connectedDebugAndroidTest
       - name: Upload preview APK
         uses: actions/upload-artifact@v4
         with:
