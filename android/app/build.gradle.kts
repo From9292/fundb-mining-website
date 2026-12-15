@@ -5,6 +5,8 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+val trustWalletPackagesToken = providers.environmentVariable("TRUST_WALLET_PACKAGES_TOKEN").orNull
+
 android {
     namespace = "com.fundb.mining"
     compileSdk = 35
@@ -54,4 +56,7 @@ kotlin {
 
 dependencies {
     implementation("com.google.android.gms:play-services-ads:25.5.0")
+    if (!trustWalletPackagesToken.isNullOrBlank()) {
+        implementation("com.trustwallet:wallet-core:4.11.2")
+    }
 }

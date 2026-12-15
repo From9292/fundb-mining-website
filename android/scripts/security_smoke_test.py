@@ -123,6 +123,22 @@ def main() -> int:
             "Google Mobile Ads application ID must be declared in the manifest")
 
     gradle = gradle_path.read_text(encoding="utf-8")
+    settings_path = ROOT / "settings.gradle.kts"
+    workflow_path = ROOT.parent / ".github/workflows/android-build.yml"
+    settings = settings_path.read_text(encoding="utf-8")
+    workflow = workflow_path.read_text(encoding="utf-8")
+    require("https://maven.pkg.github.com/trustwallet/wallet-core" in settings
+            and "TRUST_WALLET_PACKAGES_TOKEN" in settings
+            and "credentials" in settings,
+            "Trust Wallet GitHub Packages must use environment-based credentials")
+    require('com.trustwallet:wallet-core:4.11.2' in gradle
+            and 'if (!trustWalletPackagesToken.isNullOrBlank())' in gradle,
+            "Trust Wallet Core dependency must be pinned and enabled only when the Actions token exists")
+    require("secrets.TRUST_WALLET_PACKAGES_TOKEN" in workflow
+            and "TRUST_WALLET_PACKAGES_USERNAME: From9292" in workflow,
+            "Android CI must pass the package token as a scoped environment secret")
+    require("ghp_" not in settings + gradle + workflow,
+            "Never hardcode a GitHub personal access token in source")
     require('implementation("com.google.android.gms:play-services-ads:' in gradle,
             "Google Mobile Ads SDK dependency must be present")
     require(re.search(r"minSdk\s*=\s*24", gradle) is not None,

@@ -42,8 +42,20 @@ jobs:
       - name: Run Android security smoke checks
         working-directory: android
         run: python3 scripts/security_smoke_test.py
+      - name: Verify Trust Wallet package credential
+        if: github.event_name != 'pull_request'
+        env:
+          TRUST_WALLET_PACKAGES_TOKEN: ${{ secrets.TRUST_WALLET_PACKAGES_TOKEN }}
+        run: |
+          if [ -z "$TRUST_WALLET_PACKAGES_TOKEN" ]; then
+            echo "::error::Missing TRUST_WALLET_PACKAGES_TOKEN repository Actions secret."
+            exit 1
+          fi
       - name: Assemble preview APK
         working-directory: android
+        env:
+          TRUST_WALLET_PACKAGES_TOKEN: ${{ secrets.TRUST_WALLET_PACKAGES_TOKEN }}
+          TRUST_WALLET_PACKAGES_USERNAME: From9292
         run: gradle --no-daemon assembleDebug
       - name: Upload preview APK
         uses: actions/upload-artifact@v4
@@ -107,6 +119,8 @@ jobs:
       - name: Build signed production APK and AAB
         working-directory: android
         env:
+          TRUST_WALLET_PACKAGES_TOKEN: ${{ secrets.TRUST_WALLET_PACKAGES_TOKEN }}
+          TRUST_WALLET_PACKAGES_USERNAME: From9292
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
