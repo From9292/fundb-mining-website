@@ -18,7 +18,7 @@ import android.widget.TextView
  * it does not generate, import, store, display, or sign with wallet secrets.
  */
 class WalletActivity : Activity() {
-    private val background = Color.rgb(12, 16, 19)
+    private val screenBackground = Color.rgb(12, 16, 19)
     private val panel = Color.rgb(25, 32, 36)
     private val gold = Color.rgb(240, 198, 111)
     private val muted = Color.rgb(184, 194, 198)
@@ -26,13 +26,13 @@ class WalletActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = background
-        window.navigationBarColor = background
+        window.statusBarColor = screenBackground
+        window.navigationBarColor = screenBackground
 
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(22), dp(20), dp(24))
-            setBackgroundColor(background)
+            setBackgroundColor(screenBackground)
         }
         val scroll = ScrollView(this).apply {
             addView(content)
