@@ -561,7 +561,7 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
 
 <section id="wallet" hidden>
 <div class="page-hero wallet-hero"><div class="hero-copy"><span class="eyebrow">FUNDB WALLET</span><h1>Your assets, with clarity.</h1><p>Connect your Rabby wallet for read-only BNB Smart Chain testnet checks.</p></div><div class="hero-mark" aria-hidden="true">◇</div></div>
-<div class="card"><span class="pill">TESTNET · READ-ONLY</span><h2>Wallet overview</h2><div class="balance" id="walletBalance">FUNDB $0.00</div><p class="muted">This is not a cash valuation or your connected wallet balance. FundB account rewards and on-chain token balances are separate. Never enter a recovery phrase or private key into FundB.</p></div>
+<div class="card"><span class="pill">TESTNET · READ-ONLY</span><h2>Wallet overview</h2><div class="balance" id="walletBalance">Testnet token · no market price</div><p class="muted">This is not a cash valuation or your connected wallet balance. FundB account rewards and on-chain token balances are separate. Never enter a recovery phrase or private key into FundB.</p></div>
 <div class="card" id="fundbTokenReadPanel">
 <h2>Official FUNDB testnet token</h2>
 <p class="muted">BNB Smart Chain Testnet · Chain ID 97 · 18 decimals</p>
@@ -999,7 +999,7 @@ const syncCloudProfile = async (referralCodeOverride = '') => {
     }
     const pointsDisplay = 'FUNDB $0.00'; // Preview balance display is fixed at zero; stored participation records remain unchanged.
     byId('cloudPoints').textContent = pointsDisplay;
-    ['balance','miningBalance','walletBalance'].forEach(id => { const el = byId(id); if (el) el.textContent = pointsDisplay; });
+    ['balance','miningBalance'].forEach(id => { const el = byId(id); if (el) el.textContent = pointsDisplay; });
     byId('cloudReferral').textContent = result.profile.referralCode || 'Not assigned';
     byId('refCode').textContent = result.profile.referralCode || 'Not assigned';
     byId('copyBtn').disabled = !result.profile.referralCode;
@@ -1326,7 +1326,7 @@ const fundBMiningUI = (() => {
  async function refresh(){
   if(!button)return;
   try{const d=await call('miningStatus');offset=Date.parse(d.serverTime)-Date.now();session=d.session||null;
-   ['balance','miningBalance','walletBalance'].forEach(id=>{const el=byId(id);if(el)el.textContent=Number(d.balance||0).toFixed(2)+' tFUNDB';});
+   ['balance','miningBalance'].forEach(id=>{const el=byId(id);if(el)el.textContent=Number(d.balance||0).toFixed(2)+' tFUNDB';});
    paint();
   }catch(e){topStatus('error');button.disabled=true;button.textContent='Mining unavailable';set('miningRingState','Service unavailable');set('mineStatus','Secure mining service is not ready: '+e.message);}
  }
@@ -1334,7 +1334,7 @@ const fundBMiningUI = (() => {
   if(busy||!button)return;busy=true;button.disabled=true;
   try{const action=session?'miningClaim':'miningStart';const d=await call(action);
    if(action==='miningStart'){offset=Date.parse(d.serverTime)-Date.now();session=d.session;set('mineStatus','Your 24-hour mining session has started.');}
-   else{session=null;['balance','miningBalance','walletBalance'].forEach(id=>{const el=byId(id);if(el)el.textContent=Number(d.balance).toFixed(2)+' tFUNDB';});set('mineStatus','Claim verified. 3.00 tFUNDB added to your off-chain test ledger; it has no cash or transfer value.');}
+   else{session=null;['balance','miningBalance'].forEach(id=>{const el=byId(id);if(el)el.textContent=Number(d.balance).toFixed(2)+' tFUNDB';});set('mineStatus','Claim verified. 3.00 tFUNDB added to your off-chain test ledger; it has no cash or transfer value.');}
    await refresh();
   }catch(e){set('mineStatus',e.message+' No balance change was confirmed.');await refresh();}
   finally{busy=false;paint();}
