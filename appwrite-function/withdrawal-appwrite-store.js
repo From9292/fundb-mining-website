@@ -24,7 +24,7 @@ function createAppwriteWithdrawalStore({
   ledgerTableId = 'fundBusers_ledger',
   requestsTableId = 'withdrawal_requests',
   auditTableId = 'mining_audit_log',
-  treasuryTableId = 'withdrawal_treasury_control',
+  treasuryTableId = 'fundb_withdrawal_treasury',
   transactionTtlSeconds = 120
 }) {
   if (typeof request !== 'function' || !headers || !databaseId) {
