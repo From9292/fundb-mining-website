@@ -68,6 +68,10 @@ If the sponsor gas balance is below the configured reserve, do not sign or broad
 
 The selected source is a basic ERC-20 without EIP-2612, EIP-3009, ERC-2771 or an equivalent transfer authorization. Therefore the existing token cannot accept user-authorized gasless meta-transactions. The dedicated payout wallet must send ordinary ERC-20 transfers and pay its own gas.
 
+## Current implementation status
+
+The current staging commit contains the pure exact-unit policy engine, strict state-transition guard, sponsor reserve checks and automated unit tests. It does not yet contain an Appwrite request endpoint, a transaction broadcaster, a signer adapter, or a schema migration executor. Those are deliberately not enabled until the concurrency/lease design and schema are implemented and verified. No withdrawal action is registered in the existing API by this commit.
+
 ## Activation gate
 
 No live Appwrite schema changes, Appwrite deployment, signer connection, token transfer or production branch change is authorized by this staging package. Keep the feature disabled until concurrency, schema, signer, reserve, reconciliation and end-to-end test gates pass.
