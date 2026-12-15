@@ -269,7 +269,7 @@ async function handleMiningAction({ action, userId, request, databaseId, headers
     } else {
       ledger = { $id: stableLedgerId(userId) };
       operations.push({ action: 'create', databaseId, tableId: tableIds.ledger, rowId: ledger.$id,
-        data: { userId, testnetBalance: 0, consecutiveDays: 0, totalQualifiedCycles: 0, adCompletionsToday: 0, ...ledgerData } });
+        data: { userId, testnetBalance: 0, balanceUnits: '0', reservedWithdrawalUnits: '0', balanceMigrationStatus: 'UNVERIFIED', consecutiveDays: 0, totalQualifiedCycles: 0, adCompletionsToday: 0, ...ledgerData } });
     }
     operations.push({ action: 'create', databaseId, tableId: tableIds.sessions, rowId: sessionId,
       data: { user_id: userId, start_time: startTime, end_time: endTime, status: 'active', reward_points: 0, duration_hours: 24 } });
@@ -326,17 +326,31 @@ async function handleMiningAction({ action, userId, request, databaseId, headers
     const oldBalance = Number(ledger.testnetBalance || 0);
     if (!Number.isFinite(oldBalance) || oldBalance < 0) fail('INVALID_MINING_BALANCE', 'The saved mining balance is invalid; no reward was issued.', 409);
     const nextBalance = Number((oldBalance + SESSION_REWARD).toFixed(2));
+    // The exact 18-decimal ledger is authoritative for withdrawals. Only extend
+    // it when the row has already passed the explicit migration verification.
+    // Legacy/unverified rows keep their existing mining-claim behavior, but stay
+    // ineligible for withdrawals; never reconstruct exact units from a float.
+    const exactRewardUnits = 3000000000000000000n;
+    const exactBalanceVerified = ledger.balanceMigrationStatus === 'VERIFIED';
+    let exactBalanceUpdate = {};
+    if (exactBalanceVerified) {
+      if (typeof ledger.balanceUnits !== 'string' || !/^(?:0|[1-9]\\d*)$/.test(ledger.balanceUnits)) {
+        fail('EXACT_MINING_BALANCE_INVALID', 'The exact FUNDB balance is not valid; this claim was not applied.', 409);
+      }
+      exactBalanceUpdate = { balanceUnits: (BigInt(ledger.balanceUnits) + exactRewardUnits).toString() };
+    }
     const operations = [
       { action: 'update', databaseId, tableId: tableIds.sessions, rowId: activeSession.$id,
         data: { status: 'completed', reward_points: SESSION_REWARD } },
       { action: 'update', databaseId, tableId: tableIds.ledger, rowId: ledger.$id,
-        data: { testnetBalance: nextBalance, consecutiveDays: decision.consecutiveDays,
+        data: { testnetBalance: nextBalance, ...exactBalanceUpdate, consecutiveDays: decision.consecutiveDays,
           totalQualifiedCycles: Number(ledger.totalQualifiedCycles || 0) + 1, lastClaimAt: nowIso } },
       // Deterministic per-session audit row ID is the durable idempotency
       // barrier: concurrent/retried claims must contend on the same unique row.
       { action: 'create', databaseId, tableId: tableIds.audit,
         rowId: crypto.createHash('sha256').update('fundb-session-claim:' + activeSession.$id).digest('hex').slice(0, 32),
-        data: { userId, eventType: 'SESSION_CLAIM', amount: SESSION_REWARD, timestamp: nowIso } }
+        data: { userId, eventType: 'SESSION_CLAIM', amount: SESSION_REWARD,
+          ...(exactBalanceVerified ? { amountUnits: exactRewardUnits.toString() } : {}), timestamp: nowIso } }
     ];
     await transact(request, headers, operations);
     return { ok: true, claimed: true, amount: SESSION_REWARD, asset: 'tFUNDB',
