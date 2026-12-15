@@ -164,6 +164,7 @@ internal class EncryptedSeedVault(context: Context) {
         const val GCM_TAG_BYTES = 16
         const val MAX_SECRET_BYTES = 4096
         const val HEADER_BYTES = 6
+        const val MAX_ENVELOPE_BYTES = HEADER_BYTES + GCM_IV_BYTES + MAX_SECRET_BYTES + GCM_TAG_BYTES
         val MAGIC = byteArrayOf(0x46, 0x42, 0x57, 0x4c) // "FBWL"
         val AAD = "FundB native wallet secret v1".toByteArray(Charsets.UTF_8)
     }
