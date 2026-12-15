@@ -29,11 +29,7 @@ const DEFAULT_ALLOWED_ORIGINS = [
   'https://fundb-mining-website.pages.dev',
   'https://fundb-production-hardening.fundb-mining-website.pages.dev'
 ];
-const CONFIGURED_ALLOWED_ORIGINS = String(process.env.FUNDB_ALLOWED_ORIGIN || '')
-  .split(',')
-  .map(origin => origin.trim())
-  .filter(origin => /^https:\/\/[a-z0-9.-]+(?::[0-9]+)?$/i.test(origin));
-const ALLOWED_ORIGINS = new Set([...DEFAULT_ALLOWED_ORIGINS, ...CONFIGURED_ALLOWED_ORIGINS]);
+const ALLOWED_ORIGINS = new Set(DEFAULT_ALLOWED_ORIGINS);
 
 function isAllowedOrigin(origin) {
   return ALLOWED_ORIGINS.has(origin);
