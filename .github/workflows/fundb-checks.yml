@@ -93,6 +93,25 @@ jobs:
           print(f"Extracted {count} inline JavaScript blocks for syntax validation.")
           PY
           for script in /tmp/fundb-inline-*; do node --check "$script"; done
+          node --check fundb-token-wallet.js
+          python3 - <<'PY'
+          from pathlib import Path
+          html = Path("index.html").read_text(encoding="utf-8")
+          required = [
+              'src="./fundb-token-wallet.js"',
+              'id="connectRabbyBtn"', 'id="refreshFundbTokenBtn"',
+              'id="addFundbTokenBtn"', 'id="fundbConnectedBalance"',
+              'id="fundbTokenSupply"', 'id="fundbHolderBalance"',
+              'Chain ID 97', '0x6903A593920F9aA15D0673048A4D4eb40c5eE827',
+              '0xeccfc01cbf7dcbfad98f87485361f70c8080e833'
+          ]
+          missing = [item for item in required if item not in html]
+          if missing:
+              raise SystemExit("Read-only FUNDB wallet integration missing: " + ", ".join(missing))
+          if "['balance','miningBalance','walletBalance']" in html:
+              raise SystemExit("Off-chain mining credits must never populate the on-chain wallet balance.")
+          print("Read-only Rabby wallet UI and off-chain/on-chain balance separation verified.")
+          PY
       - name: Install Appwrite function dependencies
         run: npm install --prefix appwrite-function --ignore-scripts --no-audit --no-fund
       - name: Check function syntax
