@@ -50,7 +50,7 @@ function decodeString(hex) {
     byteLength = 32;
     start = 0;
   }
-  if (!Number.isSafeInteger(byteLength) || byteLength < 0 || byteLength > 4096) throw new Error('Invalid token string length.');
+  if (!Number.isSafeInteger(byteLength) || byteLength < 0 || byteLength > 4096 || start + byteLength * 2 > data.length) throw new Error('Invalid token string length.');
   const bytes = new Uint8Array(byteLength);
   for (let i = 0; i < byteLength; i++) bytes[i] = parseInt(data.slice(start + i * 2, start + i * 2 + 2), 16);
   return new TextDecoder().decode(bytes).replace(/\0+$/g, '');
@@ -69,14 +69,15 @@ function encodeAddressCall(selector, address) {
 }
 
 async function rpcRequest(url, method, params = []) {
+  const requestId = ++rpcRequestId;
   const response = await fetch(url, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ jsonrpc: '2.0', id: ++rpcRequestId, method, params })
+    body: JSON.stringify({ jsonrpc: '2.0', id: requestId, method, params })
   });
   if (!response.ok) throw new Error('RPC HTTP ' + response.status);
   const payload = await response.json();
-  if (!payload || payload.jsonrpc !== '2.0' || payload.id !== rpcRequestId) throw new Error('Invalid blockchain RPC response.');
+  if (!payload || payload.jsonrpc !== '2.0' || payload.id !== requestId) throw new Error('Invalid blockchain RPC response.');
   if (payload.error) throw new Error(payload.error.message || 'Blockchain RPC request failed.');
   if (!Object.prototype.hasOwnProperty.call(payload, 'result')) throw new Error('Blockchain RPC response has no result.');
   return payload.result;
