@@ -92,7 +92,31 @@ input,textarea,select{border-radius:14px!important}
 </section>
 
 <section id="wallet" hidden>
-<div class="card"><h2>FUND-B Wallet</h2><div class="balance" id="walletBalance">0.00 FUNDB</div><div class="notice">Wallet functions are not enabled yet. No deposit address exists yet. Do not send cryptocurrency to an address shown elsewhere claiming to be your FundB wallet.</div>
+<div class="card"><h2>FUND-B Wallet</h2>
+<div class="item" id="fundbTokenReadPanel">
+<h3>Official FUNDB testnet token</h3>
+<p class="muted">Selected contract · BNB Smart Chain Testnet · Chain ID 97</p>
+<p><strong>Contract:</strong> <code>0x6903A593920F9aA15D0673048A4D4eb40c5eE827</code></p>
+<p><strong>Designated holder:</strong> <code>0xeccfc01cbf7dcbfad98f87485361f70c8080e833</code></p>
+<p id="fundbTokenReadStatus" class="muted" role="status" aria-live="polite">Checking the testnet contract using read-only blockchain calls…</p>
+<div class="two">
+<div><span class="eyebrow">Token name</span><strong id="fundbTokenName">—</strong></div>
+<div><span class="eyebrow">Symbol</span><strong id="fundbTokenSymbol">—</strong></div>
+<div><span class="eyebrow">Decimals</span><strong id="fundbTokenDecimals">—</strong></div>
+<div><span class="eyebrow">Total supply</span><strong id="fundbTokenSupply">—</strong></div>
+<div><span class="eyebrow">Designated holder balance</span><strong id="fundbHolderBalance">—</strong></div>
+<div><span class="eyebrow">Contract bytecode</span><strong id="fundbTokenCode">Not checked</strong></div>
+</div>
+<div class="two">
+<button class="secondary" id="connectRabbyBtn" type="button">Connect Rabby (read-only)</button>
+<button class="secondary" id="refreshFundbTokenBtn" type="button">Refresh token data</button>
+</div>
+<p id="fundbRabbyStatus" class="muted" role="status" aria-live="polite">Rabby is not connected. Token data can still be read without connecting a wallet.</p>
+<p><strong>Connected account:</strong> <span id="fundbConnectedAccount">Not connected</span></p>
+<p><strong>Account match:</strong> <span id="fundbHolderMatch">Not checked</span></p>
+<p class="muted">This panel only reads public token information and balances. It does not request signatures, approvals, transfers or withdrawals. Mining ledger credits are separate from on-chain FUNDB.</p>
+</div>
+<div class="balance" id="walletBalance">0.00 FUNDB</div><div class="notice">Wallet functions are not enabled yet. No deposit address exists yet. Do not send cryptocurrency to an address shown elsewhere claiming to be your FundB wallet.</div>
 <div class="two"><button class="secondary" disabled>Receive address — coming soon</button><button class="secondary" disabled>Send / transfer — coming soon</button><button class="secondary" disabled>Withdraw — coming soon</button><button class="secondary" id="viewTransactionsBtn" type="button">Refresh transaction history</button></div><div class="item"><h3>Transaction history</h3><p class="muted" id="transactionHistoryStatus">Sign in to load your secure transaction history. No rewards or withdrawals are enabled.</p><div id="transactionHistoryList" class="muted" aria-live="polite"></div></div><p class="muted">A real wallet requires a selected blockchain, audited smart contract or custody provider, key management, transaction monitoring and applicable compliance checks.</p></div>
 </section>
 
@@ -333,4 +357,6 @@ byId('resetPasswordBtn').addEventListener('click', async()=>{
   const email=byId('authEmail').value.trim(); if(!email){status('Enter your email address first.',true);return;}
   try{await account.createRecovery(email,location.origin+location.pathname);status('Password reset email requested. Check your inbox and spam folder.');}catch(e){status(getError(e),true);}
 });
-</script></body></html>
+</script>
+<script type="module" src="./fundb-token-wallet.js"></script>
+</body></html>
