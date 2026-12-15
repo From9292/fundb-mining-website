@@ -120,6 +120,12 @@ class MainActivity : Activity() {
                 request: WebResourceRequest
             ): Boolean {
                 val uri = request.url
+                if (uri.scheme == "https" && uri.host == appHost &&
+                    uri.path == "/" && uri.getQueryParameter("fundb_native_wallet") == "1"
+                ) {
+                    startActivity(Intent(this@MainActivity, WalletActivity::class.java))
+                    return true
+                }
                 if (uri.scheme == "https" && uri.host == appHost) return false
                 if (uri.scheme == "https" || uri.scheme == "http") {
                     runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
