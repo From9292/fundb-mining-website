@@ -92,6 +92,35 @@ async function handleMiningAction({ action, userId, request, databaseId, headers
   if (userLedgers.length > 1) fail('DUPLICATE_MINING_LEDGER', 'More than one mining ledger exists for this account. Mining is paused to protect the balance.', 409);
   let ledger = userLedgers[0] || null;
 
+  // Earlier preview builds stored some accounts under "staging:<userId>".
+  // If the canonical ledger is missing/zero, inspect that old namespace before
+  // returning zero or creating a replacement ledger. Never merge or mutate it.
+  if (!ledger || Number(ledger.testnetBalance || 0) === 0) {
+    const legacyUserId = 'staging:' + userId;
+    const [legacySessions, legacyLedgers] = await Promise.all([
+      listUserRows(request, sessionsPath, headers, 'user_id', legacyUserId),
+      listUserRows(request, ledgerPath, headers, 'userId', legacyUserId)
+    ]);
+    if (legacyLedgers.length > 1) {
+      fail('LEGACY_DUPLICATE_MINING_LEDGER',
+        'Older FundB mining records need a safe account review. No balance or session was changed.', 409);
+    }
+    const legacyLedger = legacyLedgers[0] || null;
+    if (legacyLedger || legacySessions.length) {
+      const legacyBalance = Number(legacyLedger && legacyLedger.testnetBalance || 0);
+      fail('LEGACY_MINING_NAMESPACE_REVIEW',
+        'Older FundB mining records were found. Mining is paused so your previous balance can be checked before another session starts. No records were changed.',
+        409,
+        {
+          canonicalLedgerFound: Boolean(ledger),
+          canonicalBalance: ledger ? ledger.testnetBalance : null,
+          legacyLedgerFound: Boolean(legacyLedger),
+          legacyBalance: Number.isFinite(legacyBalance) ? legacyBalance : null,
+          legacySessionCount: legacySessions.length
+        });
+    }
+  }
+
   const activeRows = userSessions.filter(row => String(row.status || '').toLowerCase() === 'active');
   // A stale database status flag is not proof that a session is still running.
   // Only a valid 24-hour interval containing trusted server time is live.
