@@ -110,9 +110,10 @@ test('allows only the designated canonical mining site and rejects the accidenta
   }
 
   const calls = installAccountMock();
-  const res = await invoke({ action: 'transactionHistory' },
+  const res = await invoke({ action: 'not-a-real-action' },
     'https://fundb-secure-mining-staging.fundb-mining-website.pages.dev');
-  assert.equal(res.statusCode, 200);
+  assert.equal(res.statusCode, 400);
+  assert.equal(res.payload.code, 'UNSUPPORTED_ACTION');
   assert.deepEqual(calls.map(call => call.path), ['/v1/account']);
 });
 
