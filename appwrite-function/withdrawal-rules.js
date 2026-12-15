@@ -49,7 +49,7 @@ function asUnits(value, fieldName) {
 }
 
 function evaluateRequest({ requestedAmount, ledgerBalance, reservedBalance = '0',
-  consecutiveDays = 0, lastWeeklyWithdrawalAt = null, now = new Date() }) {
+  consecutiveDays = 0, lastClaimAt = null, lastWeeklyWithdrawalAt = null, now = new Date() }) {
   const amountUnits = typeof requestedAmount === 'bigint' ? requestedAmount : parseUnits(requestedAmount, 'requestedAmount');
   const balanceUnits = typeof ledgerBalance === 'bigint' ? ledgerBalance : parseUnits(ledgerBalance, 'ledgerBalance');
   const reservedUnits = asUnits(reservedBalance, 'reservedBalance');
@@ -57,6 +57,15 @@ function evaluateRequest({ requestedAmount, ledgerBalance, reservedBalance = '0'
   if (!Number.isFinite(currentTime)) fail('INVALID_SERVER_TIME', 'Server time is invalid.');
   if (!Number.isInteger(consecutiveDays) || consecutiveDays < REQUIRED_STREAK_DAYS) {
     return { accepted: false, code: 'MINING_STREAK_INCOMPLETE' };
+  }
+  // A stored streak count alone can become stale if the user stops mining.
+  // The latest completed main-mining claim must still be within the 24-hour
+  // window in which the next session must begin, and cannot be future-dated.
+  if (!lastClaimAt) return { accepted: false, code: 'MINING_STREAK_STALE' };
+  const latestClaim = new Date(lastClaimAt).getTime();
+  if (!Number.isFinite(latestClaim) || latestClaim > currentTime ||
+      currentTime - latestClaim > 24 * 60 * 60 * 1000) {
+    return { accepted: false, code: 'MINING_STREAK_STALE' };
   }
   if (lastWeeklyWithdrawalAt) {
     const previous = new Date(lastWeeklyWithdrawalAt).getTime();
