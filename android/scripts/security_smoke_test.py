@@ -86,6 +86,20 @@ def main() -> int:
             "External web links must be handed to the Android browser")
     require("https://" in source,
             "The configured app origin must use HTTPS")
+    require("fundb_native_wallet" in source and "WalletActivity::class.java" in source,
+            "Native wallet route must be handled internally by the Android host")
+    wallet_activity_path = ROOT / "app/src/main/java/com/fundb/mining/WalletActivity.kt"
+    require(wallet_activity_path.is_file(),
+            "Native wallet readiness screen must be included in the Android app")
+    wallet_activity = wallet_activity_path.read_text(encoding="utf-8")
+    for forbidden in ("Mnemonic(", "HDWallet(", "PrivateKey", "SecretKey",
+                      "addJavascriptInterface", "eth_sendRawTransaction"):
+        require(forbidden not in wallet_activity,
+                f"Wallet readiness screen must not create or expose key material: {forbidden}")
+    require("BNB Smart Chain Testnet" in wallet_activity
+            and "Chain ID: 97" in wallet_activity
+            and "Wallet setup is not enabled yet" in wallet_activity,
+            "Native wallet screen must clearly identify the testnet and disabled state")
 
     # Wallet remains design-only: no keys, mnemonics, or signing APIs may
     # accidentally appear in the WebView host while the wallet is disabled.
