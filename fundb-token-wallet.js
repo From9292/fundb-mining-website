@@ -93,11 +93,18 @@ async function withPublicRpc(method, params = []) {
 }
 
 async function contractCall(data) {
-  if (selectedProvider && await selectedProvider.request({ method: 'eth_chainId' }).then((id) => Number.parseInt(id, 16)).catch(() => 0) === FUNDB_TOKEN.chainId) {
-    return selectedProvider.request({
-      method: 'eth_call',
-      params: [{ to: FUNDB_TOKEN.contract, data }, 'latest']
-    });
+  if (selectedProvider) {
+    try {
+      const chain = await selectedProvider.request({ method: 'eth_chainId' });
+      if (Number.parseInt(chain, 16) === FUNDB_TOKEN.chainId) {
+        return await selectedProvider.request({
+          method: 'eth_call',
+          params: [{ to: FUNDB_TOKEN.contract, data }, 'latest']
+        });
+      }
+    } catch (_) {
+      // Fall back to a public testnet RPC; this operation remains read-only.
+    }
   }
   return withPublicRpc('eth_call', [{ to: FUNDB_TOKEN.contract, data }, 'latest']);
 }
