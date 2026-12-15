@@ -110,11 +110,12 @@ Mining requests from Cloudflare Pages preview deployments under `.fundb-mining-w
 The isolated `fundb-secure-mining-staging` branch now contains:
 - `withdrawal-rules.js`: exact 18-decimal amount parsing, fixed selected testnet contract/chain, seven-day/cooldown policy, sponsor reserve/gas policy and allowed state transitions.
 - `withdrawal-api.js`: authenticated `withdrawalRequest` and `withdrawalStatus` handlers. Request creation uses a deterministic idempotency row ID and an Appwrite TablesDB transaction to reserve the user's internal mining balance, create a `PENDING` request and append an audit event.
-- `payout-sponsor.js`: read-only RPC inspection of the configured sponsor wallet's BNB testnet gas and selected FUNDB token balance. It never signs or submits a transaction.
+- `payout-sponsor.js`: read-only RPC inspection of the configured sponsor wallet's BNB testnet gas and selected FUNDB token balance, plus exact Transfer-event/receipt verification. It never signs or submits a transaction.
+- `withdrawal-settlement.js`: internal settlement helper that confirms only a matching verified receipt, or refunds a pre-submission cancellation / verified failed transfer exactly once in an Appwrite transaction. It is not exposed as a browser action and is not yet invoked by an automated worker.
 - `WITHDRAWAL-STAGING-MIGRATION.md`: required schema and later payout-worker prerequisites.
 
 The API is intentionally fail-closed until the documented withdrawal schema is present. The current Appwrite `withdrawal_requests.status` column is only 20 characters and does not yet contain the exact-amount/idempotency fields; do not deploy this staging source to the shared production function until the schema migration and staging tests are reviewed.
 
-A newly created request returns `PENDING` and explicitly reports `NOT_YET_SUBMITTED`. There is no payout worker, signing-provider integration, confirmation settlement or refund action in this stage. Do not advertise withdrawals as live and do not move the main holder's supply. When sponsor gas is zero, a future worker must leave eligible requests in `PENDING_SPONSOR_FUNDS` without attempting a transaction.
+A newly created request returns `PENDING` and explicitly reports `NOT_YET_SUBMITTED`. There is no automated payout worker or signing-provider integration in this stage. The settlement helper is implemented and regression-tested, but no worker currently invokes it. Do not advertise withdrawals as live and do not move the main holder's supply. When sponsor gas is zero, a future worker must leave eligible requests in `PENDING_SPONSOR_FUNDS` without attempting a transaction.
 
 The contract address is fixed in the staging policy as `0x6903A593920F9aA15D0673048A4D4eb40c5eE827` on chain ID 97. No private key or signer credential belongs in this repository.
