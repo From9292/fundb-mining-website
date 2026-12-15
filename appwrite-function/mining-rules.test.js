@@ -176,3 +176,37 @@ test('a mining cycle becomes claimable at exactly 24 hours, not earlier', () => 
   assert.equal(early.accepted, false);
   assert.equal(exact.accepted, true);
 });
+
+
+test('weekly withdrawal cannot exceed the hard 105 FUNDB maximum', () => {
+  const result = rules.consumeWeeklyWithdrawal({
+    consecutiveDays: 7,
+    availableBalance: 1000,
+    requestedAmount: 105.0001,
+    now: at('2026-01-08T00:00:00.000Z')
+  });
+  assert.equal(result.accepted, false);
+  assert.equal(result.code, 'WITHDRAWAL_ABOVE_WEEKLY_MAXIMUM');
+});
+
+test('weekly withdrawal accepts exactly 105 FUNDB but never more', () => {
+  const result = rules.consumeWeeklyWithdrawal({
+    consecutiveDays: 7,
+    availableBalance: 1000,
+    requestedAmount: 105,
+    now: at('2026-01-08T00:00:00.000Z')
+  });
+  assert.equal(result.accepted, true);
+  assert.equal(result.nextAvailableBalance, 895);
+  assert.equal(rules.MAX_WITHDRAWAL_FUNDB, 105);
+});
+
+test('weekly withdrawal maximum is exposed in eligibility for clear UI limits', () => {
+  const result = rules.getWithdrawalEligibility({
+    consecutiveDays: 7,
+    availableBalance: 1000,
+    now: at('2026-01-08T00:00:00.000Z')
+  });
+  assert.equal(result.minimumBalance, 21);
+  assert.equal(result.maximumWithdrawal, 105);
+});
