@@ -55,7 +55,7 @@ function loadHandler() {
   return require('../index.js');
 }
 
-async function invoke(bodyJson, requestOrigin = 'https://fundb-production-hardening.fundb-mining-website.pages.dev') {
+async function invoke(bodyJson, requestOrigin = 'https://fundb-secure-mining-staging.fundb-mining-website.pages.dev') {
   const res = makeResponse();
   await loadHandler()({
     req: {
