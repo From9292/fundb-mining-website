@@ -4,7 +4,6 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.AtomicFile
 import java.io.File
-import java.io.FileInputStream
 import java.io.IOException
 import java.nio.ByteBuffer
 import java.security.KeyStore
@@ -68,7 +67,7 @@ internal class EncryptedSeedVault(private val noBackupDirectory: File) {
     @Throws(Exception::class)
     fun load(): ByteArray? {
         if (!file.baseFile.exists()) return null
-        val envelope = file.openRead().use(FileInputStream::readBytes)
+        val envelope = file.openRead().use { input -> input.readBytes() }
         try {
             if (envelope.size < HEADER_BYTES + GCM_IV_BYTES + GCM_TAG_BYTES) {
                 throw IOException("Wallet secret envelope is truncated")
