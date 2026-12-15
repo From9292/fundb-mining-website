@@ -1,0 +1,150 @@
+package com.fundb.mining
+
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.util.AtomicFile
+import java.io.File
+import java.io.FileInputStream
+import java.io.IOException
+import java.nio.ByteBuffer
+import java.security.KeyStore
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
+
+/**
+ * Native-only encrypted storage primitive for a future wallet recovery secret.
+ *
+ * This class is deliberately not connected to the WebView or any UI. It does
+ * not generate mnemonics, derive addresses, sign transactions, or send data
+ * to a server. Callers must keep plaintext short-lived and zero their input
+ * and returned byte arrays when finished.
+ */
+internal class EncryptedSeedVault(private val noBackupDirectory: File) {
+    private val file = AtomicFile(File(noBackupDirectory, FILE_NAME))
+
+    @Synchronized
+    @Throws(Exception::class)
+    fun store(secret: ByteArray) {
+        require(secret.isNotEmpty()) { "Secret cannot be empty" }
+        require(secret.size <= MAX_SECRET_BYTES) { "Secret is too large" }
+
+        val cipher = Cipher.getInstance(TRANSFORMATION)
+        cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
+        cipher.updateAAD(AAD)
+        val encrypted = cipher.doFinal(secret)
+        val iv = cipher.iv
+        require(iv.size == GCM_IV_BYTES) { "Unexpected AES-GCM IV size" }
+
+        val envelope = ByteBuffer.allocate(HEADER_BYTES + iv.size + encrypted.size)
+            .put(MAGIC)
+            .put(VERSION)
+            .put(iv.size.toByte())
+            .put(iv)
+            .put(encrypted)
+            .array()
+
+        var output: java.io.FileOutputStream? = null
+        try {
+            output = file.startWrite()
+            output.write(envelope)
+            output.fd.sync()
+            file.finishWrite(output)
+        } catch (error: Exception) {
+            if (output != null) file.failWrite(output)
+            throw error
+        } finally {
+            encrypted.fill(0)
+            envelope.fill(0)
+        }
+    }
+
+    /**
+     * Returns plaintext to native caller memory only. Caller MUST zero the
+     * returned byte array after use. Authentication failures are not ignored.
+     */
+    @Synchronized
+    @Throws(Exception::class)
+    fun load(): ByteArray? {
+        if (!file.baseFile.exists()) return null
+        val envelope = file.openRead().use(FileInputStream::readBytes)
+        try {
+            if (envelope.size < HEADER_BYTES + GCM_IV_BYTES + GCM_TAG_BYTES) {
+                throw IOException("Wallet secret envelope is truncated")
+            }
+            val buffer = ByteBuffer.wrap(envelope)
+            val magic = ByteArray(MAGIC.size).also(buffer::get)
+            if (!magic.contentEquals(MAGIC)) throw IOException("Unknown wallet secret format")
+            val version = buffer.get()
+            if (version != VERSION) throw IOException("Unsupported wallet secret version")
+            val ivLength = buffer.get().toInt() and 0xff
+            if (ivLength != GCM_IV_BYTES || buffer.remaining() <= ivLength + GCM_TAG_BYTES) {
+                throw IOException("Invalid wallet secret envelope")
+            }
+            val iv = ByteArray(ivLength).also(buffer::get)
+            val encrypted = ByteArray(buffer.remaining()).also(buffer::get)
+            try {
+                val cipher = Cipher.getInstance(TRANSFORMATION)
+                cipher.init(Cipher.DECRYPT_MODE, getExistingKey(), GCMParameterSpec(GCM_TAG_BITS, iv))
+                cipher.updateAAD(AAD)
+                return cipher.doFinal(encrypted)
+            } finally {
+                iv.fill(0)
+                encrypted.fill(0)
+            }
+        } finally {
+            envelope.fill(0)
+        }
+    }
+
+    /** Removes the encrypted file and its non-exportable Android Keystore key. */
+    @Synchronized
+    fun delete() {
+        file.delete()
+        val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+        if (keyStore.containsAlias(KEY_ALIAS)) keyStore.deleteEntry(KEY_ALIAS)
+    }
+
+    private fun getOrCreateKey(): SecretKey {
+        val existing = getExistingKeyOrNull()
+        if (existing != null) return existing
+
+        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE)
+        generator.init(
+            KeyGenParameterSpec.Builder(
+                KEY_ALIAS,
+                KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
+            )
+                .setKeySize(256)
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setRandomizedEncryptionRequired(true)
+                .build()
+        )
+        return generator.generateKey()
+    }
+
+    private fun getExistingKey(): SecretKey =
+        getExistingKeyOrNull() ?: throw IllegalStateException("Wallet encryption key is missing")
+
+    private fun getExistingKeyOrNull(): SecretKey? {
+        val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+        return keyStore.getKey(KEY_ALIAS, null) as? SecretKey
+    }
+
+    private companion object {
+        const val ANDROID_KEYSTORE = "AndroidKeyStore"
+        const val KEY_ALIAS = "fundb.wallet.seed.aes.v1"
+        const val FILE_NAME = "fundb-wallet-secret-v1.bin"
+        const val TRANSFORMATION = "AES/GCM/NoPadding"
+        const val VERSION: Byte = 1
+        const val GCM_IV_BYTES = 12
+        const val GCM_TAG_BITS = 128
+        const val GCM_TAG_BYTES = 16
+        const val MAX_SECRET_BYTES = 4096
+        const val HEADER_BYTES = 6
+        val MAGIC = byteArrayOf(0x46, 0x42, 0x57, 0x4c) // "FBWL"
+        val AAD = "FundB native wallet secret v1".toByteArray(Charsets.UTF_8)
+    }
+}
