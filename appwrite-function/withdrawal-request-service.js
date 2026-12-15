@@ -18,7 +18,7 @@ function reject(code, message, statusCode = 409) {
 
 function exactUnits(value, field) {
   const raw = String(value ?? '');
-  if (!/^(?:0|[1-9]\\d*)$/.test(raw)) reject('INVALID_EXACT_BALANCE', field + ' is not an exact integer unit string.', 503);
+  if (!/^(?:0|[1-9]\d*)$/.test(raw)) reject('INVALID_EXACT_BALANCE', field + ' is not an exact integer unit string.', 503);
   return BigInt(raw);
 }
 
