@@ -44,7 +44,7 @@ Do not implement this as independent reads and ordinary writes. If transaction-b
 - writes request, ledger, treasury and audit changes through one serializable adapter contract;
 - does not check or spend sponsor gas; the separate payout worker must hold a request in `PENDING_SPONSOR_FUNDS` when gas or token reserve is insufficient.
 
-The current test suite uses an in-memory serializable adapter. It validates the orchestration contract, not Appwrite's live transaction behavior. Do not describe these unit tests as a live Appwrite concurrency test.
+The current test suite uses an in-memory serializable adapter and a mocked Appwrite REST adapter. It validates orchestration and request construction, not live Appwrite transaction conflict behavior. Do not describe these unit tests as a live Appwrite concurrency test. Unresolved daily/weekly reservations are carried forward across cap-window boundaries so queued requests cannot silently stop counting against the limits.
 
 ## Additive schema migration required (not applied)
 All schema changes must be reviewed and applied only after a backup and migration rehearsal:
