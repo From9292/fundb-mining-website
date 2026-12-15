@@ -37,7 +37,7 @@ function mockAppwrite() {
         result = { rows: [], total: 0 };
       } else if (parsed.pathname.includes('/tables/fundBusers_ledger/rows')) {
         result = { rows: [{
-          $id: 'ledger-row-1', userId: 'verified-user-1',
+          $id: 'ledger-row-1', userId: 'staging:verified-user-1',
           balanceUnits: '100000000000000000000',
           balanceMigrationStatus: 'VERIFIED',
           reservedWithdrawalUnits: '0',
