@@ -44,7 +44,7 @@ class MainActivity : Activity() {
     private var adStatus: TextView? = null
     private var testAdButton: Button? = null
 
-    private val appHost = "fundb-production-hardening.fundb-mining-website.pages.dev"
+    private val appHost = "fundb-secure-mining-staging.fundb-mining-website.pages.dev"
     private val appUrl = "https://$appHost/"
 
     // Google's official sample rewarded-ad unit. Never replace with a live unit for testing.
