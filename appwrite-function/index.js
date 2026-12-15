@@ -2,6 +2,8 @@
 const https = require('https');
 const crypto = require('crypto');
 const { URL } = require('url');
+const { handleMiningAction } = require('./mining-api');
+const { resolveMiningStorageUserId } = require('./mining-scope');
 
 const PROJECT_ID = process.env.APPWRITE_FUNCTION_PROJECT_ID;
 // Older FundB deployments use FUNBDATAID. Support that existing setting
@@ -19,13 +21,20 @@ const ALLOWED_MISSION_IDS = new Set([
   'product-feedback'
 ]);
 const API_ENDPOINT = process.env.APPWRITE_FUNCTION_API_ENDPOINT || 'https://nyc.cloud.appwrite.io/v1';
-const ALLOWED_ORIGINS = new Set(
-  (process.env.FUNDB_ALLOWED_ORIGIN ||
-    'https://cosmic-cupcake-cc56c4.netlify.app,https://fundb-production-hardening.fundb-mining-website.pages.dev,https://fundb-public-content-legal.fundb-mining-website.pages.dev,https://fundb-mission-submissions-ha.fundb-mining-website.pages.dev')
-    .split(',')
-    .map(origin => origin.trim())
-    .filter(Boolean)
-);
+const DEFAULT_ALLOWED_ORIGINS = [
+  'https://cosmic-cupcake-cc56c4.netlify.app',
+  'https://fundb-production-hardening.fundb-mining-website.pages.dev',
+  'https://fundb-public-content-legal.fundb-mining-website.pages.dev',
+  'https://fundb-mission-submissions-ha.fundb-mining-website.pages.dev',
+  'https://87642894.fundb-mining-website.pages.dev',
+  'https://fundb-secure-mining-staging.fundb-mining-website.pages.dev',
+  'https://fundb-mining-minimal-repair-staging.fundb-mining-website.pages.dev'
+];
+const CONFIGURED_ALLOWED_ORIGINS = String(process.env.FUNDB_ALLOWED_ORIGIN || '')
+  .split(',')
+  .map(origin => origin.trim())
+  .filter(origin => /^https:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(origin));
+const ALLOWED_ORIGINS = new Set([...DEFAULT_ALLOWED_ORIGINS, ...CONFIGURED_ALLOWED_ORIGINS]);
 
 function responseHeaders(origin) {
   const headers = {
@@ -195,7 +204,11 @@ module.exports = async ({ req, res, log, error }) => {
       'myMissionSubmissions',
       'adminMissionQueue',
       'reviewMissionSubmission',
-      'deviceRegister'
+      'deviceRegister',
+      'miningStart',
+      'miningStatus',
+      'miningClaim',
+      'withdrawalStatus'
     ]);
     if (requestBody.action !== undefined &&
         (typeof requestBody.action !== 'string' || !allowedActions.has(requestBody.action))) {
@@ -205,6 +218,42 @@ module.exports = async ({ req, res, log, error }) => {
         message: 'This FundB action is not available.'
       }, origin);
     }
+    if (['miningStart', 'miningStatus', 'miningClaim', 'withdrawalStatus'].includes(requestBody.action)) {
+      try {
+        const miningResult = await handleMiningAction({
+          action: requestBody.action,
+          userId: resolveMiningStorageUserId(user.$id, origin),
+          request: appwriteRequest,
+          databaseId: DATABASE_ID,
+          headers: { 'X-Appwrite-Project': PROJECT_ID, 'X-Appwrite-Key': functionKey },
+          tableIds: {
+            ledger: process.env.FUNDB_MINING_LEDGER_TABLE_ID || 'fundBusers_ledger',
+            audit: process.env.FUNDB_MINING_AUDIT_TABLE_ID || 'mining_audit_log',
+            sessions: process.env.FUNDB_MINING_SESSIONS_TABLE_ID || 'mining_sessions'
+          }
+        });
+        return json(res, 200, miningResult, origin);
+      } catch (miningError) {
+        error('FundB mining action failed: ' + JSON.stringify({
+          action: requestBody.action,
+          code: miningError && miningError.code || null,
+          statusCode: Number(miningError && miningError.statusCode) || null,
+          type: miningError && miningError.type || null,
+          message: miningError && miningError.message || 'Unknown mining error'
+        }));
+        const hasSafeDomainError = Boolean(miningError && miningError.code);
+        const statusCode = hasSafeDomainError && Number(miningError.statusCode) >= 400 &&
+          Number(miningError.statusCode) <= 499 ? Number(miningError.statusCode) : 503;
+        return json(res, statusCode, {
+          ok: false,
+          code: hasSafeDomainError ? miningError.code : 'MINING_SERVICE_UNAVAILABLE',
+          message: hasSafeDomainError
+            ? miningError.message
+            : 'FundB mining is temporarily unavailable. No reward or balance change was confirmed.'
+        }, origin);
+      }
+    }
+
     if (requestBody.action === 'deviceRegister') {
       // A browser-generated random installation token is HMACed on the server.
       // Only the digest is stored; no browser fingerprint, IP address, or raw token.
