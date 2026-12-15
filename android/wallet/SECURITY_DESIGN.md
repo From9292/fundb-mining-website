@@ -8,6 +8,19 @@ The Android preview is a WebView host for the existing FundB PWA. It is not a cr
 
 The PWA's browser storage is not an acceptable location for wallet secrets. Appwrite and every other server may store public account metadata and non-secret preferences only; never recovery phrases, private keys, raw signing material, or unencrypted key backups.
 
+## Implemented native foundation (not yet wired to wallet setup)
+
+The Android staging branch now contains an isolated `EncryptedSeedVault` primitive:
+
+- AES-256-GCM encryption with a fresh randomized IV for each write.
+- The AES key is generated and retained by Android Keystore; it is not exported to app code.
+- Ciphertext is written using Android `AtomicFile` under the app's no-backup directory supplied by the native caller.
+- The encrypted envelope is versioned and authenticated with fixed associated data; malformed or unauthenticated data fails closed.
+- The API is native Kotlin only and has no WebView, network, Appwrite, logging, or UI integration.
+- Decrypted bytes are returned only to the native caller; that caller must keep them short-lived and zero the byte array after use.
+
+This is a storage primitive, not a complete wallet. It is not yet connected to mnemonic generation/import, BIP-39/BIP-44 derivation, biometric/device-unlock policy, recovery UX, address display, transaction signing, or transfers. The vault has not yet passed physical-device or independent cryptographic review. No user funds should be deposited.
+
 ## Required architecture before wallet code is enabled
 
 1. **Separate native wallet module.** Keep wallet code outside the WebView and expose no JavaScript interface. The WebView may request a read-only public wallet summary through a narrowly scoped, reviewed interface only after a separate threat-model review.
