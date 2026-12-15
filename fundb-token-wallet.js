@@ -12,6 +12,8 @@ const FUNDB_TOKEN = Object.freeze({
 const byId = (id) => document.getElementById(id);
 const providers = new Map();
 let selectedProvider = null;
+let connectedChainId = 0;
+const listenedProviders = new WeakSet();
 let rpcRequestId = 0;
 
 const selectors = Object.freeze({
@@ -191,17 +193,27 @@ async function connectRabby() {
     const chainId = Number.parseInt(chain, 16);
     if (!account) throw new Error('Rabby did not return an account.');
     selectedProvider = provider;
+    connectedChainId = chainId;
     updateWalletDisplay(account, chainId);
-    provider.on?.('accountsChanged', (nextAccounts) => {
-      const nextAccount = Array.isArray(nextAccounts) && nextAccounts.length ? nextAccounts[0] : '';
-      updateWalletDisplay(nextAccount, Number.parseInt(String(provider.chainId || chain), 16));
-    });
-    provider.on?.('chainChanged', (nextChain) => {
-      const id = Number.parseInt(nextChain, 16);
-      provider.request({ method: 'eth_accounts' }).then((nextAccounts) => {
-        updateWalletDisplay(Array.isArray(nextAccounts) ? nextAccounts[0] || '' : '', id);
-      }).catch(() => updateWalletDisplay('', id));
-    });
+    if (!listenedProviders.has(provider)) {
+      listenedProviders.add(provider);
+      provider.on?.('accountsChanged', (nextAccounts) => {
+        const nextAccount = Array.isArray(nextAccounts) && nextAccounts.length ? nextAccounts[0] : '';
+        updateWalletDisplay(nextAccount, connectedChainId);
+      });
+      provider.on?.('chainChanged', (nextChain) => {
+        connectedChainId = Number.parseInt(nextChain, 16);
+        provider.request({ method: 'eth_accounts' }).then((nextAccounts) => {
+          updateWalletDisplay(Array.isArray(nextAccounts) ? nextAccounts[0] || '' : '', connectedChainId);
+        }).catch(() => updateWalletDisplay('', connectedChainId));
+      });
+      provider.on?.('disconnect', () => {
+        connectedChainId = 0;
+        selectedProvider = null;
+        updateWalletDisplay('', 0);
+        setText('fundbRabbyStatus', 'Rabby disconnected. Public read-only token checks remain available.');
+      });
+    }
   } catch (error) {
     setText('fundbRabbyStatus', 'Rabby connection was not completed: ' + (error?.message || 'Please retry.'));
   }
