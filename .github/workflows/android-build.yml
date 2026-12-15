@@ -59,6 +59,8 @@ jobs:
         run: gradle --no-daemon assembleDebug
       - name: Run encrypted vault tests on Android emulator
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 35
           target: google_apis
@@ -83,11 +85,7 @@ jobs:
         uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: "17"
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "8.13"
+          java-version: "8.13"
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
