@@ -338,7 +338,7 @@ jobs:
               raise SystemExit("Safety check failed; missing: " + ", ".join(missing))
           if "resolveMiningStorageUserId(user.$id, origin, requestBody.clientOrigin)" not in backend:
               raise SystemExit("Staging mining storage namespace must be applied server-side after authentication.")
-          profile_overwrite = "byId('cloudPoints').textContent = pointsDisplay;\\n    ['balance','miningBalance','walletBalance']" 
+          profile_overwrite = "byId('cloudPoints').textContent = pointsDisplay;" + chr(10) + "    ['balance','miningBalance','walletBalance']"
           if profile_overwrite in source:
               raise SystemExit("Profile sync must not overwrite the authenticated mining balance display.")
           if "claimBtn" in source or "claimStatus" in source:
