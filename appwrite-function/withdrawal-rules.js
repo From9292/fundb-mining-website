@@ -27,7 +27,7 @@ function fail(code, message) {
 
 function parseUnits(value, fieldName = 'amount') {
   const input = String(value ?? '').trim();
-  if (!/^(?:0|[1-9]\\d*)(?:\\.\\d{1,18})?$/.test(input)) {
+  if (!/^(?:0|[1-9]\d*)(?:\\.\d{1,18})?$/.test(input)) {
     fail('INVALID_TOKEN_AMOUNT', fieldName + ' must be a non-negative decimal with at most 18 places.');
   }
   const [whole, fraction = ''] = input.split('.');
@@ -44,7 +44,7 @@ function formatUnits(units) {
 
 function asUnits(value, fieldName) {
   const raw = String(value ?? '0');
-  if (!/^(?:0|[1-9]\\d*)$/.test(raw)) fail('INVALID_TOKEN_UNITS', fieldName + ' must be an integer unit string.');
+  if (!/^(?:0|[1-9]\d*)$/.test(raw)) fail('INVALID_TOKEN_UNITS', fieldName + ' must be an integer unit string.');
   return BigInt(raw);
 }
 
