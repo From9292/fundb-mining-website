@@ -146,3 +146,43 @@ test('new mining can start with expired active legacy rows and leaves them uncha
   assert.ok(ops.some(op => op.tableId === 'mining_sessions' && op.action === 'create'));
   assert.equal(ops.some(op => op.action === 'update' && ['legacy-a','legacy-b'].includes(op.rowId)), false);
 });
+
+
+test('verified exact-unit ledger receives exactly 3 FUNDB in 18-decimal base units on claim', async () => {
+  const start = new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString();
+  const end = new Date(Date.parse(start) + 24 * 60 * 60 * 1000).toISOString();
+  const store = mockStore({
+    sessions: [{ $id:'session-exact-claim', user_id:'user-1', start_time:start, end_time:end, status:'active' }],
+    ledgers: [{ $id:'ledger-exact', userId:'user-1', testnetBalance:0, balanceUnits:'5000000000000000000',
+      balanceMigrationStatus:'VERIFIED', reservedWithdrawalUnits:'0', consecutiveDays:0,
+      sessionStartTime:start, sessionEndTime:end }]
+  });
+  const result = await handleMiningAction({ action:'miningClaim', userId:'user-1', request:store.request,
+    databaseId:'fundB_database', headers:{}, tableIds:{sessions:'mining_sessions',ledger:'fundBusers_ledger',audit:'mining_audit_log'} });
+  assert.equal(result.claimed, true);
+  const operations = store.calls.find(call => call.path.endsWith('/operations')).body.operations;
+  const ledgerUpdate = operations.find(op => op.tableId === 'fundBusers_ledger' && op.action === 'update');
+  assert.equal(ledgerUpdate.data.balanceUnits, '8000000000000000000');
+  const audit = operations.find(op => op.tableId === 'mining_audit_log');
+  assert.equal(audit.data.amountUnits, '3000000000000000000');
+});
+
+test('unverified legacy ledger keeps claim compatibility but does not fabricate exact units', async () => {
+  const start = new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString();
+  const end = new Date(Date.parse(start) + 24 * 60 * 60 * 1000).toISOString();
+  const store = mockStore({
+    sessions: [{ $id:'session-unverified-claim', user_id:'user-1', start_time:start, end_time:end, status:'active' }],
+    ledgers: [{ $id:'ledger-unverified', userId:'user-1', testnetBalance:2.25,
+      balanceMigrationStatus:'UNVERIFIED', consecutiveDays:0,
+      sessionStartTime:start, sessionEndTime:end }]
+  });
+  const result = await handleMiningAction({ action:'miningClaim', userId:'user-1', request:store.request,
+    databaseId:'fundB_database', headers:{}, tableIds:{sessions:'mining_sessions',ledger:'fundBusers_ledger',audit:'mining_audit_log'} });
+  assert.equal(result.claimed, true);
+  const operations = store.calls.find(call => call.path.endsWith('/operations')).body.operations;
+  const ledgerUpdate = operations.find(op => op.tableId === 'fundBusers_ledger' && op.action === 'update');
+  assert.equal(ledgerUpdate.data.testnetBalance, 5.25);
+  assert.equal(Object.hasOwn(ledgerUpdate.data, 'balanceUnits'), false);
+  const audit = operations.find(op => op.tableId === 'mining_audit_log');
+  assert.equal(Object.hasOwn(audit.data, 'amountUnits'), false);
+});
