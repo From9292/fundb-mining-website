@@ -1270,7 +1270,7 @@ const fundBMiningUI = (() => {
  const set=(id,value)=>{const el=byId(id);if(el)el.textContent=value;};
  function topStatus(state){const el=byId('miningTopStatus');if(!el)return;el.classList.remove('status-active','status-error');if(state==='active'){el.textContent='● MINING ACTIVE';el.classList.add('status-active');}else if(state==='claim'){el.textContent='● CLAIM READY';el.classList.add('status-active');}else if(state==='error'){el.textContent='● STATUS UNAVAILABLE';el.classList.add('status-error');}else{el.textContent='● MINING LOCKED';}}
  async function call(action){
-  const ex=await functions.createExecution(FUNDB_FUNCTION_ID,JSON.stringify({action}),false,'/','POST');
+  const ex=await functions.createExecution(FUNDB_FUNCTION_ID,JSON.stringify({action,clientOrigin:window.location.origin}),false,'/','POST');
   let data={};try{data=ex.responseBody?JSON.parse(ex.responseBody):{};}catch(_){throw new Error('Unreadable mining response.');}
   if(ex.responseStatusCode<200||ex.responseStatusCode>=300||!data.ok){
    let message=data.message||'Mining service unavailable.';
