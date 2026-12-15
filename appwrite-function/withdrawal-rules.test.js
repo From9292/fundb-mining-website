@@ -35,7 +35,7 @@ test('enforces the 21 FUNDB minimum and 105 FUNDB maximum', () => {
 test('reserves balance without deducting it and accounts for existing reservations', () => {
   const result = w.evaluateRequest({...eligible, requestedAmount:'21', ledgerBalance:'100', reservedBalance:'79000000000000000000'});
   assert.equal(result.accepted, true);
-  assert.equal(result.reservedAfterUnits, '101000000000000000000');
+  assert.equal(result.reservedAfterUnits, '100000000000000000000');
   assert.equal(result.availableAfterUnits, '0');
 });
 test('does not permit concurrent reservations to exceed available balance snapshot', () => {
