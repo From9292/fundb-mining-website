@@ -22,17 +22,25 @@ const ALLOWED_MISSION_IDS = new Set([
   'product-feedback'
 ]);
 const API_ENDPOINT = process.env.APPWRITE_FUNCTION_API_ENDPOINT || 'https://nyc.cloud.appwrite.io/v1';
-const ALLOWED_ORIGINS = new Set(
-  (process.env.FUNDB_ALLOWED_ORIGIN ||
-    'https://cosmic-cupcake-cc56c4.netlify.app,https://fundb-production-hardening.fundb-mining-website.pages.dev,https://fundb-public-content-legal.fundb-mining-website.pages.dev,https://fundb-mission-submissions-ha.fundb-mining-website.pages.dev,https://8886aaf2.fundb-mining-website.pages.dev')
-    .split(',')
-    .map(origin => origin.trim())
-    .filter(Boolean)
-);
+// Exact origin allowlist only. Never trust every Cloudflare Pages preview
+// hostname: an old or accidental preview must not reach authenticated APIs.
+const DEFAULT_ALLOWED_ORIGINS = [
+  'https://fundb-secure-mining-staging.fundb-mining-website.pages.dev',
+  'https://fundb-mining-website.pages.dev',
+  'https://cosmic-cupcake-cc56c4.netlify.app',
+  'https://fundb-production-hardening.fundb-mining-website.pages.dev',
+  'https://fundb-public-content-legal.fundb-mining-website.pages.dev',
+  'https://fundb-mission-submissions-ha.fundb-mining-website.pages.dev',
+  'https://8886aaf2.fundb-mining-website.pages.dev'
+];
+const CONFIGURED_ALLOWED_ORIGINS = String(process.env.FUNDB_ALLOWED_ORIGIN || '')
+  .split(',')
+  .map(origin => origin.trim())
+  .filter(origin => /^https:\/\/[a-z0-9.-]+(?::\\d+)?$/i.test(origin));
+const ALLOWED_ORIGINS = new Set([...DEFAULT_ALLOWED_ORIGINS, ...CONFIGURED_ALLOWED_ORIGINS]);
 
 function isAllowedOrigin(origin) {
-  return ALLOWED_ORIGINS.has(origin) ||
-    /^https:\/\/[a-z0-9-]+\.fundb-mining-website\.pages\.dev$/i.test(String(origin || ''));
+  return ALLOWED_ORIGINS.has(String(origin || ''));
 }
 
 function responseHeaders(origin) {
