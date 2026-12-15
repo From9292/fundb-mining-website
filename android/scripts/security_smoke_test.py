@@ -94,7 +94,7 @@ def main() -> int:
     vault = vault_path.read_text(encoding="utf-8")
     for required in ("AndroidKeyStore", "AES/GCM/NoPadding",
                      "KeyGenParameterSpec", "setRandomizedEncryptionRequired(true)",
-                     "GCMParameterSpec", "AtomicFile", "noBackupDirectory",
+                     "GCMParameterSpec", "AtomicFile", "context.noBackupFilesDir",
                      "updateAAD", "fun delete()", "envelope.fill(0)",
                      "encrypted.fill(0)"):
         require(required in vault,
