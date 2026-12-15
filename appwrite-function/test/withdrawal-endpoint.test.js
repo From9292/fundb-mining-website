@@ -42,6 +42,7 @@ function mockAppwrite() {
           balanceMigrationStatus: 'VERIFIED',
           reservedWithdrawalUnits: '0',
           consecutiveDays: 7,
+          lastClaimAt: new Date().toISOString(),
           externalBscAddress: '0x1111111111111111111111111111111111111111'
         }], total: 1 };
       } else if (parsed.pathname.includes('/tables/fundb_withdrawal_treasury/rows')) {
