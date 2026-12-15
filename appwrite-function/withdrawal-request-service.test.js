@@ -9,6 +9,7 @@ function makeStore(overrides = {}) {
     ledger: {
       userId: 'user-1',
       balanceUnits: '100000000000000000000',
+      balanceMigrationStatus: 'VERIFIED',
       reservedWithdrawalUnits: '0',
       consecutiveDays: 7,
       lastWeeklyWithdrawalAt: null,
@@ -164,5 +165,14 @@ test('carries unresolved daily and weekly reservations into the next cap window'
   await assert.rejects(
     createWithdrawalRequest({ store, ...baseInput, now: '2026-12-15T09:00:00.000Z' }),
     { code: 'DAILY_PAYOUT_LIMIT_REACHED' }
+  );
+});
+
+test('rejects an exact-unit balance until its migration status is verified', async () => {
+  const store = makeStore();
+  store.state.ledger.balanceMigrationStatus = 'UNVERIFIED';
+  await assert.rejects(
+    createWithdrawalRequest({ store, ...baseInput }),
+    { code: 'EXACT_BALANCE_NOT_VERIFIED' }
   );
 });
