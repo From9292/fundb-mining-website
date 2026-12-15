@@ -68,7 +68,7 @@ internal class EncryptedSeedVault(context: Context) {
     @Throws(Exception::class)
     fun load(): ByteArray? {
         if (!file.baseFile.exists()) return null
-        val envelope = file.openRead().use { input -> input.readBytes() }
+        val envelope = file.openRead().use { input -> readEnvelopeBounded(input) }
         try {
             if (envelope.size < HEADER_BYTES + GCM_IV_BYTES + GCM_TAG_BYTES) {
                 throw IOException("Wallet secret envelope is truncated")
@@ -104,6 +104,26 @@ internal class EncryptedSeedVault(context: Context) {
         file.delete()
         val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
         if (keyStore.containsAlias(KEY_ALIAS)) keyStore.deleteEntry(KEY_ALIAS)
+    }
+
+    /** Reads only the maximum valid envelope size plus one byte to detect overflow. */
+    private fun readEnvelopeBounded(input: java.io.InputStream): ByteArray {
+        val buffer = ByteArray(MAX_ENVELOPE_BYTES + 1)
+        try {
+            var total = 0
+            while (total < buffer.size) {
+                val count = input.read(buffer, total, buffer.size - total)
+                if (count < 0) break
+                if (count == 0) continue
+                total += count
+            }
+            if (total > MAX_ENVELOPE_BYTES) {
+                throw IOException("Wallet secret envelope exceeds the maximum size")
+            }
+            return buffer.copyOf(total)
+        } finally {
+            buffer.fill(0)
+        }
     }
 
     private fun getOrCreateKey(): SecretKey {
