@@ -186,7 +186,7 @@ async function handleWithdrawalAction({ action, userId, body, request, databaseI
         amountRaw, idempotencyKeyHash: idempotencyHash,
         status: 'PENDING', bscTestnetTxHash: '',
         createdAt: nowIso, updatedAt: nowIso, reservedAt: nowIso,
-        attemptCount: 0, failureCode: '', confirmedAt: null,
+        attemptCount: 0, failureCode: '',
         chainId: rules.CHAIN_ID, tokenContract: rules.CONTRACT_ADDRESS
       } },
     { action: 'create', databaseId, tableId: tableIds.audit,
