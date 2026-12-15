@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { handleMiningAction } = require('./mining-api');
 
-function mockStore({ sessions = [], ledgers = [], audit = [] } = {}) {
+function mockStore({ sessions = [], ledgers = [], audit = [], legacySessions = [], legacyLedgers = [] } = {}) {
   const calls = [];
   const request = async (path, method, headers, body) => {
     calls.push({ path, method, body });
@@ -13,13 +13,41 @@ function mockStore({ sessions = [], ledgers = [], audit = [] } = {}) {
     if (path.includes('/tables/') && path.includes('/rows?') &&
         decodeURIComponent(path.split('?')[1] || '').includes('"method":"limit"')) {
       const tableId = path.split('/tables/')[1]?.split('/')[0];
-      return { rows: tableId === 'mining_sessions' ? sessions :
-        (tableId === 'mining_audit_log' ? audit : ledgers) };
+      const isLegacyNamespace = decodeURIComponent(path.split('?')[1] || '').includes('staging:user-1');
+      return { rows: tableId === 'mining_sessions'
+        ? (isLegacyNamespace ? legacySessions : sessions)
+        : (tableId === 'mining_audit_log' ? audit : (isLegacyNamespace ? legacyLedgers : ledgers)) };
     }
     return { rows: [] };
   };
   return { request, calls };
 }
+test('canonical zero balance never hides a previous staging ledger or sessions', async () => {
+  const store = mockStore({
+    ledgers: [{ $id:'canonical-ledger', userId:'user-1', testnetBalance:0 }],
+    legacyLedgers: [{ $id:'legacy-ledger', userId:'staging:user-1', testnetBalance:3 }],
+    legacySessions: [{ $id:'legacy-session', user_id:'staging:user-1', status:'completed' }]
+  });
+  await assert.rejects(() => handleMiningAction({ action:'miningStatus', userId:'user-1', request:store.request,
+    databaseId:'fundB_database', headers:{}, tableIds:{sessions:'mining_sessions',ledger:'fundBusers_ledger',audit:'mining_audit_log'} }),
+    error => error.code === 'LEGACY_MINING_NAMESPACE_REVIEW' &&
+      error.diagnostics.legacyBalance === 3 &&
+      error.diagnostics.legacySessionCount === 1);
+  assert.equal(store.calls.some(call => call.path.endsWith('/operations')), false,
+    'legacy namespace detection must never migrate or mutate balances or sessions');
+});
+
+test('missing canonical ledger with previous staging sessions blocks new zero-balance ledger creation', async () => {
+  const store = mockStore({
+    legacySessions: [{ $id:'legacy-session', user_id:'staging:user-1', status:'completed' }]
+  });
+  await assert.rejects(() => handleMiningAction({ action:'miningStart', userId:'user-1', request:store.request,
+    databaseId:'fundB_database', headers:{}, tableIds:{sessions:'mining_sessions',ledger:'fundBusers_ledger',audit:'mining_audit_log'} }),
+    error => error.code === 'LEGACY_MINING_NAMESPACE_REVIEW');
+  assert.equal(store.calls.some(call => call.path.endsWith('/operations')), false,
+    'no new zero-balance ledger or mining session may be created while older records need review');
+});
+
 test('mining start creates a 24-hour session and atomically stages ledger, session and audit', async () => {
   const store = mockStore();
   const result = await handleMiningAction({ action:'miningStart', userId:'user-1', request:store.request,
