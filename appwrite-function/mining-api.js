@@ -202,6 +202,36 @@ async function handleMiningAction({ action, userId, request, databaseId, headers
     activeSession = expiredMatches[0] || null;
   }
 
+  if (action === 'withdrawalStatus') {
+    const balance = ledger ? Number(ledger.testnetBalance || 0) : 0;
+    if (!Number.isFinite(balance) || balance < 0) {
+      fail('INVALID_MINING_BALANCE', 'The saved mining balance is invalid; withdrawals are paused.', 409);
+    }
+    const consecutiveDays = ledger ? Number(ledger.consecutiveDays || 0) : 0;
+    const eligibility = rules.getWithdrawalEligibility({
+      consecutiveDays,
+      availableBalance: balance,
+      lastWeeklyWithdrawalAt: ledger ? ledger.lastWeeklyWithdrawalAt || null : null,
+      now
+    });
+    return {
+      ok: true,
+      withdrawalEnabled: false,
+      eligible: eligibility.eligible,
+      reason: !eligibility.streakComplete ? 'SEVEN_DAY_MINING_STREAK_REQUIRED'
+        : !eligibility.balanceSufficient ? 'MINIMUM_BALANCE_REQUIRED'
+        : !eligibility.weeklyWindowPassed ? 'WEEKLY_COOLDOWN_ACTIVE' : 'DISTRIBUTOR_NOT_CONFIGURED',
+      balance: Number(balance.toFixed(6)),
+      consecutiveDays,
+      minimumAmount: eligibility.minimumBalance,
+      maximumAmount: eligibility.maximumWithdrawal,
+      requiredConsecutiveDays: eligibility.requiredConsecutiveDays,
+      weeklyWindowPassed: eligibility.weeklyWindowPassed,
+      distributorConfigured: false,
+      message: 'Eligibility is calculated from the server ledger. On-chain withdrawals remain disabled until the testnet token contract and protected distributor credentials are verified.'
+    };
+  }
+
   if (action === 'miningStatus') {
     const balance = ledger ? Number(ledger.testnetBalance || 0) : 0;
     if (!Number.isFinite(balance) || balance < 0) fail('INVALID_MINING_BALANCE', 'The saved mining balance is invalid; mining is paused.', 409);
