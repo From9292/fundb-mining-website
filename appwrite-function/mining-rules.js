@@ -6,6 +6,7 @@ const SESSION_DURATION_MS = 24 * 60 * 60 * 1000;
 const NEXT_SESSION_START_WINDOW_MS = 24 * 60 * 60 * 1000;
 const REQUIRED_CONSECUTIVE_DAYS = 7;
 const MIN_WITHDRAWAL_FUNDB = 21;
+const MAX_WITHDRAWAL_FUNDB = 105;
 
 function validDate(value, fieldName) {
   const date = value instanceof Date ? value : new Date(value);
@@ -91,7 +92,8 @@ function getWithdrawalEligibility({ consecutiveDays = 0, availableBalance = 0, l
     balanceSufficient: validBalance && balance >= MIN_WITHDRAWAL_FUNDB,
     weeklyWindowPassed,
     requiredConsecutiveDays: REQUIRED_CONSECUTIVE_DAYS,
-    minimumBalance: MIN_WITHDRAWAL_FUNDB
+    minimumBalance: MIN_WITHDRAWAL_FUNDB,
+    maximumWithdrawal: MAX_WITHDRAWAL_FUNDB
   };
 }
 
@@ -105,6 +107,9 @@ function consumeWeeklyWithdrawal({ consecutiveDays = 0, availableBalance = 0, re
   }
   if (!Number.isFinite(amount) || amount < MIN_WITHDRAWAL_FUNDB) {
     return { accepted: false, code: 'WITHDRAWAL_BELOW_MINIMUM', eligibility };
+  }
+  if (amount > MAX_WITHDRAWAL_FUNDB) {
+    return { accepted: false, code: 'WITHDRAWAL_ABOVE_WEEKLY_MAXIMUM', eligibility };
   }
   if (amount > balance) {
     return { accepted: false, code: 'INSUFFICIENT_AVAILABLE_BALANCE', eligibility };
@@ -125,6 +130,7 @@ module.exports = {
   NEXT_SESSION_START_WINDOW_MS,
   REQUIRED_CONSECUTIVE_DAYS,
   MIN_WITHDRAWAL_FUNDB,
+  MAX_WITHDRAWAL_FUNDB,
   getSessionStartDecision,
   completeMainMiningCycle,
   getWithdrawalEligibility,
