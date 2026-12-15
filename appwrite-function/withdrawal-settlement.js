@@ -45,6 +45,9 @@ async function settleWithdrawal({ requestId, outcome, txHash = '', proof = null,
     if (currentStatus !== outcome) fail('WITHDRAWAL_ALREADY_SETTLED', 'This withdrawal has already reached a different terminal state.', 409);
     return { ok: true, idempotent: true, requestId, status: currentStatus };
   }
+  if (outcome === 'CANCELLED' && currentStatus === 'PROCESSING') {
+    fail('CANNOT_CANCEL_SUBMITTED_WITHDRAWAL', 'A submitted transaction cannot be cancelled until its chain outcome is reconciled.', 409);
+  }
   if (!rules.canTransition(currentStatus, outcome)) {
     fail('INVALID_WITHDRAWAL_STATE_TRANSITION', 'This withdrawal cannot move to the requested settlement state.', 409);
   }
