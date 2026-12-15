@@ -110,7 +110,22 @@ jobs:
               raise SystemExit("Read-only FUNDB wallet integration missing: " + ", ".join(missing))
           if "['balance','miningBalance','walletBalance']" in html:
               raise SystemExit("Off-chain mining credits must never populate the on-chain wallet balance.")
-          print("Read-only Rabby wallet UI and off-chain/on-chain balance separation verified.")
+          wallet = Path("fundb-token-wallet.js").read_text(encoding="utf-8")
+          wallet_safety = [
+              "return withPublicRpc('eth_call'",
+              "const requestId = ++rpcRequestId",
+              "payload.id !== requestId",
+              "start + byteLength * 2 > data.length",
+              "if (!tokenVerified)",
+              "walletReadSequence",
+              "valid account address"
+          ]
+          missing_safety = [item for item in wallet_safety if item not in wallet]
+          if missing_safety:
+              raise SystemExit("Read-only wallet safety checks missing: " + ", ".join(missing_safety))
+          if "method: 'eth_call'" in wallet and "selectedProvider.request" in wallet:
+              raise SystemExit("Injected wallet providers must not be used as the source of contract reads.")
+          print("Read-only Rabby wallet UI, public-RPC verification, response validation and balance separation verified.")
           PY
       - name: Install Appwrite function dependencies
         run: npm install --prefix appwrite-function --ignore-scripts --no-audit --no-fund
