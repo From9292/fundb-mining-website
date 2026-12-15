@@ -138,10 +138,16 @@ def main() -> int:
             "Dashboard must continue to display FUNDB $0.00")
     require("FundB Points" not in website,
             "Do not expose a FundB Points label on the dashboard")
-    wallet_marker = '<h2>FundB Wallet · unavailable</h2>'
-    require(wallet_marker in website
-            and "No live deposit address is issued" in website,
-            "Do not present the planned wallet as live or issue a fake deposit address")
+    wallet_start = website.find('<section id="wallet"')
+    require(wallet_start >= 0,
+            "FundB Wallet preview section must remain present")
+    wallet_section = website[wallet_start:website.find("</section>", wallet_start)]
+    require("PREVIEW ONLY" in wallet_section
+            and "No live wallet, deposit address, custody, transfer, swap or withdrawal service is enabled." in wallet_section
+            and "Do not send funds to any address claiming to be your FundB wallet." in wallet_section
+            and "Deposit addresses are not available" in wallet_section
+            and "Transfers are not available" in wallet_section,
+            "Wallet must remain clearly preview-only with no live address or transfer claims")
 
     print("FundB Android static safety checks: PASS")
     print("Scope: manifest permissions, launcher icon, network policy, WebView boundaries, TLS handling, SDK levels, wallet-disabled policy")
