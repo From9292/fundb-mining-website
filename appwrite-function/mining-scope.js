@@ -1,9 +1,8 @@
 'use strict';
 
-// Only the user's explicitly designated FundB staging website may access the
-// shared staging mining namespace. Other Pages previews must fail closed so
-// an old/incorrect preview cannot start, claim, or alter the same account's
-// mining sessions and balance.
+// Keep the existing Appwrite mining rows and balances on the authenticated
+// user ID. Only the user's canonical staging hostname may access them.
+// Never migrate, rename, or recreate existing ledger/session records here.
 const PRODUCTION_ORIGIN = 'https://fundb-mining-website.pages.dev';
 const MINING_STAGING_ORIGIN = 'https://fundb-secure-mining-staging.fundb-mining-website.pages.dev';
 const PRODUCTION_HOST = 'fundb-mining-website.pages.dev';
@@ -11,8 +10,9 @@ const STAGING_PREFIX = 'staging:';
 
 function parseOrigin(origin) {
   try {
-    const parsed = new URL(String(origin || ''));
-    if (parsed.protocol !== 'https:' || parsed.origin !== String(origin || '').trim()) return null;
+    const raw = String(origin || '').trim();
+    const parsed = new URL(raw);
+    if (parsed.protocol !== 'https:' || parsed.origin !== raw) return null;
     return parsed;
   } catch (_) {
     return null;
@@ -29,14 +29,11 @@ function resolveMiningStorageUserId(authenticatedUserId, origin) {
   if (!userId) throw new TypeError('An authenticated Appwrite user ID is required.');
 
   const parsed = parseOrigin(origin);
-  if (!parsed) {
-    const error = new Error('Mining is available only from the approved FundB website.');
-    error.code = 'MINING_ORIGIN_NOT_AUTHORIZED';
-    throw error;
+  if (parsed && (parsed.origin === MINING_STAGING_ORIGIN || parsed.origin === PRODUCTION_ORIGIN)) {
+    // Preserve the existing canonical identity so all previously earned
+    // balance, active session, streak and audit rows remain visible.
+    return userId;
   }
-
-  if (parsed.origin === MINING_STAGING_ORIGIN) return STAGING_PREFIX + userId;
-  if (parsed.origin === PRODUCTION_ORIGIN) return userId;
 
   const error = new Error('Mining is unavailable on this FundB preview address.');
   error.code = 'MINING_ORIGIN_NOT_AUTHORIZED';
