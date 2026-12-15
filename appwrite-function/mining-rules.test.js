@@ -108,7 +108,6 @@ test('starting after the next-session deadline resets the streak before the next
   assert.equal(result.streakReset, true);
 });
 
-
 test('future-dated last claim fails closed when starting a new session', () => {
   const result = rules.getSessionStartDecision({
     consecutiveDays: 4,
@@ -152,7 +151,6 @@ test('future-dated withdrawal timestamp fails closed', () => {
   assert.equal(result.eligible, false);
 });
 
-
 test('claim rejects a future-dated previous claim even if the session duration elapsed', () => {
   const result = rules.completeMainMiningCycle({
     consecutiveDays: 3,
@@ -175,4 +173,43 @@ test('a mining cycle becomes claimable at exactly 24 hours, not earlier', () => 
   });
   assert.equal(early.accepted, false);
   assert.equal(exact.accepted, true);
+});
+
+test('the policy exposes the exact seven-day cooldown and 21-to-105 withdrawal range', () => {
+  assert.equal(rules.MIN_WITHDRAWAL_FUNDB, 21);
+  assert.equal(rules.MAX_WITHDRAWAL_FUNDB, 105);
+  assert.equal(rules.WITHDRAWAL_COOLDOWN_MS, 168 * HOUR);
+  const eligibility = rules.getWithdrawalEligibility({ consecutiveDays: 7, availableBalance: 105 });
+  assert.equal(eligibility.minimumBalance, 21);
+  assert.equal(eligibility.maximumWithdrawal, 105);
+});
+
+test('withdrawal accepts exactly the 105 tFUNDB maximum and preserves six-decimal accounting', () => {
+  const result = rules.consumeWeeklyWithdrawal({
+    consecutiveDays: 7,
+    availableBalance: 105,
+    requestedAmount: 105.000000
+  });
+  assert.equal(result.accepted, true);
+  assert.equal(result.nextAvailableBalance, 0);
+});
+
+test('withdrawal rejects amounts above the 105 tFUNDB maximum even with a larger balance', () => {
+  const result = rules.consumeWeeklyWithdrawal({
+    consecutiveDays: 7,
+    availableBalance: 500,
+    requestedAmount: 105.000001
+  });
+  assert.equal(result.accepted, false);
+  assert.equal(result.code, 'WITHDRAWAL_ABOVE_MAXIMUM');
+});
+
+test('withdrawal rejects amounts with more than six decimal places', () => {
+  const result = rules.consumeWeeklyWithdrawal({
+    consecutiveDays: 7,
+    availableBalance: 30,
+    requestedAmount: 21.0000001
+  });
+  assert.equal(result.accepted, false);
+  assert.equal(result.code, 'WITHDRAWAL_PRECISION_EXCEEDED');
 });
