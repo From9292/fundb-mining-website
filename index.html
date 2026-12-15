@@ -966,8 +966,8 @@ const syncCloudProfile = async (referralCodeOverride = '') => {
       throw new Error((result.message || `Profile request failed (${execution.responseStatusCode || 'no response'}).`) + diagnosticText);
     }
     const pointsDisplay = 'FUNDB $0.00'; // Preview balance display is fixed at zero; stored participation records remain unchanged.
+    // This profile-only preview label must never overwrite the authenticated mining ledger display.
     byId('cloudPoints').textContent = pointsDisplay;
-    ['balance','miningBalance','walletBalance'].forEach(id => { const el = byId(id); if (el) el.textContent = pointsDisplay; });
     byId('cloudReferral').textContent = result.profile.referralCode || 'Not assigned';
     byId('refCode').textContent = result.profile.referralCode || 'Not assigned';
     byId('copyBtn').disabled = !result.profile.referralCode;
