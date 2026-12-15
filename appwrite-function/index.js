@@ -340,7 +340,7 @@ module.exports = async ({ req, res, log, error }) => {
           action: requestBody.action,
           // Keep staging mining rows separate inside the existing shared database.
           // The verified Appwrite identity remains user.$id; only the storage namespace changes.
-          userId: resolveMiningStorageUserId(user.$id, origin),
+          userId: resolveMiningStorageUserId(user.$id, origin, requestBody.clientOrigin),
           request: appwriteRequest,
           databaseId: DATABASE_ID,
           headers: { 'X-Appwrite-Project': PROJECT_ID, 'X-Appwrite-Key': functionKey },
@@ -384,7 +384,7 @@ module.exports = async ({ req, res, log, error }) => {
         const withdrawalResult = await handleWithdrawalAction({
           action: requestBody.action,
           // Use the same authenticated staging-only storage namespace as mining.
-          userId: resolveMiningStorageUserId(user.$id, origin),
+          userId: resolveMiningStorageUserId(user.$id, origin, requestBody.clientOrigin),
           body: requestBody,
           request: appwriteRequest,
           databaseId: DATABASE_ID,
