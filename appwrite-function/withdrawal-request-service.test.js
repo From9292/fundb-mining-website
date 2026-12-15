@@ -12,6 +12,7 @@ function makeStore(overrides = {}) {
       balanceMigrationStatus: 'VERIFIED',
       reservedWithdrawalUnits: '0',
       consecutiveDays: 7,
+      lastClaimAt: '2026-12-15T08:00:00.000Z',
       lastWeeklyWithdrawalAt: null,
       externalBscAddress: '0x1111111111111111111111111111111111111111',
       activeWithdrawalRequestId: null
@@ -64,7 +65,8 @@ function makeStore(overrides = {}) {
 const baseInput = {
   authenticatedUserId: 'user-1',
   amount: '21',
-  idempotencyKey: 'fundb-client-request-0001'
+  idempotencyKey: 'fundb-client-request-0001',
+  now: '2026-12-15T09:00:00.000Z'
 };
 
 test('creates one exact-unit request and reserves both user and treasury balances', async () => {
@@ -175,4 +177,12 @@ test('rejects an exact-unit balance until its migration status is verified', asy
     createWithdrawalRequest({ store, ...baseInput }),
     { code: 'EXACT_BALANCE_NOT_VERIFIED' }
   );
+});
+
+test('rejects a stale seven-day counter when the latest main-mining claim is outside its continuation window', async () => {
+  const store = makeStore();
+  store.state.ledger.lastClaimAt = '2026-12-13T08:00:00.000Z';
+  await assert.rejects(createWithdrawalRequest({ store, ...baseInput }), { code: 'MINING_STREAK_STALE' });
+  assert.equal(store.state.ledger.reservedWithdrawalUnits, '0');
+  assert.equal(store.state.audits.length, 0);
 });
