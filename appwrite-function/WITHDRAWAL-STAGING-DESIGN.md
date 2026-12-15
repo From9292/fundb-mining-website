@@ -67,3 +67,32 @@ The previous policy test run passed. The new request-service tests validate the 
 
 ## Activation gate
 No Appwrite schema changes, Appwrite deployment, signer connection, token transfer or production branch change is authorized by this staging package. Keep the feature disabled until Appwrite transaction conflict tests, mining claim integration, migration, signer, sponsor reserve, reconciliation and end-to-end testnet gates pass.
+
+
+## Appwrite additive migration actually applied (2026-12-15)
+Project: existing `fundB` project, existing `fundB_database`. No duplicate database or project was created.
+
+Created:
+- `fundb_withdrawal_treasury` with row-level security enabled, no table permissions, one unique `controlKey` index and one control row. The row is explicitly `featureEnabled=false`; allocation, paid, reserved, daily cap and weekly cap are all zero.
+- Unique `idempotencyKey` index on `withdrawal_requests`.
+- `userId + statusCode` lookup index on `withdrawal_requests`.
+- `withdrawalRequestId` lookup index on `mining_audit_log`.
+
+Added nullable/defaulted fields only:
+- `fundBusers_ledger`: `balanceUnits`, `reservedWithdrawalUnits`, `activeWithdrawalRequestId`, `balanceMigrationStatus`.
+- `withdrawal_requests`: `amountUnits`, `idempotencyKey`, `chainId`, `tokenContract`, `statusCode`, `updatedAt`, `failureCode`, `processingLeaseId`, `broadcastAt`, `confirmedAt`.
+- `mining_audit_log`: `withdrawalRequestId`, `amountUnits`, `eventDetails`.
+
+The legacy `status` column remains unchanged at 20 characters; use the new `statusCode` for extended lifecycle states. Existing table IDs, old columns, existing indexes, and all prior row values were preserved.
+
+At migration time, the existing ledger contained one row and its legacy `testnetBalance` was exactly numeric zero. That one row was backfilled only in the newly added fields as `balanceUnits="0"`, `reservedWithdrawalUnits="0"`, `balanceMigrationStatus="VERIFIED"`. The old `testnetBalance` value was not modified. This does not certify any future or newly created ledger row; those must remain `UNVERIFIED` until the mining claim pipeline writes exact units.
+
+Post-migration verification confirmed all new columns and indexes are available, all relevant tables have no user-level table permissions, and the treasury row has no row permissions. The treasury feature flag and all payout limits remain zero/disabled.
+
+## Remaining activation blockers
+- Update the existing mining claim/session code so every balance credit and debit updates `balanceUnits` atomically; new ledger rows must initialize migration state as unverified until this path is deployed.
+- Change the request service and payout lifecycle to keep the short legacy `status` field compatible while writing all extended states to `statusCode`.
+- Run live Appwrite transaction contention tests against this exact project and table schema.
+- Build and secure the sponsor signer, queue worker, lease recovery, receipt confirmation, nonce reconciliation and gas/token reserve checks.
+- Review Appwrite function permissions, API-key scopes, secret configuration and security alerts; rotate any credentials previously exposed in source or logs.
+- Only after all of the above, perform a controlled testnet end-to-end test. Production remains untouched.
