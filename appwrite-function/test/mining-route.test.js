@@ -145,6 +145,44 @@ test('authenticated miningStatus reaches the handler in the preview-only storage
   assert.equal(store.calls.some(call => call.path.includes('/transactions')), false);
 });
 
+test('withdrawalStatus is server-authoritative and read-only while distributor configuration is absent', async () => {
+  const store = makeStore({
+    ledgers: [{
+      $id: 'ledger-row',
+      userId: 'staging:route-test-user',
+      testnetBalance: 25,
+      consecutiveDays: 7,
+      lastWeeklyWithdrawalAt: null
+    }]
+  });
+  const response = await invoke('withdrawalStatus');
+  assert.equal(response.statusCode, 200);
+  assert.equal(response.payload.ok, true);
+  assert.equal(response.payload.eligible, true);
+  assert.equal(response.payload.withdrawalEnabled, false);
+  assert.equal(response.payload.distributorConfigured, false);
+  assert.equal(response.payload.minimumAmount, 21);
+  assert.equal(response.payload.maximumAmount, 105);
+  assert.equal(store.calls.some(call => call.path.includes('/transactions')), false);
+});
+
+test('withdrawalStatus rejects users without the seven-day main-mining streak', async () => {
+  const store = makeStore({
+    ledgers: [{
+      $id: 'ledger-row',
+      userId: 'staging:route-test-user',
+      testnetBalance: 500,
+      consecutiveDays: 6
+    }]
+  });
+  const response = await invoke('withdrawalStatus');
+  assert.equal(response.statusCode, 200);
+  assert.equal(response.payload.eligible, false);
+  assert.equal(response.payload.reason, 'SEVEN_DAY_MINING_STREAK_REQUIRED');
+  assert.equal(response.payload.withdrawalEnabled, false);
+  assert.equal(store.calls.some(call => call.path.includes('/transactions')), false);
+});
+
 test('authenticated miningStart creates a server-timed session and ledger in one transaction', async () => {
   const store = makeStore();
   const response = await invoke('miningStart');
