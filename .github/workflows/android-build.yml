@@ -62,10 +62,17 @@ jobs:
         env:
           ANDROID_I_WANT_MY_TCG: "yes"
         with:
-          api-level: 35
-          target: google_apis
+          # The GitHub-hosted Linux runner has no KVM. Use the lean
+          # Android Test Device image to reduce software-emulator boot cost.
+          api-level: 30
+          target: google_atd
           arch: x86_64
           profile: pixel_2
+          cores: 4
+          ram-size: 3072M
+          emulator-boot-timeout: 1200
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          disable-animations: true
           script: cd android && gradle --no-daemon connectedDebugAndroidTest
       - name: Upload preview APK
         uses: actions/upload-artifact@v4
