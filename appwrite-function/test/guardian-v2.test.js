@@ -158,6 +158,14 @@ test('rejects untrusted origins before contacting Appwrite', async () => {
   assert.equal(res.payload.code, 'ORIGIN_NOT_ALLOWED');
   assert.equal(calls.length, 0);
 });
+test('allows the canonical secure staging origin and returns its exact CORS origin', async () => {
+  mockAccountRequest();
+  const origin = 'https://fundb-secure-mining-staging.fundb-mining-website.pages.dev';
+  const res = await invoke({ action: 'guardianSentenceWord' }, { origin });
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.payload.ok, true);
+  assert.equal(res.headers['Access-Control-Allow-Origin'], origin);
+});
 test('requires an authenticated existing FundB session', async () => {
   const calls = mockAccountRequest();
   const res = await invoke({ action: 'guardianSentenceWord' }, { auth: false });
