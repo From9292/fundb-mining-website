@@ -334,7 +334,7 @@ async function handleMiningAction({ action, userId, request, databaseId, headers
     const exactBalanceVerified = ledger.balanceMigrationStatus === 'VERIFIED';
     let exactBalanceUpdate = {};
     if (exactBalanceVerified) {
-      if (typeof ledger.balanceUnits !== 'string' || !/^(?:0|[1-9]\\d*)$/.test(ledger.balanceUnits)) {
+      if (typeof ledger.balanceUnits !== 'string' || !/^(?:0|[1-9]\d*)$/.test(ledger.balanceUnits)) {
         fail('EXACT_MINING_BALANCE_INVALID', 'The exact FUNDB balance is not valid; this claim was not applied.', 409);
       }
       exactBalanceUpdate = { balanceUnits: (BigInt(ledger.balanceUnits) + exactRewardUnits).toString() };
