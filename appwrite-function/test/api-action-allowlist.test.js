@@ -98,6 +98,24 @@ test('rejects an untrusted browser origin before authenticating or accessing App
   assert.equal(calls.length, 0);
 });
 
+test('allows only the designated canonical mining site and rejects the accidental hash preview', async () => {
+  for (const origin of [
+    'https://87642894.fundb-mining-website.pages.dev',
+    'https://random-preview.fundb-mining-website.pages.dev'
+  ]) {
+    const calls = installAccountMock();
+    const res = await invoke({ action: 'miningStatus' }, origin);
+    assert.equal(res.statusCode, 403);
+    assert.equal(calls.length, 0);
+  }
+
+  const calls = installAccountMock();
+  const res = await invoke({ action: 'transactionHistory' },
+    'https://fundb-secure-mining-staging.fundb-mining-website.pages.dev');
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(calls.map(call => call.path), ['/v1/account']);
+});
+
 test.after(() => {
   https.request = originalRequest;
   for (const name of envNames) {
