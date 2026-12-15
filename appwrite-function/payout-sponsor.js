@@ -76,4 +76,74 @@ async function inspectSponsor({ rpcUrl, walletAddress, rpc = rpcRequest }) {
   };
 }
 
-module.exports = { rpcRequest, inspectSponsor, addressWord };
+
+const TRANSFER_TOPIC = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
+
+async function verifyTransferReceipt({ rpcUrl, transactionHash, sponsorWallet, destinationAddress, amountRaw,
+  minimumConfirmations = 12, rpc = rpcRequest }) {
+  if (!/^0x[a-fA-F0-9]{64}$/.test(String(transactionHash || ''))) {
+    return { verified: false, pending: false, reason: 'INVALID_TRANSACTION_HASH' };
+  }
+  const sponsor = rules.normalizeAddress(sponsorWallet);
+  const destination = rules.normalizeAddress(destinationAddress);
+  const expectedAmount = BigInt(amountRaw);
+  if (expectedAmount <= 0n || !Number.isInteger(minimumConfirmations) || minimumConfirmations < 1) {
+    return { verified: false, pending: false, reason: 'INVALID_EXPECTED_TRANSFER' };
+  }
+  const [chainHex, transaction, receipt, latestHex] = await Promise.all([
+    rpc(rpcUrl, 'eth_chainId', []),
+    rpc(rpcUrl, 'eth_getTransactionByHash', [transactionHash]),
+    rpc(rpcUrl, 'eth_getTransactionReceipt', [transactionHash]),
+    rpc(rpcUrl, 'eth_blockNumber', [])
+  ]);
+  if (Number(BigInt(chainHex)) !== rules.CHAIN_ID) {
+    return { verified: false, pending: false, reason: 'WRONG_CHAIN' };
+  }
+  if (!receipt || !transaction) return { verified: false, pending: true, reason: 'TRANSACTION_NOT_MINED' };
+  if (String(transaction.hash || '').toLowerCase() !== transactionHash.toLowerCase() ||
+      String(transaction.from || '').toLowerCase() !== sponsor.toLowerCase() ||
+      String(transaction.to || '').toLowerCase() !== rules.CONTRACT_ADDRESS.toLowerCase()) {
+    return { verified: false, pending: false, reason: 'TRANSACTION_SENDER_OR_CONTRACT_MISMATCH' };
+  }
+  const input = String(transaction.input || transaction.data || '').toLowerCase();
+  const expectedCall = '0xa9059cbb' + addressWord(destination) + expectedAmount.toString(16).padStart(64, '0');
+  if (input !== expectedCall) {
+    return { verified: false, pending: false, reason: 'TRANSFER_CALL_MISMATCH' };
+  }
+  if (String(receipt.transactionHash || '').toLowerCase() !== transactionHash.toLowerCase()) {
+    return { verified: false, pending: false, reason: 'RECEIPT_HASH_MISMATCH' };
+  }
+  if (String(receipt.status || '').toLowerCase() === '0x0') {
+    return { verified: false, failed: true, pending: false, receiptFailed: true,
+      transactionHash, chainId: rules.CHAIN_ID, tokenContract: rules.CONTRACT_ADDRESS };
+  }
+  if (String(receipt.status || '').toLowerCase() !== '0x1') {
+    return { verified: false, pending: true, reason: 'RECEIPT_STATUS_UNAVAILABLE' };
+  }
+  const receiptBlock = BigInt(receipt.blockNumber);
+  const latestBlock = BigInt(latestHex);
+  const confirmations = latestBlock >= receiptBlock ? Number(latestBlock - receiptBlock + 1n) : 0;
+  if (confirmations < minimumConfirmations) {
+    return { verified: false, pending: true, reason: 'CONFIRMATIONS_PENDING', confirmations };
+  }
+  const expectedFromTopic = '0x' + addressWord(sponsor);
+  const expectedToTopic = '0x' + addressWord(destination);
+  const matchingTransfer = (receipt.logs || []).some(log =>
+    String(log.address || '').toLowerCase() === rules.CONTRACT_ADDRESS.toLowerCase() &&
+    Array.isArray(log.topics) && log.topics.length >= 3 &&
+    String(log.topics[0]).toLowerCase() === TRANSFER_TOPIC &&
+    String(log.topics[1]).toLowerCase() === expectedFromTopic &&
+    String(log.topics[2]).toLowerCase() === expectedToTopic &&
+    BigInt(log.data || '0x0') === expectedAmount
+  );
+  if (!matchingTransfer) {
+    return { verified: false, pending: false, reason: 'TRANSFER_EVENT_MISMATCH' };
+  }
+  return {
+    verified: true, pending: false, transactionHash, chainId: rules.CHAIN_ID,
+    tokenContract: rules.CONTRACT_ADDRESS, destinationAddress: destination,
+    amountRaw: expectedAmount.toString(), confirmations
+  };
+}
+
+module.exports = { rpcRequest, inspectSponsor, addressWord, verifyTransferReceipt };
