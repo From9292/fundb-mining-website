@@ -5,7 +5,7 @@ const w = require('./withdrawal-rules');
 
 const now = new Date('2026-12-15T09:00:00.000Z');
 const weekAgo = new Date(now.getTime() - w.WEEK_MS).toISOString();
-const eligible = { requestedAmount:'21', ledgerBalance:'1000', consecutiveDays:7, now };
+const eligible = { requestedAmount:'21', ledgerBalance:'1000', consecutiveDays:7, lastClaimAt:new Date(now.getTime()-60*60*1000).toISOString(), now };
 
 test('converts exact 18-decimal token units without floating point', () => {
   assert.equal(w.parseUnits('21.000000000000000001').toString(), '21000000000000000001');
@@ -83,4 +83,10 @@ test('token reserve must cover the payout amount', () => {
     paidTokenUnits:'0', reservedTokenUnits:'0', dailyRemainingUnits:'100000000000000000000',
     weeklyRemainingUnits:'100000000000000000000' });
   assert.equal(result.reason, 'SPONSOR_TOKEN_RESERVE_LOW');
+});
+
+test('requires a fresh main-mining claim within the 24-hour continuation window', () => {
+  assert.equal(w.evaluateRequest({...eligible, lastClaimAt:null}).code, 'MINING_STREAK_STALE');
+  assert.equal(w.evaluateRequest({...eligible, lastClaimAt:new Date(now.getTime()-w.WEEK_MS).toISOString()}).code, 'MINING_STREAK_STALE');
+  assert.equal(w.evaluateRequest({...eligible, lastClaimAt:new Date(now.getTime()+1).toISOString()}).code, 'MINING_STREAK_STALE');
 });
