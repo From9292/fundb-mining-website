@@ -1,31 +1,56 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { isPreviewOrigin, resolveMiningStorageUserId } = require('./mining-scope');
+const {
+  isPreviewOrigin,
+  MINING_STAGING_ORIGIN,
+  PRODUCTION_ORIGIN,
+  resolveMiningStorageUserId
+} = require('./mining-scope');
 
-test('stable staging branch origin receives a separate storage identity', () => {
-  const origin = 'https://fundb-secure-mining-staging.fundb-mining-website.pages.dev';
-  assert.equal(isPreviewOrigin(origin), true);
-  assert.equal(resolveMiningStorageUserId('user-123', origin), 'staging:user-123');
+test('the designated FundB secure-mining staging origin uses the existing staging identity', () => {
+  assert.equal(isPreviewOrigin(MINING_STAGING_ORIGIN), true);
+  assert.equal(resolveMiningStorageUserId('user-123', MINING_STAGING_ORIGIN), 'staging:user-123');
 });
 
-test('immutable Cloudflare preview deployments are also isolated', () => {
-  const origin = 'https://d6d9949d.fundb-mining-website.pages.dev';
-  assert.equal(isPreviewOrigin(origin), true);
-  assert.equal(resolveMiningStorageUserId('user-123', origin), 'staging:user-123');
+test('the production root origin retains the existing authenticated identity', () => {
+  assert.equal(isPreviewOrigin(PRODUCTION_ORIGIN), false);
+  assert.equal(resolveMiningStorageUserId('user-123', PRODUCTION_ORIGIN), 'user-123');
 });
 
-test('production root hostname retains the original authenticated identity', () => {
-  const origin = 'https://fundb-mining-website.pages.dev';
-  assert.equal(isPreviewOrigin(origin), false);
-  assert.equal(resolveMiningStorageUserId('user-123', origin), 'user-123');
+test('the previously supplied incorrect hash preview is denied', () => {
+  assert.throws(
+    () => resolveMiningStorageUserId('user-123', 'https://87642894.fundb-mining-website.pages.dev'),
+    error => error.code === 'MINING_ORIGIN_NOT_AUTHORIZED'
+  );
 });
 
-test('unrelated and missing origins never select the staging namespace', () => {
-  assert.equal(resolveMiningStorageUserId('user-123', ''), 'user-123');
-  assert.equal(resolveMiningStorageUserId('user-123', 'https://other.example'), 'user-123');
+test('other branch previews and immutable previews are denied', () => {
+  for (const origin of [
+    'https://fundb-production-hardening.fundb-mining-website.pages.dev',
+    'https://d6d9949d.fundb-mining-website.pages.dev',
+    'https://some-other-branch.fundb-mining-website.pages.dev'
+  ]) {
+    assert.equal(isPreviewOrigin(origin), true);
+    assert.throws(
+      () => resolveMiningStorageUserId('user-123', origin),
+      error => error.code === 'MINING_ORIGIN_NOT_AUTHORIZED'
+    );
+  }
+});
+
+test('missing, malformed, non-HTTPS and unrelated origins fail closed', () => {
+  for (const origin of ['', 'not-a-url', 'http://fundb-secure-mining-staging.fundb-mining-website.pages.dev', 'https://other.example']) {
+    assert.throws(
+      () => resolveMiningStorageUserId('user-123', origin),
+      error => error.code === 'MINING_ORIGIN_NOT_AUTHORIZED'
+    );
+  }
 });
 
 test('missing authenticated identity fails closed', () => {
-  assert.throws(() => resolveMiningStorageUserId('', 'https://fundb-secure-mining-staging.fundb-mining-website.pages.dev'), /authenticated Appwrite user ID/);
+  assert.throws(
+    () => resolveMiningStorageUserId('', MINING_STAGING_ORIGIN),
+    /authenticated Appwrite user ID/
+  );
 });
