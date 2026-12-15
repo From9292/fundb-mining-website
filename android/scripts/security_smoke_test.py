@@ -88,6 +88,25 @@ def main() -> int:
             "The configured app origin must use HTTPS")
     require("fundb_native_wallet" in source and "WalletActivity::class.java" in source,
             "Native wallet route must be handled internally by the Android host")
+    vault_path = ROOT / "app/src/main/java/com/fundb/mining/EncryptedSeedVault.kt"
+    require(vault_path.is_file(),
+            "Native Android Keystore wallet vault foundation must exist")
+    vault = vault_path.read_text(encoding="utf-8")
+    for required in ("AndroidKeyStore", "AES/GCM/NoPadding",
+                     "KeyGenParameterSpec", "setRandomizedEncryptionRequired(true)",
+                     "GCMParameterSpec", "AtomicFile", "noBackupDirectory",
+                     "updateAAD", "fun delete()", "envelope.fill(0)",
+                     "encrypted.fill(0)"):
+        require(required in vault,
+                f"Encrypted wallet vault is missing required safeguard: {required}")
+    for forbidden in ("Log.d(", "Log.i(", "Log.e(", "SharedPreferences",
+                      "addJavascriptInterface", "https://", "http://"):
+        require(forbidden not in vault,
+                f"Wallet secret vault must not log, use browser storage, or access network: {forbidden}")
+    require("Mnemonic(" not in vault and "HDWallet(" not in vault
+            and "eth_sendRawTransaction" not in vault,
+            "Encrypted storage foundation must not create wallets or broadcast transactions")
+
     wallet_activity_path = ROOT / "app/src/main/java/com/fundb/mining/WalletActivity.kt"
     require(wallet_activity_path.is_file(),
             "Native wallet readiness screen must be included in the Android app")
