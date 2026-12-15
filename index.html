@@ -560,13 +560,45 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
 
 
 <section id="wallet" hidden>
-<div class="page-hero wallet-hero"><div class="hero-copy"><span class="eyebrow">FUNDB WALLET</span><h1>Your assets, with clarity.</h1><p>A secure wallet experience is part of the roadmap.</p></div><div class="hero-mark" aria-hidden="true">◇</div></div>
-<div class="card"><span class="pill">PREVIEW ONLY</span><h2>Wallet overview</h2><div class="balance" id="walletBalance">FUNDB $0.00</div><p class="muted">No live wallet, deposit address, custody, transfer, swap or withdrawal service is enabled. Do not send funds to any address claiming to be your FundB wallet.</p></div>
-<div class="card"><h2>Wallet features</h2><div class="feature-list">
-<div class="feature-row"><span class="feature-icon">↓</span><span><b>Receive</b><small>Deposit addresses are not available</small></span><span class="pill">COMING SOON</span></div>
-<div class="feature-row"><span class="feature-icon">↑</span><span><b>Send</b><small>Transfers are not available</small></span><span class="pill">COMING SOON</span></div>
-<div class="feature-row"><span class="feature-icon">↔</span><span><b>Activity</b><small>Live transaction history is not connected</small></span><span class="pill">COMING SOON</span></div>
-</div><p id="transactionHistoryStatus" class="muted">Transaction history is not available in this preview.</p><div id="transactionHistoryList" class="muted"></div><button class="secondary full" id="viewTransactionsBtn" type="button">Refresh transaction history</button></div>
+<div class="page-hero wallet-hero"><div class="hero-copy"><span class="eyebrow">FUNDB WALLET</span><h1>Your assets, with clarity.</h1><p>Connect your Rabby wallet for read-only BNB Smart Chain testnet checks.</p></div><div class="hero-mark" aria-hidden="true">◇</div></div>
+<div class="card"><span class="pill">TESTNET · READ-ONLY</span><h2>Wallet overview</h2><div class="balance" id="walletBalance">FUNDB $0.00</div><p class="muted">This is not a cash valuation or your connected wallet balance. FundB account rewards and on-chain token balances are separate. Never enter a recovery phrase or private key into FundB.</p></div>
+<div class="card" id="fundbTokenReadPanel">
+<h2>Official FUNDB testnet token</h2>
+<p class="muted">BNB Smart Chain Testnet · Chain ID 97 · 18 decimals</p>
+<p><strong>Contract:</strong> <code>0x6903A593920F9aA15D0673048A4D4eb40c5eE827</code></p>
+<p><strong>Designated holder:</strong> <code>0xeccfc01cbf7dcbfad98f87485361f70c8080e833</code></p>
+<p><a href="https://testnet.bscscan.com/address/0x6903A593920F9aA15D0673048A4D4eb40c5eE827" target="_blank" rel="noopener noreferrer">View selected contract on BscScan Testnet</a></p>
+<p id="fundbTokenReadStatus" class="muted" role="status" aria-live="polite">Checking the selected contract with public read-only blockchain calls…</p>
+<div class="grid">
+<div class="stat"><span class="eyebrow">Token name</span><strong id="fundbTokenName">—</strong></div>
+<div class="stat"><span class="eyebrow">Symbol</span><strong id="fundbTokenSymbol">—</strong></div>
+<div class="stat"><span class="eyebrow">Decimals</span><strong id="fundbTokenDecimals">—</strong></div>
+<div class="stat"><span class="eyebrow">Total supply</span><strong id="fundbTokenSupply">—</strong></div>
+<div class="stat"><span class="eyebrow">Designated holder balance</span><strong id="fundbHolderBalance">—</strong></div>
+<div class="stat"><span class="eyebrow">Contract bytecode</span><strong id="fundbTokenCode">Not checked</strong></div>
+</div>
+<div class="two">
+<button class="secondary" id="connectRabbyBtn" type="button">Connect Rabby · read-only</button>
+<button class="secondary" id="refreshFundbTokenBtn" type="button">Refresh token data</button>
+</div>
+<button class="secondary full" id="addFundbTokenBtn" type="button">Add FUNDB to Rabby</button>
+<p class="muted">Adding the token only updates Rabby's displayed asset list. It does not transfer tokens, approve spending, sign a transaction or require gas.</p>
+<p id="fundbRabbyStatus" class="muted" role="status" aria-live="polite">Rabby is not connected. Public token checks can run without connecting.</p>
+<p><strong>Connected account:</strong> <span id="fundbConnectedAccount">Not connected</span></p>
+<p><strong>Designated holder match:</strong> <span id="fundbHolderMatch">Not checked</span></p>
+<p><strong>Connected account FUNDB balance:</strong> <span id="fundbConnectedBalance">Not available</span></p>
+<p class="muted">Connection is read-only. FundB does not receive your recovery phrase or private key and does not request signatures or approvals.</p>
+</div>
+<div class="card"><h2>Wallet activity & transfers</h2>
+<div class="feature-list">
+<div class="feature-row"><span class="feature-icon">↓</span><span><b>Receive</b><small>No FundB in-app deposit address is issued</small></span><span class="pill">DISABLED</span></div>
+<div class="feature-row"><span class="feature-icon">↑</span><span><b>Send / transfer</b><small>On-device transaction signing is not implemented</small></span><span class="pill">DISABLED</span></div>
+<div class="feature-row"><span class="feature-icon">↔</span><span><b>Withdraw</b><small>Secure payout worker and signer are not live</small></span><span class="pill">DISABLED</span></div>
+</div>
+<p class="muted">Do not send funds to a supposed FundB deposit address. The read-only Rabby connection is not a FundB custody wallet and does not activate transfers or withdrawals.</p>
+<p id="transactionHistoryStatus" class="muted">Transaction history is not available in this preview.</p><div id="transactionHistoryList" class="muted" aria-live="polite"></div>
+<button class="secondary full" id="viewTransactionsBtn" type="button">Refresh transaction history</button>
+</div>
 </section>
 
 <section id="tasks" hidden>
