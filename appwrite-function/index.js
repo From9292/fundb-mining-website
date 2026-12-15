@@ -207,7 +207,8 @@ module.exports = async ({ req, res, log, error }) => {
       'deviceRegister',
       'miningStart',
       'miningStatus',
-      'miningClaim'
+      'miningClaim',
+      'withdrawalStatus'
     ]);
     if (requestBody.action !== undefined &&
         (typeof requestBody.action !== 'string' || !allowedActions.has(requestBody.action))) {
@@ -217,7 +218,7 @@ module.exports = async ({ req, res, log, error }) => {
         message: 'This FundB action is not available.'
       }, origin);
     }
-    if (['miningStart', 'miningStatus', 'miningClaim'].includes(requestBody.action)) {
+    if (['miningStart', 'miningStatus', 'miningClaim', 'withdrawalStatus'].includes(requestBody.action)) {
       try {
         const miningResult = await handleMiningAction({
           action: requestBody.action,
