@@ -1,81 +1,69 @@
 # FundB gas-sponsored withdrawal staging design
 
 ## Safety boundary
+This branch is isolated from production. It contains policy and request orchestration code only. It does not call Appwrite, read a wallet, sign, broadcast, deploy, or transfer. No endpoint is registered and no payout is enabled.
 
-This branch is isolated from production. This package is policy-only: it does not call Appwrite, read a wallet, sign, broadcast, deploy, or transfer tokens. Do not connect it to a live payout route until the migration and concurrency controls below are implemented and tested.
-
-Approved token identity (hard-coded as a confirmation guard, not a signer):
+Approved token identity:
 - Network: BNB Smart Chain Testnet, chain ID 97
 - Contract: `0x6903A593920F9aA15D0673048A4D4eb40c5eE827`
 - Decimals: 18
-- Holder: `0xeccfc01cbf7dcbfad98f87485361f70c8080e833`
+- Initial holder: `0xeccfc01cbf7dcbfad98f87485361f70c8080e833`
 
-## Exact arithmetic
+## Appwrite database inspection
+Read-only inspection of the existing `fundB_database` confirms these existing tables:
+- `fundBusers_ledger` (table ID), currently with `testnetBalance` as a double and a unique `userId` index;
+- `withdrawal_requests`, currently with `amount` as a double, `status` string size 20, and no idempotency index;
+- `mining_audit_log`, currently with `amount` as a double;
+- `mining_session_locks`, used by mining session code and must not be repurposed for withdrawals.
 
-All new withdrawal amounts and reservations must be represented as integer 18-decimal base units, serialized as decimal strings. Never use JavaScript floating-point arithmetic for token transfer amounts. Existing `testnetBalance` is a legacy double; a migration must validate and convert it exactly before enabling withdrawals. Until then the withdrawal route must remain disabled.
+No Appwrite schema changes were made.
 
-## Required atomic request transaction
+## Transaction/concurrency finding
+Appwrite's current TablesDB transaction documentation states that staged row operations commit atomically, staged operations see earlier staged changes, and commit fails with a conflict if an affected row changed outside the transaction. See https://appwrite.io/docs/products/databases/tablesdb/transactions.
 
-A production-quality request path must, in one Appwrite TablesDB transaction:
-1. reserve the user's available ledger amount (without deducting the earned balance);
-2. create one withdrawal request using a deterministic, unique idempotency key;
-3. create its audit event;
-4. reserve the corresponding global payout allocation and daily/weekly budget.
+This is a useful optimistic-concurrency primitive, but the final adapter must still be integration-tested for the exact read/stage/commit sequence. Every withdrawal request must transactionally update both the user's ledger row and one global treasury-control row. This makes concurrent requests contend on shared state. All balance-changing mining claim code must also update the exact-unit ledger row transactionally; otherwise the withdrawal reservation could race with claims.
 
-The current schema does not contain all required columns or a treasury control row. A read-then-write sequence without a concurrency primitive is NOT safe: simultaneous requests can overspend a balance or global reserve. Implement a database-backed serialization/locking strategy with lease ownership, expiry and crash recovery, and prove it under concurrent tests before enabling requests. Do not assume that a transaction by itself provides conditional compare-and-swap semantics.
+The request service requires a store adapter exposing `runSerializable(callback)`. It is deliberately not connected to the Appwrite REST API yet. The adapter must:
+1. begin a TablesDB transaction;
+2. read the ledger, idempotency request, active request and treasury row in the transaction's consistent view;
+3. stage ledger reservation, treasury reservation/capacity, request creation and audit creation in that same transaction;
+4. commit atomically;
+5. surface commit conflicts without retrying a potentially ambiguous write;
+6. roll back on any staging error.
 
-## Payout worker
+Do not implement this as independent reads and ordinary writes. If transaction-bound reads do not provide the required conflict behavior, use a database primitive that does; do not weaken the guard.
 
-The worker must use a dedicated, separately funded payout wallet and an external KMS/HSM/managed signer. It must:
-- validate the approved chain and contract on every run;
-- reconcile wallet token balance and native gas balance;
-- reserve token allocation, daily limit, weekly limit and minimum gas buffer;
-- pause in PENDING_SPONSOR_FUNDS when either reserve is insufficient;
-- persist a unique processing lease before broadcasting;
-- persist the transaction hash before waiting for receipt;
-- reconcile ambiguous timeouts by looking up the known hash and wallet nonce before any retry;
-- never broadcast a second transfer merely because a response timed out;
-- mark CONFIRMED and release/finalize ledger reservations only after a successful receipt;
-- release reservations only after a definitive failure or authorized cancellation, never on an ambiguous broadcast result.
+## Request service added on this branch
+`withdrawal-request-service.js`:
+- accepts only the authenticated user ID supplied by the server after Appwrite JWT verification;
+- requires the destination to match the wallet already registered in the user's ledger;
+- requires exact integer base-unit balance fields and never falls back to legacy floating-point balance;
+- validates 21–105 FUNDB, seven consecutive main-mining days, weekly cooldown, available balance and one active request per user;
+- uses a hashed idempotency key;
+- reserves user balance and global allocation/daily/weekly capacity;
+- writes request, ledger, treasury and audit changes through one serializable adapter contract;
+- does not check or spend sponsor gas; the separate payout worker must hold a request in `PENDING_SPONSOR_FUNDS` when gas or token reserve is insufficient.
 
-## Required Appwrite schema migration (not applied)
+The current test suite uses an in-memory serializable adapter. It validates the orchestration contract, not Appwrite's live transaction behavior. Do not describe these unit tests as a live Appwrite concurrency test.
 
-Additive schema work must be reviewed before applying to the shared FundB database:
-- ledger: `reservedWithdrawalUnits` string, default `0`;
-- withdrawal request: `idempotencyKey` (unique index), `amountUnits` string, `chainId` integer, `tokenContract` string, `updatedAt` datetime, `failureCode` string, `processingLeaseId` string, `broadcastAt` datetime, `confirmedAt` datetime;
-- increase withdrawal `status` length to at least 32;
-- audit: request ID, event details and exact amount units;
-- treasury control: one row containing fixed allocation units, paid/reserved units, daily/weekly caps and usage windows;
-- serialization primitive: a unique lock/lease resource whose acquisition and recovery semantics are proven against concurrent requests.
+## Additive schema migration required (not applied)
+All schema changes must be reviewed and applied only after a backup and migration rehearsal:
+- `fundBusers_ledger`: add `balanceUnits` string, `reservedWithdrawalUnits` string default `0`, `activeWithdrawalRequestId` string, and optionally a migration status field. Existing `testnetBalance` remains for compatibility only; it must never be used for withdrawal arithmetic.
+- `withdrawal_requests`: add `amountUnits` string, `idempotencyKey` string with a unique index, `chainId` integer, `tokenContract` string, `updatedAt` datetime, `failureCode` string, `processingLeaseId` string, `broadcastAt` datetime, `confirmedAt` datetime; increase `status` size to at least 32.
+- `mining_audit_log`: add `withdrawalRequestId`, `amountUnits`, and `eventDetails`.
+- Add one table `withdrawal_treasury_control` inside the existing `fundB_database`, with a single controlled row containing `featureEnabled`, `allocationUnits`, `paidUnits`, `reservedUnits`, `dailyCapUnits`, `dailyPaidUnits`, `dailyReservedUnits`, `dailyWindowStart`, `weeklyCapUnits`, `weeklyPaidUnits`, `weeklyReservedUnits`, `weeklyWindowStart`, and `updatedAt`. Use string columns for 18-decimal base-unit values; a 64-bit integer cannot represent the full 10-billion-token supply in 18-decimal units.
+- Add indexes for user/status and unique idempotency. Avoid reusing `mining_session_locks`.
 
-Do not store private keys, seed phrases, raw signing credentials or provider secrets in repository files or browser code.
+Legacy double migration rule: do not blindly cast the old `testnetBalance`. Validate every value, convert from its canonical decimal representation to 18-decimal units, detect values with more than 18 meaningful decimal places or binary-rounding artifacts, reconcile totals, and keep withdrawals disabled for any row that cannot be proven exact. Do not silently round or invent missing balances.
 
-## Required state transitions
+## Request state and finalization
+A request starts as `PENDING`. A worker may later move it to `PENDING_SPONSOR_FUNDS` when sponsor gas/token reserves are insufficient, or to `PROCESSING` after acquiring a payout lease. The user balance and treasury reservations remain held until a definitive outcome. On successful on-chain receipt, the worker must atomically reduce the ledger balance, release its reservation, update `lastWeeklyWithdrawalAt`, update treasury paid/reserved totals, store the transaction hash and mark `CONFIRMED`. On definitive failure or authorized cancellation, release reservations without reducing earned balance. An ambiguous broadcast must remain reserved and be reconciled by hash and nonce before retry.
 
-`PENDING -> PENDING_SPONSOR_FUNDS | PROCESSING | CANCELLED | FAILED`
-
-`PENDING_SPONSOR_FUNDS -> PENDING | PROCESSING | CANCELLED | FAILED`
-
-`PROCESSING -> CONFIRMED | FAILED | PENDING_SPONSOR_FUNDS`
-
-Terminal states: `CONFIRMED`, `FAILED`, `CANCELLED`. A transition to CONFIRMED requires a successful receipt, transaction hash, chain ID 97 and the exact approved token address.
-
-## Gas-zero behavior
-
-If the sponsor gas balance is below the configured reserve, do not sign or broadcast. Keep the request pending and alert the administrator. Testnet faucet funds may support test-only operation; mainnet requires real BNB. Users never need to supply gas, but the sponsor must.
-
-## Contract compatibility
-
-The selected source is a basic ERC-20 without EIP-2612, EIP-3009, ERC-2771 or an equivalent transfer authorization. Therefore the existing token cannot accept user-authorized gasless meta-transactions. The dedicated payout wallet must send ordinary ERC-20 transfers and pay its own gas.
-
-## Current implementation status
-
-The current staging policy package contains the pure exact-unit policy engine, strict state-transition guard, sponsor reserve checks and automated unit tests. It does not yet contain an Appwrite request endpoint, a transaction broadcaster, a signer adapter, or a schema migration executor. Those are deliberately not enabled until the concurrency/lease design and schema are implemented and verified. No withdrawal action is registered in the existing API by this commit.
+## Sponsor and signer
+The existing basic ERC-20 source does not expose EIP-2612, EIP-3009 or ERC-2771 gasless authorization. A separate payout wallet must send ordinary ERC-20 transfers and pay its own gas. If sponsor gas is zero/low, requests remain queued; users do not pay gas, but the sponsor must be funded. Use an external KMS/HSM/managed signer. Never store a private key or seed phrase in the repo, frontend, Appwrite row, or logs.
 
 ## Validation record
-
-A GitHub Actions run is required after each policy/test correction. The reservation arithmetic regression fixture was corrected to expect 79 + 21 = 100 FUNDB reserved units. Do not treat an earlier failed run as evidence that the latest commit passed.
+The previous policy test run passed. The new request-service tests validate the pure service using an in-memory serializable adapter only. They do not prove Appwrite integration, schema migration, signer behavior, or end-to-end payouts.
 
 ## Activation gate
-
-No live Appwrite schema changes, Appwrite deployment, signer connection, token transfer or production branch change is authorized by this staging package. Keep the feature disabled until concurrency, schema, signer, reserve, reconciliation and end-to-end test gates pass.
+No Appwrite schema changes, Appwrite deployment, signer connection, token transfer or production branch change is authorized by this staging package. Keep the feature disabled until Appwrite transaction conflict tests, mining claim integration, migration, signer, sponsor reserve, reconciliation and end-to-end testnet gates pass.
