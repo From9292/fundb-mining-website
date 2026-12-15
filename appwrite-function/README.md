@@ -104,3 +104,17 @@ After changing `appwrite-function/index.js`, redeploy the existing **FundB Rewar
 ## Staging mining data isolation
 
 Mining requests from Cloudflare Pages preview deployments under `.fundb-mining-website.pages.dev` use a storage-only identity prefix `staging:` inside the existing ledger and session tables. The authenticated Appwrite user ID remains the authorization identity; only mining row ownership is namespaced. The production root hostname `fundb-mining-website.pages.dev` retains unprefixed production rows. This avoids requiring another database or Appwrite function. The source change takes effect only after the existing **FundB Rewards API** function is redeployed from this folder; a Cloudflare Pages deployment alone does not publish it.
+
+## Secure withdrawal staging (not live payouts)
+
+The isolated `fundb-secure-mining-staging` branch now contains:
+- `withdrawal-rules.js`: exact 18-decimal amount parsing, fixed selected testnet contract/chain, seven-day/cooldown policy, sponsor reserve/gas policy and allowed state transitions.
+- `withdrawal-api.js`: authenticated `withdrawalRequest` and `withdrawalStatus` handlers. Request creation uses a deterministic idempotency row ID and an Appwrite TablesDB transaction to reserve the user's internal mining balance, create a `PENDING` request and append an audit event.
+- `payout-sponsor.js`: read-only RPC inspection of the configured sponsor wallet's BNB testnet gas and selected FUNDB token balance. It never signs or submits a transaction.
+- `WITHDRAWAL-STAGING-MIGRATION.md`: required schema and later payout-worker prerequisites.
+
+The API is intentionally fail-closed until the documented withdrawal schema is present. The current Appwrite `withdrawal_requests.status` column is only 20 characters and does not yet contain the exact-amount/idempotency fields; do not deploy this staging source to the shared production function until the schema migration and staging tests are reviewed.
+
+A newly created request returns `PENDING` and explicitly reports `NOT_YET_SUBMITTED`. There is no payout worker, signing-provider integration, confirmation settlement or refund action in this stage. Do not advertise withdrawals as live and do not move the main holder's supply. When sponsor gas is zero, a future worker must leave eligible requests in `PENDING_SPONSOR_FUNDS` without attempting a transaction.
+
+The contract address is fixed in the staging policy as `0x6903A593920F9aA15D0673048A4D4eb40c5eE827` on chain ID 97. No private key or signer credential belongs in this repository.
