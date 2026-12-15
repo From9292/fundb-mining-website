@@ -2,6 +2,7 @@
 const https = require('https');
 const crypto = require('crypto');
 const { handleMiningAction } = require('./mining-api');
+const { handleWithdrawalAction } = require('./withdrawal-api');
 const { resolveMiningStorageUserId } = require('./mining-scope');
 const { URL } = require('url');
 
@@ -206,7 +207,9 @@ module.exports = async ({ req, res, log, error }) => {
       'miningSchemaDiagnostic',
       'miningStart',
       'miningStatus',
-      'miningClaim'
+      'miningClaim',
+      'withdrawalRequest',
+      'withdrawalStatus'
     ]);
     if (requestBody.action !== undefined &&
         (typeof requestBody.action !== 'string' || !allowedActions.has(requestBody.action))) {
@@ -372,6 +375,43 @@ module.exports = async ({ req, res, log, error }) => {
           // Only structured, deliberately redacted diagnostics produced by the
           // mining handler are forwarded; raw Appwrite/network errors stay private.
           ...(miningError && miningError.diagnostics ? { diagnostics: miningError.diagnostics } : {})
+        }, origin);
+      }
+    }
+
+    if (['withdrawalRequest', 'withdrawalStatus'].includes(requestBody.action)) {
+      try {
+        const withdrawalResult = await handleWithdrawalAction({
+          action: requestBody.action,
+          // Use the same authenticated staging-only storage namespace as mining.
+          userId: resolveMiningStorageUserId(user.$id, origin),
+          body: requestBody,
+          request: appwriteRequest,
+          databaseId: DATABASE_ID,
+          headers: { 'X-Appwrite-Project': PROJECT_ID, 'X-Appwrite-Key': functionKey },
+          tableIds: {
+            ledger: process.env.FUNDB_MINING_LEDGER_TABLE_ID || 'fundBusers_ledger',
+            withdrawals: process.env.FUNDB_WITHDRAWAL_TABLE_ID || 'withdrawal_requests',
+            audit: process.env.FUNDB_MINING_AUDIT_TABLE_ID || 'mining_audit_log'
+          }
+        });
+        return json(res, 200, withdrawalResult, origin);
+      } catch (withdrawalError) {
+        error('FundB withdrawal request failed: ' + JSON.stringify({
+          action: requestBody.action,
+          code: withdrawalError && withdrawalError.code || null,
+          statusCode: Number(withdrawalError && withdrawalError.statusCode) || null,
+          type: withdrawalError && withdrawalError.type || null
+        }));
+        const safeCode = withdrawalError && withdrawalError.code;
+        const safeStatus = safeCode && Number(withdrawalError.statusCode) >= 400 &&
+          Number(withdrawalError.statusCode) <= 499 ? Number(withdrawalError.statusCode) : 503;
+        return json(res, safeStatus, {
+          ok: false,
+          code: safeCode || 'WITHDRAWAL_SERVICE_UNAVAILABLE',
+          message: safeCode
+            ? withdrawalError.message
+            : 'FundB withdrawals are temporarily unavailable. No payout was submitted.'
         }, origin);
       }
     }
