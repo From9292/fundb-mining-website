@@ -26,7 +26,8 @@ const API_ENDPOINT = process.env.APPWRITE_FUNCTION_API_ENDPOINT || 'https://nyc.
 // hostname: an old or accidental preview must not reach authenticated APIs.
 const DEFAULT_ALLOWED_ORIGINS = [
   'https://fundb-secure-mining-staging.fundb-mining-website.pages.dev',
-  'https://fundb-mining-website.pages.dev'
+  'https://fundb-mining-website.pages.dev',
+  'https://fundb-production-hardening.fundb-mining-website.pages.dev'
 ];
 const CONFIGURED_ALLOWED_ORIGINS = String(process.env.FUNDB_ALLOWED_ORIGIN || '')
   .split(',')
