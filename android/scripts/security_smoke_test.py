@@ -138,10 +138,22 @@ def main() -> int:
             "Dashboard must continue to display FUNDB $0.00")
     require("FundB Points" not in website,
             "Do not expose a FundB Points label on the dashboard")
-    wallet_marker = '<h2>FundB Wallet · unavailable</h2>'
-    require(wallet_marker in website
-            and "No live deposit address is issued" in website,
-            "Do not present the planned wallet as live or issue a fake deposit address")
+    # The current PWA exposes a Rabby read-only testnet panel, not an in-app
+    # custody wallet. Keep all financial actions visibly disabled until native
+    # key custody, signing, and payout systems pass their release gates.
+    wallet_safety_copy = (
+        "TESTNET · READ-ONLY",
+        "No FundB in-app deposit address is issued",
+        "On-device transaction signing is not implemented",
+        "Secure payout worker and signer are not live",
+        "Do not send funds to a supposed FundB deposit address",
+        "The read-only Rabby connection is not a FundB custody wallet",
+        "FundB does not receive your recovery phrase or private key",
+    )
+    missing_wallet_safety = [item for item in wallet_safety_copy if item not in website]
+    require(not missing_wallet_safety,
+            "Wallet must remain accurately labelled and financial actions disabled: "
+            + ", ".join(missing_wallet_safety))
 
     print("FundB Android static safety checks: PASS")
     print("Scope: manifest permissions, launcher icon, network policy, WebView boundaries, TLS handling, SDK levels, wallet-disabled policy")
