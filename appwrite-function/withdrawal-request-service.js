@@ -84,6 +84,9 @@ async function createWithdrawalRequest({ store, authenticatedUserId, amount, ide
     if (ledger.userId !== userId) reject('LEDGER_USER_MISMATCH', 'The mining ledger does not match the signed-in account.', 503);
 
     // Never fall back to the legacy floating-point testnetBalance.
+    if (ledger.balanceMigrationStatus !== 'VERIFIED') {
+      reject('EXACT_BALANCE_NOT_VERIFIED', 'Your FUNDB balance is still undergoing exact-unit verification. Withdrawals remain safely disabled.', 503);
+    }
     const balanceUnits = exactUnits(ledger.balanceUnits, 'balanceUnits');
     const reservedUnits = exactUnits(ledger.reservedWithdrawalUnits || '0', 'reservedWithdrawalUnits');
     const destination = normalizeAddress(ledger.externalBscAddress);
@@ -158,7 +161,8 @@ async function createWithdrawalRequest({ store, authenticatedUserId, amount, ide
       destinationAddress: destination,
       amount: Number(formatUnits(amountUnits)), // Legacy display compatibility only; amountUnits is authoritative.
       amountUnits: amountUnits.toString(),
-      status: STATUS.PENDING,
+      status: STATUS.PENDING, // Legacy-compatible status column (20-character limit).
+      statusCode: STATUS.PENDING, // Extended lifecycle status column.
       idempotencyKey: keyHash,
       chainId: CHAIN_ID,
       tokenContract: TOKEN_CONTRACT,
