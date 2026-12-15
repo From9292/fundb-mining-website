@@ -99,12 +99,14 @@ async function createWithdrawalRequest({ store, authenticatedUserId, amount, ide
       ledgerBalance: balanceUnits,
       reservedBalance: reservedUnits.toString(),
       consecutiveDays: Number(ledger.consecutiveDays),
+      lastClaimAt: ledger.lastClaimAt || null,
       lastWeeklyWithdrawalAt: ledger.lastWeeklyWithdrawalAt || null,
       now: timestamp
     });
     if (!eligibility.accepted) {
       const messages = {
         MINING_STREAK_INCOMPLETE: 'Complete seven consecutive days of active main FundB mining before requesting a withdrawal.',
+        MINING_STREAK_STALE: 'Your latest main-mining claim is outside the 24-hour continuation window. Resume and complete a fresh seven-day mining streak before requesting a withdrawal.',
         WEEKLY_WITHDRAWAL_COOLDOWN: 'Your next weekly withdrawal is not available yet.',
         WITHDRAWAL_BELOW_MINIMUM: 'The minimum withdrawal request is 21 FUNDB.',
         WITHDRAWAL_ABOVE_WEEKLY_MAXIMUM: 'The maximum withdrawal request is 105 FUNDB.',
