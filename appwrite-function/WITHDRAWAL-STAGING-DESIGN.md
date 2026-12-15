@@ -96,3 +96,6 @@ Post-migration verification confirmed all new columns and indexes are available,
 - Build and secure the sponsor signer, queue worker, lease recovery, receipt confirmation, nonce reconciliation and gas/token reserve checks.
 - Review Appwrite function permissions, API-key scopes, secret configuration and security alerts; rotate any credentials previously exposed in source or logs.
 - Only after all of the above, perform a controlled testnet end-to-end test. Production remains untouched.
+
+
+A live Appwrite transaction compatibility check was also performed against this exact project: transaction-bound reads returned the existing ledger and treasury rows; two unchanged row updates were staged within the same transaction; the transaction was explicitly rolled back. A follow-up read confirmed both rows remained unchanged. This validates the live transaction read/stage/rollback path, but it is not a multi-client conflict/race test and does not activate the request endpoint.
