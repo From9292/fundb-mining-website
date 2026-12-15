@@ -74,7 +74,7 @@ The current staging policy package contains the pure exact-unit policy engine, s
 
 ## Validation record
 
-A GitHub Actions run is required after each policy/test correction. Do not treat an earlier failed run as evidence that the latest commit passed.
+A GitHub Actions run is required after each policy/test correction. The reservation arithmetic regression fixture was corrected to expect 79 + 21 = 100 FUNDB reserved units. Do not treat an earlier failed run as evidence that the latest commit passed.
 
 ## Activation gate
 
