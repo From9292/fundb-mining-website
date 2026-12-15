@@ -12,7 +12,7 @@ The current Gradle configuration defines:
 - Minimum Android SDK: `24`
 - Target Android SDK: `35`
 - Java/Kotlin target: `17`
-- Web app origin: `https://fundb-production-hardening.fundb-mining-website.pages.dev/`
+- Web app origin: `https://fundb-secure-mining-staging.fundb-mining-website.pages.dev/`
 
 The Application ID above is the value currently in Gradle. It must be kept unchanged for updates to installs signed with the matching original signing key. Confirm it against the already-installed app and Play Console before any public Play Store release; do not change it casually.
 
@@ -52,3 +52,16 @@ The Base64 secret must contain the complete Base64-encoded bytes of the original
 - Do not distribute a debug/preview APK as the production release.
 - A successful build is not by itself proof that the app's wallet, mining, or rewards are production-ready. Those features require their own backend, security, policy, and end-to-end verification.
 - Real wallet functions require a separate security-reviewed implementation using Android Keystore and audited cryptographic libraries. The web page must not receive wallet secrets.
+
+
+## Native vault runtime tests
+
+The Android instrumentation suite exercises the isolated encrypted-storage primitive on an Android runtime using synthetic test bytes only. It checks encrypted round-trip behavior, plaintext absence, empty/oversized input rejection, tamper detection, oversized-envelope rejection, and deletion. It does not create a mnemonic or enable wallet operations.
+
+Run on a connected Android device or emulator:
+
+```bash
+gradle --no-daemon connectedDebugAndroidTest
+```
+
+CI runs this suite on an Android API 35 emulator before uploading the preview APK. Passing emulator tests do not replace physical-device testing or independent security review.
