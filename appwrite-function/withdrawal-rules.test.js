@@ -11,7 +11,7 @@ test('uses only the explicitly selected FundB testnet contract', () => {
 });
 
 test('parses and formats 18-decimal token units without floating point', () => {
-  assert.equal(rules.parseTokenAmount('21.000000000000000001'), (21n * UNIT + 1n).toString());
+  assert.equal(rules.parseTokenAmount('21.000000000000000001'), 21n * UNIT + 1n);
   assert.equal(rules.formatTokenAmount(21n * UNIT + 1n), '21.000000000000000001');
 });
 
