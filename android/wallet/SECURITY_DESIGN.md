@@ -50,7 +50,7 @@ Do not send real assets to a staging wallet. The balances shown are testnet-only
 6. Implement recipient validation, transaction simulation, gas/fee estimation and disclosure, chain re-check, native on-device signing, broadcast, and receipt verification.
 7. Test transaction mutation, replay, duplicate submission, cancellation, timeout, and network failure.
 8. Keep mining withdrawals separate and server-authoritative; preserve the existing Appwrite ledger and seven-day eligibility rules.
-9. Obtain an independent wallet/cryptography review and resolve critical/high findings. Complete physical-device testing, reproducible release builds, incident response, and recovery UX review.
+9. Obtain an independent review by a wallet/cryptography specialist and resolve critical/high findings. Complete physical-device testing, reproducible release builds, incident response, and recovery UX review.
 
 ## Release gate
 
