@@ -47,7 +47,7 @@ Do not send funds to the staging address until a later release has verified chai
 6. Add deposit monitoring, confirmations, transaction history and reorg handling.
 7. Implement recipient validation, transaction simulation, gas estimation, fee disclosure, chain re-check, native signing and receipt verification.
 8. Keep mining withdrawals separate and server-authoritative; preserve the existing Appwrite ledger and seven-day eligibility rules.
-9. Obtain an independent review by a wallet/cryptography specialist, complete device testing, reproducible builds, incident response and recovery UX review.
+9. Obtain an independent review by a wallet/cryptography specialist. A specialist wallet/cryptography review, complete device testing, reproducible builds, incident response and recovery UX review are mandatory.
 
 ## Release gate
 
