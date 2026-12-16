@@ -1,6 +1,6 @@
 # FundB Android wallet security boundary
 
-Status: **limited native BNB Smart Chain testnet wallet on staging; read-only balances only; no transaction service**. This document records implementation boundaries, not an independent audit or approval for real funds.
+Status: **limited native testnet wallet onboarding for BNB Smart Chain; read-only balances only; no transaction service**. This document records implementation boundaries, not an independent audit or approval for real funds.
 
 ## Current staging implementation
 
@@ -13,7 +13,7 @@ Implemented in the current staging source:
 - Private phrase display during creation with screenshot/recents protection and explicit backup acknowledgement; phrase input/display widgets are cleared when dialogs close. Immutable JVM strings cannot be reliably zeroed.
 - Public receive address display and manual copy, plus a QR code for the public address only.
 - Read-only tBNB balance lookup on BNB Smart Chain Testnet (chain ID 97).
-- Read-only FUNDB balance lookup for contract `0x6903a593920f9aa15d0673048a4d4eb40c5ee827`, requiring deployed bytecode and 18 decimals before displaying the result.
+- Read-only FUNDB balance lookup for contract `0x6903a593920f9aa15d0673048a4d4eb40c5eE827`, requiring deployed bytecode and 18 decimals before displaying the result.
 - Fail-closed handling when an existing encrypted wallet cannot be unlocked: the app does not treat unreadable storage as an empty wallet or offer to overwrite it.
 
 The selected FUNDB contract was checked against the BNB testnet RPC by a separate read-only verification script; the reported metadata was FundB / FUNDB / 18 decimals. This is not a token audit or proof of ownership.
