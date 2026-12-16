@@ -63,7 +63,7 @@ class WalletActivity : Activity() {
             val walletCard = makeCard()
             walletCard.addView(makeText("WALLET READY", 11f, gold, true))
             walletCard.addView(makeText("Your BSC receive address", 17f, white, true, 8))
-            walletCard.addView(makeText(savedAddress, 14f, white, false, 8).apply { textIsSelectable = true })
+            walletCard.addView(makeText(savedAddress, 14f, white, false, 8).apply { setTextIsSelectable(true) })
             val copy = makeButton("Copy receive address") {
                 val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
                 clipboard.setPrimaryClip(android.content.ClipData.newPlainText("FundB BSC address", savedAddress))
@@ -120,14 +120,14 @@ class WalletActivity : Activity() {
             return
         }
         try {
-            val generated = NativeWalletCore.create()
+            val generated = NativeWalletCore.create(this)
             val phraseView = TextView(this).apply {
                 text = generated.recoveryPhrase
                 textSize = 18f
                 setTextColor(white)
                 setPadding(dp(12), dp(16), dp(12), dp(16))
                 setBackgroundColor(Color.rgb(31, 39, 43))
-                textIsSelectable = false
+                setTextIsSelectable(false)
             }
             val savedCheck = CheckBox(this).apply {
                 text = "I have written down and securely backed up these 12 words."
@@ -178,7 +178,7 @@ class WalletActivity : Activity() {
             maxLines = 5
             setTextColor(white)
             setHintTextColor(muted)
-            hint = "Enter your 12 or 24 recovery words"
+            hint = "Enter your 12, 15, 18, 21 or 24 recovery words"
         }
         val dialog = AlertDialog.Builder(this)
             .setTitle("Restore wallet")
