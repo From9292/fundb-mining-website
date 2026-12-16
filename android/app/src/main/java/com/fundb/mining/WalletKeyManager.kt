@@ -58,6 +58,7 @@ internal class WalletKeyManager(context: Context) {
 
 /** Narrow UI adapter; no methods expose private keys or send secrets to network code. */
 internal object NativeWalletCore {
+    init { System.loadLibrary("TrustWalletCore") }
     fun create(context: Context): WalletKeyManager.CreatedWallet =
         WalletKeyManager(context).prepareNewWallet()
 
