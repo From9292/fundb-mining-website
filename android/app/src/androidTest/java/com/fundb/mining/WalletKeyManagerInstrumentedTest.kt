@@ -34,7 +34,7 @@ class WalletKeyManagerInstrumentedTest {
 
     @Test
     fun generatedWalletCanBeBackedUpAndRestoredToSameBscAddress() {
-        val prepared = NativeWalletCore.create()
+        val prepared = NativeWalletCore.create(context)
         assertNotNull(prepared.recoveryPhrase)
         assertTrue(Mnemonic.isValid(prepared.recoveryPhrase))
         assertBscAddress(prepared.address)
