@@ -79,6 +79,13 @@ class WalletKeyManagerInstrumentedTest {
     }
 
     @Test
+    fun testnetBalanceFormattingUsesEighteenDecimalWeiUnits() {
+        assertEquals("1.000000", BscTestnetReadOnlyRpc.formatTbnb(java.math.BigInteger("1000000000000000000")))
+        assertEquals("0.125000", BscTestnetReadOnlyRpc.formatTbnb(java.math.BigInteger("125000000000000000")))
+        assertEquals("0.000000", BscTestnetReadOnlyRpc.formatTbnb(java.math.BigInteger.ZERO))
+    }
+
+    @Test
     fun invalidRecoveryPhraseIsRejectedWithoutSavingAnything() {
         assertThrows(IllegalArgumentException::class.java) {
             NativeWalletCore.validateAndDeriveAddress("not a valid wallet recovery phrase")
