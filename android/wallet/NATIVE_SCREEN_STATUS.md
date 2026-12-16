@@ -1,6 +1,10 @@
 # Native wallet screen status
 
-Status: **staging testnet wallet onboarding and read-only wallet views are implemented; device verification remains pending. This is not a production wallet.**
+Status: **staging testnet wallet onboarding and read-only wallet views are implemented; Android emulator verification passed. This is not a production wallet.**
+
+## Mainnet target
+
+FundB's planned mainnet/token launch target remains **December 2028**. This is a planning target, not a guaranteed launch date. The wallet remains testnet-only until all security, engineering, operational, legal and release gates below are independently completed and approved. Do not enable mainnet access, real-value custody or transactions ahead of that approval.
 
 ## Implemented on staging
 
@@ -17,11 +21,13 @@ Status: **staging testnet wallet onboarding and read-only wallet views are imple
 
 ## Verification status
 
-- Android preview APK build and upload: passed on staging.
+- Android preview APK build and upload: passed on staging (the available APK was built before the latest workflow-only KVM change; app source was unchanged by that workflow change).
 - Static wallet security smoke checks: passed.
-- GitHub code checks: passed.
-- Android emulator instrumentation tests for encrypted vault, wallet restore/import, address derivation, QR encoding, and balance formatting: **running / not yet confirmed passed**.
+- GitHub code checks: passed on staging commit `f79babb77f8f01878df1da85c4bb4a754fcf141b`.
+- Android emulator instrumentation: **15 tests passed, 0 failures, 0 errors, 0 skipped** in workflow run [49779869850](https://github.com/From9292/fundb-mining-website/actions/runs/49779869850).
 - Physical-device testing and independent wallet security review: not completed.
+
+Passing emulator tests confirms the covered test cases only. It does not establish that the wallet is production-ready or audited.
 
 ## Not implemented — do not represent these as available
 
@@ -36,6 +42,6 @@ The displayed balances and token activity are testnet-only and have no cash valu
 
 ## Release gates
 
-Before enabling transactions or real funds: complete emulator and supported physical-device tests; review Trust Wallet Core provenance, version pinning, licensing and ABI coverage; complete a threat-model and recovery UX review; implement and test deposit monitoring, confirmations, reorg handling and transaction lifecycle; obtain an independent wallet/cryptography security review; and approve legal, compliance, incident-response and release procedures.
+Before enabling transactions or real funds: complete supported physical-device tests; review Trust Wallet Core provenance, version pinning, licensing and ABI coverage; complete a threat-model and recovery UX review; implement and test deposit monitoring, confirmations, reorg handling and transaction lifecycle; obtain an independent wallet/cryptography security review; and approve legal, compliance, incident-response and release procedures.
 
-No mainnet or real-value transaction feature may be enabled until all release gates are approved. A successful APK build or CI check is not an audit.
+No mainnet or real-value transaction feature may be enabled until all release gates are approved. The December 2028 target does not override these gates. A successful APK build or CI check is not an audit.
