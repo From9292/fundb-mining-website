@@ -127,9 +127,9 @@ def main() -> int:
     require("ghp_" not in settings + gradle + workflow, "Never hardcode GitHub package tokens")
     require('implementation("com.google.android.gms:play-services-ads:' in gradle,
             "Google Mobile Ads SDK dependency must be present")
-    require(re.search(r"minSdk\\s*=\\s*24", gradle) is not None,
+    require(re.search(r"minSdk\s*=\s*24", gradle) is not None,
             "Minimum Android SDK must remain 24")
-    require(re.search(r"targetSdk\\s*=\\s*35", gradle) is not None,
+    require(re.search(r"targetSdk\s*=\s*35", gradle) is not None,
             "Target SDK must remain 35")
 
     website_path = ROOT.parent / "index.html"
