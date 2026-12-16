@@ -5,51 +5,35 @@ import wallet.core.jni.CoinType
 import wallet.core.jni.HDWallet
 import wallet.core.jni.Mnemonic
 
-/**
- * Native-only BIP-39 / BIP-44 wallet lifecycle for BNB Smart Chain's
- * Ethereum-compatible account format. Recovery material is encrypted at rest
- * and never sent to the WebView or backend.
- */
+/** Native-only BIP-39 / BIP-44 lifecycle for BNB Smart Chain's Ethereum-compatible account format. */
 internal class WalletKeyManager(context: Context) {
     private val vault = EncryptedSeedVault(context.applicationContext)
 
-    init {
-        System.loadLibrary("TrustWalletCore")
-    }
+    init { System.loadLibrary("TrustWalletCore") }
 
     data class CreatedWallet(val recoveryPhrase: String, val address: String)
 
-    @Synchronized
-    fun create(): CreatedWallet {
+    /** Generates locally but does not persist until the user confirms the offline backup. */
+    fun prepareNewWallet(): CreatedWallet {
         check(!hasWallet()) { "A wallet already exists on this device" }
         val wallet = HDWallet(128, "")
         val phrase = wallet.mnemonic()
         check(Mnemonic.isValid(phrase)) { "Wallet library returned an invalid recovery phrase" }
         val address = wallet.getAddressForCoin(CoinType.ETHEREUM)
         check(isBscAddress(address)) { "Wallet library returned an invalid BNB-compatible address" }
-        val bytes = phrase.toByteArray(Charsets.UTF_8)
-        try {
-            vault.store(bytes)
-        } finally {
-            bytes.fill(0)
-        }
         return CreatedWallet(phrase, address)
     }
 
     @Synchronized
-    fun importRecoveryPhrase(phraseInput: String): String {
+    fun saveRecoveryPhrase(phraseInput: String): String {
         check(!hasWallet()) { "A wallet already exists on this device" }
-        val phrase = phraseInput.trim().replace(Regex("\\s+"), " ")
+        val phrase = phraseInput.trim().lowercase().replace(Regex("\\s+"), " ")
         require(Mnemonic.isValid(phrase)) { "Recovery phrase is invalid. Check all words and their order." }
         val wallet = HDWallet(phrase, "")
         val address = wallet.getAddressForCoin(CoinType.ETHEREUM)
         require(isBscAddress(address)) { "Could not derive a valid BNB-compatible address" }
         val bytes = phrase.toByteArray(Charsets.UTF_8)
-        try {
-            vault.store(bytes)
-        } finally {
-            bytes.fill(0)
-        }
+        try { vault.store(bytes) } finally { bytes.fill(0) }
         return address
     }
 
@@ -65,19 +49,28 @@ internal class WalletKeyManager(context: Context) {
         val bytes = vault.load() ?: return null
         try {
             val phrase = bytes.toString(Charsets.UTF_8)
-            val wallet = HDWallet(phrase, "")
-            return wallet.getAddressForCoin(CoinType.ETHEREUM)
-                .takeIf(::isBscAddress)
-        } finally {
-            bytes.fill(0)
-        }
+            return HDWallet(phrase, "").getAddressForCoin(CoinType.ETHEREUM).takeIf(::isBscAddress)
+        } finally { bytes.fill(0) }
     }
 
-    @Synchronized
-    fun deleteWallet() {
-        vault.delete()
+    private fun isBscAddress(address: String): Boolean = address.matches(Regex("^0x[0-9a-fA-F]{40}$"))
+}
+
+/** Narrow UI adapter; no methods expose private keys or send secrets to network code. */
+internal object NativeWalletCore {
+    fun create(context: Context): WalletKeyManager.CreatedWallet =
+        WalletKeyManager(context).prepareNewWallet()
+
+    fun save(context: Context, phrase: String): String =
+        WalletKeyManager(context).saveRecoveryPhrase(phrase)
+
+    fun validateAndDeriveAddress(phrase: String): String {
+        val normalized = phrase.trim().lowercase().replace(Regex("\\s+"), " ")
+        require(Mnemonic.isValid(normalized)) { "Invalid BIP-39 phrase" }
+        return HDWallet(normalized, "").getAddressForCoin(CoinType.ETHEREUM)
+            .also { require(it.matches(Regex("^0x[0-9a-fA-F]{40}$"))) }
     }
 
-    private fun isBscAddress(address: String): Boolean =
-        address.matches(Regex("^0x[0-9a-fA-F]{40}$"))
+    fun addressForSavedWallet(context: Context): String? =
+        WalletKeyManager(context).address()
 }
