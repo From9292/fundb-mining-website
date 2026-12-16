@@ -88,8 +88,8 @@ def main() -> int:
     rpc = rpc_path.read_text(encoding="utf-8")
     for required in ("https://bsc-testnet-dataseed.bnbchain.org", '"0x61"',
                      '"0x6903a593920f9aa15d0673048a4d4eb40c5ee827"', '"eth_chainId"',
-                     '"eth_getBalance"', '"eth_getCode"', '"eth_call"', '"0x313ce567"',
-                     '"0x70a08231"', "FUNDB_DECIMALS = 18", "getFundbBalance(address: String)",
+                     '"eth_getBalance"', '"eth_getCode"', '"eth_call"', "0x313ce567",
+                     "0x70a08231", "FUNDB_DECIMALS = 18", "getFundbBalance(address: String)",
                      "BigInteger(hex.substring(2), 16)", "BigDecimal.TEN.pow(decimals)",
                      "connectTimeout = TIMEOUT_MS", "readTimeout = TIMEOUT_MS", "RoundingMode.DOWN"):
         require(required in rpc, f"Read-only testnet RPC safeguard or balance conversion missing: {required}")
