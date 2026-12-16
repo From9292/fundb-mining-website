@@ -89,7 +89,7 @@ def main() -> int:
     for forbidden in ("Log.d(", "Log.i(", "Log.e(", "SharedPreferences", "addJavascriptInterface",
                       "eth_sendRawTransaction", "https://", "http://"):
         require(forbidden not in core, f"Native wallet core must not log, persist in browser, or access network: {forbidden}")
-    require("android.view.WindowManager.LayoutParams.FLAG_SECURE" in wallet,
+    require("WindowManager.LayoutParams.FLAG_SECURE" in wallet,
             "Recovery phrase display must block screenshots")
 
     require(wallet_policy_path.is_file(), "Wallet security design must be documented")
