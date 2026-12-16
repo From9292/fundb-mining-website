@@ -102,6 +102,24 @@ def main() -> int:
             and "18 decimals" in wallet
             and "testnet balance" in wallet.lower(),
             "Native wallet must expose read-only tBNB and verified FUNDB testnet balances")
+
+    history_path = ROOT / "app/src/main/java/com/fundb/mining/FundbTokenHistoryRpc.kt"
+    history_tests_path = ROOT / "app/src/androidTest/java/com/fundb/mining/FundbTokenHistoryRpcTest.kt"
+    require(history_path.is_file() and history_tests_path.is_file(),
+            "Bounded FUNDB transfer scanner and its instrumented tests must exist")
+    history = history_path.read_text(encoding="utf-8")
+    for required in ("eth_getLogs", '"0x61"', '"0x6903a593920f9aa15d0673048a4d4eb40c5ee827"',
+                     "TRANSFER_TOPIC", "SCAN_BLOCKS = 2_000L", "REQUIRED_CONFIRMATIONS = 12L",
+                     "parseLogs", "eth_getCode", "0x313ce567"):
+        require(required in history, f"FUNDB testnet activity safeguard missing: {required}")
+    for forbidden in ("eth_sendRawTransaction", "eth_sendTransaction", "personal_sign",
+                      "PrivateKey", "Mnemonic", "Appwrite", "signTransaction"):
+        require(forbidden not in history, f"Read-only token activity scanner must not sign, send or access secrets: {forbidden}")
+    history_tests = history_tests_path.read_text(encoding="utf-8")
+    for required in ("parserFindsInboundAndOutboundTransfersAndFormatsEighteenDecimals",
+                     "parserRejectsUnconfirmedLogsAndIgnoresOtherContracts",
+                     "parserDeduplicatesSameLogReturnedByBothDirectionQueries"):
+        require(required in history_tests, f"FUNDB token history regression test missing: {required}")
     for required in ("System.loadLibrary", "Mnemonic.isValid", "HDWallet(128,",
                      "getAddressForCoin(CoinType.ETHEREUM)", "vault.store(bytes)",
                      "bytes.fill(0)"):
