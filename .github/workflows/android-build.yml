@@ -62,15 +62,16 @@ jobs:
         env:
           ANDROID_I_WANT_MY_TCG: "yes"
         with:
-          # The GitHub-hosted Linux runner has no KVM. Use the lean
-          # Android Test Device image to reduce software-emulator boot cost.
-          api-level: 30
-          target: google_atd
+          # Use a standard Google APIs image: the ATD image booted but
+          # reported "Unknown API Level" to Gradle's device provider.
+          # TCG is enabled above for GitHub runners without hardware KVM.
+          api-level: 35
+          target: google_apis
           arch: x86_64
           profile: pixel_2
-          cores: 4
-          ram-size: 3072M
-          emulator-boot-timeout: 1200
+          cores: 2
+          ram-size: 2048M
+          emulator-boot-timeout: 1800
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
           script: cd android && gradle --no-daemon connectedDebugAndroidTest
