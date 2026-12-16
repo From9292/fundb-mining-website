@@ -69,8 +69,19 @@ class WalletActivity : Activity() {
         network.addView(makeText("FUNDB testnet token · no market price or cash value", 13f, muted, false, 6))
         addCard(content, network, 20)
 
-        val savedAddress = runCatching { NativeWalletCore.addressForSavedWallet(this) }.getOrNull()
-        if (savedAddress != null) {
+        // Distinguish an empty wallet from a decryption/Keystore failure. Never
+        // offer a fresh wallet over unreadable existing wallet data.
+        val walletAddressResult = runCatching { NativeWalletCore.addressForSavedWallet(this) }
+        val savedAddress = walletAddressResult.getOrNull()
+        if (walletAddressResult.isFailure) {
+            val recoveryWarning = makeCard()
+            recoveryWarning.addView(makeText("WALLET STORAGE NEEDS ATTENTION", 11f, gold, true))
+            recoveryWarning.addView(makeText(
+                "FundB could not safely unlock the wallet stored on this device. No new wallet or restore action is offered because that could put existing wallet access at risk. Do not uninstall the app, clear its storage or reset this device. Keep your recovery phrase private and seek verified support.",
+                13f, muted, false, 8
+            ))
+            addCard(content, recoveryWarning, 14)
+        } else if (savedAddress != null) {
             val walletCard = makeCard()
             walletCard.addView(makeText("WALLET READY", 11f, gold, true))
             walletCard.addView(makeText("Your BSC receive address", 17f, white, true, 8))
@@ -172,7 +183,13 @@ class WalletActivity : Activity() {
     }
 
     private fun createWallet() {
-        if (runCatching { NativeWalletCore.addressForSavedWallet(this) }.getOrNull() != null) {
+        val existingAddress = try {
+            NativeWalletCore.addressForSavedWallet(this)
+        } catch (error: Exception) {
+            Toast.makeText(this, "Existing wallet storage could not be unlocked. No changes were made.", Toast.LENGTH_LONG).show()
+            return
+        }
+        if (existingAddress != null) {
             render()
             return
         }
@@ -235,6 +252,17 @@ class WalletActivity : Activity() {
     }
 
     private fun importWallet() {
+        val existingAddress = try {
+            NativeWalletCore.addressForSavedWallet(this)
+        } catch (error: Exception) {
+            Toast.makeText(this, "Existing wallet storage could not be unlocked. No changes were made.", Toast.LENGTH_LONG).show()
+            return
+        }
+        if (existingAddress != null) {
+            Toast.makeText(this, "A wallet is already saved on this device.", Toast.LENGTH_LONG).show()
+            render()
+            return
+        }
         val input = EditText(this).apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
             minLines = 3
