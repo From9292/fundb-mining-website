@@ -35,6 +35,24 @@ internal object FundbTokenHistoryRpc {
         val chainId = rpc("eth_chainId", "[]").optString("result").lowercase()
         check(chainId == EXPECTED_CHAIN_ID) { "RPC endpoint is not BNB Smart Chain Testnet (97)" }
 
+        val contractCode = rpc(
+            "eth_getCode",
+            "[${JSONObject.quote(FUNDB_CONTRACT)}, \"latest\"]"
+        ).optString("result")
+        check(contractCode.matches(Regex("^0x[0-9a-fA-F]+$")) && !contractCode.matches(Regex("^0x0*$"))) {
+            "Selected FUNDB contract is not deployed on BNB Smart Chain Testnet"
+        }
+        val decimalsResult = rpc(
+            "eth_call",
+            "[{\"to\":${JSONObject.quote(FUNDB_CONTRACT)},\"data\":\"0x313ce567\"}, \"latest\"]"
+        ).optString("result")
+        require(decimalsResult.matches(Regex("^0x[0-9a-fA-F]{64}$"))) {
+            "FUNDB contract returned invalid decimals data"
+        }
+        check(BigInteger(decimalsResult.substring(2), 16) == BigInteger.valueOf(18L)) {
+            "FUNDB contract decimals do not match the verified 18-decimal token"
+        }
+
         val latestHex = rpc("eth_blockNumber", "[]").optString("result")
         require(latestHex.matches(Regex("^0x[0-9a-fA-F]+$"))) { "RPC returned an invalid block height" }
         val latest = BigInteger(latestHex.substring(2), 16)
