@@ -15,7 +15,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: fundb-wallet-device-tests-${{ github.ref }}
+  group: fundb-wallet-device-tests-linux-kvm-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
