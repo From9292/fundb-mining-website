@@ -1,35 +1,37 @@
 package com.fundb.mining
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Bundle
+import android.text.InputType
 import android.view.Gravity
+import android.view.WindowManager
 import android.widget.Button
+import android.widget.CheckBox
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
 
-/**
- * Native FundB wallet area.
- *
- * This first native screen is intentionally read-only. It proves the Android
- * navigation boundary and presents the correct network/security status, but
- * it does not generate, import, store, display, or sign with wallet secrets.
- */
+/** Native, self-custody wallet onboarding and BSC testnet receive-address screen. */
 class WalletActivity : Activity() {
     private val screenBackground = Color.rgb(12, 16, 19)
     private val panel = Color.rgb(25, 32, 36)
     private val gold = Color.rgb(240, 198, 111)
     private val muted = Color.rgb(184, 194, 198)
     private val white = Color.rgb(245, 247, 246)
+    private lateinit var content: LinearLayout
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.statusBarColor = screenBackground
         window.navigationBarColor = screenBackground
+        window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
 
-        val content = LinearLayout(this).apply {
+        content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(22), dp(20), dp(24))
             setBackgroundColor(screenBackground)
@@ -38,80 +40,181 @@ class WalletActivity : Activity() {
             addView(content)
             isFillViewport = true
         }
+        setContentView(scroll)
+        render()
+    }
 
+    private fun render() {
+        content.removeAllViews()
         content.addView(makeText("FUNDB  /  SECURE WALLET", 12f, gold, true))
         content.addView(makeText("Your wallet space", 28f, white, true, 12))
         content.addView(makeText(
-            "A native wallet area inside your existing FundB Mining app.",
-            15f, muted, false, 8
-        ))
-
-        val networkCard = makeCard()
-        networkCard.addView(makeText("NETWORK", 11f, gold, true))
-        networkCard.addView(makeText("BNB Smart Chain Testnet", 19f, white, true, 10))
-        networkCard.addView(makeText("Chain ID: 97", 14f, muted, false, 6))
-        networkCard.addView(makeText(
-            "Testnet only · no market price or cash value",
-            13f, muted, false, 6
-        ))
-        addCard(content, networkCard, 24)
-
-        val statusCard = makeCard()
-        statusCard.addView(makeText("WALLET STATUS", 11f, gold, true))
-        statusCard.addView(makeText("Wallet setup is not enabled yet", 18f, white, true, 10))
-        statusCard.addView(makeText(
-            "The native wallet screen is connected, but key creation, recovery, receive addresses, balances and transactions are still locked pending security review and device testing.",
+            "Self-custody wallet · BNB Smart Chain Testnet · Chain ID 97",
             14f, muted, false, 8
         ))
-        addCard(content, statusCard, 14)
+        val network = makeCard()
+        network.addView(makeText("NETWORK", 11f, gold, true))
+        network.addView(makeText("BNB Smart Chain Testnet", 18f, white, true, 8))
+        network.addView(makeText("FUNDB testnet token · no market price or cash value", 13f, muted, false, 6))
+        addCard(content, network, 20)
 
-        val actionsCard = makeCard()
-        actionsCard.addView(makeText("WALLET SERVICES", 11f, gold, true))
-        addDisabledAction(actionsCard, "Create a wallet", "Disabled until key storage and recovery are reviewed")
-        addDisabledAction(actionsCard, "Import recovery phrase", "Never enter a recovery phrase into the website")
-        addDisabledAction(actionsCard, "Receive FUNDB", "No verified deposit address is available")
-        addDisabledAction(actionsCard, "Send assets", "Transaction signing and broadcasting are disabled")
-        addDisabledAction(actionsCard, "Transaction activity", "No live transaction service is connected")
-        addCard(content, actionsCard, 14)
-
-        val warning = makeCard().apply {
-            setBackgroundColor(Color.rgb(43, 35, 23))
+        val savedAddress = runCatching { NativeWalletCore.addressForSavedWallet(this) }.getOrNull()
+        if (savedAddress != null) {
+            val walletCard = makeCard()
+            walletCard.addView(makeText("WALLET READY", 11f, gold, true))
+            walletCard.addView(makeText("Your BSC receive address", 17f, white, true, 8))
+            walletCard.addView(makeText(savedAddress, 14f, white, false, 8).apply { textIsSelectable = true })
+            val copy = makeButton("Copy receive address") {
+                val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("FundB BSC address", savedAddress))
+                Toast.makeText(this, "Public address copied", Toast.LENGTH_SHORT).show()
+            }
+            walletCard.addView(copy, buttonParams())
+            walletCard.addView(makeText(
+                "This is your public BSC address. Only send assets on the supported BNB Smart Chain network. Verify the chain and token contract before transferring.",
+                13f, muted, false, 10
+            ))
+            addCard(content, walletCard, 14)
+            addCard(content, makeCard().apply {
+                addView(makeText("WALLET SECURITY", 11f, gold, true))
+                addView(makeText(
+                    "Your recovery phrase is encrypted locally with Android Keystore. FundB cannot recover it for you. Keep your offline backup private. Never share it with support, websites or anyone claiming to help.",
+                    13f, muted, false, 8
+                ))
+            }, 14)
+        } else {
+            val status = makeCard()
+            status.addView(makeText("WALLET STATUS", 11f, gold, true))
+            status.addView(makeText("No wallet is saved on this device", 17f, white, true, 8))
+            status.addView(makeText(
+                "Create a new wallet or restore one using your own recovery phrase. The phrase is handled only in this native Android screen and encrypted before it is stored.",
+                13f, muted, false, 8
+            ))
+            addCard(content, status, 14)
+            addCard(content, makeCard().apply {
+                addView(makeText("CREATE A WALLET", 11f, gold, true))
+                addView(makeText("Generate a new 12-word recovery phrase and save it offline before continuing.", 13f, muted, false, 8))
+                addView(makeButton("Create new wallet") { createWallet() }, buttonParams())
+            }, 14)
+            addCard(content, makeCard().apply {
+                addView(makeText("RESTORE A WALLET", 11f, gold, true))
+                addView(makeText("Restore an existing BIP-39 recovery phrase on this device.", 13f, muted, false, 8))
+                addView(makeButton("Import recovery phrase") { importWallet() }, buttonParams())
+            }, 14)
         }
-        warning.addView(makeText("IMPORTANT SECURITY NOTICE", 11f, gold, true))
-        warning.addView(makeText(
-            "Do not send BNB, FUNDB or any other asset to an address claiming to belong to this FundB wallet. This screen does not yet create or control a wallet. Your existing Rabby wallet and its recovery phrase are separate; never share its secret phrase with FundB or anyone else.",
-            14f, white, false, 9
+
+        val limitations = makeCard()
+        limitations.addView(makeText("SERVICES NOT YET ENABLED", 11f, gold, true))
+        limitations.addView(makeText(
+            "Live token balances, deposit monitoring, transaction history, sending, gas estimation and withdrawals still require verified blockchain services and further testing. Do not send funds to this wallet until those services and the token contract have been independently verified.",
+            13f, muted, false, 8
         ))
-        addCard(content, warning, 14)
+        addCard(content, limitations, 14)
 
-        val back = Button(this).apply {
-            text = "Return to FundB Mining"
-            setTextColor(Color.BLACK)
-            setBackgroundColor(gold)
-            textSize = 15f
-            setOnClickListener { finish() }
-        }
-        content.addView(back, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, dp(52)
-        ).apply { topMargin = dp(20) })
-
-        setContentView(scroll)
+        content.addView(makeButton("Return to FundB Mining") { finish() }, buttonParams(20))
     }
 
-    private fun addDisabledAction(parent: LinearLayout, title: String, detail: String) {
-        val item = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), dp(12), dp(12), dp(12))
-            setBackgroundColor(Color.rgb(31, 39, 43))
-            alpha = 0.72f
-            isEnabled = false
+    private fun createWallet() {
+        if (runCatching { NativeWalletCore.addressForSavedWallet(this) }.getOrNull() != null) {
+            render()
+            return
         }
-        item.addView(makeText(title, 15f, white, true))
-        item.addView(makeText(detail, 12f, muted, false, 4))
-        parent.addView(item, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply { topMargin = dp(8) })
+        try {
+            val generated = NativeWalletCore.create()
+            val phraseView = TextView(this).apply {
+                text = generated.recoveryPhrase
+                textSize = 18f
+                setTextColor(white)
+                setPadding(dp(12), dp(16), dp(12), dp(16))
+                setBackgroundColor(Color.rgb(31, 39, 43))
+                textIsSelectable = false
+            }
+            val savedCheck = CheckBox(this).apply {
+                text = "I have written down and securely backed up these 12 words."
+                setTextColor(white)
+            }
+            val body = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(20), dp(8), dp(20), dp(8))
+                addView(makeText(
+                    "Write these words down in order. Anyone with this phrase can control this wallet. FundB will never ask you to send it.",
+                    14f, muted, false, 4
+                ))
+                addView(phraseView, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
+                addView(savedCheck, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
+            }
+            val dialog = AlertDialog.Builder(this)
+                .setTitle("Back up your recovery phrase")
+                .setView(body)
+                .setNegativeButton("Cancel") { _, _ -> }
+                .setPositiveButton("I backed it up", null)
+                .create()
+            dialog.setOnShowListener {
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
+                savedCheck.setOnCheckedChangeListener { _, checked ->
+                    dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = checked
+                }
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                    try {
+                        NativeWalletCore.save(this, generated.recoveryPhrase)
+                        dialog.dismiss()
+                        Toast.makeText(this, "Wallet encrypted and saved on this device", Toast.LENGTH_LONG).show()
+                        render()
+                    } catch (error: Exception) {
+                        Toast.makeText(this, "Wallet could not be saved securely. Nothing was enabled.", Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+            dialog.show()
+        } catch (error: Exception) {
+            Toast.makeText(this, "Wallet creation is unavailable on this device. Please retry after updating the app.", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun importWallet() {
+        val input = EditText(this).apply {
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+            minLines = 3
+            maxLines = 5
+            setTextColor(white)
+            setHintTextColor(muted)
+            hint = "Enter your 12 or 24 recovery words"
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Restore wallet")
+            .setMessage("Your phrase is processed locally on this device. Never paste it into a website or send it to anyone.")
+            .setView(input)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Restore", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val phrase = input.text.toString().trim().lowercase().replace(Regex("\\s+"), " ")
+                try {
+                    NativeWalletCore.validateAndDeriveAddress(phrase)
+                    NativeWalletCore.save(this, phrase)
+                    input.setText("")
+                    dialog.dismiss()
+                    Toast.makeText(this, "Wallet restored and encrypted on this device", Toast.LENGTH_LONG).show()
+                    render()
+                } catch (error: Exception) {
+                    Toast.makeText(this, "That recovery phrase is invalid or could not be stored securely.", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+        dialog.show()
+    }
+
+    private fun makeButton(label: String, action: () -> Unit) = Button(this).apply {
+        text = label
+        textSize = 14f
+        setTextColor(Color.BLACK)
+        setBackgroundColor(gold)
+        setOnClickListener { action() }
+    }
+
+    private fun buttonParams(top: Int = 12) = LinearLayout.LayoutParams(-1, dp(50)).apply {
+        topMargin = dp(top)
     }
 
     private fun makeCard(): LinearLayout = LinearLayout(this).apply {
@@ -121,27 +224,18 @@ class WalletActivity : Activity() {
     }
 
     private fun addCard(parent: LinearLayout, child: LinearLayout, top: Int) {
-        parent.addView(child, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply { topMargin = dp(top) })
+        parent.addView(child, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(top) })
     }
 
-    private fun makeText(
-        value: String,
-        size: Float,
-        color: Int,
-        bold: Boolean,
-        top: Int = 0
-    ): TextView = TextView(this).apply {
-        text = value
-        textSize = size
-        setTextColor(color)
-        if (bold) setTypeface(typeface, Typeface.BOLD)
-        if (top > 0) setPadding(0, dp(top), 0, 0)
-        gravity = Gravity.START
-    }
+    private fun makeText(value: String, size: Float, color: Int, bold: Boolean, top: Int = 0): TextView =
+        TextView(this).apply {
+            text = value
+            textSize = size
+            setTextColor(color)
+            if (bold) setTypeface(typeface, Typeface.BOLD)
+            if (top > 0) setPadding(0, dp(top), 0, 0)
+            gravity = Gravity.START
+        }
 
-    private fun dp(value: Int): Int =
-        (value * resources.displayMetrics.density).toInt()
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 }
