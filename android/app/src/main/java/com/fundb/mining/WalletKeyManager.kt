@@ -55,3 +55,26 @@ internal class WalletKeyManager(context: Context) {
 
     private fun isBscAddress(address: String): Boolean = address.matches(Regex("^0x[0-9a-fA-F]{40}$"))
 }
+
+/** Narrow native UI adapter; wallet secrets never cross the Android boundary. */
+internal object NativeWalletCore {
+    fun create(context: Context): WalletKeyManager.CreatedWallet =
+        WalletKeyManager(context).prepareNewWallet()
+
+    fun save(context: Context, phrase: String): String =
+        WalletKeyManager(context).saveRecoveryPhrase(phrase)
+
+    fun validateAndDeriveAddress(phrase: String): String {
+        val normalized = phrase.trim().lowercase().replace(Regex("\\s+"), " ")
+        require(Mnemonic.isValid(normalized)) { "Invalid BIP-39 recovery phrase" }
+        val wallet = HDWallet(normalized, "")
+        val address = wallet.getAddressForCoin(CoinType.ETHEREUM)
+        require(address.matches(Regex("^0x[0-9a-fA-F]{40}$"))) {
+            "Could not derive a valid BNB Smart Chain address"
+        }
+        return address
+    }
+
+    fun addressForSavedWallet(context: Context): String? =
+        WalletKeyManager(context).address()
+}
