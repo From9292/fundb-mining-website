@@ -67,6 +67,7 @@ jobs:
           # Use the stable API 34 Google APIs image for emulator instrumentation.
           # The previous API 35 emulator booted very slowly and lost ADB/system
           # services before tests could start. TCG supports runners without KVM.
+          api-level: 34
           target: google_apis
           arch: x86_64
           profile: pixel_2
