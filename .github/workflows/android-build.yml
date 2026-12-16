@@ -20,8 +20,10 @@ permissions:
 
 jobs:
   debug-build:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Intel macOS provides Hypervisor.Framework for hardware-accelerated x86_64 Android emulation.
+    # This avoids unstable software-only TCG emulation on standard Linux hosted runners.
+    runs-on: macos-15-intel
+    timeout-minutes: 45
     steps:
       - name: Check out source
         uses: actions/checkout@v5
@@ -63,12 +65,9 @@ jobs:
         env:
           TRUST_WALLET_PACKAGES_TOKEN: ${{ secrets.TRUST_WALLET_PACKAGES_TOKEN }}
           TRUST_WALLET_PACKAGES_USERNAME: From9292
-          # Standard GitHub Linux runners do not expose /dev/kvm.
-          # Explicitly permit the runner's software CPU emulator.
-          ANDROID_I_WANT_MY_TCG: "yes"
         with:
-          # Use a lighter Google APIs image for reliable software emulation.
-          # App compiles against API 35; API 30 is only the test device.
+          # App compiles against API 35; API 30 is only the instrumentation test device.
+          # The Intel macOS runner supplies VM acceleration through Hypervisor.Framework.
           api-level: 30
           target: google_apis
           arch: x86_64
