@@ -3,6 +3,7 @@ package com.fundb.mining
 import android.app.Activity
 import android.app.AlertDialog
 import android.graphics.Color
+import android.graphics.Bitmap
 import android.graphics.Typeface
 import android.os.Bundle
 import android.text.InputType
@@ -12,9 +13,14 @@ import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.ImageView
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.EncodeHintType
+import com.google.zxing.qrcode.QRCodeWriter
+import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 
 /** Native, self-custody wallet onboarding and BSC testnet receive-address screen. */
 class WalletActivity : Activity() {
@@ -64,6 +70,33 @@ class WalletActivity : Activity() {
             walletCard.addView(makeText("WALLET READY", 11f, gold, true))
             walletCard.addView(makeText("Your BSC receive address", 17f, white, true, 8))
             walletCard.addView(makeText(savedAddress, 14f, white, false, 8).apply { setTextIsSelectable(true) })
+            // The QR encodes only the public address; it never contains recovery material.
+            runCatching {
+                val hints = mapOf(
+                    EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M,
+                    EncodeHintType.MARGIN to 2
+                )
+                val matrix = QRCodeWriter().encode(savedAddress, BarcodeFormat.QR_CODE, 720, 720, hints)
+                val qrBitmap = Bitmap.createBitmap(720, 720, Bitmap.Config.ARGB_8888)
+                for (y in 0 until 720) for (x in 0 until 720) {
+                    qrBitmap.setPixel(x, y, if (matrix[x, y]) Color.BLACK else Color.WHITE)
+                }
+                val qrImage = ImageView(this).apply {
+                    setImageBitmap(qrBitmap)
+                    contentDescription = "QR code containing only your public BNB Smart Chain receive address"
+                    setBackgroundColor(Color.WHITE)
+                    setPadding(dp(10), dp(10), dp(10), dp(10))
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                }
+                walletCard.addView(qrImage, LinearLayout.LayoutParams(dp(240), dp(240)).apply {
+                    gravity = Gravity.CENTER_HORIZONTAL
+                    topMargin = dp(14)
+                    bottomMargin = dp(8)
+                })
+                walletCard.addView(makeText("Scan to copy your public receive address. Confirm the network before sending.", 12f, muted, false, 4))
+            }.onFailure {
+                walletCard.addView(makeText("QR display is unavailable on this device. You can still copy the public address below.", 12f, muted, false, 8))
+            }
             val copy = makeButton("Copy receive address") {
                 val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
                 clipboard.setPrimaryClip(android.content.ClipData.newPlainText("FundB BSC address", savedAddress))
