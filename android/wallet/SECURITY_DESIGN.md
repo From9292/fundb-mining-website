@@ -18,7 +18,7 @@ Implemented in the current staging source:
 
 The selected FUNDB contract was checked against the BNB testnet RPC by a separate read-only verification script; the reported metadata was FundB / FUNDB / 18 decimals. This is not a token audit or proof of ownership.
 
-## Not implemented
+## Explicitly not implemented
 
 - Deposit detection, confirmation tracking, reorg handling, or wallet transaction history.
 - Transaction construction, fee estimation, native signing, broadcast, or receipt tracking.
