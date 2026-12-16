@@ -1,57 +1,54 @@
 # FundB Android wallet security boundary
 
-Status: **design-only / wallet disabled**. This document is a security gate, not evidence that a wallet has been implemented or audited.
+Status: **limited native testnet wallet onboarding enabled on staging; no live transaction service**. This document is a security boundary, not an independent audit or approval for real funds.
 
-## Current application boundary
+## Current implementation
 
-The Android preview is a WebView host for the existing FundB PWA. It is not a cryptocurrency wallet. The web page must never receive a private key, seed phrase, signing capability, or Android Keystore handle. The current app has no wallet key generation, import, signing, broadcast, deposit, transfer, swap, or withdrawal implementation.
+The Android app keeps the wallet operations in native Kotlin, separate from the FundB PWA WebView. The WebView has no JavaScript-to-native bridge and never receives recovery phrases, private keys, or signing capability.
 
-The PWA's browser storage is not an acceptable location for wallet secrets. Appwrite and every other server may store public account metadata and non-secret preferences only; never recovery phrases, private keys, raw signing material, or unencrypted key backups.
+The staging native wallet currently supports:
+- BIP-39 12-word wallet creation using Trust Wallet Core.
+- BIP-39 recovery phrase validation and local restore.
+- Ethereum-compatible address derivation for BNB Smart Chain (same EVM account format; chain ID 97 is shown as the test network).
+- AES-256-GCM encryption of the recovery phrase using a non-exportable Android Keystore key.
+- A private recovery phrase display with Android screenshot/recents protection and an explicit user backup acknowledgement.
+- Display and manual copying of the public receive address.
 
-## Implemented native foundation (not yet wired to wallet setup)
+These functions are staging-only and must pass the new Android emulator tests before being treated as verified. The encrypted vault's earlier synthetic-byte tests passed; those tests alone did not validate a wallet.
 
-The Android staging branch now contains an isolated `EncryptedSeedVault` primitive:
+## Explicitly not implemented
 
-- AES-256-GCM encryption with a fresh randomized IV for each write.
-- The AES key is generated and retained by Android Keystore; it is not exported to app code.
-- Ciphertext is written using Android `AtomicFile` under the app's no-backup directory supplied by the native caller.
-- The encrypted envelope is versioned and authenticated with fixed associated data; malformed or unauthenticated data fails closed.
-- The API is native Kotlin only and has no WebView, network, Appwrite, logging, or UI integration.
-- Decrypted bytes are returned only to the native caller; that caller must keep them short-lived and zero the byte array after use.
+- Live RPC balance lookup or FUNDB token balance display.
+- Deposit detection, confirmation tracking, or token contract verification.
+- Live wallet transaction history.
+- Transaction construction, fee estimation, native signing, or broadcast.
+- Send, swap, bridge, staking, or withdrawal.
+- Mainnet use or custody of real funds.
 
-This is a storage primitive, not a complete wallet. It is not yet connected to mnemonic generation/import, BIP-39/BIP-44 derivation, biometric/device-unlock policy, recovery UX, address display, transaction signing, or transfers. The vault has not yet passed physical-device or independent cryptographic review. No user funds should be deposited.
+Do not send funds to the staging address until a later release has verified chain configuration, token contract, RPC provider, deposit monitoring, and recovery/device security. No market price or cash value is represented.
 
-## Required architecture before wallet code is enabled
+## Secret-handling requirements
 
-1. **Separate native wallet module.** Keep wallet code outside the WebView and expose no JavaScript interface. The WebView may request a read-only public wallet summary through a narrowly scoped, reviewed interface only after a separate threat-model review.
-2. **Local key creation.** Generate entropy on-device with the platform cryptographic random-number generator. Use a maintained, audited BIP-39 implementation with published test vectors. Do not invent mnemonic or key derivation code.
-3. **Key protection.** Encrypt key material with a key protected by Android Keystore. Prefer hardware-backed TEE/StrongBox when available, detect and report the actual security level, and fail closed if the chosen security policy cannot be met. StrongBox availability must not be assumed. Do not silently downgrade to plaintext or browser storage.
-4. **Backup and recovery.** Show the recovery phrase only in a deliberate, private, user-confirmed flow. Require a backup-verification step. Never transmit it, log it, put it in analytics/crash reports, or copy it to the clipboard automatically. Explain that losing the phrase can permanently lose access.
-5. **Transaction construction.** Build transactions from verified chain-specific libraries and providers. Display network, asset, destination, amount, and estimated fee before user approval. Re-check chain identity and destination immediately before signing. No signing on behalf of the user.
-6. **Network isolation.** Treat each chain as a separate implementation with its own chain ID, address validation, RPC/provider policy, fee logic, and test vectors. BNB Smart Chain is only a proposed first network; do not infer its mainnet/testnet configuration from a wallet address.
-7. **Threat controls.** Consider rooted devices, overlays, screenshots, clipboard leakage, malicious deep links, compromised RPC endpoints, replay, chain-ID confusion, phishing, dependency compromise, and device loss. Define mitigations and residual risks before implementation.
-8. **Independent review.** Require code review by a wallet/cryptography specialist, reproducible builds, dependency/SBOM review, test vectors, device tests, and an incident-response plan before enabling any real asset operation.
+- Recovery material must remain in native Android memory and encrypted local storage only.
+- Never transmit it to the WebView, Appwrite, analytics, logs, crash reports, or any server.
+- Never automatically copy the phrase to the clipboard.
+- The user is solely responsible for offline backup; FundB cannot recover a lost phrase.
+- The current Android Keystore key is device-local and does not provide cross-device recovery.
+- Plaintext byte arrays are zeroed after use where possible. Java/Kotlin immutable strings cannot be reliably zeroed; minimize their lifetime and never log them.
+- Android screenshot blocking reduces casual exposure but does not protect against a compromised/rooted device or malicious accessibility/overlay software.
 
-## Explicitly disabled until every gate is passed
+## Required before enabling transactions or real funds
 
-- Creating or importing a live wallet
-- Showing a receive address for real deposits
-- Private-key or recovery-phrase export
-- Signing or broadcasting transactions
-- Sending, swapping, staking, bridging, or withdrawing assets
-- Claiming that FUNDB has a market price or cash value
+1. Add a documented threat model covering rooted devices, overlays, malicious accessibility services, clipboard leakage, phishing, malicious deep links, compromised RPC endpoints, chain-ID confusion, replay, and dependency compromise.
+2. Verify Trust Wallet Core package provenance, pinned version, native ABI coverage, software bill of materials, and release licensing.
+3. Add device-authentication policy and assess hardware-backed Keystore availability on supported devices.
+4. Select and independently verify BSC testnet/mainnet RPC providers and chain IDs.
+5. Verify the exact FUNDB token contract and decimals from authoritative project records before displaying token balances or accepting deposits.
+6. Add deposit monitoring, confirmations, transaction history and reorg handling.
+7. Implement recipient validation, transaction simulation, gas estimation, fee disclosure, chain re-check, native signing and receipt verification.
+8. Keep mining withdrawals separate and server-authoritative; preserve the existing Appwrite ledger and seven-day eligibility rules.
+9. Obtain specialist wallet/cryptography review, complete device testing, reproducible builds, incident response and recovery UX review.
 
-A wallet screen, address, balance, or transaction status must not be fabricated for demonstration. Use clearly labelled non-financial placeholders only.
+## Release gate
 
-## Release acceptance checklist
-
-- [ ] Threat model and security design approved
-- [ ] Audited cryptographic and chain libraries selected and pinned
-- [ ] Android Keystore security level tested on supported devices
-- [ ] Recovery and backup flow reviewed and tested
-- [ ] Chain-specific address, transaction, and fee test vectors pass
-- [ ] No secrets in WebView, browser storage, Appwrite, logs, analytics, backups, or crash reports
-- [ ] Independent security review completed and findings resolved
-- [ ] Release signing, privacy disclosures, support and incident response prepared
-
-Passing CI or static source checks does not satisfy these gates and is not a security audit.
+No mainnet or real-value transaction feature may be enabled until all of the above gates are approved and tested. Passing CI is not an audit. The PWA wallet section must continue to state that browser-based deposits/transfers are unavailable until a separately reviewed public interface exists.
