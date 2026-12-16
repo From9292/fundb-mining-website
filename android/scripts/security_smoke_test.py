@@ -95,7 +95,7 @@ def main() -> int:
     require(wallet_policy_path.is_file(), "Wallet security design must be documented")
     policy = wallet_policy_path.read_text(encoding="utf-8")
     for required in ("limited native testnet wallet onboarding", "Android Keystore",
-                     "Never transmit it", "specialist wallet/cryptography review", "Explicitly not implemented"):
+                     "Never transmit it", "independent review by a wallet/cryptography specialist", "Explicitly not implemented"):
         require(required in policy, f"Wallet security policy missing: {required}")
 
     test_ad_unit = "ca-app-pub-3940256099942544/5224354917"
