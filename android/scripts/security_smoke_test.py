@@ -87,16 +87,21 @@ def main() -> int:
     require(rpc_path.is_file(), "Read-only BSC testnet balance client must exist")
     rpc = rpc_path.read_text(encoding="utf-8")
     for required in ("https://bsc-testnet-dataseed.bnbchain.org", '"0x61"',
-                     '"eth_chainId"', '"eth_getBalance"', "connectTimeout = TIMEOUT_MS",
-                     "readTimeout = TIMEOUT_MS", "BigInteger(hex.substring(2), 16)",
-                     "BigDecimal.TEN.pow(18)", "RoundingMode.DOWN"):
+                     '"0x6903a593920f9aa15d0673048a4d4eb40c5ee827"', '"eth_chainId"',
+                     '"eth_getBalance"', '"eth_getCode"', '"eth_call"', '"0x313ce567"',
+                     '"0x70a08231"', "FUNDB_DECIMALS = 18", "getFundbBalance(address: String)",
+                     "BigInteger(hex.substring(2), 16)", "BigDecimal.TEN.pow(decimals)",
+                     "connectTimeout = TIMEOUT_MS", "readTimeout = TIMEOUT_MS", "RoundingMode.DOWN"):
         require(required in rpc, f"Read-only testnet RPC safeguard or balance conversion missing: {required}")
     for forbidden in ("eth_sendRawTransaction", "eth_sendTransaction", "personal_sign",
                       "wallet_addEthereumChain", "PrivateKey", "Mnemonic", "Appwrite"):
         require(forbidden not in rpc, f"Read-only RPC client must never sign, send or access secrets: {forbidden}")
     require("BscTestnetReadOnlyRpc.getTbnbBalance" in wallet
+            and "BscTestnetReadOnlyRpc.getFundbBalance" in wallet
+            and "READ-ONLY FUNDB TOKEN BALANCE" in wallet
+            and "18 decimals" in wallet
             and "testnet balance" in wallet.lower(),
-            "Native wallet must expose the read-only testnet balance status")
+            "Native wallet must expose read-only tBNB and verified FUNDB testnet balances")
     for required in ("System.loadLibrary", "Mnemonic.isValid", "HDWallet(128,",
                      "getAddressForCoin(CoinType.ETHEREUM)", "vault.store(bytes)",
                      "bytes.fill(0)"):
