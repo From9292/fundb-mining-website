@@ -143,6 +143,24 @@ class WalletActivity : Activity() {
             addCard(content, balanceCard, 14)
             refreshTbnbBalance(savedAddress, balanceValue, balanceStatus, refreshBalance)
 
+            val fundbCard = makeCard()
+            fundbCard.addView(makeText("READ-ONLY FUNDB TOKEN BALANCE", 11f, gold, true))
+            fundbCard.addView(makeText("Your FUNDB testnet tokens", 16f, white, true, 8))
+            val fundbValue = makeText("Not checked", 23f, white, true, 8)
+            val fundbStatus = makeText(
+                "Selected FundB contract · BNB Smart Chain Testnet · 18 decimals. Testnet token only; no cash value.",
+                12f, muted, false, 6
+            )
+            fundbCard.addView(fundbValue)
+            fundbCard.addView(fundbStatus)
+            val refreshFundb = makeButton("Refresh FUNDB token balance") {}
+            refreshFundb.setOnClickListener {
+                refreshFundbBalance(savedAddress, fundbValue, fundbStatus, refreshFundb)
+            }
+            fundbCard.addView(refreshFundb, buttonParams())
+            addCard(content, fundbCard, 14)
+            refreshFundbBalance(savedAddress, fundbValue, fundbStatus, refreshFundb)
+
             addCard(content, makeCard().apply {
                 addView(makeText("WALLET SECURITY", 11f, gold, true))
                 addView(makeText(
@@ -174,7 +192,7 @@ class WalletActivity : Activity() {
         val limitations = makeCard()
         limitations.addView(makeText("SERVICES NOT YET ENABLED", 11f, gold, true))
         limitations.addView(makeText(
-            "Live token balances, deposit monitoring, transaction history, sending, gas estimation and withdrawals still require verified blockchain services and further testing. Do not send funds to this wallet until those services and the token contract have been independently verified.",
+            "FUNDB and native tBNB balances are read-only testnet lookups. Automatic deposit monitoring, transaction history, sending, gas estimation and withdrawals are not enabled. Do not transfer assets to this preview wallet until the full wallet flow has been independently tested.",
             13f, muted, false, 8
         ))
         addCard(content, limitations, 14)
@@ -318,6 +336,30 @@ class WalletActivity : Activity() {
                 }.onFailure {
                     balanceView.text = "Unavailable"
                     statusView.text = "Could not verify the testnet balance. Check your connection and try again; no balance has been assumed."
+                }
+                button.isEnabled = true
+            }
+        }
+    }
+
+    private fun refreshFundbBalance(
+        address: String,
+        balanceView: TextView,
+        statusView: TextView,
+        button: Button
+    ) {
+        button.isEnabled = false
+        statusView.text = "Verifying the selected FUNDB contract and reading balance on BSC Testnet…"
+        rpcExecutor.execute {
+            val outcome = runCatching { BscTestnetReadOnlyRpc.getFundbBalance(address) }
+            mainHandler.post {
+                if (isFinishing || isDestroyed) return@post
+                outcome.onSuccess { amount ->
+                    balanceView.text = "$amount FUNDB"
+                    statusView.text = "Contract verified on BNB Smart Chain Testnet (chain ID 97), 18 decimals. Testnet tokens have no cash value."
+                }.onFailure {
+                    balanceView.text = "Unavailable"
+                    statusView.text = "Could not verify the FUNDB token balance. Check your connection and retry; no balance has been assumed."
                 }
                 button.isEnabled = true
             }
