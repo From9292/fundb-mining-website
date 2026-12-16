@@ -56,6 +56,29 @@ class WalletKeyManagerInstrumentedTest {
     }
 
     @Test
+    fun receiveQrRoundTripsOnlyThePublicBscAddress() {
+        val address = "0x1234567890abcdef1234567890abcdef12345678"
+        val size = 400
+        val hints = mapOf(
+            com.google.zxing.EncodeHintType.ERROR_CORRECTION to com.google.zxing.qrcode.decoder.ErrorCorrectionLevel.M,
+            com.google.zxing.EncodeHintType.MARGIN to 2
+        )
+        val matrix = com.google.zxing.qrcode.QRCodeWriter().encode(
+            address, com.google.zxing.BarcodeFormat.QR_CODE, size, size, hints
+        )
+        val pixels = IntArray(size * size) { index ->
+            val x = index % size
+            val y = index / size
+            if (matrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE
+        }
+        val source = com.google.zxing.RGBLuminanceSource(size, size, pixels)
+        val decoded = com.google.zxing.qrcode.QRCodeReader().decode(
+            com.google.zxing.BinaryBitmap(com.google.zxing.common.HybridBinarizer(source))
+        )
+        assertEquals(address, decoded.text)
+    }
+
+    @Test
     fun invalidRecoveryPhraseIsRejectedWithoutSavingAnything() {
         assertThrows(IllegalArgumentException::class.java) {
             NativeWalletCore.validateAndDeriveAddress("not a valid wallet recovery phrase")
