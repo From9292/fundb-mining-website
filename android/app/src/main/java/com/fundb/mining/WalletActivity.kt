@@ -6,6 +6,8 @@ import android.graphics.Color
 import android.graphics.Bitmap
 import android.graphics.Typeface
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.text.InputType
 import android.view.Gravity
 import android.view.WindowManager
@@ -21,6 +23,7 @@ import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
+import java.util.concurrent.Executors
 
 /** Native, self-custody wallet onboarding and BSC testnet receive-address screen. */
 class WalletActivity : Activity() {
@@ -30,6 +33,8 @@ class WalletActivity : Activity() {
     private val muted = Color.rgb(184, 194, 198)
     private val white = Color.rgb(245, 247, 246)
     private lateinit var content: LinearLayout
+    private val rpcExecutor = Executors.newSingleThreadExecutor()
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -108,6 +113,25 @@ class WalletActivity : Activity() {
                 13f, muted, false, 10
             ))
             addCard(content, walletCard, 14)
+
+            val balanceCard = makeCard()
+            balanceCard.addView(makeText("READ-ONLY TESTNET BALANCE", 11f, gold, true))
+            balanceCard.addView(makeText("Native BNB testnet funds", 16f, white, true, 8))
+            val balanceValue = makeText("Not checked", 23f, white, true, 8)
+            val balanceStatus = makeText(
+                "Checking the BNB Smart Chain Testnet (chain ID 97) only. This is testnet tBNB, not real BNB or cash.",
+                12f, muted, false, 6
+            )
+            balanceCard.addView(balanceValue)
+            balanceCard.addView(balanceStatus)
+            val refreshBalance = makeButton("Refresh testnet balance") {}
+            refreshBalance.setOnClickListener {
+                refreshTbnbBalance(savedAddress, balanceValue, balanceStatus, refreshBalance)
+            }
+            balanceCard.addView(refreshBalance, buttonParams())
+            addCard(content, balanceCard, 14)
+            refreshTbnbBalance(savedAddress, balanceValue, balanceStatus, refreshBalance)
+
             addCard(content, makeCard().apply {
                 addView(makeText("WALLET SECURITY", 11f, gold, true))
                 addView(makeText(
@@ -248,6 +272,30 @@ class WalletActivity : Activity() {
         dialog.show()
     }
 
+    private fun refreshTbnbBalance(
+        address: String,
+        balanceView: TextView,
+        statusView: TextView,
+        button: Button
+    ) {
+        button.isEnabled = false
+        statusView.text = "Verifying the testnet chain and retrieving the public address balance…"
+        rpcExecutor.execute {
+            val outcome = runCatching { BscTestnetReadOnlyRpc.getTbnbBalance(address) }
+            mainHandler.post {
+                if (isFinishing || isDestroyed) return@post
+                outcome.onSuccess { amount ->
+                    balanceView.text = "$amount tBNB"
+                    statusView.text = "Verified from BNB Smart Chain Testnet (chain ID 97). Testnet tokens have no cash value."
+                }.onFailure {
+                    balanceView.text = "Unavailable"
+                    statusView.text = "Could not verify the testnet balance. Check your connection and try again; no balance has been assumed."
+                }
+                button.isEnabled = true
+            }
+        }
+    }
+
     private fun makeButton(label: String, action: () -> Unit) = Button(this).apply {
         text = label
         textSize = 14f
@@ -281,4 +329,9 @@ class WalletActivity : Activity() {
         }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    override fun onDestroy() {
+        rpcExecutor.shutdownNow()
+        super.onDestroy()
+    }
 }
