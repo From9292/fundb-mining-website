@@ -109,7 +109,7 @@ class WalletActivity : Activity() {
                     topMargin = dp(14)
                     bottomMargin = dp(8)
                 })
-                walletCard.addView(makeText("Scan to copy your public receive address. Confirm the network before sending.", 12f, muted, false, 4))
+                walletCard.addView(makeText("Scan to read this public receive address. Confirm the network before sending.", 12f, muted, false, 4))
             }.onFailure {
                 walletCard.addView(makeText("QR display is unavailable on this device. You can still copy the public address below.", 12f, muted, false, 8))
             }
