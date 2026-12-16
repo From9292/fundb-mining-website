@@ -49,7 +49,7 @@ class WalletActivity : Activity() {
         content.addView(makeText("FUNDB  /  SECURE WALLET", 12f, gold, true))
         content.addView(makeText("Your wallet space", 28f, white, true, 12))
         content.addView(makeText(
-            "Self-custody wallet · BNB Smart Chain Testnet · Chain ID 97",
+            "Self-custody wallet · BNB Smart Chain Testnet · Chain ID: 97",
             14f, muted, false, 8
         ))
         val network = makeCard()
