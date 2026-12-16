@@ -1,6 +1,6 @@
 # FundB Android wallet security boundary
 
-Status: **limited native testnet wallet onboarding for BNB Smart Chain; read-only balances only; no transaction service**. This document records implementation boundaries, not an independent audit or approval for real funds.
+Status: **limited native BNB Smart Chain testnet wallet onboarding; read-only balances and bounded recent FUNDB token activity; no transaction service**. This document records implementation boundaries, not an independent audit or approval for real funds.
 
 ## Current staging implementation
 
@@ -14,13 +14,14 @@ Implemented in the current staging source:
 - Public receive address display and manual copy, plus a QR code for the public address only.
 - Read-only tBNB balance lookup on BNB Smart Chain Testnet (chain ID 97).
 - Read-only FUNDB balance lookup for contract `0x6903a593920f9aa15d0673048a4d4eb40c5eE827`, requiring deployed bytecode and 18 decimals before displaying the result.
+- Bounded recent FUNDB ERC-20 Transfer event lookup on BNB Smart Chain Testnet, verifying chain ID, contract bytecode and 18 decimals; only logs with at least 12 confirmations are displayed, within the latest 2,000 blocks and up to 20 results.
 - Fail-closed handling when an existing encrypted wallet cannot be unlocked: the app does not treat unreadable storage as an empty wallet or offer to overwrite it.
 
 The selected FUNDB contract was checked against the BNB testnet RPC by a separate read-only verification script; the reported metadata was FundB / FUNDB / 18 decimals. This is not a token audit or proof of ownership.
 
 ## Explicitly not implemented
 
-- Deposit detection, confirmation tracking, reorg handling, or wallet transaction history.
+- Complete deposit monitoring, native tBNB transaction history, full historical indexing, persistent confirmation tracking, or reorg handling. The recent FUNDB event view is not a complete wallet history or an automatic deposit monitor.
 - Transaction construction, fee estimation, native signing, broadcast, or receipt tracking.
 - Send, swap, bridge, staking, or wallet withdrawal.
 - Automated Appwrite wallet synchronization or server-side custody.
