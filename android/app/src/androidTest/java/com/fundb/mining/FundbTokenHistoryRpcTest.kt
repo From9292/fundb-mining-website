@@ -62,6 +62,27 @@ class FundbTokenHistoryRpcTest {
         assertEquals(1, transfers.size)
     }
 
+    @Test
+    fun parserSortsNewestFirstAndCapsResultsAtTwenty() {
+        val logs = JSONArray()
+        for (index in 0..20) {
+            logs.put(log(
+                other,
+                wallet,
+                969 + index,
+                index,
+                "1000000000000000000",
+                (index % 16).toString(16)
+            ))
+        }
+
+        val transfers = FundbTokenHistoryRpc.parseLogs(wallet, BigInteger.valueOf(1000), logs)
+
+        assertEquals(20, transfers.size)
+        assertEquals(BigInteger.valueOf(989), transfers.first().blockNumber)
+        assertEquals(BigInteger.valueOf(970), transfers.last().blockNumber)
+    }
+
     private fun log(
         from: String,
         to: String,
