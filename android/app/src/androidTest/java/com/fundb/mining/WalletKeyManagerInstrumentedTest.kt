@@ -1,7 +1,7 @@
 package com.fundb.mining
 
-import androidx.test.core.app.ApplicationProvider
 import android.content.Context
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -13,7 +13,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import wallet.core.jni.Mnemonic
 
-/** Exercises real Trust Wallet Core BIP-39 generation, BSC-compatible derivation and encrypted persistence. */
+/** Exercises the native wallet API with synthetic/public BIP-39 test material only. */
 @RunWith(AndroidJUnit4::class)
 class WalletKeyManagerInstrumentedTest {
     private lateinit var context: Context
@@ -33,24 +33,25 @@ class WalletKeyManagerInstrumentedTest {
 
     @Test
     fun generatedWalletCanBeBackedUpAndRestoredToSameBscAddress() {
-        val prepared = NativeWalletCore.create(context)
-        assertTrueMnemonic(prepared.recoveryPhrase)
+        val prepared = NativeWalletCore.create()
+        assertNotNull(prepared.recoveryPhrase)
+        assertTrue(Mnemonic.isValid(prepared.recoveryPhrase))
         assertBscAddress(prepared.address)
         assertEquals(null, NativeWalletCore.addressForSavedWallet(context))
 
-        val savedAddress = NativeWalletCore.save(context, prepared.recoveryPhrase)
-        assertEquals(prepared.address.lowercase(), savedAddress.lowercase())
-        assertEquals(prepared.address.lowercase(), NativeWalletCore.addressForSavedWallet(context)?.lowercase())
+        NativeWalletCore.save(context, prepared.recoveryPhrase)
+        val restored = NativeWalletCore.addressForSavedWallet(context)
+        assertEquals(prepared.address.lowercase(), restored?.lowercase())
     }
 
     @Test
     fun importedRecoveryPhraseDerivesAndPersistsSameAddress() {
-        // Public Trust Wallet Core test fixture only; never a user's wallet phrase.
+        // Public Trust Wallet Core test fixture; never a user's wallet phrase.
         val fixture = "ripple scissors kick mammal hire column oak again sun offer wealth tomorrow wagon turn fatal"
         val expected = NativeWalletCore.validateAndDeriveAddress(fixture)
-        val saved = NativeWalletCore.save(context, fixture)
-        assertEquals(expected.lowercase(), saved.lowercase())
-        assertEquals(expected.lowercase(), NativeWalletCore.addressForSavedWallet(context)?.lowercase())
+        NativeWalletCore.save(context, fixture)
+        val restored = NativeWalletCore.addressForSavedWallet(context)
+        assertEquals(expected.lowercase(), restored?.lowercase())
     }
 
     @Test
@@ -59,11 +60,6 @@ class WalletKeyManagerInstrumentedTest {
             NativeWalletCore.validateAndDeriveAddress("not a valid wallet recovery phrase")
         }
         assertFalse(vault.load() != null)
-    }
-
-    private fun assertTrueMnemonic(phrase: String) {
-        assertNotNull(phrase)
-        org.junit.Assert.assertTrue(Mnemonic.isValid(phrase))
     }
 
     private fun assertBscAddress(address: String) {
