@@ -1,0 +1,81 @@
+name: FundB wallet device security tests
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - fundb-android-foundation
+      - fundb-production-hardening
+      - fundb-secure-mining-staging
+    paths:
+      - "android/**"
+      - ".github/workflows/wallet-device-tests.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fundb-wallet-device-tests-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  encrypted-wallet-device-tests:
+    # Keep hardware-backed Android Keystore verification isolated from preview APK delivery.
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v5
+      - name: Set up Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - name: Install Android platform and build tools
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Verify wallet security source checks
+        working-directory: android
+        run: python3 scripts/security_smoke_test.py
+      - name: Verify Trust Wallet package credential
+        if: github.event_name != 'pull_request'
+        env:
+          TRUST_WALLET_PACKAGES_TOKEN: ${{ secrets.TRUST_WALLET_PACKAGES_TOKEN }}
+        run: |
+          if [ -z "$TRUST_WALLET_PACKAGES_TOKEN" ]; then
+            echo "::error::Missing TRUST_WALLET_PACKAGES_TOKEN repository Actions secret."
+            exit 1
+          fi
+      - name: Run encrypted vault and wallet tests on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          TRUST_WALLET_PACKAGES_TOKEN: ${{ secrets.TRUST_WALLET_PACKAGES_TOKEN }}
+          TRUST_WALLET_PACKAGES_USERNAME: From9292
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          cores: 2
+          ram-size: 2048M
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          disable-animations: true
+          script: cd android && gradle --no-daemon connectedDebugAndroidTest
+      - name: Preserve Android instrumentation reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fundb-wallet-device-test-reports
+          path: |
+            android/app/build/reports/androidTests/connected/
+            android/app/build/outputs/androidTest-results/connected/
+          if-no-files-found: warn
+          retention-days: 14
