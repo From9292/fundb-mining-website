@@ -101,6 +101,6 @@ class FundbTokenHistoryRpcTest {
             .put("data", "0x" + BigInteger(amount).toString(16).padStart(64, '0'))
             .put("blockNumber", "0x" + block.toString(16))
             .put("logIndex", "0x" + index.toString(16))
-            .put("transactionHash", "0x" + hashChar.repeat(64))
+            .put("transactionHash", "0x" + hashChar.padStart(64, '0'))
     }
 }
