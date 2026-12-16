@@ -82,6 +82,21 @@ def main() -> int:
     for forbidden in ("Mnemonic(", "HDWallet(", "PrivateKey", "SecretKey", "addJavascriptInterface",
                       "eth_sendRawTransaction", "Appwrite"):
         require(forbidden not in wallet, f"Wallet UI must not handle secrets, networking, or signing: {forbidden}")
+
+    rpc_path = ROOT / "app/src/main/java/com/fundb/mining/BscTestnetReadOnlyRpc.kt"
+    require(rpc_path.is_file(), "Read-only BSC testnet balance client must exist")
+    rpc = rpc_path.read_text(encoding="utf-8")
+    for required in ("https://bsc-testnet-dataseed.bnbchain.org", '"0x61"',
+                     '"eth_chainId"', '"eth_getBalance"', "connectTimeout = TIMEOUT_MS",
+                     "readTimeout = TIMEOUT_MS", "BigInteger(hex.substring(2), 16)",
+                     "BigDecimal.TEN.pow(18)", "RoundingMode.DOWN"):
+        require(required in rpc, f"Read-only testnet RPC safeguard or balance conversion missing: {required}")
+    for forbidden in ("eth_sendRawTransaction", "eth_sendTransaction", "personal_sign",
+                      "wallet_addEthereumChain", "PrivateKey", "Mnemonic", "Appwrite"):
+        require(forbidden not in rpc, f"Read-only RPC client must never sign, send or access secrets: {forbidden}")
+    require("BscTestnetReadOnlyRpc.getTbnbBalance" in wallet
+            and "testnet balance" in wallet.lower(),
+            "Native wallet must expose the read-only testnet balance status")
     for required in ("System.loadLibrary", "Mnemonic.isValid", "HDWallet(128,",
                      "getAddressForCoin(CoinType.ETHEREUM)", "vault.store(bytes)",
                      "bytes.fill(0)"):
