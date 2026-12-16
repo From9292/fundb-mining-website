@@ -15,6 +15,8 @@ import java.net.URL
 internal object BscTestnetReadOnlyRpc {
     private const val RPC_URL = "https://bsc-testnet-dataseed.bnbchain.org"
     private const val EXPECTED_CHAIN_ID = "0x61"
+    private const val FUNDB_CONTRACT = "0x6903a593920f9aa15d0673048a4d4eb40c5ee827"
+    private const val FUNDB_DECIMALS = 18
     private const val TIMEOUT_MS = 8_000
 
     fun getTbnbBalance(address: String): String {
@@ -28,6 +30,43 @@ internal object BscTestnetReadOnlyRpc {
         require(hex.matches(Regex("^0x[0-9a-fA-F]+$"))) { "RPC returned an invalid balance" }
         val wei = BigInteger(hex.substring(2), 16)
         return formatTbnb(wei)
+    }
+
+    /**
+     * Reads the selected FUNDB ERC-20 balance on BSC Testnet only.
+     * Confirms deployed contract code and decimals() before balanceOf().
+     */
+    fun getFundbBalance(address: String): String {
+        require(address.matches(Regex("^0x[0-9a-fA-F]{40}$"))) { "Invalid public address" }
+        val chainId = rpc("eth_chainId", "[]").optString("result").lowercase()
+        check(chainId == EXPECTED_CHAIN_ID) { "RPC endpoint is not BNB Smart Chain Testnet (97)" }
+
+        val code = rpc("eth_getCode", "[${JSONObject.quote(FUNDB_CONTRACT)}, \"latest\"]").optString("result")
+        check(code.matches(Regex("^0x[0-9a-fA-F]+$")) && !code.matches(Regex("^0x0*$"))) {
+            "Selected FUNDB contract is not deployed on BNB Smart Chain Testnet"
+        }
+
+        val contract = JSONObject.quote(FUNDB_CONTRACT)
+        val decimalsResult = rpc("eth_call", "[{\"to\":$contract,\"data\":\"0x313ce567\"}, \"latest\"]")
+            .optString("result")
+        require(decimalsResult.matches(Regex("^0x[0-9a-fA-F]{64}$"))) {
+            "FUNDB contract returned invalid decimals data"
+        }
+        val decimals = BigInteger(decimalsResult.substring(2), 16)
+        check(decimals == BigInteger.valueOf(FUNDB_DECIMALS.toLong())) {
+            "FUNDB contract decimals do not match the verified 18-decimal token"
+        }
+
+        val addressWord = address.substring(2).lowercase().padStart(64, '0')
+        val balanceData = "0x70a08231$addressWord"
+        val balanceResult = rpc(
+            "eth_call",
+            "[{\"to\":$contract,\"data\":${JSONObject.quote(balanceData)}}, \"latest\"]"
+        ).optString("result")
+        require(balanceResult.matches(Regex("^0x[0-9a-fA-F]{64}$"))) {
+            "FUNDB contract returned an invalid balance"
+        }
+        return formatFundb(BigInteger(balanceResult.substring(2), 16))
     }
 
     private fun rpc(method: String, params: String): JSONObject {
@@ -59,9 +98,13 @@ internal object BscTestnetReadOnlyRpc {
         }
     }
 
-    internal fun formatTbnb(wei: BigInteger): String {
-        require(wei.signum() >= 0) { "Balance cannot be negative" }
-        return BigDecimal(wei).divide(BigDecimal.TEN.pow(18))
+    internal fun formatTbnb(wei: BigInteger): String = formatUnits(wei, 18)
+
+    internal fun formatFundb(rawAmount: BigInteger): String = formatUnits(rawAmount, FUNDB_DECIMALS)
+
+    private fun formatUnits(rawAmount: BigInteger, decimals: Int): String {
+        require(rawAmount.signum() >= 0) { "Balance cannot be negative" }
+        return BigDecimal(rawAmount).divide(BigDecimal.TEN.pow(decimals))
             .setScale(6, RoundingMode.DOWN).toPlainString()
     }
 }
