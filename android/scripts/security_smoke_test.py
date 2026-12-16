@@ -69,8 +69,8 @@ def main() -> int:
             "Vault must remain storage-only")
 
     wallet_path = ROOT / "app/src/main/java/com/fundb/mining/WalletActivity.kt"
-    core_path = ROOT / "app/src/main/java/com/fundb/mining/NativeWalletCore.kt"
-    tests_path = ROOT / "app/src/androidTest/java/com/fundb/mining/NativeWalletCoreInstrumentedTest.kt"
+    core_path = ROOT / "app/src/main/java/com/fundb/mining/WalletKeyManager.kt"
+    tests_path = ROOT / "app/src/androidTest/java/com/fundb/mining/WalletKeyManagerInstrumentedTest.kt"
     require(wallet_path.is_file() and core_path.is_file() and tests_path.is_file(),
             "Native wallet UI, core, and instrumented tests must all exist")
     wallet = wallet_path.read_text(encoding="utf-8")
@@ -83,7 +83,7 @@ def main() -> int:
                       "eth_sendRawTransaction", "Appwrite"):
         require(forbidden not in wallet, f"Wallet UI must not handle secrets, networking, or signing: {forbidden}")
     for required in ("System.loadLibrary", "Mnemonic.isValid", "HDWallet(128,",
-                     "getAddressForCoin(CoinType.ETHEREUM)", "EncryptedSeedVault(context).store",
+                     "getAddressForCoin(CoinType.ETHEREUM)", "vault.store(bytes)",
                      "bytes.fill(0)"):
         require(required in core, f"Native wallet core missing expected safeguard or operation: {required}")
     for forbidden in ("Log.d(", "Log.i(", "Log.e(", "SharedPreferences", "addJavascriptInterface",
