@@ -42,8 +42,10 @@ class FundbTokenHistoryRpcTest {
     @Test
     fun parserRejectsUnconfirmedLogsAndIgnoresOtherContracts() {
         val unconfirmed = log(other, wallet, 990, 1, "1000000000000000000", "c")
-        val wrongContract = JSONObject(unconfirmed.toString()).put("address", "0x3333333333333333333333333333333333333333")
-        val logs = JSONArray().put(unconfirmed).put(wrongContract)
+        val confirmedButWrongContract = JSONObject(
+            log(other, wallet, 989, 2, "1000000000000000000", "e").toString()
+        ).put("address", "0x3333333333333333333333333333333333333333")
+        val logs = JSONArray().put(unconfirmed).put(confirmedButWrongContract)
 
         val transfers = FundbTokenHistoryRpc.parseLogs(wallet, BigInteger.valueOf(1000), logs)
 
