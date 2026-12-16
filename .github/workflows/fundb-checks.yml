@@ -16,6 +16,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Read-only verify selected FUNDB testnet contract
+        continue-on-error: true
+        run: node android/scripts/verify_fundb_token_contract.mjs
       - name: Validate FundB page scripts and navigation
         run: |
           python3 - <<'PY'
