@@ -76,7 +76,7 @@ def main() -> int:
     wallet = wallet_path.read_text(encoding="utf-8")
     core = core_path.read_text(encoding="utf-8")
     for required in ("BNB Smart Chain Testnet", "Chain ID: 97", "Create new wallet",
-                     "Import recovery phrase", "Copy receive address", "FLAG_SECURE",
+                     "Import recovery phrase", "Copy receive address", "QRCodeWriter", "BarcodeFormat.QR_CODE", "FLAG_SECURE",
                      "SERVICES NOT YET ENABLED"):
         require(required in wallet, f"Wallet UI missing expected native testnet control: {required}")
     for forbidden in ("Mnemonic(", "HDWallet(", "PrivateKey", "SecretKey", "addJavascriptInterface",
@@ -127,6 +127,8 @@ def main() -> int:
     require("ghp_" not in settings + gradle + workflow, "Never hardcode GitHub package tokens")
     require('implementation("com.google.android.gms:play-services-ads:' in gradle,
             "Google Mobile Ads SDK dependency must be present")
+    require('implementation("com.google.zxing:core:3.5.3")' in gradle,
+            "Pinned QR encoder dependency must be present for public-address-only receive QR")
     require(re.search(r"minSdk\s*=\s*24", gradle) is not None,
             "Minimum Android SDK must remain 24")
     require(re.search(r"targetSdk\s*=\s*35", gradle) is not None,
