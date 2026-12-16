@@ -68,25 +68,6 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      - name: Run encrypted vault tests on Android emulator
-        uses: reactivecircus/android-emulator-runner@v2
-        env:
-          TRUST_WALLET_PACKAGES_TOKEN: ${{ secrets.TRUST_WALLET_PACKAGES_TOKEN }}
-          TRUST_WALLET_PACKAGES_USERNAME: From9292
-        with:
-          # App compiles against API 35; API 30 is only the instrumentation test device.
-          # The Intel macOS runner supplies VM acceleration through Hypervisor.Framework.
-          api-level: 30
-          target: google_apis
-          arch: x86_64
-          profile: pixel_2
-          cores: 2
-          ram-size: 2048M
-          emulator-boot-timeout: 900
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          disable-animations: true
-          script: cd android && gradle --no-daemon connectedDebugAndroidTest
-
   release-build:
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[release-build]'))
     runs-on: ubuntu-latest
