@@ -161,6 +161,28 @@ class WalletActivity : Activity() {
             addCard(content, fundbCard, 14)
             refreshFundbBalance(savedAddress, fundbValue, fundbStatus, refreshFundb)
 
+            val activityCard = makeCard()
+            activityCard.addView(makeText("RECENT FUNDB TOKEN ACTIVITY", 11f, gold, true))
+            activityCard.addView(makeText("Confirmed testnet transfers", 16f, white, true, 8))
+            val activityStatus = makeText(
+                "Checking recent FUNDB token transfers on BNB Smart Chain Testnet…",
+                12f, muted, false, 6
+            )
+            val activityList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            activityCard.addView(activityStatus)
+            activityCard.addView(activityList)
+            val refreshActivity = makeButton("Refresh FUNDB activity") {}
+            refreshActivity.setOnClickListener {
+                refreshFundbTransfers(savedAddress, activityStatus, activityList, refreshActivity)
+            }
+            activityCard.addView(refreshActivity, buttonParams())
+            activityCard.addView(makeText(
+                "Recent window only: last 2,000 blocks, up to 20 transfers, with at least 12 confirmations. Older transfers and native tBNB activity are not included.",
+                12f, muted, false, 8
+            ))
+            addCard(content, activityCard, 14)
+            refreshFundbTransfers(savedAddress, activityStatus, activityList, refreshActivity)
+
             addCard(content, makeCard().apply {
                 addView(makeText("WALLET SECURITY", 11f, gold, true))
                 addView(makeText(
@@ -192,7 +214,7 @@ class WalletActivity : Activity() {
         val limitations = makeCard()
         limitations.addView(makeText("SERVICES NOT YET ENABLED", 11f, gold, true))
         limitations.addView(makeText(
-            "FUNDB and native tBNB balances are read-only testnet lookups. Automatic deposit monitoring, transaction history, sending, gas estimation and withdrawals are not enabled. Do not transfer assets to this preview wallet until the full wallet flow has been independently tested.",
+            "Balances are read-only testnet lookups. The activity list shows only recent confirmed FUNDB token transfers in a bounded 2,000-block scan; it is not a complete history or automatic deposit monitor. Native tBNB history, sending, gas estimation and withdrawals are not enabled. Do not transfer assets to this preview wallet until the full wallet flow has been independently tested.",
             13f, muted, false, 8
         ))
         addCard(content, limitations, 14)
@@ -360,6 +382,45 @@ class WalletActivity : Activity() {
                 }.onFailure {
                     balanceView.text = "Unavailable"
                     statusView.text = "Could not verify the FUNDB token balance. Check your connection and retry; no balance has been assumed."
+                }
+                button.isEnabled = true
+            }
+        }
+    }
+
+    private fun refreshFundbTransfers(
+        address: String,
+        statusView: TextView,
+        listView: LinearLayout,
+        button: Button
+    ) {
+        button.isEnabled = false
+        statusView.text = "Verifying BSC Testnet, FUNDB contract and recent transfer logs…"
+        listView.removeAllViews()
+        rpcExecutor.execute {
+            val outcome = runCatching { FundbTokenHistoryRpc.recentTransfers(address) }
+            mainHandler.post {
+                if (isFinishing || isDestroyed) return@post
+                outcome.onSuccess { transfers ->
+                    if (transfers.isEmpty()) {
+                        statusView.text = "No confirmed FUNDB transfers found in the most recent 2,000 blocks. This does not mean the address has never received tokens."
+                    } else {
+                        statusView.text = "Showing ${transfers.size} recent confirmed FUNDB transfer(s)."
+                        transfers.forEach { transfer ->
+                            val direction = if (transfer.incoming) "RECEIVED" else "SENT"
+                            listView.addView(makeText(
+                                "$direction · ${transfer.amount} FUNDB",
+                                15f, white, true, 10
+                            ))
+                            val shortHash = transfer.transactionHash.take(10) + "…" + transfer.transactionHash.takeLast(8)
+                            listView.addView(makeText(
+                                "Tx $shortHash · Block ${transfer.blockNumber} · ${transfer.confirmations} confirmations",
+                                11f, muted, false, 3
+                            ))
+                        }
+                    }
+                }.onFailure {
+                    statusView.text = "Recent FUNDB activity is unavailable right now. The RPC may be rate-limited or unable to serve the requested log range. Retry later; no activity has been assumed."
                 }
                 button.isEnabled = true
             }
