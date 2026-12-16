@@ -182,6 +182,12 @@ class WalletActivity : Activity() {
                 .setNegativeButton("Cancel") { _, _ -> }
                 .setPositiveButton("I backed it up", null)
                 .create()
+            dialog.setOnDismissListener {
+                // Remove the displayed recovery phrase from the view when the backup
+                // dialog closes, including when the user cancels.
+                phraseView.text = ""
+                savedCheck.isChecked = false
+            }
             dialog.setOnShowListener {
                 dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
                 savedCheck.setOnCheckedChangeListener { _, checked ->
@@ -220,6 +226,10 @@ class WalletActivity : Activity() {
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Restore", null)
             .create()
+        dialog.setOnDismissListener {
+            // Clear recovery words from the input widget on success, cancel or error dismissal.
+            input.setText("")
+        }
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val phrase = input.text.toString().trim().lowercase().replace(Regex("\\s+"), " ")
