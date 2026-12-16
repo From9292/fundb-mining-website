@@ -21,6 +21,7 @@ permissions:
 jobs:
   debug-build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Check out source
         uses: actions/checkout@v5
@@ -60,20 +61,19 @@ jobs:
       - name: Run encrypted vault tests on Android emulator
         uses: reactivecircus/android-emulator-runner@v2
         env:
-          ANDROID_I_WANT_MY_TCG: "yes"
           TRUST_WALLET_PACKAGES_TOKEN: ${{ secrets.TRUST_WALLET_PACKAGES_TOKEN }}
           TRUST_WALLET_PACKAGES_USERNAME: From9292
         with:
-          # Use the stable API 34 Google APIs image for emulator instrumentation.
-          # The previous API 35 emulator booted very slowly and lost ADB/system
-          # services before tests could start. TCG supports runners without KVM.
+          # Use hardware acceleration when the GitHub runner exposes KVM.
+          # Do not force TCG software emulation: it made emulator startup
+          # excessively slow and delayed instrumentation tests.
           api-level: 34
           target: google_apis
           arch: x86_64
           profile: pixel_2
           cores: 4
           ram-size: 4096M
-          emulator-boot-timeout: 1800
+          emulator-boot-timeout: 600
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
           script: cd android && gradle --no-daemon connectedDebugAndroidTest
