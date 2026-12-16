@@ -58,6 +58,11 @@ internal class WalletKeyManager(context: Context) {
 
 /** Narrow native UI adapter; wallet secrets never cross the Android boundary. */
 internal object NativeWalletCore {
+    // Validation/import helpers can run before WalletKeyManager is constructed.
+    // Load the JNI library here as well so Mnemonic/HDWallet never fail with
+    // UnsatisfiedLinkError on the first invalid-phrase validation attempt.
+    init { System.loadLibrary("TrustWalletCore") }
+
     fun create(context: Context): WalletKeyManager.CreatedWallet =
         WalletKeyManager(context).prepareNewWallet()
 
