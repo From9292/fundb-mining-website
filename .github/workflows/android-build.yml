@@ -61,6 +61,8 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         env:
           ANDROID_I_WANT_MY_TCG: "yes"
+          TRUST_WALLET_PACKAGES_TOKEN: ${{ secrets.TRUST_WALLET_PACKAGES_TOKEN }}
+          TRUST_WALLET_PACKAGES_USERNAME: From9292
         with:
           # Use a standard Google APIs image: the ATD image booted but
           # reported "Unknown API Level" to Gradle's device provider.
