@@ -6,6 +6,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
+import androidx.test.espresso.action.ViewActions.scrollTo
 import androidx.test.espresso.action.ViewActions.typeText
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
@@ -53,7 +54,7 @@ class WalletActivityUiInstrumentedTest {
         scenario = ActivityScenario.launch(WalletActivity::class.java)
 
         onView(withText("Your wallet space")).check(matches(isDisplayed()))
-        onView(withText("Import recovery phrase")).perform(click())
+        onView(withText("Import recovery phrase")).perform(scrollTo(), click())
 
         onView(withHint("Enter your 12, 15, 18, 21 or 24 recovery words"))
             .perform(typeText(phrase.replace(" ", "%s")))
@@ -64,7 +65,7 @@ class WalletActivityUiInstrumentedTest {
         onView(withText("Restore")).perform(click())
 
         waitForWalletReady(expectedAddress)
-        onView(withText("Lock wallet now")).perform(click())
+        onView(withText("Lock wallet now")).perform(scrollTo(), click())
 
         onView(withText("Unlock secure wallet")).check(matches(isDisplayed()))
         onView(withHint("Wallet password")).perform(typeText(password))
