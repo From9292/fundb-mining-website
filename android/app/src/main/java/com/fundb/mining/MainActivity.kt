@@ -123,6 +123,7 @@ class MainActivity : Activity() {
         setContentView(root)
 
         webView.settings.apply {
+            userAgentString = "$userAgentString FundBAndroidApp"
             javaScriptEnabled = true // Required by the existing PWA UI.
             domStorageEnabled = true
             allowFileAccess = false
