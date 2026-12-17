@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.text.InputType
+import android.text.InputFilter
 import android.view.Gravity
 import android.view.WindowManager
 import android.widget.Button
@@ -361,10 +362,13 @@ class WalletActivity : Activity() {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val phrase = input.text.toString().trim().lowercase().replace(Regex("\\s+"), " ")
                 try {
-                    NativeWalletCore.validateAndDeriveAddress(phrase)
                     val pass = password.text.toString()
                     val confirm = confirmPassword.text.toString()
-                    require(pass.length >= 12 && pass == confirm) { "Passwords must match and contain at least 12 characters" }
+                    if (pass.length < 12 || pass.length > 128 || pass != confirm) {
+                        Toast.makeText(this, "Passwords must match and contain 12 to 128 characters.", Toast.LENGTH_LONG).show()
+                        return@setOnClickListener
+                    }
+                    NativeWalletCore.validateAndDeriveAddress(phrase)
                     val passChars = pass.toCharArray()
                     input.setText("")
                     password.setText("")
@@ -399,6 +403,8 @@ class WalletActivity : Activity() {
         setHintTextColor(muted)
         textSize = 15f
         isSingleLine = true
+        contentDescription = hintText
+        filters = arrayOf(InputFilter.LengthFilter(128))
     }
 
     private fun makePasswordVisibilityToggle(vararg fields: EditText): CheckBox = CheckBox(this).apply {
@@ -506,7 +512,15 @@ class WalletActivity : Activity() {
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Reset password", null)
             .create()
-        dialog.setOnDismissListener { phrase.setText(""); password.setText(""); confirm.setText("") }
+        dialog.setOnDismissListener {
+            phrase.setText("")
+            password.setText("")
+            confirm.setText("")
+            if (unlockedAddress == null && !isFinishing && !isDestroyed) {
+                passwordGateShown = true
+                showWalletPasswordGate()
+            }
+        }
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val recoveryPhrase = phrase.text.toString().trim().lowercase().replace(Regex("\\s+"), " ")
