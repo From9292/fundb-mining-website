@@ -711,7 +711,7 @@ function showTab(id,options={}){
 // expose the standard Android WebView `; wv)` token. Route their Wallet menu
 // directly to the native activity through MainActivity's existing URL handler.
 const fundbUa = navigator.userAgent || '';
-const isFundBAndroidWebView = fundbUa.includes('FundBAndroidApp') || /;\\s*wv\\)/i.test(fundbUa);
+const isFundBAndroidWebView = fundbUa.includes('FundBAndroidApp') || /;\s*wv\)/i.test(fundbUa);
 if(id==='wallet' && isFundBAndroidWebView){
  window.location.href='/?fundb_native_wallet=1';
  return;
