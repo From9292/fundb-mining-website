@@ -13,10 +13,23 @@ internal class WalletAddressStore(context: Context) {
         if (!file.baseFile.isFile) return null
         val bytes = file.openRead().use { input ->
             val buffer = ByteArray(ADDRESS_BYTES + 1)
-            val count = input.read(buffer)
-            if (count !in 1..ADDRESS_BYTES) throw IOException("Invalid saved wallet address metadata")
-            if (input.read() != -1) throw IOException("Saved wallet address metadata is oversized")
-            buffer.copyOf(count).also { buffer.fill(0) }
+            val output = java.io.ByteArrayOutputStream()
+            try {
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    if (count == 0) continue
+                    if (output.size() + count > ADDRESS_BYTES) {
+                        throw IOException("Saved wallet address metadata is oversized")
+                    }
+                    output.write(buffer, 0, count)
+                }
+                output.toByteArray()
+            } finally { buffer.fill(0) }
+        }
+        if (bytes.size != ADDRESS_BYTES) {
+            bytes.fill(0)
+            throw IOException("Invalid saved wallet address metadata")
         }
         return try {
             val address = bytes.toString(Charsets.UTF_8)
