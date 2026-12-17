@@ -366,7 +366,7 @@ class WalletActivity : Activity() {
                     dialog.dismiss()
                     rpcExecutor.execute {
                         val outcome = runCatching { NativeWalletCore.save(this, phrase, passChars) }
-                        passChars.fill('\\u0000')
+                        passChars.fill(0.toChar())
                         mainHandler.post {
                             if (isFinishing || isDestroyed) return@post
                             outcome.onSuccess { address ->
@@ -415,7 +415,7 @@ class WalletActivity : Activity() {
             .setView(body)
             .setCancelable(false)
             .setPositiveButton(if (legacyOnly) "Protect wallet" else "Unlock", null)
-            .setNegativeButton("Return to FundB", null)
+            .setNegativeButton("Return to FundB") { _, _ -> finish() }
             .create()
         dialog.setOnDismissListener { password.setText(""); confirm?.setText("") }
         dialog.setOnShowListener {
