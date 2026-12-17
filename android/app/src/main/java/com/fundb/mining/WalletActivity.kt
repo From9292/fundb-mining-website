@@ -33,6 +33,7 @@ class WalletActivity : Activity() {
     private val muted = Color.rgb(184, 194, 198)
     private val white = Color.rgb(245, 247, 246)
     private lateinit var content: LinearLayout
+    private var unlockedAddress: String? = null
     private val rpcExecutor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
 
@@ -74,9 +75,22 @@ class WalletActivity : Activity() {
 
         // Distinguish an empty wallet from a decryption/Keystore failure. Never
         // offer a fresh wallet over unreadable existing wallet data.
-        val walletAddressResult = runCatching { NativeWalletCore.addressForSavedWallet(this) }
-        val savedAddress = walletAddressResult.getOrNull()
-        if (walletAddressResult.isFailure) {
+        val walletExists = runCatching { NativeWalletCore.hasWallet(this) }
+        if (walletExists.isFailure) {
+            val recoveryWarning = makeCard()
+            recoveryWarning.addView(makeText("WALLET STORAGE NEEDS ATTENTION", 11f, gold, true))
+            recoveryWarning.addView(makeText(
+                "FundB could not safely inspect the wallet stored on this device. No create, import or reset action is offered. Do not uninstall the app, clear its storage or reset this device.",
+                13f, muted, false, 8
+            ))
+            addCard(content, recoveryWarning, 14)
+        } else if (walletExists.getOrThrow() && unlockedAddress == null) {
+            showWalletPasswordGate()
+            content.addView(makeButton("Return to FundB Mining") { finish() }, buttonParams(20))
+            return
+        }
+        val savedAddress = unlockedAddress
+        if (walletExists.isFailure) {
             val recoveryWarning = makeCard()
             recoveryWarning.addView(makeText("WALLET STORAGE NEEDS ATTENTION", 11f, gold, true))
             recoveryWarning.addView(makeText(
@@ -189,7 +203,7 @@ class WalletActivity : Activity() {
             addCard(content, makeCard().apply {
                 addView(makeText("WALLET SECURITY", 11f, gold, true))
                 addView(makeText(
-                    "Your recovery phrase is encrypted locally with Android Keystore. FundB cannot recover it for you. Keep your offline backup private. Never share it with support, websites or anyone claiming to help.",
+                    "Your recovery phrase is encrypted using a key derived from your wallet password with PBKDF2-HMAC-SHA256 and AES-256-GCM. Your password is never stored or sent to FundB. FundB cannot reset it.",
                     13f, muted, false, 8
                 ))
             }, 14)
@@ -227,7 +241,7 @@ class WalletActivity : Activity() {
 
     private fun createWallet() {
         val existingAddress = try {
-            NativeWalletCore.addressForSavedWallet(this)
+            NativeWalletCore.hasWallet(this)
         } catch (error: Exception) {
             Toast.makeText(this, "Existing wallet storage could not be unlocked. No changes were made.", Toast.LENGTH_LONG).show()
             return
@@ -279,9 +293,9 @@ class WalletActivity : Activity() {
                 }
                 dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                     try {
-                        NativeWalletCore.save(this, generated.recoveryPhrase)
+                        NativeWalletCore.save(this, generated.recoveryPhrase, password)
                         dialog.dismiss()
-                        Toast.makeText(this, "Wallet encrypted and saved on this device", Toast.LENGTH_LONG).show()
+                        Toast.makeText(this, "Wallet password set. Wallet encrypted and saved on this device", Toast.LENGTH_LONG).show()
                         render()
                     } catch (error: Exception) {
                         Toast.makeText(this, "Wallet could not be saved securely. Nothing was enabled.", Toast.LENGTH_LONG).show()
@@ -314,30 +328,155 @@ class WalletActivity : Activity() {
             setHintTextColor(muted)
             hint = "Enter your 12, 15, 18, 21 or 24 recovery words"
         }
+        val password = makePasswordInput("Create wallet password (12+ characters)")
+        val confirmPassword = makePasswordInput("Confirm wallet password")
+        val passwordBody = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(input)
+            addView(password, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(12) })
+            addView(confirmPassword, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(8) })
+            addView(makeText("Use at least 12 characters. FundB cannot reset this password; your recovery phrase is the recovery method.", 12f, muted, false, 8))
+        }
         val dialog = AlertDialog.Builder(this)
             .setTitle("Restore wallet")
             .setMessage("Your phrase is processed locally on this device. Never paste it into a website or send it to anyone.")
-            .setView(input)
+            .setView(passwordBody)
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Restore", null)
             .create()
         dialog.setOnDismissListener {
             // Clear recovery words from the input widget on success, cancel or error dismissal.
             input.setText("")
+            password.setText("")
+            confirmPassword.setText("")
         }
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val phrase = input.text.toString().trim().lowercase().replace(Regex("\\s+"), " ")
                 try {
                     NativeWalletCore.validateAndDeriveAddress(phrase)
-                    NativeWalletCore.save(this, phrase)
+                    val pass = password.text.toString()
+                    val confirm = confirmPassword.text.toString()
+                    require(pass.length >= 12 && pass == confirm) { "Passwords must match and contain at least 12 characters" }
+                    val passChars = pass.toCharArray()
                     input.setText("")
+                    password.setText("")
+                    confirmPassword.setText("")
                     dialog.dismiss()
-                    Toast.makeText(this, "Wallet restored and encrypted on this device", Toast.LENGTH_LONG).show()
-                    render()
+                    rpcExecutor.execute {
+                        val outcome = runCatching { NativeWalletCore.save(this, phrase, passChars) }
+                        passChars.fill('\\u0000')
+                        mainHandler.post {
+                            if (isFinishing || isDestroyed) return@post
+                            outcome.onSuccess { address ->
+                                unlockedAddress = address
+                                Toast.makeText(this, "Wallet restored and protected with your password.", Toast.LENGTH_LONG).show()
+                                render()
+                            }.onFailure {
+                                Toast.makeText(this, "Wallet could not be restored securely. Check the phrase and try again.", Toast.LENGTH_LONG).show()
+                            }
+                        }
+                    }
                 } catch (error: Exception) {
                     Toast.makeText(this, "That recovery phrase is invalid or could not be stored securely.", Toast.LENGTH_LONG).show()
                 }
+            }
+        }
+        dialog.show()
+    }
+
+    private fun makePasswordInput(hintText: String): EditText = EditText(this).apply {
+        hint = hintText
+        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+        setTextColor(white)
+        setHintTextColor(muted)
+        textSize = 15f
+        isSingleLine = true
+    }
+
+    private fun showWalletPasswordGate() {
+        val legacyOnly = !java.io.File(noBackupFilesDir, "fundb-wallet-password-v2.bin").exists()
+        val password = makePasswordInput(if (legacyOnly) "Create wallet password (12+ characters)" else "Wallet password")
+        val confirm = if (legacyOnly) makePasswordInput("Confirm wallet password") else null
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(makeText(
+                if (legacyOnly) "Protect your existing wallet. Its encrypted recovery data will be migrated without changing your address or recovery phrase."
+                else "Enter your wallet password to unlock. Password verification and decryption happen locally on this device.",
+                13f, muted, false
+            ))
+            addView(password, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(14) })
+            if (confirm != null) addView(confirm, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(8) })
+            addView(makeText("Use at least 12 characters. FundB cannot reset this password. Keep your recovery phrase offline and private.", 12f, muted, false, 8))
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(if (legacyOnly) "Set wallet password" else "Unlock secure wallet")
+            .setView(body)
+            .setCancelable(false)
+            .setPositiveButton(if (legacyOnly) "Protect wallet" else "Unlock", null)
+            .setNegativeButton("Return to FundB", null)
+            .create()
+        dialog.setOnDismissListener { password.setText(""); confirm?.setText("") }
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val pass = password.text.toString()
+                if (pass.length < 12 || (legacyOnly && pass != confirm?.text?.toString())) {
+                    Toast.makeText(this, "Passwords must match and contain at least 12 characters.", Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
+                val chars = pass.toCharArray()
+                password.setText("")
+                confirm?.setText("")
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
+                rpcExecutor.execute {
+                    val outcome = runCatching { NativeWalletCore.unlock(this, chars) }
+                    chars.fill('\\u0000')
+                    mainHandler.post {
+                        if (isFinishing || isDestroyed) return@post
+                        outcome.onSuccess { address ->
+                            unlockedAddress = address
+                            dialog.dismiss()
+                            render()
+                        }.onFailure {
+                            dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = true
+                            Toast.makeText(this, if (legacyOnly) "Could not protect the existing wallet. No wallet data was deleted." else "Incorrect password or wallet data could not be authenticated.", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }
+            }
+        }
+        dialog.show()
+    }
+
+    private fun showCreatePasswordDialog(onPassword: (CharArray) -> Unit) {
+        val password = makePasswordInput("Create wallet password (12+ characters)")
+        val confirm = makePasswordInput("Confirm wallet password")
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(makeText("This password is required every time you open this wallet. Use a unique passphrase; it is separate from your FundB sign-in password.", 13f, muted, false))
+            addView(password, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(14) })
+            addView(confirm, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(8) })
+            addView(makeText("FundB cannot reset this password. Your recovery phrase is the recovery method if you forget it.", 12f, muted, false, 8))
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Secure your wallet")
+            .setView(body)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Set password", null)
+            .create()
+        dialog.setOnDismissListener { password.setText(""); confirm.setText("") }
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val first = password.text.toString()
+                if (first.length < 12 || first != confirm.text.toString()) {
+                    Toast.makeText(this, "Passwords must match and contain at least 12 characters.", Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
+                val chars = first.toCharArray()
+                password.setText("")
+                confirm.setText("")
+                dialog.dismiss()
+                onPassword(chars)
             }
         }
         dialog.show()
@@ -464,7 +603,21 @@ class WalletActivity : Activity() {
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
+    override fun onStop() {
+        // Drop the unlocked address from memory whenever the app leaves the foreground.
+        unlockedAddress = null
+        super.onStop()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::content.isInitialized && runCatching { NativeWalletCore.hasWallet(this) }.getOrDefault(false) && unlockedAddress == null) {
+            render()
+        }
+    }
+
     override fun onDestroy() {
+        unlockedAddress = null
         rpcExecutor.shutdownNow()
         super.onDestroy()
     }
