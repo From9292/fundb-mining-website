@@ -342,6 +342,7 @@ async function handleMiningAction({ action, userId, request, databaseId, headers
       consecutiveDays: ledger ? Number(ledger.consecutiveDays || 0) : 0,
       lastClaimAt: ledger ? ledger.lastClaimAt || null : null,
       sessionStartTime: activeSession.start_time,
+      sessionEndTime: activeSession.end_time,
       now
     });
     if (!decision.accepted) {
