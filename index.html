@@ -707,6 +707,11 @@ function settle(){if(state.start){state.start=0;state.end=0;save()}}
 const fundbPageStack=[];
 let fundbCurrentPage='home';
 function showTab(id,options={}){
+// In the Android app, opening Wallet must enter the native encrypted wallet, not the PWA preview.
+if(id==='wallet' && navigator.userAgent.includes('FundBAndroidApp')){
+ window.location.href='/?fundb_native_wallet=1';
+ return;
+}
 if(id==='whitepaper'||id==='trust'){
  const documentUrl=id==='whitepaper'?'./whitepaper.html':'./trust.html';
  window.open(documentUrl,'_blank','noopener,noreferrer');
