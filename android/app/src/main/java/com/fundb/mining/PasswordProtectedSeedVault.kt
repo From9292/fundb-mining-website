@@ -134,7 +134,7 @@ internal class PasswordProtectedSeedVault(context: Context) {
         const val TAG_BITS = 128
         const val TAG_BYTES = 16
         const val KEY_BITS = 256
-        const val PBKDF2_ITERATIONS = 310_000
+        const val PBKDF2_ITERATIONS = 600_000
         const val MIN_PASSWORD_CHARS = 12
         const val MAX_PASSWORD_CHARS = 128
         const val MAX_SECRET_BYTES = 4096
