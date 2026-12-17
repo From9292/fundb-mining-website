@@ -155,6 +155,21 @@ test('claim uses a deterministic per-session audit row as an idempotency barrier
 });
 
 
+test('claim refuses a stored session that ends before the full 24 hours', async () => {
+  const start = new Date(Date.now() - 16 * 60 * 60 * 1000).toISOString();
+  const end = new Date(Date.parse(start) + 15 * 60 * 60 * 1000).toISOString();
+  const store = mockStore({
+    sessions: [{ $id:'session-short-claim', user_id:'user-1', start_time:start, end_time:end, status:'active' }],
+    ledgers: [{ $id:'ledger-1', userId:'user-1', testnetBalance:6,
+      consecutiveDays:2, sessionStartTime:start, sessionEndTime:end }]
+  });
+  await assert.rejects(() => handleMiningAction({ action:'miningClaim', userId:'user-1', request:store.request,
+    databaseId:'fundB_database', headers:{}, tableIds:{sessions:'mining_sessions',ledger:'fundBusers_ledger',audit:'mining_audit_log'} }),
+    error => error.code === 'SESSION_DURATION_INVALID');
+  assert.equal(store.calls.some(call => call.path.endsWith('/operations')), false,
+    'a shortened session must never credit rewards or mutate the ledger');
+});
+
 test('expired active legacy rows without a matching ledger are ignored and never mutated', async () => {
   const target = 'staging:legacy-user';
   const store = mockStore({ sessions: [
