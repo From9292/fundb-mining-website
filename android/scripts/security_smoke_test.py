@@ -175,7 +175,7 @@ def main() -> int:
     website_path = ROOT.parent / "index.html"
     require(website_path.is_file(), "FundB website entry point must exist")
     website = website_path.read_text(encoding="utf-8")
-    require('id="balance">FUNDB $0.00' in website, "Dashboard must continue to display FUNDB $0.00")
+    require('id="balance">FUNDB 0.00' in website, "Mining dashboard must display the FUNDB amount before the number without a dollar sign")
     require("FundB Points" not in website, "Do not expose a FundB Points label")
     wallet_start = website.find('<section id="wallet"')
     require(wallet_start >= 0, "FundB PWA wallet preview section must remain present")
