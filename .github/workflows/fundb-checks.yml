@@ -336,7 +336,7 @@ jobs:
           missing = [item for item in required if item not in source]
           if missing:
               raise SystemExit("Safety check failed; missing: " + ", ".join(missing))
-          if "resolveMiningStorageUserId(user.$id, origin)" not in backend:
+          if "resolveMiningStorageUserId(user.$id, origin, requestBody.clientOrigin)" not in backend:
               raise SystemExit("Staging mining storage namespace must be applied server-side after authentication.")
           if "claimBtn" in source or "claimStatus" in source:
               raise SystemExit("Obsolete daily-claim controls must not be referenced when the claim UI is absent.")
