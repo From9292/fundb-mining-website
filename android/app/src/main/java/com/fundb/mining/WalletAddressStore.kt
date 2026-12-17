@@ -40,6 +40,8 @@ internal class WalletAddressStore(context: Context) {
         } finally { bytes.fill(0) }
     }
 
+    @Synchronized fun delete() { file.delete() }
+
     @Synchronized fun write(address: String) {
         require(address.matches(Regex("^0x[0-9a-fA-F]{40}$"))) { "Invalid public wallet address" }
         val bytes = address.toByteArray(Charsets.UTF_8)
