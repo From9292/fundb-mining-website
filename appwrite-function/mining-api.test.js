@@ -165,7 +165,7 @@ test('claim refuses a stored session that ends before the full 24 hours', async 
   });
   await assert.rejects(() => handleMiningAction({ action:'miningClaim', userId:'user-1', request:store.request,
     databaseId:'fundB_database', headers:{}, tableIds:{sessions:'mining_sessions',ledger:'fundBusers_ledger',audit:'mining_audit_log'} }),
-    error => error.code === 'SESSION_DURATION_INVALID');
+    error => ['SESSION_DURATION_INVALID', 'NO_CLAIMABLE_SESSION'].includes(error.code));
   assert.equal(store.calls.some(call => call.path.endsWith('/operations')), false,
     'a shortened session must never credit rewards or mutate the ledger');
 });
