@@ -20,20 +20,24 @@ class WalletKeyManagerInstrumentedTest {
     private lateinit var context: Context
     private lateinit var vault: EncryptedSeedVault
     private lateinit var passwordVault: PasswordProtectedSeedVault
+    private lateinit var addressStore: WalletAddressStore
 
     @Before
     fun setUp() {
         context = ApplicationProvider.getApplicationContext()
         vault = EncryptedSeedVault(context)
         passwordVault = PasswordProtectedSeedVault(context)
+        addressStore = WalletAddressStore(context)
         vault.delete()
         passwordVault.delete()
+        addressStore.delete()
     }
 
     @After
     fun tearDown() {
         vault.delete()
         passwordVault.delete()
+        addressStore.delete()
     }
 
     @Test
@@ -74,6 +78,32 @@ class WalletKeyManagerInstrumentedTest {
         assertThrows(Exception::class.java) {
             NativeWalletCore.unlock(context, "wrong-wallet-password".toCharArray())
         }
+    }
+
+    @Test
+    fun recoveryPhraseCanResetPasswordWithoutChangingWalletAddress() {
+        val fixture = "ripple scissors kick mammal hire column oak again sun offer wealth tomorrow wagon turn fatal"
+        val expected = NativeWalletCore.validateAndDeriveAddress(fixture)
+        NativeWalletCore.save(context, fixture, TEST_PASSWORD.toCharArray())
+        val newPassword = "new-test-wallet-passphrase-2026"
+        val resetAddress = NativeWalletCore.resetPassword(context, fixture, newPassword.toCharArray())
+        assertEquals(expected.lowercase(), resetAddress.lowercase())
+        assertEquals(expected.lowercase(), NativeWalletCore.unlock(context, newPassword.toCharArray()).lowercase())
+        assertThrows(Exception::class.java) {
+            NativeWalletCore.unlock(context, TEST_PASSWORD.toCharArray())
+        }
+    }
+
+    @Test
+    fun mismatchedRecoveryPhraseCannotReplaceExistingPasswordVault() {
+        val fixture = "ripple scissors kick mammal hire column oak again sun offer wealth tomorrow wagon turn fatal"
+        NativeWalletCore.save(context, fixture, TEST_PASSWORD.toCharArray())
+        val otherValidPhrase = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+        assertThrows(IllegalArgumentException::class.java) {
+            NativeWalletCore.resetPassword(context, otherValidPhrase, "replacement-password-2026".toCharArray())
+        }
+        assertTrue(NativeWalletCore.hasWallet(context))
+        assertTrue(NativeWalletCore.unlock(context, TEST_PASSWORD.toCharArray()).matches(Regex("^0x[0-9a-fA-F]{40}$")))
     }
 
     @Test
