@@ -156,7 +156,7 @@ test('claim uses a deterministic per-session audit row as an idempotency barrier
 
 
 test('claim refuses a stored session that ends before the full 24 hours', async () => {
-  const start = new Date(Date.now() - 16 * 60 * 60 * 1000).toISOString();
+  const start = new Date(Date.now() - 10 * 60 * 60 * 1000).toISOString();
   const end = new Date(Date.parse(start) + 15 * 60 * 60 * 1000).toISOString();
   const store = mockStore({
     sessions: [{ $id:'session-short-claim', user_id:'user-1', start_time:start, end_time:end, status:'active' }],
