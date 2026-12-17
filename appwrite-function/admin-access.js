@@ -1,6 +1,6 @@
 'use strict';
 
-const APPWRITE_USER_ID_PATTERN = /^[A-Za-z0-9]{20,36}$/;
+const APPWRITE_USER_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,35}$/;
 const PLACEHOLDER_VALUES = new Set([
   'FUNDB_ADMIN_USER_IDS',
   'FUNDBADMINUSERIDS',
