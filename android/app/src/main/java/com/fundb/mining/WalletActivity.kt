@@ -441,6 +441,13 @@ class WalletActivity : Activity() {
             .setPositiveButton(if (legacyOnly) "Protect wallet" else "Unlock", null)
             .setNegativeButton("Return to FundB") { _, _ -> finish() }
             .create()
+        if (!legacyOnly) {
+            body.addView(makeButton("Forgot password? Restore with recovery phrase") {
+                dialog.dismiss()
+                passwordGateShown = false
+                showRecoveryPasswordReset()
+            }, buttonParams(12))
+        }
         dialog.setOnDismissListener { password.setText(""); confirm?.setText("") }
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
@@ -466,6 +473,67 @@ class WalletActivity : Activity() {
                         }.onFailure {
                             dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = true
                             Toast.makeText(this, if (legacyOnly) "Could not protect the existing wallet. No wallet data was deleted." else "Incorrect password or wallet data could not be authenticated.", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }
+            }
+        }
+        dialog.show()
+    }
+
+    private fun showRecoveryPasswordReset() {
+        val phrase = EditText(this).apply {
+            hint = "Enter your recovery phrase"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+            minLines = 3
+            maxLines = 5
+            setTextColor(white)
+            setHintTextColor(muted)
+        }
+        val password = makePasswordInput("Create new wallet password (12+ characters)")
+        val confirm = makePasswordInput("Confirm new wallet password")
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(makeText("Your recovery phrase must match the public address already saved on this device. The existing encrypted wallet is replaced only after that check succeeds.", 13f, muted, false))
+            addView(phrase, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
+            addView(password, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(12) })
+            addView(confirm, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(8) })
+            addView(makePasswordVisibilityToggle(password, confirm))
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Recover wallet access")
+            .setView(body)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Reset password", null)
+            .create()
+        dialog.setOnDismissListener { phrase.setText(""); password.setText(""); confirm.setText("") }
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val recoveryPhrase = phrase.text.toString().trim().lowercase().replace(Regex("\\s+"), " ")
+                val newPassword = password.text.toString()
+                if (newPassword.length < 12 || newPassword != confirm.text.toString()) {
+                    Toast.makeText(this, "New passwords must match and contain at least 12 characters.", Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
+                val chars = newPassword.toCharArray()
+                phrase.setText("")
+                password.setText("")
+                confirm.setText("")
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
+                rpcExecutor.execute {
+                    val outcome = runCatching { NativeWalletCore.resetPassword(this, recoveryPhrase, chars) }
+                    chars.fill(0.toChar())
+                    mainHandler.post {
+                        if (isFinishing || isDestroyed) return@post
+                        outcome.onSuccess { address ->
+                            unlockedAddress = address
+                            passwordGateShown = false
+                            dialog.dismiss()
+                            Toast.makeText(this, "Wallet password reset. Your wallet address and recovery phrase are unchanged.", Toast.LENGTH_LONG).show()
+                            render()
+                        }.onFailure {
+                            dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = true
+                            Toast.makeText(this, "Recovery phrase did not match this wallet or secure storage failed. No existing wallet data was intentionally deleted.", Toast.LENGTH_LONG).show()
                         }
                     }
                 }
