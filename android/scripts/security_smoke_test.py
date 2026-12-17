@@ -77,7 +77,7 @@ def main() -> int:
     core = core_path.read_text(encoding="utf-8")
     for required in ("BNB Smart Chain Testnet", "Chain ID: 97", "Create new wallet",
                      "Import recovery phrase", "Copy receive address", "QRCodeWriter", "BarcodeFormat.QR_CODE", "FLAG_SECURE",
-                     "SERVICES NOT YET ENABLED"):
+                     "Wallet password", "Lock wallet now", "Show password", "SERVICES NOT YET ENABLED"):
         require(required in wallet, f"Wallet UI missing expected native testnet control: {required}")
     for forbidden in ("Mnemonic(", "HDWallet(", "PrivateKey", "SecretKey", "addJavascriptInterface",
                       "eth_sendRawTransaction", "Appwrite"):
@@ -121,12 +121,26 @@ def main() -> int:
                      "parserDeduplicatesSameLogReturnedByBothDirectionQueries"):
         require(required in history_tests, f"FUNDB token history regression test missing: {required}")
     for required in ("System.loadLibrary", "Mnemonic.isValid", "HDWallet(128,",
-                     "getAddressForCoin(CoinType.ETHEREUM)", "vault.store(bytes)",
+                     "getAddressForCoin(CoinType.ETHEREUM)", "passwordVault.store(bytes, password)",
+                     "passwordVault.load(password)", "legacyVault.load()", "legacyVault.delete()",
                      "bytes.fill(0)"):
         require(required in core, f"Native wallet core missing expected safeguard or operation: {required}")
     for forbidden in ("Log.d(", "Log.i(", "Log.e(", "SharedPreferences", "addJavascriptInterface",
                       "eth_sendRawTransaction", "https://", "http://"):
         require(forbidden not in core, f"Native wallet core must not log, persist in browser, or access network: {forbidden}")
+
+    password_vault_path = ROOT / "app/src/main/java/com/fundb/mining/PasswordProtectedSeedVault.kt"
+    require(password_vault_path.is_file(), "Password-derived wallet vault must exist")
+    password_vault = password_vault_path.read_text(encoding="utf-8")
+    for required in ("PBKDF2WithHmacSHA256", "PBKDF2_ITERATIONS = 310_000",
+                     "AES/GCM/NoPadding", "GCMParameterSpec", "SecureRandom",
+                     "AtomicFile", "context.noBackupFilesDir", "updateAAD",
+                     "MIN_PASSWORD_CHARS = 12", "fun load(password: CharArray)",
+                     "fun store(secret: ByteArray, password: CharArray)"):
+        require(required in password_vault, f"Password vault safeguard missing: {required}")
+    for forbidden in ("Log.d(", "Log.i(", "Log.e(", "SharedPreferences",
+                      "addJavascriptInterface", "https://", "http://"):
+        require(forbidden not in password_vault, f"Password vault must not log, use browser storage, or access network: {forbidden}")
     require("WindowManager.LayoutParams.FLAG_SECURE" in wallet,
             "Recovery phrase display must block screenshots")
 
