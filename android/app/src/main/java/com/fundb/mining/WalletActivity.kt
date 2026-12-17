@@ -37,6 +37,7 @@ class WalletActivity : Activity() {
     private var unlockedAddress: String? = null
     private var passwordGateShown = false
     private val rpcExecutor = Executors.newSingleThreadExecutor()
+    private val walletCryptoExecutor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -297,7 +298,7 @@ class WalletActivity : Activity() {
                 dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                     dialog.dismiss()
                     showCreatePasswordDialog { passwordChars ->
-                        rpcExecutor.execute {
+                        walletCryptoExecutor.execute {
                             val outcome = runCatching { NativeWalletCore.save(this, generated.recoveryPhrase, passwordChars) }
                             passwordChars.fill(0.toChar())
                             mainHandler.post {
@@ -374,7 +375,7 @@ class WalletActivity : Activity() {
                     password.setText("")
                     confirmPassword.setText("")
                     dialog.dismiss()
-                    rpcExecutor.execute {
+                    walletCryptoExecutor.execute {
                         val outcome = runCatching { NativeWalletCore.save(this, phrase, passChars) }
                         passChars.fill(0.toChar())
                         mainHandler.post {
@@ -466,7 +467,7 @@ class WalletActivity : Activity() {
                 password.setText("")
                 confirm?.setText("")
                 dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
-                rpcExecutor.execute {
+                walletCryptoExecutor.execute {
                     val outcome = runCatching { NativeWalletCore.unlock(this, chars) }
                     chars.fill(0.toChar())
                     mainHandler.post {
@@ -534,7 +535,7 @@ class WalletActivity : Activity() {
                 password.setText("")
                 confirm.setText("")
                 dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
-                rpcExecutor.execute {
+                walletCryptoExecutor.execute {
                     val outcome = runCatching { NativeWalletCore.resetPassword(this, recoveryPhrase, chars) }
                     chars.fill(0.toChar())
                     mainHandler.post {
@@ -729,6 +730,7 @@ class WalletActivity : Activity() {
     override fun onDestroy() {
         unlockedAddress = null
         rpcExecutor.shutdownNow()
+        walletCryptoExecutor.shutdownNow()
         super.onDestroy()
     }
 }
