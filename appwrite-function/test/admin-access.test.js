@@ -7,8 +7,8 @@ const { parseAdminIds, getAdminIds } = require('../admin-access');
 const validId = '6afccb6d00277313a897';
 const secondId = '6afbee8500163626863a';
 
-test('accepts only standard Appwrite user ID values and deduplicates', () => {
-  assert.deepEqual(parseAdminIds(` ${validId}, ${secondId}, ${validId} `), [validId, secondId]);
+test('accepts standard and custom Appwrite IDs and deduplicates', () => {
+  assert.deepEqual(parseAdminIds(` ${validId}, verified-admin-42, ${secondId}, ${validId} `), [validId, 'verified-admin-42', secondId]);
 });
 
 test('rejects literal environment-variable names and placeholder values', () => {
