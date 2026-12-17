@@ -205,6 +205,11 @@ class WalletActivity : Activity() {
                     13f, muted, false, 8
                 ))
             }, 14)
+            content.addView(makeButton("Lock wallet now") {
+                unlockedAddress = null
+                passwordGateShown = false
+                render()
+            }, buttonParams(16))
         } else {
             val status = makeCard()
             status.addView(makeText("WALLET STATUS", 11f, gold, true))
@@ -336,6 +341,7 @@ class WalletActivity : Activity() {
             addView(input)
             addView(password, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(12) })
             addView(confirmPassword, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(8) })
+            addView(makePasswordVisibilityToggle(password, confirmPassword))
             addView(makeText("Use at least 12 characters. FundB cannot reset this password; your recovery phrase is the recovery method.", 12f, muted, false, 8))
         }
         val dialog = AlertDialog.Builder(this)
@@ -395,6 +401,19 @@ class WalletActivity : Activity() {
         isSingleLine = true
     }
 
+    private fun makePasswordVisibilityToggle(vararg fields: EditText): CheckBox = CheckBox(this).apply {
+        text = "Show password"
+        setTextColor(white)
+        setOnCheckedChangeListener { _, visible ->
+            fields.forEach { field ->
+                val cursor = field.selectionStart
+                field.inputType = InputType.TYPE_CLASS_TEXT or
+                    (if (visible) InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD else InputType.TYPE_TEXT_VARIATION_PASSWORD)
+                if (cursor >= 0) field.setSelection(cursor.coerceAtMost(field.text.length))
+            }
+        }
+    }
+
     private fun showWalletPasswordGate() {
         val legacyOnly = !java.io.File(noBackupFilesDir, "fundb-wallet-password-v2.bin").exists()
         val password = makePasswordInput(if (legacyOnly) "Create wallet password (12+ characters)" else "Wallet password")
@@ -407,7 +426,12 @@ class WalletActivity : Activity() {
                 13f, muted, false
             ))
             addView(password, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(14) })
-            if (confirm != null) addView(confirm, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(8) })
+            if (confirm != null) {
+                addView(confirm, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(8) })
+                addView(makePasswordVisibilityToggle(password, confirm))
+            } else {
+                addView(makePasswordVisibilityToggle(password))
+            }
             addView(makeText("Use at least 12 characters. FundB cannot reset this password. Keep your recovery phrase offline and private.", 12f, muted, false, 8))
         }
         val dialog = AlertDialog.Builder(this)
@@ -458,6 +482,7 @@ class WalletActivity : Activity() {
             addView(makeText("This password is required every time you open this wallet. Use a unique passphrase; it is separate from your FundB sign-in password.", 13f, muted, false))
             addView(password, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(14) })
             addView(confirm, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(8) })
+            addView(makePasswordVisibilityToggle(password, confirm))
             addView(makeText("FundB cannot reset this password. Your recovery phrase is the recovery method if you forget it.", 12f, muted, false, 8))
         }
         val dialog = AlertDialog.Builder(this)
