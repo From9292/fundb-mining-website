@@ -5,6 +5,7 @@ const { handleMiningAction } = require('./mining-api');
 const { handleWithdrawalAction } = require('./withdrawal-api');
 const { resolveMiningStorageUserId } = require('./mining-scope');
 const { URL } = require('url');
+const { getAdminIds } = require('./admin-access');
 
 const PROJECT_ID = process.env.APPWRITE_FUNCTION_PROJECT_ID;
 // Older FundB deployments use FUNBDATAID. Support that existing setting
@@ -630,10 +631,7 @@ module.exports = async ({ req, res, log, error }) => {
         }, origin);
       }
 
-      const adminIds = (process.env.FUNDB_ADMIN_USER_IDS || '')
-        .split(',')
-        .map(value => value.trim())
-        .filter(Boolean);
+      const adminIds = getAdminIds(process.env);
       if (!adminIds.includes(user.$id)) {
         return json(res, 403, {
           ok: false,
