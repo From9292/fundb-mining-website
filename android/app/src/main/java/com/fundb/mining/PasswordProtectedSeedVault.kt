@@ -30,14 +30,14 @@ internal class PasswordProtectedSeedVault(context: Context) {
         validatePassword(password)
         val salt = ByteArray(SALT_BYTES).also(random::nextBytes)
         val iv = ByteArray(IV_BYTES).also(random::nextBytes)
-        val key = deriveKey(password, salt)
+        val keyBytes = deriveKey(password, salt)
         val encrypted = try {
             Cipher.getInstance(TRANSFORMATION).run {
-                init(Cipher.ENCRYPT_MODE, key, GCMParameterSpec(TAG_BITS, iv))
+                init(Cipher.ENCRYPT_MODE, SecretKeySpec(keyBytes, "AES"), GCMParameterSpec(TAG_BITS, iv))
                 updateAAD(AAD)
                 doFinal(secret)
             }
-        } finally { key.fill(0) }
+        } finally { keyBytes.fill(0) }
         val envelope = ByteBuffer.allocate(HEADER_BYTES + salt.size + iv.size + encrypted.size)
             .put(MAGIC).put(VERSION).put(salt.size.toByte()).put(iv.size.toByte())
             .put(salt).put(iv).put(encrypted).array()
@@ -80,27 +80,26 @@ internal class PasswordProtectedSeedVault(context: Context) {
             val salt = ByteArray(saltLength).also(buffer::get)
             val iv = ByteArray(ivLength).also(buffer::get)
             val encrypted = ByteArray(buffer.remaining()).also(buffer::get)
-            val key = deriveKey(password, salt)
+            val keyBytes = deriveKey(password, salt)
             try {
                 return Cipher.getInstance(TRANSFORMATION).run {
-                    init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(TAG_BITS, iv))
+                    init(Cipher.DECRYPT_MODE, SecretKeySpec(keyBytes, "AES"), GCMParameterSpec(TAG_BITS, iv))
                     updateAAD(AAD)
                     doFinal(encrypted)
                 }
             } finally {
-                salt.fill(0); iv.fill(0); encrypted.fill(0); key.fill(0)
+                salt.fill(0); iv.fill(0); encrypted.fill(0); keyBytes.fill(0)
             }
         } finally { envelope.fill(0) }
     }
 
     @Synchronized fun delete() { file.delete() }
 
-    private fun deriveKey(password: CharArray, salt: ByteArray): SecretKeySpec {
+    private fun deriveKey(password: CharArray, salt: ByteArray): ByteArray {
         val spec = PBEKeySpec(password, salt, PBKDF2_ITERATIONS, KEY_BITS)
         return try {
-            val bytes = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+            SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
                 .generateSecret(spec).encoded
-            try { SecretKeySpec(bytes, "AES") } finally { bytes.fill(0) }
         } finally { spec.clearPassword() }
     }
 
