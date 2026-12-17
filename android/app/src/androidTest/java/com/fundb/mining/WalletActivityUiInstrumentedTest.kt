@@ -6,6 +6,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
+import androidx.test.espresso.action.ViewActions.closeSoftKeyboard
 import androidx.test.espresso.action.ViewActions.scrollTo
 import androidx.test.espresso.action.ViewActions.typeText
 import androidx.test.espresso.assertion.ViewAssertions.matches
@@ -62,7 +63,7 @@ class WalletActivityUiInstrumentedTest {
             .perform(typeText(password))
         onView(withHint("Confirm wallet password"))
             .perform(typeText(password))
-        onView(withText("Restore")).perform(click())
+        onView(withText("Restore")).perform(closeSoftKeyboard(), click())
 
         waitForWalletReady(expectedAddress)
         onView(withText("Lock wallet now")).perform(scrollTo(), click())
