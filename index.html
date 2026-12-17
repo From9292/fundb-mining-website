@@ -562,7 +562,7 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
 <section id="wallet" hidden>
 <div class="page-hero wallet-hero"><div class="hero-copy"><span class="eyebrow">FUNDB WALLET</span><h1>Your assets, with clarity.</h1><p>A secure wallet experience is part of the roadmap.</p></div><div class="hero-mark" aria-hidden="true">◇</div></div>
 <div class="card"><span class="pill">PREVIEW ONLY</span><h2>Wallet overview</h2><div class="balance" id="walletBalance">Not connected</div><p class="muted">No live wallet, deposit address, custody, transfer, swap or withdrawal service is enabled. Do not send funds to any address claiming to be your FundB wallet.</p></div>
-<div class="card wallet-native-entry"><div class="row"><h2>FundB secure wallet</h2><span class="pill">ANDROID PREVIEW</span></div><p class="muted">Create or restore a wallet and view its public BNB Smart Chain testnet address in the native Android preview. Live balances, deposit tracking, transaction history and transfers are not yet enabled.</p><a class="secondary full" href="/?fundb_native_wallet=1" style="display:block;text-align:center;text-decoration:none">Open FundB native wallet</a></div>
+<div class="card wallet-native-entry"><div class="row"><h2>FundB secure wallet</h2><span class="pill">ANDROID PREVIEW</span></div><p class="muted">For wallet creation or recovery, open this page inside the installed FundB Android APK and tap the button below. The native screen keeps your recovery phrase on this device. A normal browser preview cannot create a device wallet. Live balances, deposit tracking, transaction history and transfers are not yet enabled.</p><a class="secondary full" href="/?fundb_native_wallet=1" style="display:block;text-align:center;text-decoration:none">Create / Restore wallet in FundB Android app</a></div>
 <div class="card"><h2>Wallet features</h2><div class="feature-list">
 <div class="feature-row"><span class="feature-icon">↓</span><span><b>Receive</b><small>Deposit addresses are not available</small></span><span class="pill">COMING SOON</span></div>
 <div class="feature-row"><span class="feature-icon">↑</span><span><b>Send</b><small>Transfers are not available</small></span><span class="pill">COMING SOON</span></div>
@@ -1267,7 +1267,8 @@ window.submitMissionLive = async number => {
 };
 const fundBMiningUI = (() => {
  const button=byId('mineBtn'), timer=byId('timeLeft'), progress=byId('progress');
- let session=null, offset=0, busy=false;
+ const DAY_MS=24*60*60*1000;
+ let session=null, serverTimeAtSync=0, monotonicAtSync=0, timingInvalid=false, busy=false;
  const set=(id,value)=>{const el=byId(id);if(el)el.textContent=value;};
  function topStatus(state){const el=byId('miningTopStatus');if(!el)return;el.classList.remove('status-active','status-error');if(state==='active'){el.textContent='● MINING ACTIVE';el.classList.add('status-active');}else if(state==='claim'){el.textContent='● CLAIM READY';el.classList.add('status-active');}else if(state==='error'){el.textContent='● STATUS UNAVAILABLE';el.classList.add('status-error');}else{el.textContent='● MINING LOCKED';}}
  async function call(action){
@@ -1283,27 +1284,67 @@ const fundBMiningUI = (() => {
   }
   return data;
  }
+ function syncServerClock(data){
+  const serverNow=Date.parse(data.serverTime);
+  if(!Number.isFinite(serverNow))throw new Error('The mining server time could not be verified. Claiming is locked until it can be checked.');
+  if(data.session){
+   const start=Date.parse(data.session.startTime),end=Date.parse(data.session.endTime);
+   if(!Number.isFinite(start)||!Number.isFinite(end)||end-start!==DAY_MS||start>serverNow+5000){
+    throw new Error('The saved mining timestamps do not prove one complete 24-hour session. Claiming is locked and no balance was changed.');
+   }
+  }
+  serverTimeAtSync=serverNow;
+  monotonicAtSync=performance.now();
+  session=data.session||null;
+  timingInvalid=false;
+ }
  function paint(){
   if(!button)return;
+  if(timingInvalid){
+   topStatus('error');button.disabled=true;button.textContent='Timer verification unavailable';
+   if(timer)timer.textContent='--:--:--';if(progress)progress.style.width='0%';
+   set('miningProgressPercent','0%');set('miningRingState','Claim locked · time not verified');
+   set('mineStatus','The server time or full 24-hour session could not be verified. Claiming remains locked.');
+   return;
+  }
   if(!session){topStatus('locked');button.disabled=busy;button.textContent=busy?'Connecting securely…':'Start 24-hour mining';if(timer)timer.textContent='24:00:00';if(progress)progress.style.width='0%';set('miningProgressPercent','0%');set('miningRingState','Not mining');return;}
-  const now=Date.now()+offset,start=Date.parse(session.startTime),end=Date.parse(session.endTime),left=Math.max(0,end-now);
+  const now=serverTimeAtSync+(performance.now()-monotonicAtSync);
+  const start=Date.parse(session.startTime),end=Date.parse(session.endTime);
+  if(!Number.isFinite(now)||!Number.isFinite(start)||!Number.isFinite(end)||end-start!==DAY_MS){
+   timingInvalid=true;paint();return;
+  }
+  const claimAt=Math.max(end,start+DAY_MS),left=Math.max(0,claimAt-now);
   if(timer){const sec=Math.floor(left/1000);timer.textContent=[Math.floor(sec/3600),Math.floor(sec%3600/60),sec%60].map(v=>String(v).padStart(2,'0')).join(':');}
-  const percent=Math.min(100,Math.max(0,(now-start)/(end-start)*100));if(progress)progress.style.width=percent+'%';set('miningProgressPercent',Math.floor(percent)+'%');
+  const percent=Math.min(100,Math.max(0,(now-start)/(claimAt-start)*100));if(progress)progress.style.width=percent+'%';set('miningProgressPercent',Math.floor(percent)+'%');
   topStatus(left>0?'active':'claim');button.disabled=left>0||busy;button.textContent=left>0?'Mining session active':busy?'Verifying claim…':'Claim 3.00 tFUNDB';
-  set('miningRingState',left>0?'Mining active':'Claim ready');set('mineStatus',left>0?'Your secure 24-hour mining session is active.':'Your 24-hour session is complete. Claim is ready.');
+  set('miningRingState',left>0?'Mining active':'Claim ready');set('mineStatus',left>0?'Your full 24-hour mining session is active.':'Your verified 24-hour session is complete. Claim is ready.');
  }
  async function refresh(){
   if(!button)return;
-  try{const d=await call('miningStatus');offset=Date.parse(d.serverTime)-Date.now();session=d.session||null;
+  try{
+   const d=await call('miningStatus');
+   syncServerClock(d);
    ['balance','miningBalance'].forEach(id=>{const el=byId(id);if(el)el.textContent='FUNDB '+Number(d.balance||0).toFixed(2);});
    paint();
-  }catch(e){topStatus('error');button.disabled=true;button.textContent='Mining unavailable';set('miningRingState','Service unavailable');set('mineStatus','Secure mining service is not ready: '+e.message);}
+  }catch(e){
+   timingInvalid=true;topStatus('error');button.disabled=true;button.textContent='Timer verification unavailable';
+   if(timer)timer.textContent='--:--:--';set('miningRingState','Service unavailable');
+   set('mineStatus','Mining is locked until server timing is verified: '+e.message);
+  }
  }
  async function act(){
-  if(busy||!button)return;busy=true;button.disabled=true;
-  try{const action=session?'miningClaim':'miningStart';const d=await call(action);
-   if(action==='miningStart'){offset=Date.parse(d.serverTime)-Date.now();session=d.session;set('mineStatus','Your 24-hour mining session has started.');}
-   else{session=null;['balance','miningBalance'].forEach(id=>{const el=byId(id);if(el)el.textContent='FUNDB '+Number(d.balance).toFixed(2);});set('mineStatus','Claim verified. 3.00 tFUNDB added to your off-chain test ledger; it has no cash or transfer value.');}
+  if(busy||!button||timingInvalid)return;busy=true;button.disabled=true;
+  try{
+   const action=session?'miningClaim':'miningStart';const d=await call(action);
+   if(action==='miningStart'){
+    syncServerClock(d);
+    if(!session)throw new Error('The server did not return a verified 24-hour mining session.');
+    set('mineStatus','Your verified 24-hour mining session has started.');
+   }else{
+    session=null;timingInvalid=false;
+    ['balance','miningBalance'].forEach(id=>{const el=byId(id);if(el)el.textContent='FUNDB '+Number(d.balance).toFixed(2);});
+    set('mineStatus','Claim verified. 3.00 tFUNDB added to your off-chain test ledger; it has no cash or transfer value.');
+   }
    await refresh();
   }catch(e){set('mineStatus',e.message+' No balance change was confirmed.');await refresh();}
   finally{busy=false;paint();}
