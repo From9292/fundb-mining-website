@@ -1295,7 +1295,7 @@ const fundBMiningUI = (() => {
  async function refresh(){
   if(!button)return;
   try{const d=await call('miningStatus');offset=Date.parse(d.serverTime)-Date.now();session=d.session||null;
-   ['balance','miningBalance','walletBalance'].forEach(id=>{const el=byId(id);if(el)el.textContent='FUNDB '+Number(d.balance||0).toFixed(2);});
+   ['balance','miningBalance'].forEach(id=>{const el=byId(id);if(el)el.textContent='FUNDB '+Number(d.balance||0).toFixed(2);});
    paint();
   }catch(e){topStatus('error');button.disabled=true;button.textContent='Mining unavailable';set('miningRingState','Service unavailable');set('mineStatus','Secure mining service is not ready: '+e.message);}
  }
@@ -1303,7 +1303,7 @@ const fundBMiningUI = (() => {
   if(busy||!button)return;busy=true;button.disabled=true;
   try{const action=session?'miningClaim':'miningStart';const d=await call(action);
    if(action==='miningStart'){offset=Date.parse(d.serverTime)-Date.now();session=d.session;set('mineStatus','Your 24-hour mining session has started.');}
-   else{session=null;['balance','miningBalance','walletBalance'].forEach(id=>{const el=byId(id);if(el)el.textContent='FUNDB '+Number(d.balance).toFixed(2);});set('mineStatus','Claim verified. 3.00 tFUNDB added to your off-chain test ledger; it has no cash or transfer value.');}
+   else{session=null;['balance','miningBalance'].forEach(id=>{const el=byId(id);if(el)el.textContent='FUNDB '+Number(d.balance).toFixed(2);});set('mineStatus','Claim verified. 3.00 tFUNDB added to your off-chain test ledger; it has no cash or transfer value.');}
    await refresh();
   }catch(e){set('mineStatus',e.message+' No balance change was confirmed.');await refresh();}
   finally{busy=false;paint();}
