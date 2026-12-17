@@ -133,7 +133,7 @@ def main() -> int:
     password_vault_path = ROOT / "app/src/main/java/com/fundb/mining/PasswordProtectedSeedVault.kt"
     require(password_vault_path.is_file(), "Password-derived wallet vault must exist")
     password_vault = password_vault_path.read_text(encoding="utf-8")
-    for required in ("PBKDF2WithHmacSHA256", "PBKDF2_ITERATIONS = 310_000",
+    for required in ("PBKDF2WithHmacSHA256", "PBKDF2_ITERATIONS = 600_000",
                      "AES/GCM/NoPadding", "GCMParameterSpec", "SecureRandom",
                      "AtomicFile", "context.noBackupFilesDir", "updateAAD",
                      "MIN_PASSWORD_CHARS = 12", "fun load(password: CharArray)",
