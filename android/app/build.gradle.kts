@@ -37,6 +37,12 @@ android {
     }
 
     buildTypes {
+        getByName("debug") {
+            // Keep the password-protected staging wallet side-by-side with the
+            // user's existing preview app until a stable release signing key is configured.
+            applicationIdSuffix = ".securepreview"
+            versionNameSuffix = "-securepreview"
+        }
         getByName("release") {
             signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = false
