@@ -21,8 +21,8 @@ permissions:
 
 jobs:
   debug-build:
-    # APK compilation does not need an emulator; use Linux to avoid macOS runner queue delays.
-    runs-on: ubuntu-latest
+    # Keep the same runner family as the previously installed preview APK so debug-signing identity can be checked for update compatibility.
+    runs-on: macos-15-intel
     timeout-minutes: 45
     steps:
       - name: Check out source
