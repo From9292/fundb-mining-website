@@ -26,6 +26,15 @@ test('a session cannot be claimed before the full 24 hours expire', () => {
   assert.deepEqual(result, { accepted: false, code: 'SESSION_NOT_EXPIRED' });
 });
 
+test('a shortened stored end time cannot make a session claimable early', () => {
+  const result = rules.completeMainMiningCycle({
+    sessionStartTime: at('2026-01-01T00:00:00.000Z'),
+    sessionEndTime: at('2026-01-01T15:00:00.000Z'),
+    now: at('2026-01-01T15:00:00.001Z')
+  });
+  assert.deepEqual(result, { accepted: false, code: 'SESSION_DURATION_INVALID' });
+});
+
 test('a next session started within 24 hours preserves the consecutive streak', () => {
   const result = rules.completeMainMiningCycle({
     consecutiveDays: 3,
