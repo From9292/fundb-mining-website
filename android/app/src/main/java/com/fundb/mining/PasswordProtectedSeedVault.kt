@@ -139,7 +139,7 @@ internal class PasswordProtectedSeedVault(context: Context) {
         const val MIN_PASSWORD_CHARS = 12
         const val MAX_PASSWORD_CHARS = 128
         const val MAX_SECRET_BYTES = 4096
-        const val HEADER_BYTES = 6
+        const val HEADER_BYTES = 7
         const val MAX_ENVELOPE_BYTES = HEADER_BYTES + SALT_BYTES + IV_BYTES + MAX_SECRET_BYTES + TAG_BYTES
         val MAGIC = byteArrayOf(0x46, 0x42, 0x57, 0x50) // "FBWP"
         val AAD = "FundB wallet password vault v2".toByteArray(Charsets.UTF_8)
