@@ -7,6 +7,7 @@ on:
       - fundb-android-foundation
       - fundb-production-hardening
       - fundb-secure-mining-staging
+      - fundb-wallet-password-security-staging
     paths:
       - "android/**"
       - ".github/workflows/wallet-device-tests.yml"
