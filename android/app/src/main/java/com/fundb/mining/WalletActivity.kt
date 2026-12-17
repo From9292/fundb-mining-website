@@ -431,7 +431,7 @@ class WalletActivity : Activity() {
                 dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
                 rpcExecutor.execute {
                     val outcome = runCatching { NativeWalletCore.unlock(this, chars) }
-                    chars.fill('\\u0000')
+                    chars.fill(0.toChar())
                     mainHandler.post {
                         if (isFinishing || isDestroyed) return@post
                         outcome.onSuccess { address ->
