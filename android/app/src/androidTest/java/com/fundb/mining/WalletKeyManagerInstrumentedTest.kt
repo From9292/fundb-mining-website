@@ -38,10 +38,10 @@ class WalletKeyManagerInstrumentedTest {
         assertNotNull(prepared.recoveryPhrase)
         assertTrue(Mnemonic.isValid(prepared.recoveryPhrase))
         assertBscAddress(prepared.address)
-        assertEquals(null, NativeWalletCore.addressForSavedWallet(context))
+        assertEquals(null, NativeWalletCore.unlock(context, TEST_PASSWORD.toCharArray()))
 
-        NativeWalletCore.save(context, prepared.recoveryPhrase)
-        val restored = NativeWalletCore.addressForSavedWallet(context)
+        NativeWalletCore.save(context, prepared.recoveryPhrase, TEST_PASSWORD.toCharArray())
+        val restored = NativeWalletCore.unlock(context, TEST_PASSWORD.toCharArray())
         assertEquals(prepared.address.lowercase(), restored?.lowercase())
     }
 
@@ -50,7 +50,7 @@ class WalletKeyManagerInstrumentedTest {
         // Public Trust Wallet Core test fixture; never a user's wallet phrase.
         val fixture = "ripple scissors kick mammal hire column oak again sun offer wealth tomorrow wagon turn fatal"
         val expected = NativeWalletCore.validateAndDeriveAddress(fixture)
-        NativeWalletCore.save(context, fixture)
+        NativeWalletCore.save(context, fixture, TEST_PASSWORD.toCharArray())
         val restored = NativeWalletCore.addressForSavedWallet(context)
         assertEquals(expected.lowercase(), restored?.lowercase())
     }
@@ -100,8 +100,10 @@ class WalletKeyManagerInstrumentedTest {
         assertThrows(IllegalArgumentException::class.java) {
             NativeWalletCore.validateAndDeriveAddress("not a valid wallet recovery phrase")
         }
-        assertFalse(vault.load() != null)
+        assertFalse(vault.hasStoredSecret())
     }
+
+    private companion object { const val TEST_PASSWORD = "test-only-wallet-passphrase-2026" }
 
     private fun assertBscAddress(address: String) {
         org.junit.Assert.assertTrue(address.matches(Regex("^0x[0-9a-fA-F]{40}$")))
