@@ -82,8 +82,8 @@ class WalletActivityUiInstrumentedTest {
         var lastError: Throwable? = null
         while (SystemClock.uptimeMillis() < deadline) {
             try {
-                onView(withText("WALLET READY")).check(matches(isDisplayed()))
-                onView(withText(address)).check(matches(isDisplayed()))
+                onView(withText("WALLET READY")).perform(scrollTo()).check(matches(isDisplayed()))
+                onView(withText(address)).perform(scrollTo()).check(matches(isDisplayed()))
                 return
             } catch (error: Throwable) {
                 lastError = error
