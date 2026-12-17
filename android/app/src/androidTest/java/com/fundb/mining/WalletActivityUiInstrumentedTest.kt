@@ -58,7 +58,7 @@ class WalletActivityUiInstrumentedTest {
         onView(withText("Import recovery phrase")).perform(scrollTo(), click())
 
         onView(withHint("Enter your 12, 15, 18, 21 or 24 recovery words"))
-            .perform(typeText(phrase.replace(" ", "%s")))
+            .perform(typeText(phrase))
         onView(withHint("Create wallet password (12+ characters)"))
             .perform(typeText(password))
         onView(withHint("Confirm wallet password"))
