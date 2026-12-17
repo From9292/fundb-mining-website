@@ -38,15 +38,23 @@ function getSessionStartDecision({ consecutiveDays = 0, lastClaimAt = null, now 
   return { allowed: true, consecutiveDays: streak, streakReset: false, reason: 'STREAK_CONTINUES' };
 }
 
-function completeMainMiningCycle({ consecutiveDays = 0, lastClaimAt = null, sessionStartTime, now }) {
+function completeMainMiningCycle({ consecutiveDays = 0, lastClaimAt = null, sessionStartTime, sessionEndTime = null, now }) {
   const currentTime = validDate(now, 'now');
   const sessionStart = validDate(sessionStartTime, 'sessionStartTime');
+  // Older pure-rule callers may omit the end time; the authenticated mining API
+  // always supplies the stored end_time and must prove an exact 24-hour interval.
+  const sessionEnd = sessionEndTime === null
+    ? new Date(sessionStart.getTime() + SESSION_DURATION_MS)
+    : validDate(sessionEndTime, 'sessionEndTime');
   const streak = Number.isInteger(consecutiveDays) && consecutiveDays > 0 ? consecutiveDays : 0;
 
   if (sessionStart.getTime() > currentTime.getTime()) {
     return { accepted: false, code: 'SESSION_START_IN_FUTURE' };
   }
-  if (currentTime.getTime() < sessionStart.getTime() + SESSION_DURATION_MS) {
+  if (sessionEnd.getTime() - sessionStart.getTime() !== SESSION_DURATION_MS) {
+    return { accepted: false, code: 'SESSION_DURATION_INVALID' };
+  }
+  if (currentTime.getTime() < sessionEnd.getTime()) {
     return { accepted: false, code: 'SESSION_NOT_EXPIRED' };
   }
 
