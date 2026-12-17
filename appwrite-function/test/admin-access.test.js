@@ -31,7 +31,7 @@ test('falls back to the existing legacy variable when canonical value is a place
 
 test('fails closed when both variables are missing or invalid', () => {
   assert.deepEqual(getAdminIds({
-    FUNDB_ADMIN_USER_IDS: 'not-an-appwrite-id',
+    FUNDB_ADMIN_USER_IDS: 'not an appwrite id',
     FUNDBADMINUSERIDS: 'FUNDBADMINUSERIDS'
   }), []);
 });
