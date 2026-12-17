@@ -19,17 +19,21 @@ import wallet.core.jni.Mnemonic
 class WalletKeyManagerInstrumentedTest {
     private lateinit var context: Context
     private lateinit var vault: EncryptedSeedVault
+    private lateinit var passwordVault: PasswordProtectedSeedVault
 
     @Before
     fun setUp() {
         context = ApplicationProvider.getApplicationContext()
         vault = EncryptedSeedVault(context)
+        passwordVault = PasswordProtectedSeedVault(context)
         vault.delete()
+        passwordVault.delete()
     }
 
     @After
     fun tearDown() {
         vault.delete()
+        passwordVault.delete()
     }
 
     @Test
@@ -38,11 +42,12 @@ class WalletKeyManagerInstrumentedTest {
         assertNotNull(prepared.recoveryPhrase)
         assertTrue(Mnemonic.isValid(prepared.recoveryPhrase))
         assertBscAddress(prepared.address)
-        assertEquals(null, NativeWalletCore.unlock(context, TEST_PASSWORD.toCharArray()))
+        assertFalse(NativeWalletCore.hasWallet(context))
 
         NativeWalletCore.save(context, prepared.recoveryPhrase, TEST_PASSWORD.toCharArray())
         val restored = NativeWalletCore.unlock(context, TEST_PASSWORD.toCharArray())
-        assertEquals(prepared.address.lowercase(), restored?.lowercase())
+        assertEquals(prepared.address.lowercase(), restored.lowercase())
+        assertThrows(Exception::class.java) { NativeWalletCore.unlock(context, "incorrect-password".toCharArray()) }
     }
 
     @Test
@@ -51,8 +56,24 @@ class WalletKeyManagerInstrumentedTest {
         val fixture = "ripple scissors kick mammal hire column oak again sun offer wealth tomorrow wagon turn fatal"
         val expected = NativeWalletCore.validateAndDeriveAddress(fixture)
         NativeWalletCore.save(context, fixture, TEST_PASSWORD.toCharArray())
-        val restored = NativeWalletCore.addressForSavedWallet(context)
+        val restored = NativeWalletCore.unlock(context, TEST_PASSWORD.toCharArray())
         assertEquals(expected.lowercase(), restored?.lowercase())
+    }
+
+    @Test
+    fun legacyKeystoreWalletMigratesWithoutChangingItsAddress() {
+        val fixture = "ripple scissors kick mammal hire column oak again sun offer wealth tomorrow wagon turn fatal"
+        val expected = NativeWalletCore.validateAndDeriveAddress(fixture)
+        val legacyBytes = fixture.toByteArray(Charsets.UTF_8)
+        try { vault.store(legacyBytes) } finally { legacyBytes.fill(0) }
+        assertTrue(vault.hasStoredSecret())
+        val migratedAddress = NativeWalletCore.unlock(context, TEST_PASSWORD.toCharArray())
+        assertEquals(expected.lowercase(), migratedAddress.lowercase())
+        assertTrue(passwordVault.exists())
+        assertFalse(vault.hasStoredSecret())
+        assertThrows(Exception::class.java) {
+            NativeWalletCore.unlock(context, "wrong-wallet-password".toCharArray())
+        }
     }
 
     @Test
