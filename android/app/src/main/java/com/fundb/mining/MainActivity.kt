@@ -34,7 +34,7 @@ import com.google.android.gms.ads.FullScreenContentCallback
  * - No JavaScript bridge is exposed to the web page.
  * - External links are handed to Android's browser.
  * - SSL certificate errors are always cancelled.
- * - Wallet keys and signing are deliberately not implemented in this host.
+ * - Wallet keys stay in the separate native WalletActivity; no JavaScript bridge is exposed.
  */
 class MainActivity : Activity() {
     private lateinit var webView: WebView
@@ -69,6 +69,24 @@ class MainActivity : Activity() {
             LinearLayout.LayoutParams.MATCH_PARENT, 4
         ))
         root.addView(status)
+        // Keep native wallet onboarding one tap away; recovery material never enters the WebView.
+        val walletShortcut = Button(this).apply {
+            text = "Open secure wallet · create / restore"
+            isAllCaps = false
+            setTextColor(android.graphics.Color.WHITE)
+            backgroundTintList = android.content.res.ColorStateList.valueOf(android.graphics.Color.rgb(35, 88, 67))
+            setOnClickListener {
+                startActivity(Intent(this@MainActivity, WalletActivity::class.java))
+            }
+        }
+        root.addView(walletShortcut, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply {
+            leftMargin = 16
+            rightMargin = 16
+            topMargin = 6
+            bottomMargin = 8
+        })
         // Test-only UI is present in debug APKs, never in release builds.
         if (BuildConfig.DEBUG) {
             val testPanel = LinearLayout(this).apply {
