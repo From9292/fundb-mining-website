@@ -37,6 +37,9 @@ class WalletActivity : Activity() {
     private val mainHandler = Handler(Looper.getMainLooper())
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // This screen uses light text on an obsidian surface; use a dark native
+        // dialog theme too so recovery words and restore input remain readable.
+        setTheme(android.R.style.Theme_Material_NoActionBar)
         super.onCreate(savedInstanceState)
         window.statusBarColor = screenBackground
         window.navigationBarColor = screenBackground
