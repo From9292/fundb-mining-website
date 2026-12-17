@@ -77,7 +77,7 @@ def main() -> int:
     core = core_path.read_text(encoding="utf-8")
     for required in ("BNB Smart Chain Testnet", "Chain ID: 97", "Create new wallet",
                      "Import recovery phrase", "Copy receive address", "QRCodeWriter", "BarcodeFormat.QR_CODE", "FLAG_SECURE",
-                     "Wallet password", "Lock wallet now", "Show password", "SERVICES NOT YET ENABLED"):
+                     "Wallet password", "Lock wallet now", "Show password", "Forgot password? Restore with recovery phrase", "SERVICES NOT YET ENABLED"):
         require(required in wallet, f"Wallet UI missing expected native testnet control: {required}")
     for forbidden in ("Mnemonic(", "HDWallet(", "PrivateKey", "SecretKey", "addJavascriptInterface",
                       "eth_sendRawTransaction", "Appwrite"):
@@ -123,6 +123,7 @@ def main() -> int:
     for required in ("System.loadLibrary", "Mnemonic.isValid", "HDWallet(128,",
                      "getAddressForCoin(CoinType.ETHEREUM)", "passwordVault.store(bytes, password)",
                      "passwordVault.load(password)", "legacyVault.load()", "legacyVault.delete()",
+                     "resetPasswordFromRecoveryPhrase", "addressStore.read()", "addressStore.write(address)",
                      "bytes.fill(0)"):
         require(required in core, f"Native wallet core missing expected safeguard or operation: {required}")
     for forbidden in ("Log.d(", "Log.i(", "Log.e(", "SharedPreferences", "addJavascriptInterface",
@@ -149,6 +150,13 @@ def main() -> int:
     for required in ("limited native BNB Smart Chain testnet wallet onboarding", "Android Keystore",
                      "Never transmit it", "independent review by a wallet/cryptography specialist", "Explicitly not implemented"):
         require(required in policy, f"Wallet security policy missing: {required}")
+
+    address_store_path = ROOT / "app/src/main/java/com/fundb/mining/WalletAddressStore.kt"
+    require(address_store_path.is_file(), "Public wallet identity metadata store must exist for recovery verification")
+    address_store = address_store_path.read_text(encoding="utf-8")
+    for required in ("AtomicFile", "context.noBackupFilesDir", "fun read(): String?",
+                     "fun write(address: String)", "0x[0-9a-fA-F]{40}", "ADDRESS_BYTES = 42"):
+        require(required in address_store, f"Wallet address metadata safeguard missing: {required}")
 
     test_ad_unit = "ca-app-pub-3940256099942544/5224354917"
     require(test_ad_unit in source and "if (BuildConfig.DEBUG)" in source
