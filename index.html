@@ -509,7 +509,7 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
 <div class="mining-command-card">
   <div class="mining-card-top"><div><span class="eyebrow">FUNDB MINING</span><h2>Your mining session</h2></div><span class="status-lock" id="miningTopStatus" aria-live="polite">● CHECKING MINING</span></div>
   <div class="mining-balance-label">YOUR FUNDB BALANCE</div>
-  <div class="balance mining-main-balance" id="balance">FUNDB $0.00</div>
+  <div class="balance mining-main-balance" id="balance">FUNDB 0.00</div>
   <div class="unit">FUNDB · BNB Smart Chain testnet · no market price or cash value</div>
   <svg class="mining-visual" viewBox="0 0 360 160" role="img" aria-label="FundB global orbital mining illustration">
   <defs>
@@ -551,7 +551,7 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
 <p class="muted ad-separation-note">Standard website advertisements are separate from FUNDB balances and mining eligibility. The 10-ad display is a preserved preview only. AdMob is not connected; ad views do not unlock check-ins, mining or FUNDB rewards.</p><span id="adCount2">0 / 10</span><div class="progress" hidden><div class="bar" id="adProgress"></div></div>
 <div class="card dashboard-roadmap"><div class="row"><h2>FundB roadmap</h2><span class="pill">FREE TO JOIN</span></div><p>Learn, complete available community tasks and grow with FundB. The proposed FUNDB token launch target remains <b>December 2028</b>. This is a target, not a promise of launch, price or returns.</p></div>
 
-<div class="dashboard-hidden-compat" aria-hidden="true"><span id="miningBalance">FUNDB $0.00</span><span id="progress2"></span><span id="sessionLabel">Mining is locked</span><span id="timeLeft2">24:00:00</span></div>
+<div class="dashboard-hidden-compat" aria-hidden="true"><span id="miningBalance">FUNDB 0.00</span><span id="progress2"></span><span id="sessionLabel">Mining is locked</span><span id="timeLeft2">24:00:00</span></div>
 </section><section id="media" hidden>
 <div class="page-hero media-hero"><div class="hero-copy"><span class="eyebrow">FUNDB MEDIA</span><h1>Learn. Watch. Create.</h1><p>A space for learning and community creators.</p></div><div class="hero-mark" aria-hidden="true">◎</div></div>
 <div class="card"><span class="pill">COMING SOON</span><h2>FundB Media is being prepared</h2><p class="muted">Video sharing and creator features will appear here when they are ready.</p></div>
@@ -561,7 +561,7 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
 
 <section id="wallet" hidden>
 <div class="page-hero wallet-hero"><div class="hero-copy"><span class="eyebrow">FUNDB WALLET</span><h1>Your assets, with clarity.</h1><p>A secure wallet experience is part of the roadmap.</p></div><div class="hero-mark" aria-hidden="true">◇</div></div>
-<div class="card"><span class="pill">PREVIEW ONLY</span><h2>Wallet overview</h2><div class="balance" id="walletBalance">FUNDB $0.00</div><p class="muted">No live wallet, deposit address, custody, transfer, swap or withdrawal service is enabled. Do not send funds to any address claiming to be your FundB wallet.</p></div>
+<div class="card"><span class="pill">PREVIEW ONLY</span><h2>Wallet overview</h2><div class="balance" id="walletBalance">FUNDB 0.00</div><p class="muted">No live wallet, deposit address, custody, transfer, swap or withdrawal service is enabled. Do not send funds to any address claiming to be your FundB wallet.</p></div>
 <div class="card wallet-native-entry"><div class="row"><h2>FundB secure wallet</h2><span class="pill">ANDROID PREVIEW</span></div><p class="muted">Create or restore a wallet and view its public BNB Smart Chain testnet address in the native Android preview. Live balances, deposit tracking, transaction history and transfers are not yet enabled.</p><a class="secondary full" href="/?fundb_native_wallet=1" style="display:block;text-align:center;text-decoration:none">Open FundB native wallet</a></div>
 <div class="card"><h2>Wallet features</h2><div class="feature-list">
 <div class="feature-row"><span class="feature-icon">↓</span><span><b>Receive</b><small>Deposit addresses are not available</small></span><span class="pill">COMING SOON</span></div>
@@ -1295,7 +1295,7 @@ const fundBMiningUI = (() => {
  async function refresh(){
   if(!button)return;
   try{const d=await call('miningStatus');offset=Date.parse(d.serverTime)-Date.now();session=d.session||null;
-   ['balance','miningBalance','walletBalance'].forEach(id=>{const el=byId(id);if(el)el.textContent=Number(d.balance||0).toFixed(2)+' tFUNDB';});
+   ['balance','miningBalance','walletBalance'].forEach(id=>{const el=byId(id);if(el)el.textContent='FUNDB '+Number(d.balance||0).toFixed(2);});
    paint();
   }catch(e){topStatus('error');button.disabled=true;button.textContent='Mining unavailable';set('miningRingState','Service unavailable');set('mineStatus','Secure mining service is not ready: '+e.message);}
  }
@@ -1303,7 +1303,7 @@ const fundBMiningUI = (() => {
   if(busy||!button)return;busy=true;button.disabled=true;
   try{const action=session?'miningClaim':'miningStart';const d=await call(action);
    if(action==='miningStart'){offset=Date.parse(d.serverTime)-Date.now();session=d.session;set('mineStatus','Your 24-hour mining session has started.');}
-   else{session=null;['balance','miningBalance','walletBalance'].forEach(id=>{const el=byId(id);if(el)el.textContent=Number(d.balance).toFixed(2)+' tFUNDB';});set('mineStatus','Claim verified. 3.00 tFUNDB added to your off-chain test ledger; it has no cash or transfer value.');}
+   else{session=null;['balance','miningBalance','walletBalance'].forEach(id=>{const el=byId(id);if(el)el.textContent='FUNDB '+Number(d.balance).toFixed(2);});set('mineStatus','Claim verified. 3.00 tFUNDB added to your off-chain test ledger; it has no cash or transfer value.');}
    await refresh();
   }catch(e){set('mineStatus',e.message+' No balance change was confirmed.');await refresh();}
   finally{busy=false;paint();}
