@@ -21,9 +21,8 @@ permissions:
 
 jobs:
   debug-build:
-    # Intel macOS provides Hypervisor.Framework for hardware-accelerated x86_64 Android emulation.
-    # This avoids unstable software-only TCG emulation on standard Linux hosted runners.
-    runs-on: macos-15-intel
+    # APK compilation does not need an emulator; use Linux to avoid macOS runner queue delays.
+    runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - name: Check out source
