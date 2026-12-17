@@ -34,6 +34,7 @@ class WalletActivity : Activity() {
     private val white = Color.rgb(245, 247, 246)
     private lateinit var content: LinearLayout
     private var unlockedAddress: String? = null
+    private var passwordGateShown = false
     private val rpcExecutor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
 
@@ -85,19 +86,16 @@ class WalletActivity : Activity() {
             ))
             addCard(content, recoveryWarning, 14)
         } else if (walletExists.getOrThrow() && unlockedAddress == null) {
-            showWalletPasswordGate()
+            if (!passwordGateShown) {
+                passwordGateShown = true
+                showWalletPasswordGate()
+            }
             content.addView(makeButton("Return to FundB Mining") { finish() }, buttonParams(20))
             return
         }
         val savedAddress = unlockedAddress
         if (walletExists.isFailure) {
-            val recoveryWarning = makeCard()
-            recoveryWarning.addView(makeText("WALLET STORAGE NEEDS ATTENTION", 11f, gold, true))
-            recoveryWarning.addView(makeText(
-                "FundB could not safely unlock the wallet stored on this device. No new wallet or restore action is offered because that could put existing wallet access at risk. Do not uninstall the app, clear its storage or reset this device. Keep your recovery phrase private and seek verified support.",
-                13f, muted, false, 8
-            ))
-            addCard(content, recoveryWarning, 14)
+            // Fail closed; the diagnostic card above remains visible.
         } else if (savedAddress != null) {
             val walletCard = makeCard()
             walletCard.addView(makeText("WALLET READY", 11f, gold, true))
@@ -240,13 +238,12 @@ class WalletActivity : Activity() {
     }
 
     private fun createWallet() {
-        val existingAddress = try {
-            NativeWalletCore.hasWallet(this)
-        } catch (error: Exception) {
-            Toast.makeText(this, "Existing wallet storage could not be unlocked. No changes were made.", Toast.LENGTH_LONG).show()
+        val existingWallet = runCatching { NativeWalletCore.hasWallet(this) }
+        if (existingWallet.isFailure) {
+            Toast.makeText(this, "Existing wallet storage needs attention. No changes were made.", Toast.LENGTH_LONG).show()
             return
         }
-        if (existingAddress != null) {
+        if (existingWallet.getOrThrow()) {
             render()
             return
         }
@@ -292,13 +289,22 @@ class WalletActivity : Activity() {
                     dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = checked
                 }
                 dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                    try {
-                        NativeWalletCore.save(this, generated.recoveryPhrase, password)
-                        dialog.dismiss()
-                        Toast.makeText(this, "Wallet password set. Wallet encrypted and saved on this device", Toast.LENGTH_LONG).show()
-                        render()
-                    } catch (error: Exception) {
-                        Toast.makeText(this, "Wallet could not be saved securely. Nothing was enabled.", Toast.LENGTH_LONG).show()
+                    dialog.dismiss()
+                    showCreatePasswordDialog { passwordChars ->
+                        rpcExecutor.execute {
+                            val outcome = runCatching { NativeWalletCore.save(this, generated.recoveryPhrase, passwordChars) }
+                            passwordChars.fill(0.toChar())
+                            mainHandler.post {
+                                if (isFinishing || isDestroyed) return@post
+                                outcome.onSuccess { address ->
+                                    unlockedAddress = address
+                                    Toast.makeText(this, "Wallet password set. Wallet encrypted and saved on this device.", Toast.LENGTH_LONG).show()
+                                    render()
+                                }.onFailure {
+                                    Toast.makeText(this, "Wallet could not be saved securely. Nothing was enabled.", Toast.LENGTH_LONG).show()
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -309,14 +315,9 @@ class WalletActivity : Activity() {
     }
 
     private fun importWallet() {
-        val existingAddress = try {
-            NativeWalletCore.addressForSavedWallet(this)
-        } catch (error: Exception) {
-            Toast.makeText(this, "Existing wallet storage could not be unlocked. No changes were made.", Toast.LENGTH_LONG).show()
-            return
-        }
-        if (existingAddress != null) {
-            Toast.makeText(this, "A wallet is already saved on this device.", Toast.LENGTH_LONG).show()
+        val existingWallet = runCatching { NativeWalletCore.hasWallet(this) }
+        if (existingWallet.isFailure || existingWallet.getOrDefault(false)) {
+            Toast.makeText(this, "A wallet is already saved or storage needs attention. No changes were made.", Toast.LENGTH_LONG).show()
             render()
             return
         }
@@ -435,6 +436,7 @@ class WalletActivity : Activity() {
                         if (isFinishing || isDestroyed) return@post
                         outcome.onSuccess { address ->
                             unlockedAddress = address
+                            passwordGateShown = false
                             dialog.dismiss()
                             render()
                         }.onFailure {
@@ -606,6 +608,7 @@ class WalletActivity : Activity() {
     override fun onStop() {
         // Drop the unlocked address from memory whenever the app leaves the foreground.
         unlockedAddress = null
+        passwordGateShown = false
         super.onStop()
     }
 
