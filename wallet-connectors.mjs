@@ -19,6 +19,8 @@ const addressEl = byId('fundbExternalWalletAddress');
 const removeButton = byId('fundbDisconnectExternalWallet');
 const busyButtons = ['fundbConnectMetaMask', 'fundbConnectTrustWallet', 'fundbConnectWalletConnect'].map(byId).filter(Boolean);
 let walletConnectProvider = null;
+let activeInjectedProvider = null;
+let activeConnector = null;
 
 function status(message, isError = false) {
   if (!statusEl) return;
@@ -86,6 +88,33 @@ function paintLinked(link) {
   removeButton.hidden = false;
 }
 
+function watchProvider(provider, connector) {
+  activeInjectedProvider = provider;
+  activeConnector = connector;
+  if (typeof provider.on !== 'function') return;
+  provider.on('accountsChanged', async accounts => {
+    const address = Array.isArray(accounts) ? accounts[0] : null;
+    if (!address) {
+      status('The wallet app disconnected this site. Your previously linked public address remains saved in FundB.');
+      return;
+    }
+    try {
+      await ensureBscTestnet(provider);
+      await savePublicLink(address, connector);
+      status('Wallet account changed. The new public address is now linked to your FundB account.');
+    } catch (error) {
+      status(error?.message || 'The selected wallet account could not be verified on BNB Smart Chain Testnet.', true);
+    }
+  });
+  provider.on('chainChanged', chainId => {
+    if (String(chainId).toLowerCase() !== BSC_TESTNET_CHAIN_ID) {
+      status('Your wallet changed networks. FundB wallet linking supports BNB Smart Chain Testnet (chain ID 97) only. The last linked address remains saved.');
+    } else {
+      status('Your wallet is back on BNB Smart Chain Testnet. Reconnect to refresh the linked public address.');
+    }
+  });
+}
+
 async function connectInjected(kind) {
   const provider = injectedProvider(kind);
   if (!provider) {
@@ -98,7 +127,9 @@ async function connectInjected(kind) {
   const address = Array.isArray(accounts) ? accounts[0] : null;
   if (!address || !/^0x[0-9a-f]{40}$/i.test(address)) throw new Error('The wallet did not return a valid public address.');
   await ensureBscTestnet(provider);
-  await savePublicLink(address, kind === 'metamask' ? 'MetaMask' : 'Trust Wallet');
+  const connector = kind === 'metamask' ? 'MetaMask' : 'Trust Wallet';
+  await savePublicLink(address, connector);
+  watchProvider(provider, connector);
   status('Wallet connected and its public address linked to your signed-in FundB account. No private key or recovery phrase was accessed.');
 }
 
@@ -129,6 +160,7 @@ async function connectWalletConnect() {
   if (!address || !/^0x[0-9a-f]{40}$/i.test(address)) throw new Error('WalletConnect did not return a valid public address.');
   await ensureBscTestnet(walletConnectProvider);
   await savePublicLink(address, 'WalletConnect');
+  watchProvider(walletConnectProvider, 'WalletConnect');
   status('WalletConnect session established and public address linked to your FundB account. No signing was requested.');
 }
 
