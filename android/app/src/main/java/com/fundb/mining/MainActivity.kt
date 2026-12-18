@@ -53,10 +53,6 @@ class MainActivity : Activity() {
     // Google's official sample rewarded-ad unit. Never replace with a live unit for testing.
     private val testRewardedAdUnitId = "ca-app-pub-3940256099942544/5224354917"
 
-    companion object {
-        const val EXTRA_APPWRITE_WALLET_JWT = "com.fundb.mining.extra.APPWRITE_WALLET_JWT"
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -87,6 +83,7 @@ class MainActivity : Activity() {
                     if (available == "true") {
                         webView.evaluateJavascript("window.__fundbPrepareNativeWalletOpen()") { }
                     } else {
+                        AppwriteWalletJwtHandoff.store(null)
                         startActivity(Intent(this@MainActivity, WalletActivity::class.java))
                     }
                 }
@@ -233,9 +230,8 @@ class MainActivity : Activity() {
             "(function(){var jwt=window.__fundbWalletLinkJwt||null;window.__fundbWalletLinkJwt=null;return jwt;})()"
         ) { encoded ->
             val jwt = runCatching { JSONTokener(encoded).nextValue() as? String }.getOrNull()
-            val walletIntent = Intent(this, WalletActivity::class.java)
-            if (!jwt.isNullOrBlank()) walletIntent.putExtra(EXTRA_APPWRITE_WALLET_JWT, jwt)
-            startActivity(walletIntent)
+            AppwriteWalletJwtHandoff.store(jwt)
+            startActivity(Intent(this, WalletActivity::class.java))
         }
     }
 
@@ -321,6 +317,22 @@ class MainActivity : Activity() {
             webView.destroy()
         }
         super.onDestroy()
+    }
+}
+
+
+/** One-use, in-process handoff for the short-lived Appwrite user JWT. */
+internal object AppwriteWalletJwtHandoff {
+    @Volatile private var pending: String? = null
+
+    @Synchronized fun store(value: String?) {
+        pending = value
+    }
+
+    @Synchronized fun consume(): String? {
+        val value = pending
+        pending = null
+        return value
     }
 }
 
