@@ -21,6 +21,7 @@ import com.google.android.gms.ads.MobileAds
 import com.google.android.gms.ads.rewarded.RewardedAd
 import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback
 import com.google.android.gms.ads.FullScreenContentCallback
+import org.json.JSONTokener
 
 /**
  * Thin Android host for the existing FundB PWA.
@@ -44,12 +45,17 @@ class MainActivity : Activity() {
     private var rewardedAd: RewardedAd? = null
     private var adStatus: TextView? = null
     private var testAdButton: Button? = null
+    private var pendingWalletOpen = false
 
     private val appHost = "fundb-secure-mining-staging.fundb-mining-website.pages.dev"
     private val appUrl = "https://$appHost/"
 
     // Google's official sample rewarded-ad unit. Never replace with a live unit for testing.
     private val testRewardedAdUnitId = "ca-app-pub-3940256099942544/5224354917"
+
+    companion object {
+        const val EXTRA_APPWRITE_WALLET_JWT = "com.fundb.mining.extra.APPWRITE_WALLET_JWT"
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -77,7 +83,13 @@ class MainActivity : Activity() {
             setTextColor(android.graphics.Color.WHITE)
             backgroundTintList = android.content.res.ColorStateList.valueOf(android.graphics.Color.rgb(35, 88, 67))
             setOnClickListener {
-                startActivity(Intent(this@MainActivity, WalletActivity::class.java))
+                webView.evaluateJavascript("typeof window.__fundbPrepareNativeWalletOpen === 'function'") { available ->
+                    if (available == "true") {
+                        webView.evaluateJavascript("window.__fundbPrepareNativeWalletOpen()") { }
+                    } else {
+                        startActivity(Intent(this@MainActivity, WalletActivity::class.java))
+                    }
+                }
             }
         }
         root.addView(walletShortcut, LinearLayout.LayoutParams(
@@ -154,6 +166,10 @@ class MainActivity : Activity() {
 
             override fun onPageFinished(view: WebView, url: String?) {
                 progress.visibility = View.GONE
+                if (pendingWalletOpen) {
+                    pendingWalletOpen = false
+                    view.evaluateJavascript("window.__fundbPrepareNativeWalletOpen?.()") { }
+                }
             }
 
             override fun onReceivedSslError(
@@ -181,9 +197,7 @@ class MainActivity : Activity() {
             // The website's public custom-scheme link carries routing only.
             // Never accept recovery material or signing data through a deep link.
             intent?.data?.let { uri ->
-                if (isNativeWalletUri(uri, appHost)) {
-                    startActivity(Intent(this, WalletActivity::class.java))
-                }
+                if (isNativeWalletUri(uri, appHost)) pendingWalletOpen = true
             }
         } else {
             webView.restoreState(savedInstanceState)
@@ -202,7 +216,7 @@ class MainActivity : Activity() {
 
     private fun handleWebNavigation(uri: Uri): Boolean {
         if (isNativeWalletUri(uri, appHost)) {
-            startActivity(Intent(this, WalletActivity::class.java))
+            launchNativeWalletWithSession()
             return true
         }
         val isTrustedAppHttps = uri.scheme == "https" && uri.host == appHost
@@ -211,6 +225,18 @@ class MainActivity : Activity() {
             runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
         }
         return true
+    }
+
+    /** Read and immediately clear the short-lived JWT prepared by the signed-in PWA. */
+    private fun launchNativeWalletWithSession() {
+        webView.evaluateJavascript(
+            "(function(){var jwt=window.__fundbWalletLinkJwt||null;window.__fundbWalletLinkJwt=null;return jwt;})()"
+        ) { encoded ->
+            val jwt = runCatching { JSONTokener(encoded).nextValue() as? String }.getOrNull()
+            val walletIntent = Intent(this, WalletActivity::class.java)
+            if (!jwt.isNullOrBlank()) walletIntent.putExtra(EXTRA_APPWRITE_WALLET_JWT, jwt)
+            startActivity(walletIntent)
+        }
     }
 
     private fun loadTestRewardedAd() {
