@@ -62,6 +62,30 @@ class FundbTokenHistoryRpcTest {
         assertEquals(1, transfers.size)
     }
 
+
+    @Test
+    fun historyPagesAreBoundedAndDoNotOverlap() {
+        val latest = BigInteger.valueOf(10_000)
+        val newest = FundbTokenHistoryRpc.calculatePageBounds(latest)!!
+        assertEquals(BigInteger.valueOf(8_001), newest.first)
+        assertEquals(BigInteger.valueOf(9_988), newest.second)
+
+        val older = FundbTokenHistoryRpc.calculatePageBounds(latest, newest.first.subtract(BigInteger.ONE))!!
+        assertEquals(BigInteger.valueOf(6_002), older.first)
+        assertEquals(BigInteger.valueOf(8_000), older.second)
+        assertTrue(older.second < newest.first)
+        assertTrue(newest.second.subtract(newest.first) < BigInteger.valueOf(2_000))
+    }
+
+    @Test
+    fun historyPaginationStopsAtGenesisAndWaitsForConfirmations() {
+        assertEquals(
+            BigInteger.ZERO to BigInteger.valueOf(5),
+            FundbTokenHistoryRpc.calculatePageBounds(BigInteger.valueOf(17))
+        )
+        assertEquals(null, FundbTokenHistoryRpc.calculatePageBounds(BigInteger.valueOf(11)))
+    }
+
     private fun log(
         from: String,
         to: String,
