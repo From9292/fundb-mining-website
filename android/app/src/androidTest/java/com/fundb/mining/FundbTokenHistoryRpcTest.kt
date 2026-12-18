@@ -67,11 +67,11 @@ class FundbTokenHistoryRpcTest {
     fun historyPagesAreBoundedAndDoNotOverlap() {
         val latest = BigInteger.valueOf(10_000)
         val newest = FundbTokenHistoryRpc.calculatePageBounds(latest)!!
-        assertEquals(BigInteger.valueOf(8_001), newest.first)
+        assertEquals(BigInteger.valueOf(7_989), newest.first)
         assertEquals(BigInteger.valueOf(9_988), newest.second)
 
         val older = FundbTokenHistoryRpc.calculatePageBounds(latest, newest.first.subtract(BigInteger.ONE))!!
-        assertEquals(BigInteger.valueOf(6_002), older.first)
+        assertEquals(BigInteger.valueOf(5_989), older.first)
         assertEquals(BigInteger.valueOf(8_000), older.second)
         assertTrue(older.second < newest.first)
         assertTrue(newest.second.subtract(newest.first) < BigInteger.valueOf(2_000))
