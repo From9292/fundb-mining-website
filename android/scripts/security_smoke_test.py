@@ -280,9 +280,10 @@ def main() -> int:
             "Native wallet sync must support a short-lived Appwrite user JWT")
     require("account.createJWT()" in connectors and "window.__fundbWalletLinkJwt" in connectors,
             "PWA must mint a short-lived JWT only for the native wallet handoff")
-    require("EXTRA_APPWRITE_WALLET_JWT" in source and "JSONTokener" in source
-            and "window.__fundbWalletLinkJwt=null" in source,
-            "Android host must transfer and immediately clear the ephemeral JWT without a JavaScript bridge")
+    require("AppwriteWalletJwtHandoff.store(jwt)" in source and "AppwriteWalletJwtHandoff.consume()" in wallet
+            and "JSONTokener" in source and "window.__fundbWalletLinkJwt=null" in source
+            and "private var pending: String? = null" in source,
+            "Android host must transfer the ephemeral JWT through one-use process memory, not an Intent or JavaScript bridge")
     require("addJavascriptInterface" not in source,
             "Do not expose a JavaScript-to-native bridge for wallet synchronization")
     for forbidden in ("Log.d(", "Log.i(", "Log.e(", "privateKey", "mnemonic", "seedPhrase"):
