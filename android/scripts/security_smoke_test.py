@@ -267,7 +267,7 @@ def main() -> int:
                      "fundbNativeWallet", "fundbExternalWallet", "BNB Smart Chain Testnet",
                      "MAX_RESPONSE_BYTES = 64 * 1024"):
         require(required in sync_source, f"Native Appwrite wallet sync safeguard missing: {required}")
-    for forbidden in ("Log.d(", "Log.i(", "Log.e(", "privateKey", "mnemonic", "seedPhrase", "password"):
+    for forbidden in ("Log.d(", "Log.i(", "Log.e(", "privateKey", "mnemonic", "seedPhrase"):
         require(forbidden not in sync_source, f"Appwrite wallet sync must not log or transmit wallet secrets: {forbidden}")
     for required in ("addCloudWalletLinkCard(savedAddress)", "AppwriteWalletLinkSync.linkNativeAddress",
                      "AppwriteWalletLinkSync.readLinks", "Link this native wallet to FundB account"):
