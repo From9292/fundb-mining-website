@@ -222,6 +222,15 @@ def main() -> int:
             "Google Mobile Ads SDK dependency must be present")
     require('implementation("com.google.zxing:core:3.5.3")' in gradle,
             "Pinned QR encoder dependency must be present for public-address-only receive QR")
+    require('implementation("com.google.android.gms:play-services-code-scanner:16.1.0")' in gradle,
+            "Google Play QR scanner dependency must be pinned")
+    require("com.google.mlkit.vision.DEPENDENCIES" in app.attrib.get("xmlns:android", "") or
+            'android:name="com.google.mlkit.vision.DEPENDENCIES"' in manifest_path.read_text(encoding="utf-8"),
+            "Google Play QR scanner module must be declared in the manifest")
+    for required in ("GmsBarcodeScanning.getClient", "FORMAT_QR_CODE",
+                     "plain 0x public BNB Smart Chain address only",
+                     "does not verify ownership or initiate a transfer"):
+        require(required in wallet, f"Native QR scanner safeguard missing: {required}")
     require(re.search(r"minSdk\s*=\s*24", gradle) is not None,
             "Minimum Android SDK must remain 24")
     require(re.search(r"targetSdk\s*=\s*35", gradle) is not None,
