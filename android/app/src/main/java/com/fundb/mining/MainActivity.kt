@@ -198,10 +198,9 @@ class MainActivity : Activity() {
             startActivity(Intent(this, WalletActivity::class.java))
             return true
         }
-        if (uri.scheme.equals("https", ignoreCase = true) &&
-            uri.host.equals(appHost, ignoreCase = true)) return false
-        if (uri.scheme.equals("https", ignoreCase = true) ||
-            uri.scheme.equals("http", ignoreCase = true)) {
+        val isTrustedAppHttps = uri.scheme == "https" && uri.host == appHost
+        if (isTrustedAppHttps) return false
+        if (uri.scheme == "https" || uri.scheme == "http") {
             runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
         }
         return true
