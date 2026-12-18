@@ -202,11 +202,17 @@ def main() -> int:
     wallet_start = website.find('<section id="wallet"')
     require(wallet_start >= 0, "FundB PWA wallet preview section must remain present")
     wallet_section = website[wallet_start:website.find("</section>", wallet_start)]
-    for required in ("PREVIEW ONLY",
-                     "No live wallet, deposit address, custody, transfer, swap or withdrawal service is enabled.",
-                     "Do not send funds to any address claiming to be your FundB wallet.",
-                     "Deposit addresses are not available", "Transfers are not available"):
-        require(required in wallet_section, f"PWA must remain clear that web wallet service is unavailable: {required}")
+    for required in ("PREVIEW ONLY · BROWSER",
+                     "This browser page cannot access Android Keystore",
+                     "public BNB Smart Chain testnet receive address and QR",
+                     "read-only tBNB and FUNDB balances",
+                     "Sending, swaps, automatic deposit monitoring and withdrawals are not enabled.",
+                     "Never share your recovery phrase.",
+                     "Mining rewards (tFUNDB)",
+                     "not an on-chain token balance"):
+        require(required in wallet_section, f"PWA/native wallet scope disclosure is incomplete: {required}")
+    require("No live wallet, deposit address, custody, transfer, swap or withdrawal service is enabled." not in wallet_section,
+            "Do not incorrectly describe the native Android testnet receive wallet as unavailable.")
 
     print("FundB Android static safety checks: PASS")
     print("Scope: manifest, WebView isolation, Android Keystore vault, native testnet wallet onboarding, PWA preview disclosure, test ads")
