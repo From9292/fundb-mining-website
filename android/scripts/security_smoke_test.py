@@ -258,6 +258,20 @@ def main() -> int:
     for forbidden in ("eth_sendTransaction", "eth_sign", "personal_sign", "eth_signTypedData",
                       "privateKey", "mnemonic", "seedPhrase"):
         require(forbidden not in connectors, f"External wallet linking must not request signing or secrets: {forbidden}")
+
+    sync_path = ROOT / "app/src/main/java/com/fundb/mining/AppwriteWalletLinkSync.kt"
+    require(sync_path.is_file(), "Native Appwrite public-wallet synchronization must exist")
+    sync_source = sync_path.read_text(encoding="utf-8")
+    for required in ("CookieManager.getInstance().getCookie", "a_session_$PROJECT_ID",
+                     "/account/prefs", "X-Appwrite-Project", "requestMethod = if (update == null) \"GET\" else \"PATCH\"",
+                     "fundbNativeWallet", "fundbExternalWallet", "BNB Smart Chain Testnet",
+                     "MAX_RESPONSE_BYTES = 64 * 1024"):
+        require(required in sync_source, f"Native Appwrite wallet sync safeguard missing: {required}")
+    for forbidden in ("Log.d(", "Log.i(", "Log.e(", "privateKey", "mnemonic", "seedPhrase", "password"):
+        require(forbidden not in sync_source, f"Appwrite wallet sync must not log or transmit wallet secrets: {forbidden}")
+    for required in ("addCloudWalletLinkCard(savedAddress)", "AppwriteWalletLinkSync.linkNativeAddress",
+                     "AppwriteWalletLinkSync.readLinks", "Link this native wallet to FundB account"):
+        require(required in wallet, f"Native wallet sync UI missing: {required}")
     for required in ('id="fundbConnectMetaMask"', 'id="fundbConnectTrustWallet"',
                      'id="fundbConnectWalletConnect"', 'id="fundbWalletConnectProjectId"',
                      'id="fundbExternalWalletStatus"', 'id="fundbDisconnectExternalWallet"',
