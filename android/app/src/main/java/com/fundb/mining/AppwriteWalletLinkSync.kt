@@ -76,8 +76,14 @@ internal object AppwriteWalletLinkSync {
                 body.fill(0)
             }
             val code = connection.responseCode
-            val stream = if (code in 200..299) connection.inputStream else connection.errorStream
-            val response = stream?.use { input ->
+            if (code !in 200..299) {
+                val message = if (code == 401) "FundB sign-in has expired. Sign in again and retry."
+                    else "FundB could not synchronize wallet links (Appwrite HTTP $code). No wallet keys were sent."
+                throw IllegalStateException(message)
+            }
+            // The PATCH response is not needed; do not read or retain the full account payload.
+            if (update != null) return JSONObject()
+            val response = connection.inputStream.use { input ->
                 val output = ByteArrayOutputStream()
                 val buffer = ByteArray(4096)
                 try {
@@ -91,16 +97,7 @@ internal object AppwriteWalletLinkSync {
                     }
                     output.toByteArray().toString(Charsets.UTF_8)
                 } finally { buffer.fill(0) }
-            }.orEmpty()
-            if (code !in 200..299) {
-                throw IllegalStateException(
-                    if (code == 401) "FundB sign-in has expired. Sign in again and retry."
-                    else "FundB could not synchronize wallet links (Appwrite HTTP $code). No wallet keys were sent."
-                )
             }
-            // The PATCH response is not needed: avoid retaining the full account
-            // response when only the public wallet-link write result matters.
-            if (update != null) return JSONObject()
             return if (response.isBlank()) JSONObject() else JSONObject(response)
         } finally {
             connection.disconnect()
