@@ -256,11 +256,13 @@ class WalletActivity : Activity() {
         ))
         val syncStatus = makeText("Checking your signed-in FundB account…", 12f, muted, false, 8)
         card.addView(syncStatus)
-        val linkButton = makeButton("Link this native wallet to FundB account") {
+        lateinit var linkButton: Button
+        linkButton = makeButton("Link this native wallet to FundB account") {
             linkButtonAction(savedAddress, syncStatus, linkButton)
         }
         card.addView(linkButton, buttonParams())
-        val refreshButton = makeButton("Refresh linked wallet addresses") {
+        lateinit var refreshButton: Button
+        refreshButton = makeButton("Refresh linked wallet addresses") {
             refreshCloudWalletLinks(syncStatus, refreshButton)
         }
         card.addView(refreshButton, buttonParams())
