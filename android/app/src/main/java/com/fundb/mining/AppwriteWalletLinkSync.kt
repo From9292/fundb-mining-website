@@ -95,6 +95,9 @@ internal object AppwriteWalletLinkSync {
                     else "FundB could not synchronize wallet links (Appwrite HTTP $code). No wallet keys were sent."
                 )
             }
+            // The PATCH response is not needed: avoid retaining the full account
+            // response when only the public wallet-link write result matters.
+            if (update != null) return JSONObject()
             return if (response.isBlank()) JSONObject() else JSONObject(response)
         } finally {
             connection.disconnect()
