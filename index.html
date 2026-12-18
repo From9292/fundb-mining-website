@@ -570,6 +570,20 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
   <div class="grid"><div class="stat"><span class="eyebrow">CONSECUTIVE DAYS</span><strong id="walletMiningLedgerDays">—</strong></div><div class="stat"><span class="eyebrow">MINING SESSION</span><strong id="walletMiningLedgerSession">—</strong></div></div>
   <button class="secondary full" id="walletMiningLedgerRefresh" type="button">Refresh mining rewards</button>
  </div>
+<div class="card" id="fundbExternalWalletCard">
+ <div class="row"><h2>Connect an external wallet</h2><span class="pill">BSC TESTNET ONLY</span></div>
+ <p class="muted">Connect MetaMask, Trust Wallet or WalletConnect to view and link a public address to your signed-in FundB account. This does not import your native FundB wallet, expose a recovery phrase, or enable sending. Confirm BNB Smart Chain Testnet (chain ID 97) in your wallet.</p>
+ <div class="grid">
+  <button class="secondary full" id="fundbConnectMetaMask" type="button">Connect MetaMask</button>
+  <button class="secondary full" id="fundbConnectTrustWallet" type="button">Connect Trust Wallet</button>
+ </div>
+ <label for="fundbWalletConnectProjectId">WalletConnect project ID</label>
+ <input id="fundbWalletConnectProjectId" type="text" inputmode="text" autocomplete="off" maxlength="128" placeholder="Enter your WalletConnect Cloud project ID">
+ <button class="secondary full" id="fundbConnectWalletConnect" type="button">Connect with WalletConnect QR</button>
+ <p class="muted" id="fundbExternalWalletStatus" role="status" aria-live="polite">No external wallet linked to this FundB account.</p>
+ <p class="muted" id="fundbExternalWalletAddress" hidden></p>
+ <button class="ghost full" id="fundbDisconnectExternalWallet" type="button" hidden>Remove external wallet link</button>
+</div>
 <div class="card wallet-native-entry"><div class="row"><h2>FundB secure wallet</h2><span class="pill">ANDROID APP</span></div><p class="muted">Open your password-protected wallet in the installed FundB Android app. Your recovery data stays encrypted on this device; this browser cannot access your wallet keys. If a wallet already exists, the app should ask for your wallet password instead of creating or replacing it.</p><a class="secondary full" href="fundb-wallet://open" style="display:block;text-align:center;text-decoration:none">Open secure wallet in FundB Android app</a></div>
 <div class="card"><h2>Wallet features</h2><div class="feature-list">
 <div class="feature-row"><span class="feature-icon">↓</span><span><b>Receive</b><small>Public testnet address and QR in the Android app</small></span><span class="pill">AVAILABLE</span></div>
@@ -2250,4 +2264,5 @@ import { Client, Account, Functions } from 'https://cdn.jsdelivr.net/npm/appwrit
   window.addEventListener('fundb-auth-ready', () => { refresh(); });
 })();
 </script>
+<script type="module" src="./wallet-connectors.mjs"></script>
 </body></html>
