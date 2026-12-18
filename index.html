@@ -561,7 +561,7 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
 
 <section id="wallet" hidden>
 <div class="page-hero wallet-hero"><div class="hero-copy"><span class="eyebrow">FUNDB WALLET</span><h1>Your assets, with clarity.</h1><p>A secure wallet experience is part of the roadmap.</p></div><div class="hero-mark" aria-hidden="true">◇</div></div>
-<div class="card"><span class="pill">PREVIEW ONLY</span><h2>Wallet overview</h2><div class="balance" id="walletBalance">Not connected</div><p class="muted">No live wallet, deposit address, custody, transfer, swap or withdrawal service is enabled. Do not send funds to any address claiming to be your FundB wallet.</p></div>
+<div class="card"><span class="pill">BNB TESTNET · ANDROID WALLET</span><h2>Secure wallet overview</h2><div class="balance" id="walletBalance">Use the FundB Android app</div><p class="muted">Your encrypted self-custody wallet runs inside the FundB Android app. This browser page cannot access Android Keystore or display the device wallet's private state. In the Android app you can view your public BNB Smart Chain testnet receive address and QR, read-only tBNB and FUNDB balances, and recent confirmed FUNDB transfers from a limited scan. Sending, swaps, automatic deposit monitoring and withdrawals are not enabled. Never share your recovery phrase.</p></div>
  <div class="card" id="walletMiningLedgerCard">
   <div class="row"><div><span class="eyebrow">ACCOUNT REWARDS · READ ONLY</span><h2>Mining rewards (tFUNDB)</h2></div><span class="pill">TEST LEDGER</span></div>
   <div class="balance" id="walletMiningLedgerBalance">Not checked</div>
@@ -570,12 +570,13 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
   <div class="grid"><div class="stat"><span class="eyebrow">CONSECUTIVE DAYS</span><strong id="walletMiningLedgerDays">—</strong></div><div class="stat"><span class="eyebrow">MINING SESSION</span><strong id="walletMiningLedgerSession">—</strong></div></div>
   <button class="secondary full" id="walletMiningLedgerRefresh" type="button">Refresh mining rewards</button>
  </div>
-<div class="card wallet-native-entry"><div class="row"><h2>FundB secure wallet</h2><span class="pill">ANDROID PREVIEW</span></div><p class="muted">For wallet creation or recovery, open this page inside the installed FundB Android APK and tap the button below. The native screen keeps your recovery phrase on this device. A normal browser preview cannot create a device wallet. Live balances, deposit tracking, transaction history and transfers are not yet enabled.</p><a class="secondary full" href="fundb-wallet://open" style="display:block;text-align:center;text-decoration:none">Create / Restore wallet in FundB Android app</a></div>
+<div class="card wallet-native-entry"><div class="row"><h2>FundB secure wallet</h2><span class="pill">ANDROID APP</span></div><p class="muted">Open your password-protected wallet in the installed FundB Android app. Your recovery data stays encrypted on this device; this browser cannot access your wallet keys. If a wallet already exists, the app should ask for your wallet password instead of creating or replacing it.</p><a class="secondary full" href="fundb-wallet://open" style="display:block;text-align:center;text-decoration:none">Open secure wallet in FundB Android app</a></div>
 <div class="card"><h2>Wallet features</h2><div class="feature-list">
-<div class="feature-row"><span class="feature-icon">↓</span><span><b>Receive</b><small>Deposit addresses are not available</small></span><span class="pill">COMING SOON</span></div>
-<div class="feature-row"><span class="feature-icon">↑</span><span><b>Send</b><small>Transfers are not available</small></span><span class="pill">COMING SOON</span></div>
-<div class="feature-row"><span class="feature-icon">↔</span><span><b>Activity</b><small>Live transaction history is not connected</small></span><span class="pill">COMING SOON</span></div>
-</div><p id="transactionHistoryStatus" class="muted">Transaction history is not available in this preview.</p><div id="transactionHistoryList" class="muted"></div><button class="secondary full" id="viewTransactionsBtn" type="button">Refresh transaction history</button></div>
+<div class="feature-row"><span class="feature-icon">↓</span><span><b>Receive</b><small>Public testnet address and QR in the Android app</small></span><span class="pill">AVAILABLE</span></div>
+<div class="feature-row"><span class="feature-icon">↑</span><span><b>Send</b><small>Outgoing transfers are not enabled</small></span><span class="pill">NOT ENABLED</span></div>
+<div class="feature-row"><span class="feature-icon">↔</span><span><b>Activity</b><small>Recent confirmed FUNDB transfers in a limited Android scan</small></span><span class="pill">LIMITED</span></div>
+</div><p class="muted">The Android activity view is not a complete transaction history or an automatic deposit monitor. This browser page does not provide transaction signing or outgoing transfers.</p></div>
+<div class="card"><div class="row"><h2>Withdrawals</h2><span class="pill">PAUSED · TESTNET</span></div><p class="muted">Withdrawals are not enabled yet. The agreed design uses an external third-party sponsor to pay BNB gas: users and the FundB project owner are not charged, and gas is never deducted from mining rewards. Requests must remain paused until sponsor funding, secure signing and on-chain confirmation are verified. Mainnet remains a 2028 target.</p></div>
 </section>
 
 <section id="tasks" hidden>
