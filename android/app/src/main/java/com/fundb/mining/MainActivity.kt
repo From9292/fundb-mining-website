@@ -47,6 +47,23 @@ class MainActivity : Activity() {
     private val appHost = "fundb-secure-mining-staging.fundb-mining-website.pages.dev"
     private val appUrl = "https://$appHost/"
 
+    // Prevent duplicate launches when WebView reports the same wallet URL through
+    // both navigation callbacks or after a redirect.
+    private var nativeWalletLaunchInProgress = false
+
+    private fun openNativeWalletIfRequested(rawUrl: String?): Boolean {
+        val uri = runCatching { android.net.Uri.parse(rawUrl ?: return false) }.getOrNull() ?: return false
+        val isWalletRoute = uri.scheme == "https" && uri.host == appHost &&
+            (uri.path.isNullOrEmpty() || uri.path == "/") &&
+            uri.getQueryParameter("fundb_native_wallet") == "1"
+        if (!isWalletRoute) return false
+        if (!nativeWalletLaunchInProgress) {
+            nativeWalletLaunchInProgress = true
+            startActivity(Intent(this, WalletActivity::class.java))
+        }
+        return true
+    }
+
     // Google's official sample rewarded-ad unit. Never replace with a live unit for testing.
     private val testRewardedAdUnitId = "ca-app-pub-3940256099942544/5224354917"
 
@@ -139,12 +156,19 @@ class MainActivity : Activity() {
                 request: WebResourceRequest
             ): Boolean {
                 val uri = request.url
-                if (uri.scheme == "https" && uri.host == appHost &&
-                    uri.path == "/" && uri.getQueryParameter("fundb_native_wallet") == "1"
-                ) {
-                    startActivity(Intent(this@MainActivity, WalletActivity::class.java))
-                    return true
+                if (openNativeWalletIfRequested(uri.toString())) return true
+                if (uri.scheme == "https" && uri.host == appHost) return false
+                if (uri.scheme == "https" || uri.scheme == "http") {
+                    runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
                 }
+                return true
+            }
+
+            // Older WebView implementations may dispatch the legacy callback.
+            @Suppress("DEPRECATION")
+            override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean {
+                if (openNativeWalletIfRequested(url)) return true
+                val uri = runCatching { android.net.Uri.parse(url) }.getOrNull() ?: return true
                 if (uri.scheme == "https" && uri.host == appHost) return false
                 if (uri.scheme == "https" || uri.scheme == "http") {
                     runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
@@ -153,6 +177,12 @@ class MainActivity : Activity() {
             }
 
             override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
+                // Fallback for WebView/provider versions that fail to route the
+                // navigation through shouldOverrideUrlLoading.
+                if (openNativeWalletIfRequested(url)) {
+                    view.stopLoading()
+                    return
+                }
                 progress.visibility = View.VISIBLE
                 status.visibility = View.GONE
             }
