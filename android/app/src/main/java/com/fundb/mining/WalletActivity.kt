@@ -24,6 +24,8 @@ import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
+import com.google.android.gms.mlkit.vision.codescanner.GmsBarcodeScanning
+import com.google.android.gms.mlkit.vision.codescanner.GmsBarcodeScannerOptions
 import java.security.SecureRandom
 import java.util.concurrent.Executors
 
@@ -76,6 +78,19 @@ class WalletActivity : Activity() {
         network.addView(makeText("BNB Smart Chain Testnet", 18f, white, true, 8))
         network.addView(makeText("FUNDB testnet token · no market price or cash value", 13f, muted, false, 6))
         addCard(content, network, 20)
+
+        val scannerCard = makeCard()
+        scannerCard.addView(makeText("QR ADDRESS SCANNER", 11f, gold, true))
+        scannerCard.addView(makeText(
+            "Scan a QR code containing a plain BNB Smart Chain public address. FundB will only read and validate the address; it will not send funds or execute transaction data.",
+            13f, muted, false, 8
+        ))
+        val scanResult = makeText("No address QR scanned yet.", 12f, muted, false, 8)
+        scannerCard.addView(scanResult)
+        scannerCard.addView(makeButton("Scan wallet QR code") {
+            scanPublicAddress(scanResult)
+        }, buttonParams())
+        addCard(content, scannerCard, 14)
 
         // Distinguish an empty wallet from a decryption/Keystore failure. Never
         // offer a fresh wallet over unreadable existing wallet data.
@@ -244,6 +259,38 @@ class WalletActivity : Activity() {
         addCard(content, limitations, 14)
 
         content.addView(makeButton("Return to FundB Mining") { finish() }, buttonParams(20))
+    }
+
+    /** Use Google Play services' privacy-preserving QR scanner; accept public addresses only. */
+    private fun scanPublicAddress(resultView: TextView) {
+        val options = GmsBarcodeScannerOptions.Builder()
+            .setBarcodeFormats(com.google.mlkit.vision.barcode.common.Barcode.FORMAT_QR_CODE)
+            .build()
+        GmsBarcodeScanning.getClient(this, options).startScan()
+            .addOnSuccessListener { barcode ->
+                val value = barcode.rawValue?.trim().orEmpty()
+                if (!value.matches(Regex("^0x[0-9a-fA-F]{40}$"))) {
+                    resultView.text = "QR rejected. Scan a plain 0x public BNB Smart Chain address only; transaction or payment QR data is not executed."
+                    Toast.makeText(this, "This QR does not contain a supported public wallet address.", Toast.LENGTH_LONG).show()
+                } else {
+                    val address = value.lowercase()
+                    resultView.text = "Scanned public address: $address"
+                    AlertDialog.Builder(this)
+                        .setTitle("Public wallet address scanned")
+                        .setMessage("$address\n\nThis scan does not verify ownership or initiate a transfer. Confirm the recipient and network independently.")
+                        .setNegativeButton("Close", null)
+                        .setPositiveButton("Copy address") { _, _ ->
+                            val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Scanned BSC public address", address))
+                            Toast.makeText(this, "Public address copied", Toast.LENGTH_SHORT).show()
+                        }
+                        .show()
+                }
+            }
+            .addOnCanceledListener { resultView.text = "QR scan cancelled. No wallet data was changed." }
+            .addOnFailureListener { error ->
+                resultView.text = "QR scanner unavailable: ${error.message ?: "Please retry."}"
+            }
     }
 
     /** Sync public addresses only; the Appwrite session comes from the FundB WebView cookie jar. */
