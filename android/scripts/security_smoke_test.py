@@ -276,6 +276,15 @@ def main() -> int:
                      "fundbNativeWallet", "fundbExternalWallet", "BNB Smart Chain Testnet",
                      "MAX_RESPONSE_BYTES = 64 * 1024"):
         require(required in sync_source, f"Native Appwrite wallet sync safeguard missing: {required}")
+    require("X-Appwrite-JWT" in sync_source and "jwt: String? = null" in sync_source,
+            "Native wallet sync must support a short-lived Appwrite user JWT")
+    require("account.createJWT()" in connectors and "window.__fundbWalletLinkJwt" in connectors,
+            "PWA must mint a short-lived JWT only for the native wallet handoff")
+    require("EXTRA_APPWRITE_WALLET_JWT" in source and "JSONTokener" in source
+            and "window.__fundbWalletLinkJwt=null" in source,
+            "Android host must transfer and immediately clear the ephemeral JWT without a JavaScript bridge")
+    require("addJavascriptInterface" not in source,
+            "Do not expose a JavaScript-to-native bridge for wallet synchronization")
     for forbidden in ("Log.d(", "Log.i(", "Log.e(", "privateKey", "mnemonic", "seedPhrase"):
         require(forbidden not in sync_source, f"Appwrite wallet sync must not log or transmit wallet secrets: {forbidden}")
     for required in ("addCloudWalletLinkCard(savedAddress)", "AppwriteWalletLinkSync.linkNativeAddress",
