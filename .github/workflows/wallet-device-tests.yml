@@ -10,6 +10,7 @@ on:
       - fundb-wallet-password-security-staging
     paths:
       - "android/**"
+      - "index.html"
       - ".github/workflows/wallet-device-tests.yml"
 
 permissions:
