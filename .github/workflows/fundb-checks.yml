@@ -300,26 +300,34 @@ jobs:
           print("Only the Guardian community-readiness task is exposed; other missions are Coming Soon and the authenticated mission API remains in the source.")
           PY
 
-      - name: Verify authenticated read-only transaction history UI
+      - name: Verify wallet preview does not expose fake browser wallet actions
         run: |
           python3 - <<'PY'
           from pathlib import Path
           source = Path("index.html").read_text(encoding="utf-8")
           required = [
-              'id="viewTransactionsBtn" type="button">Refresh transaction history',
-              "JSON.stringify({ action: 'transactionHistory' })",
-              "functions.createExecution(",
-              "await loadTransactionHistory()",
-              "byId('viewTransactionsBtn').addEventListener('click', loadTransactionHistory)",
-              "transactionHistoryLoading"
+              "PREVIEW ONLY · BROWSER",
+              "This browser page cannot access Android Keystore",
+              "Sending, swaps, automatic deposit monitoring and withdrawals are not enabled.",
+              "Mining rewards (tFUNDB)",
+              "This is your authenticated FundB mining-ledger balance, not an on-chain token balance.",
+              "PAUSED · TESTNET",
+              "external third-party sponsor to pay BNB gas"
           ]
           missing = [item for item in required if item not in source]
           if missing:
-              raise SystemExit("Transaction-history integration is incomplete: " + ", ".join(missing))
-          for unsafe in ["action: 'createTransaction'", "action: 'withdraw'", "action: 'transfer'", "action: 'deposit'"]:
-              if unsafe in source:
-                  raise SystemExit("Wallet history UI must not activate financial actions: " + unsafe)
-          print("Authenticated transaction-history refresh is wired; financial actions remain unavailable")
+              raise SystemExit("Wallet preview safety disclosure missing: " + ", ".join(missing))
+          forbidden = [
+              'id="viewTransactionsBtn"',
+              "action: 'transactionHistory'",
+              "byId('viewTransactionsBtn').addEventListener",
+              "walletHistoryCard",
+              "walletCard.insertBefore(actions"
+          ]
+          present = [item for item in forbidden if item in source]
+          if present:
+              raise SystemExit("Inactive browser wallet controls or misleading history wiring remain: " + ", ".join(present))
+          print("Browser wallet is clearly preview-only; native wallet scope, separate mining ledger, and paused sponsor withdrawals are disclosed without fake controls.")
           PY
 
       - name: Verify local reward simulation remains disabled
