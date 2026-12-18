@@ -49,7 +49,7 @@ class WalletActivity : Activity() {
         // dialog theme too so recovery words and restore input remain readable.
         setTheme(android.R.style.Theme_Material_NoActionBar)
         super.onCreate(savedInstanceState)
-        appwriteWalletJwt = intent.getStringExtra(MainActivity.EXTRA_APPWRITE_WALLET_JWT)
+        appwriteWalletJwt = AppwriteWalletJwtHandoff.consume()
         window.statusBarColor = screenBackground
         window.navigationBarColor = screenBackground
         window.setFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE, android.view.WindowManager.LayoutParams.FLAG_SECURE)
