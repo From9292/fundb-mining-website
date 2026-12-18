@@ -26,6 +26,7 @@ import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
+import java.math.BigInteger
 import java.security.SecureRandom
 import java.util.concurrent.Executors
 
@@ -43,6 +44,11 @@ class WalletActivity : Activity() {
     private val rpcExecutor = Executors.newSingleThreadExecutor()
     private val walletCryptoExecutor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
+
+    // Read-only FUNDB history pagination state; contains no secret wallet material.
+    private var historyAddress: String? = null
+    private var historyNextOlderEndBlock: BigInteger? = null
+    private val historyTransfers = linkedMapOf<String, FundbTransfer>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // This screen uses light text on an obsidian surface; use a dark native
@@ -207,16 +213,21 @@ class WalletActivity : Activity() {
             activityCard.addView(activityStatus)
             activityCard.addView(activityList)
             val refreshActivity = makeButton("Refresh FUNDB activity") {}
+            val loadOlderActivity = makeButton("Load older FUNDB activity") {}
             refreshActivity.setOnClickListener {
-                refreshFundbTransfers(savedAddress, activityStatus, activityList, refreshActivity)
+                refreshFundbTransfers(savedAddress, activityStatus, activityList, loadOlderActivity)
+            }
+            loadOlderActivity.setOnClickListener {
+                loadOlderFundbTransfers(savedAddress, activityStatus, activityList, loadOlderActivity)
             }
             activityCard.addView(refreshActivity, buttonParams())
+            activityCard.addView(loadOlderActivity, buttonParams(8))
             activityCard.addView(makeText(
-                "Recent window only: last 2,000 blocks, up to 20 transfers, with at least 12 confirmations. Older transfers and native tBNB activity are not included.",
+                "History loads in 2,000-block pages, newest confirmed transfers first. Use Load older to continue toward the beginning of the token contract. Each page requires 12 confirmations. Native tBNB transfers are not included.",
                 12f, muted, false, 8
             ))
             addCard(content, activityCard, 14)
-            refreshFundbTransfers(savedAddress, activityStatus, activityList, refreshActivity)
+            refreshFundbTransfers(savedAddress, activityStatus, activityList, loadOlderActivity)
 
             addCard(content, makeCard().apply {
                 addView(makeText("WALLET SECURITY", 11f, gold, true))
@@ -255,7 +266,7 @@ class WalletActivity : Activity() {
         val limitations = makeCard()
         limitations.addView(makeText("SERVICES NOT YET ENABLED", 11f, gold, true))
         limitations.addView(makeText(
-            "Balances are read-only testnet lookups. The activity list shows only recent confirmed FUNDB token transfers in a bounded 2,000-block scan; it is not a complete history or automatic deposit monitor. Native tBNB history, sending, gas estimation and withdrawals are not enabled. Do not transfer assets to this preview wallet until the full wallet flow has been independently tested.",
+            "Balances are read-only testnet lookups. The activity list loads confirmed FUNDB token transfers in separate 2,000-block pages; use Load older to continue backwards while the public RPC serves the requested history. This is not a continuous deposit monitor. Native tBNB history, sending, gas estimation and withdrawals are not enabled. Do not transfer assets to this preview wallet until the full wallet flow has been independently tested.",
             13f, muted, false, 8
         ))
         addCard(content, limitations, 14)
@@ -834,37 +845,91 @@ class WalletActivity : Activity() {
         address: String,
         statusView: TextView,
         listView: LinearLayout,
-        button: Button
+        loadOlderButton: Button
     ) {
-        button.isEnabled = false
-        statusView.text = "Verifying BSC Testnet, FUNDB contract and recent transfer logs…"
+        historyAddress = address
+        historyNextOlderEndBlock = null
+        historyTransfers.clear()
         listView.removeAllViews()
+        statusView.text = "Starting the newest confirmed FUNDB history page…"
+        loadOlderButton.isEnabled = false
+        loadFundbHistoryPage(address, null, statusView, listView, loadOlderButton)
+    }
+
+    private fun loadOlderFundbTransfers(
+        address: String,
+        statusView: TextView,
+        listView: LinearLayout,
+        loadOlderButton: Button
+    ) {
+        if (historyAddress != address) {
+            statusView.text = "Refresh history before loading older pages."
+            return
+        }
+        val cursor = historyNextOlderEndBlock
+        if (cursor == null) {
+            statusView.text = "No older FUNDB history pages remain."
+            loadOlderButton.isEnabled = false
+            return
+        }
+        loadFundbHistoryPage(address, cursor, statusView, listView, loadOlderButton)
+    }
+
+    private fun loadFundbHistoryPage(
+        address: String,
+        olderEndBlock: BigInteger?,
+        statusView: TextView,
+        listView: LinearLayout,
+        loadOlderButton: Button
+    ) {
+        loadOlderButton.isEnabled = false
+        statusView.text = if (olderEndBlock == null) {
+            "Verifying BSC Testnet and loading the newest confirmed FUNDB page…"
+        } else {
+            "Loading the next older confirmed FUNDB page…"
+        }
         rpcExecutor.execute {
-            val outcome = runCatching { FundbTokenHistoryRpc.recentTransfers(address) }
+            val outcome = runCatching { FundbTokenHistoryRpc.loadPage(address, olderEndBlock) }
             mainHandler.post {
                 if (isFinishing || isDestroyed) return@post
-                outcome.onSuccess { transfers ->
-                    if (transfers.isEmpty()) {
-                        statusView.text = "No confirmed FUNDB transfers found in the most recent 2,000 blocks. This does not mean the address has never received tokens."
-                    } else {
-                        statusView.text = "Showing ${transfers.size} recent confirmed FUNDB transfer(s)."
-                        transfers.forEach { transfer ->
-                            val direction = if (transfer.incoming) "RECEIVED" else "SENT"
-                            listView.addView(makeText(
-                                "$direction · ${transfer.amount} FUNDB",
-                                15f, white, true, 10
-                            ))
-                            val shortHash = transfer.transactionHash.take(10) + "…" + transfer.transactionHash.takeLast(8)
-                            listView.addView(makeText(
-                                "Tx $shortHash · Block ${transfer.blockNumber} · ${transfer.confirmations} confirmations",
-                                11f, muted, false, 3
-                            ))
-                        }
+                outcome.onSuccess { page ->
+                    historyNextOlderEndBlock = page.nextOlderEndBlock
+                    page.transfers.forEach { transfer ->
+                        val key = transfer.transactionHash.lowercase() + ":" + transfer.logIndex.toString(16)
+                        historyTransfers[key] = transfer
                     }
+                    listView.removeAllViews()
+                    val ordered = historyTransfers.values.sortedWith(
+                        compareByDescending<FundbTransfer> { it.blockNumber }
+                            .thenByDescending { it.logIndex }
+                    )
+                    if (ordered.isEmpty()) {
+                        listView.addView(makeText(
+                            "No confirmed FUNDB transfers found in the pages loaded so far.",
+                            13f, muted, false, 6
+                        ))
+                    }
+                    ordered.forEach { transfer ->
+                        val direction = if (transfer.incoming) "RECEIVED" else "SENT"
+                        listView.addView(makeText(
+                            "$direction · ${transfer.amount} FUNDB",
+                            15f, white, true, 10
+                        ))
+                        val shortHash = transfer.transactionHash.take(10) + "…" + transfer.transactionHash.takeLast(8)
+                        listView.addView(makeText(
+                            "Tx $shortHash · Block ${transfer.blockNumber} · ${transfer.confirmations} confirmations",
+                            11f, muted, false, 3
+                        ))
+                    }
+                    statusView.text = "Loaded ${page.transfers.size} transfer(s) from blocks ${page.fromBlock}–${page.toBlock}. Total displayed: ${ordered.size}."
+                    if (page.nextOlderEndBlock == null) {
+                        statusView.text = statusView.text.toString() + " Beginning of available chain history reached."
+                    }
+                    loadOlderButton.isEnabled = page.nextOlderEndBlock != null
                 }.onFailure {
-                    statusView.text = "Recent FUNDB activity is unavailable right now. The RPC may be rate-limited or unable to serve the requested log range. Retry later; no activity has been assumed."
+                    statusView.text = "FUNDB history page unavailable. The scan cursor was not advanced; retry this page when the RPC is available."
+                    loadOlderButton.isEnabled = olderEndBlock != null
                 }
-                button.isEnabled = true
             }
         }
     }
