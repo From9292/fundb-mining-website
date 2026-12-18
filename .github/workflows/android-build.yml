@@ -5,6 +5,7 @@ on:
   pull_request:
     paths:
       - "android/**"
+      - "index.html"
       - ".github/workflows/android-build.yml"
   push:
     branches:
