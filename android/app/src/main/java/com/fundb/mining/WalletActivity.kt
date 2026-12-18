@@ -24,6 +24,7 @@ import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
+import java.security.SecureRandom
 import java.util.concurrent.Executors
 
 /** Native, self-custody wallet onboarding and BSC testnet receive-address screen. */
@@ -297,18 +298,20 @@ class WalletActivity : Activity() {
                 }
                 dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                     dialog.dismiss()
-                    showCreatePasswordDialog { passwordChars ->
-                        walletCryptoExecutor.execute {
-                            val outcome = runCatching { NativeWalletCore.save(this, generated.recoveryPhrase, passwordChars) }
-                            passwordChars.fill(0.toChar())
-                            mainHandler.post {
-                                if (isFinishing || isDestroyed) return@post
-                                outcome.onSuccess { address ->
-                                    unlockedAddress = address
-                                    Toast.makeText(this, "Wallet password set. Wallet encrypted and saved on this device.", Toast.LENGTH_LONG).show()
-                                    render()
-                                }.onFailure {
-                                    Toast.makeText(this, "Wallet could not be saved securely. Nothing was enabled.", Toast.LENGTH_LONG).show()
+                    showRecoveryPhraseVerification(generated.recoveryPhrase) {
+                        showCreatePasswordDialog { passwordChars ->
+                            walletCryptoExecutor.execute {
+                                val outcome = runCatching { NativeWalletCore.save(this, generated.recoveryPhrase, passwordChars) }
+                                passwordChars.fill(0.toChar())
+                                mainHandler.post {
+                                    if (isFinishing || isDestroyed) return@post
+                                    outcome.onSuccess { address ->
+                                        unlockedAddress = address
+                                        Toast.makeText(this, "Wallet password set. Wallet encrypted and saved on this device.", Toast.LENGTH_LONG).show()
+                                        render()
+                                    }.onFailure {
+                                        Toast.makeText(this, "Wallet could not be saved securely. Nothing was enabled.", Toast.LENGTH_LONG).show()
+                                    }
                                 }
                             }
                         }
@@ -319,6 +322,71 @@ class WalletActivity : Activity() {
         } catch (error: Exception) {
             Toast.makeText(this, "Wallet creation is unavailable on this device. Please retry after updating the app.", Toast.LENGTH_LONG).show()
         }
+    }
+
+    /** Confirm two randomly selected recovery words before the wallet can be saved. */
+    private fun showRecoveryPhraseVerification(phrase: String, onVerified: () -> Unit) {
+        val words = phrase.trim().lowercase().split(Regex("\\s+"))
+        if (words.size != 12) {
+            Toast.makeText(this, "Recovery phrase format could not be verified. No wallet was saved.", Toast.LENGTH_LONG).show()
+            return
+        }
+        val random = SecureRandom()
+        val firstPosition = random.nextInt(words.size)
+        var secondPosition = random.nextInt(words.size - 1)
+        if (secondPosition >= firstPosition) secondPosition += 1
+        val positions = listOf(firstPosition, secondPosition).sorted()
+        val firstInput = EditText(this).apply {
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+            setSingleLine(true)
+            setTextColor(white)
+            setHintTextColor(muted)
+            hint = "Word ${positions[0] + 1}"
+        }
+        val secondInput = EditText(this).apply {
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+            setSingleLine(true)
+            setTextColor(white)
+            setHintTextColor(muted)
+            hint = "Word ${positions[1] + 1}"
+        }
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), dp(8))
+            addView(makeText(
+                "Enter the two requested words from your backup. Your phrase stays on this device and is never sent to FundB.",
+                13f, muted, false, 8
+            ))
+            addView(firstInput, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(8) })
+            addView(secondInput, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(8) })
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Verify your recovery backup")
+            .setView(body)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Verify", null)
+            .create()
+        dialog.setOnDismissListener {
+            firstInput.setText("")
+            secondInput.setText("")
+        }
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val first = firstInput.text.toString().trim().lowercase()
+                val second = secondInput.text.toString().trim().lowercase()
+                if (first == words[positions[0]] && second == words[positions[1]]) {
+                    firstInput.setText("")
+                    secondInput.setText("")
+                    dialog.dismiss()
+                    onVerified()
+                } else {
+                    firstInput.setText("")
+                    secondInput.setText("")
+                    Toast.makeText(this, "Those words do not match the backup. Check the requested positions and try again.", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+        dialog.show()
     }
 
     private fun importWallet() {
