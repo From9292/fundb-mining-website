@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import android.graphics.Bitmap
 import android.os.Bundle
+import android.net.Uri
 import android.view.View
 import android.webkit.SslErrorHandler
 import android.webkit.WebResourceError
@@ -138,24 +139,12 @@ class MainActivity : Activity() {
                 view: WebView,
                 request: WebResourceRequest
             ): Boolean {
-                val uri = request.url
-                // Preferred native hand-off: a dedicated scheme avoids reloading
-                // the PWA root (which otherwise returns the user to the dashboard).
-                // Keep the HTTPS query route for older staging pages during rollout.
-                val isNativeWalletLink =
-                    uri.scheme == "fundb-wallet" && uri.host == "open"
-                val isLegacyNativeWalletLink =
-                    uri.scheme == "https" && uri.host == appHost &&
-                        uri.getQueryParameter("fundb_native_wallet") == "1"
-                if (isNativeWalletLink || isLegacyNativeWalletLink) {
-                    startActivity(Intent(this@MainActivity, WalletActivity::class.java))
-                    return true
-                }
-                if (uri.scheme == "https" && uri.host == appHost) return false
-                if (uri.scheme == "https" || uri.scheme == "http") {
-                    runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
-                }
-                return true
+                return handleWebNavigation(request.url)
+            }
+
+            @Suppress("DEPRECATION")
+            override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean {
+                return handleWebNavigation(Uri.parse(url))
             }
 
             override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
@@ -201,6 +190,21 @@ class MainActivity : Activity() {
                 }
             }
         }
+    }
+
+
+    private fun handleWebNavigation(uri: Uri): Boolean {
+        if (isNativeWalletUri(uri, appHost)) {
+            startActivity(Intent(this, WalletActivity::class.java))
+            return true
+        }
+        if (uri.scheme.equals("https", ignoreCase = true) &&
+            uri.host.equals(appHost, ignoreCase = true)) return false
+        if (uri.scheme.equals("https", ignoreCase = true) ||
+            uri.scheme.equals("http", ignoreCase = true)) {
+            runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+        }
+        return true
     }
 
     private fun loadTestRewardedAd() {
@@ -286,4 +290,19 @@ class MainActivity : Activity() {
         }
         super.onDestroy()
     }
+}
+
+/**
+ * Accept only the explicit native-wallet route or the staging HTTPS
+ * compatibility route. Arbitrary external URLs cannot launch WalletActivity.
+ */
+internal fun isNativeWalletUri(uri: Uri, appHost: String): Boolean {
+    val scheme = uri.scheme ?: return false
+    val host = uri.host ?: return false
+    return (scheme.equals("fundb-wallet", ignoreCase = true) &&
+        host.equals("open", ignoreCase = true) &&
+        uri.path.isNullOrEmpty()) ||
+        (scheme.equals("https", ignoreCase = true) &&
+            host.equals(appHost, ignoreCase = true) &&
+            uri.getQueryParameter("fundb_native_wallet") == "1")
 }
