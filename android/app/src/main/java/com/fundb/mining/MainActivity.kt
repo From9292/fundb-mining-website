@@ -139,9 +139,15 @@ class MainActivity : Activity() {
                 request: WebResourceRequest
             ): Boolean {
                 val uri = request.url
-                if (uri.scheme == "https" && uri.host == appHost &&
-                    uri.path == "/" && uri.getQueryParameter("fundb_native_wallet") == "1"
-                ) {
+                // Preferred native hand-off: a dedicated scheme avoids reloading
+                // the PWA root (which otherwise returns the user to the dashboard).
+                // Keep the HTTPS query route for older staging pages during rollout.
+                val isNativeWalletLink =
+                    uri.scheme == "fundb-wallet" && uri.host == "open"
+                val isLegacyNativeWalletLink =
+                    uri.scheme == "https" && uri.host == appHost &&
+                        uri.path == "/" && uri.getQueryParameter("fundb_native_wallet") == "1"
+                if (isNativeWalletLink || isLegacyNativeWalletLink) {
                     startActivity(Intent(this@MainActivity, WalletActivity::class.java))
                     return true
                 }
