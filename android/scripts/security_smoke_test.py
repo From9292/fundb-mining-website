@@ -247,6 +247,23 @@ def main() -> int:
     require("No live wallet, deposit address, custody, transfer, swap or withdrawal service is enabled." not in wallet_section,
             "Do not incorrectly describe the native Android testnet receive wallet as unavailable.")
 
+    connector_path = ROOT.parent / "wallet-connectors.mjs"
+    require(connector_path.is_file(), "External wallet connector module must exist")
+    connectors = connector_path.read_text(encoding="utf-8")
+    for required in ("eth_requestAccounts", "wallet_switchEthereumChain", "wallet_addEthereumChain",
+                     "BSC_TESTNET_CHAIN_ID = '0x61'", "fundbExternalWallet", "account.updatePrefs",
+                     "isMetaMask", "isTrust", "WalletConnect", "showQrModal: true",
+                     "No private key or recovery phrase was accessed"):
+        require(required in connectors, f"External wallet connection safeguard missing: {required}")
+    for forbidden in ("eth_sendTransaction", "eth_sign", "personal_sign", "eth_signTypedData",
+                      "privateKey", "mnemonic", "seedPhrase"):
+        require(forbidden not in connectors, f"External wallet linking must not request signing or secrets: {forbidden}")
+    for required in ('id="fundbConnectMetaMask"', 'id="fundbConnectTrustWallet"',
+                     'id="fundbConnectWalletConnect"', 'id="fundbWalletConnectProjectId"',
+                     'id="fundbExternalWalletStatus"', 'id="fundbDisconnectExternalWallet"',
+                     'wallet-connectors.mjs'):
+        require(required in website, f"Wallet connector UI integration missing: {required}")
+
     print("FundB Android static safety checks: PASS")
     print("Scope: manifest, WebView isolation, Android Keystore vault, native testnet wallet onboarding, PWA preview disclosure, test ads")
     print("Note: static checks do not replace emulator/device tests or an independent security review.")
