@@ -178,6 +178,13 @@ class MainActivity : Activity() {
 
         if (savedInstanceState == null) {
             webView.loadUrl(appUrl)
+            // The website's public custom-scheme link carries routing only.
+            // Never accept recovery material or signing data through a deep link.
+            intent?.data?.let { uri ->
+                if (isNativeWalletUri(uri, appHost)) {
+                    startActivity(Intent(this, WalletActivity::class.java))
+                }
+            }
         } else {
             webView.restoreState(savedInstanceState)
         }
