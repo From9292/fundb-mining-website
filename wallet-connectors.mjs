@@ -212,5 +212,26 @@ removeButton?.addEventListener('click', async () => {
   finally { removeButton.disabled = false; }
 });
 
+// Mint a short-lived Appwrite JWT only when the user opens the native wallet.
+// It carries account authentication, never wallet secrets, and is handed to Android
+// through the already-registered custom-scheme navigation without a JS bridge.
+window.__fundbPrepareNativeWalletOpen = async () => {
+  try {
+    await account.get();
+    const sessionJwt = await account.createJWT();
+    window.__fundbWalletLinkJwt = sessionJwt?.jwt || null;
+  } catch {
+    window.__fundbWalletLinkJwt = null;
+  }
+  window.location.href = 'fundb-wallet://open';
+};
+
+document.addEventListener('click', event => {
+  const link = event.target?.closest?.('a[href="fundb-wallet://open"]');
+  if (!link) return;
+  event.preventDefault();
+  window.__fundbPrepareNativeWalletOpen();
+});
+
 loadLinkedWallet();
 window.addEventListener('fundb-auth-ready', loadLinkedWallet);
