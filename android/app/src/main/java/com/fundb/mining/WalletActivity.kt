@@ -39,6 +39,7 @@ class WalletActivity : Activity() {
     private lateinit var content: LinearLayout
     private var unlockedAddress: String? = null
     private var passwordGateShown = false
+    private var appwriteWalletJwt: String? = null
     private val rpcExecutor = Executors.newSingleThreadExecutor()
     private val walletCryptoExecutor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -48,6 +49,7 @@ class WalletActivity : Activity() {
         // dialog theme too so recovery words and restore input remain readable.
         setTheme(android.R.style.Theme_Material_NoActionBar)
         super.onCreate(savedInstanceState)
+        appwriteWalletJwt = intent.getStringExtra(MainActivity.EXTRA_APPWRITE_WALLET_JWT)
         window.statusBarColor = screenBackground
         window.navigationBarColor = screenBackground
         window.setFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE, android.view.WindowManager.LayoutParams.FLAG_SECURE)
@@ -321,7 +323,7 @@ class WalletActivity : Activity() {
         button.isEnabled = false
         statusView.text = "Linking your public receive address to your authenticated FundB account…"
         rpcExecutor.execute {
-            val outcome = runCatching { AppwriteWalletLinkSync.linkNativeAddress(this, address) }
+            val outcome = runCatching { AppwriteWalletLinkSync.linkNativeAddress(this, address, appwriteWalletJwt) }
             mainHandler.post {
                 if (isFinishing || isDestroyed) return@post
                 outcome.onSuccess { links ->
@@ -341,7 +343,7 @@ class WalletActivity : Activity() {
         button.isEnabled = false
         statusView.text = "Reading public wallet links from your authenticated FundB account…"
         rpcExecutor.execute {
-            val outcome = runCatching { AppwriteWalletLinkSync.readLinks(this) }
+            val outcome = runCatching { AppwriteWalletLinkSync.readLinks(this, appwriteWalletJwt) }
             mainHandler.post {
                 if (isFinishing || isDestroyed) return@post
                 outcome.onSuccess { links ->
@@ -905,6 +907,7 @@ class WalletActivity : Activity() {
         // Drop the unlocked address from memory whenever the app leaves the foreground.
         unlockedAddress = null
         passwordGateShown = false
+        appwriteWalletJwt = null
         super.onStop()
     }
 
@@ -917,6 +920,7 @@ class WalletActivity : Activity() {
 
     override fun onDestroy() {
         unlockedAddress = null
+        appwriteWalletJwt = null
         rpcExecutor.shutdownNow()
         walletCryptoExecutor.shutdownNow()
         super.onDestroy()
