@@ -98,8 +98,10 @@ internal class WalletKeyManager(context: Context) {
             // If an earlier migration was interrupted after writing v2, compare both
             // decrypted copies before removing the legacy copy.
             if (legacyVault.hasStoredSecret()) {
-                val legacy = legacyVault.load()
-                    ?: throw IllegalStateException("Legacy wallet data is unavailable; the encrypted copy was preserved")
+                val legacy = legacyVault.load() ?: run {
+                    secret.fill(0)
+                    throw IllegalStateException("Legacy wallet data is unavailable; the encrypted copy was preserved")
+                }
                 try {
                     val verified = secret
                     check(verified.contentEquals(legacy)) {
