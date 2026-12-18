@@ -562,6 +562,14 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
 <section id="wallet" hidden>
 <div class="page-hero wallet-hero"><div class="hero-copy"><span class="eyebrow">FUNDB WALLET</span><h1>Your assets, with clarity.</h1><p>A secure wallet experience is part of the roadmap.</p></div><div class="hero-mark" aria-hidden="true">◇</div></div>
 <div class="card"><span class="pill">PREVIEW ONLY</span><h2>Wallet overview</h2><div class="balance" id="walletBalance">Not connected</div><p class="muted">No live wallet, deposit address, custody, transfer, swap or withdrawal service is enabled. Do not send funds to any address claiming to be your FundB wallet.</p></div>
+ <div class="card" id="walletMiningLedgerCard">
+  <div class="row"><div><span class="eyebrow">ACCOUNT REWARDS · READ ONLY</span><h2>Mining rewards (tFUNDB)</h2></div><span class="pill">TEST LEDGER</span></div>
+  <div class="balance" id="walletMiningLedgerBalance">Not checked</div>
+  <p class="muted">This is your authenticated FundB mining-ledger balance, not an on-chain token balance. It cannot be sent from this card and has no cash value. Your on-chain FUNDB balance is shown separately in the native wallet.</p>
+  <p class="muted" id="walletMiningLedgerStatus" role="status" aria-live="polite">Sign in and refresh to verify your mining ledger.</p>
+  <div class="grid"><div class="stat"><span class="eyebrow">CONSECUTIVE DAYS</span><strong id="walletMiningLedgerDays">—</strong></div><div class="stat"><span class="eyebrow">MINING SESSION</span><strong id="walletMiningLedgerSession">—</strong></div></div>
+  <button class="secondary full" id="walletMiningLedgerRefresh" type="button">Refresh mining rewards</button>
+ </div>
 <div class="card wallet-native-entry"><div class="row"><h2>FundB secure wallet</h2><span class="pill">ANDROID PREVIEW</span></div><p class="muted">For wallet creation or recovery, open this page inside the installed FundB Android APK and tap the button below. The native screen keeps your recovery phrase on this device. A normal browser preview cannot create a device wallet. Live balances, deposit tracking, transaction history and transfers are not yet enabled.</p><a class="secondary full" href="fundb-wallet://open" style="display:block;text-align:center;text-decoration:none">Create / Restore wallet in FundB Android app</a></div>
 <div class="card"><h2>Wallet features</h2><div class="feature-list">
 <div class="feature-row"><span class="feature-icon">↓</span><span><b>Receive</b><small>Deposit addresses are not available</small></span><span class="pill">COMING SOON</span></div>
@@ -2248,4 +2256,68 @@ import { Client, Account } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+e
 })();
 </script>
 
+<script type="module">
+import { Client, Account, Functions } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+esm';
+(() => {
+  const endpoint = 'https://nyc.cloud.appwrite.io/v1';
+  const project = '6aedc1580001af2161b0';
+  const functionId = 'FundBRewardsAPI';
+  const client = new Client().setEndpoint(endpoint).setProject(project);
+  const account = new Account(client);
+  const functions = new Functions(client);
+  const $ = id => document.getElementById(id);
+  const button = $('walletMiningLedgerRefresh');
+  if (!button || button.dataset.bound === 'true') return;
+  button.dataset.bound = 'true';
+  const balance = $('walletMiningLedgerBalance');
+  const status = $('walletMiningLedgerStatus');
+  const days = $('walletMiningLedgerDays');
+  const session = $('walletMiningLedgerSession');
+  const refresh = async () => {
+    button.disabled = true;
+    button.textContent = 'Verifying account…';
+    status.textContent = 'Checking your signed-in FundB account and requesting a read-only mining status…';
+    try {
+      await account.get();
+      button.textContent = 'Reading ledger…';
+      const execution = await functions.createExecution(
+        functionId,
+        JSON.stringify({ action: 'miningStatus', clientOrigin: window.location.origin }),
+        false, '/', 'POST'
+      );
+      let data = {};
+      try { data = execution.responseBody ? JSON.parse(execution.responseBody) : {}; }
+      catch (_) { throw new Error('The mining service returned an unreadable response.'); }
+      if (execution.responseStatusCode < 200 || execution.responseStatusCode >= 300 || !data.ok) {
+        throw new Error(data.message || 'The mining ledger could not be verified. No balance was changed.');
+      }
+      const amount = Number(data.balance);
+      const streak = Number(data.consecutiveDays);
+      if (!Number.isFinite(amount) || amount < 0 || !Number.isFinite(streak) || streak < 0) {
+        throw new Error('The mining service returned invalid balance data. No balance was displayed.');
+      }
+      balance.textContent = amount.toFixed(2) + ' tFUNDB';
+      days.textContent = String(Math.floor(streak));
+      if (data.session && data.session.claimable) session.textContent = 'Claim ready';
+      else if (data.session) session.textContent = 'Active';
+      else session.textContent = 'Not active';
+      status.textContent = 'Verified from your authenticated FundB mining ledger at ' +
+        new Date(data.serverTime).toLocaleString() +
+        '. Read-only check completed; no mining record or balance was changed.';
+    } catch (error) {
+      balance.textContent = 'Unavailable';
+      days.textContent = '—';
+      session.textContent = '—';
+      status.textContent = error && error.message === 'User (role: guests) missing scope (account)'
+        ? 'Sign in to FundB to view your mining rewards.'
+        : (error && error.message ? error.message : 'Could not verify your mining ledger. Retry when connected.');
+    } finally {
+      button.disabled = false;
+      button.textContent = 'Refresh mining rewards';
+    }
+  };
+  button.addEventListener('click', refresh);
+  window.addEventListener('fundb-auth-ready', () => { refresh(); });
+})();
+</script>
 </body></html>
