@@ -73,19 +73,24 @@ async function savePublicLink(address, connector) {
     linkedAt: new Date().toISOString()
   }};
   await account.updatePrefs(prefs);
-  paintLinked(prefs.fundbExternalWallet);
+  paintLinked(prefs.fundbExternalWallet, prefs.fundbNativeWallet);
 }
 
-function paintLinked(link) {
-  if (!addressEl || !removeButton) return;
-  if (!link?.address || !/^0x[0-9a-f]{40}$/i.test(link.address) || Number(link.chainId) !== 97) {
+function paintLinked(externalLink, nativeLink) {
+  const nativeEl = byId('fundbNativeWalletAddress');
+  const valid = link => link?.address && /^0x[0-9a-f]{40}$/i.test(link.address) && Number(link.chainId) === 97;
+  if (valid(externalLink)) {
+    addressEl.textContent = 'External wallet: ' + externalLink.address + ' · ' + (externalLink.connector || 'External connector') + ' · BNB Smart Chain Testnet';
+    addressEl.hidden = false;
+    removeButton.hidden = false;
+  } else {
     addressEl.hidden = true;
     removeButton.hidden = true;
-    return;
   }
-  addressEl.textContent = 'Linked public address: ' + link.address + ' · BNB Smart Chain Testnet';
-  addressEl.hidden = false;
-  removeButton.hidden = false;
+  if (nativeEl) {
+    nativeEl.hidden = !valid(nativeLink);
+    if (valid(nativeLink)) nativeEl.textContent = 'FundB Android wallet: ' + nativeLink.address + ' · BNB Smart Chain Testnet';
+  }
 }
 
 function watchProvider(provider, connector) {
@@ -168,9 +173,10 @@ async function loadLinkedWallet() {
   try {
     const user = await account.get();
     const link = user.prefs?.fundbExternalWallet;
-    paintLinked(link);
-    if (link?.address) status('A public external wallet is linked to this FundB account. Reconnect the wallet to verify its current session.');
-    else status('Sign in and connect an external wallet to link its public address.');
+    const nativeLink = user.prefs?.fundbNativeWallet;
+    paintLinked(link, nativeLink);
+    if (link?.address || nativeLink?.address) status('Public wallet addresses linked to this FundB account are shown below.');
+    else status('Sign in and connect an external wallet or open your Android wallet to link a public address.');
   } catch {
     paintLinked(null);
     status('Sign in to FundB before connecting an external wallet.');
@@ -186,7 +192,7 @@ async function removeExternalLink() {
     try { await walletConnectProvider.disconnect(); } catch { /* The Appwrite public link is still removed. */ }
     walletConnectProvider = null;
   }
-  paintLinked(null);
+  paintLinked(null, prefs.fundbNativeWallet);
   status('The external wallet link was removed from your FundB account. If you want to end an injected-wallet session, disconnect FundB in your wallet app.');
 }
 
