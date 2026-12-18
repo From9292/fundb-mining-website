@@ -12,6 +12,7 @@ on:
       - fundb-production-hardening
       - fundb-secure-mining-staging
       - fundb-wallet-password-security-staging
+      - fundb-wallet-native-deeplink-fix
     paths:
       - "android/**"
       - ".github/workflows/android-build.yml"
