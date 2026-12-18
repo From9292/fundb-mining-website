@@ -142,8 +142,17 @@ def main() -> int:
                      "getAddressForCoin(CoinType.ETHEREUM)", "passwordVault.store(bytes, password)",
                      "passwordVault.load(password)", "legacyVault.load()", "legacyVault.delete()",
                      "resetPasswordFromRecoveryPhrase", "addressStore.read()", "addressStore.write(address)",
-                     "bytes.fill(0)"):
+                     "bytes.fill(0)", "verified.contentEquals(legacy)",
+                     "verified.contentEquals(bytes)", "verified.fill(0)"):
         require(required in core, f"Native wallet core missing expected safeguard or operation: {required}")
+    migration_verify = core.find("verified.contentEquals(legacy)")
+    migration_delete = core.find("legacyVault.delete()", core.find("private fun loadOrMigrate"))
+    require(migration_verify >= 0 and migration_delete > migration_verify,
+            "Legacy wallet data must not be deleted until the new password vault is decrypted and verified")
+    reset_verify = core.find("verified.contentEquals(bytes)")
+    reset_delete = core.find("legacyVault.delete()")
+    require(reset_verify >= 0 and reset_delete > reset_verify,
+            "Password reset must verify the new encrypted wallet before deleting a legacy copy")
     for forbidden in ("Log.d(", "Log.i(", "Log.e(", "SharedPreferences", "addJavascriptInterface",
                       "eth_sendRawTransaction", "https://", "http://"):
         require(forbidden not in core, f"Native wallet core must not log, persist in browser, or access network: {forbidden}")
