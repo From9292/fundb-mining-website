@@ -208,6 +208,7 @@ class WalletActivity : Activity() {
                     13f, muted, false, 8
                 ))
             }, 14)
+            addCloudWalletLinkCard(savedAddress)
             content.addView(makeButton("Lock wallet now") {
                 unlockedAddress = null
                 passwordGateShown = false
@@ -243,6 +244,74 @@ class WalletActivity : Activity() {
         addCard(content, limitations, 14)
 
         content.addView(makeButton("Return to FundB Mining") { finish() }, buttonParams(20))
+    }
+
+    /** Sync public addresses only; the Appwrite session comes from the FundB WebView cookie jar. */
+    private fun addCloudWalletLinkCard(savedAddress: String) {
+        val card = makeCard()
+        card.addView(makeText("FUNDB ACCOUNT WALLET SYNC", 11f, gold, true))
+        card.addView(makeText(
+            "Link this device's public receive address to your signed-in FundB account. The same account can share a separately connected MetaMask, Trust Wallet or WalletConnect address with this app. Only public addresses are synchronized; recovery phrases and private keys never leave this device.",
+            13f, muted, false, 8
+        ))
+        val syncStatus = makeText("Checking your signed-in FundB account…", 12f, muted, false, 8)
+        card.addView(syncStatus)
+        val linkButton = makeButton("Link this native wallet to FundB account") {
+            linkButtonAction(savedAddress, syncStatus, linkButton)
+        }
+        card.addView(linkButton, buttonParams())
+        val refreshButton = makeButton("Refresh linked wallet addresses") {
+            refreshCloudWalletLinks(syncStatus, refreshButton)
+        }
+        card.addView(refreshButton, buttonParams())
+        addCard(content, card, 14)
+        refreshCloudWalletLinks(syncStatus, refreshButton)
+    }
+
+    private fun linkButtonAction(address: String, statusView: TextView, button: Button) {
+        button.isEnabled = false
+        statusView.text = "Linking your public receive address to your authenticated FundB account…"
+        rpcExecutor.execute {
+            val outcome = runCatching { AppwriteWalletLinkSync.linkNativeAddress(this, address) }
+            mainHandler.post {
+                if (isFinishing || isDestroyed) return@post
+                outcome.onSuccess { links ->
+                    statusView.text = buildCloudWalletLinkStatus(
+                        links.nativeAddress, links.externalAddress,
+                        "Native wallet public address successfully linked to your FundB account."
+                    )
+                }.onFailure { error ->
+                    statusView.text = error.message ?: "Could not link this public address. No wallet keys were sent."
+                }
+                button.isEnabled = true
+            }
+        }
+    }
+
+    private fun refreshCloudWalletLinks(statusView: TextView, button: Button) {
+        button.isEnabled = false
+        statusView.text = "Reading public wallet links from your authenticated FundB account…"
+        rpcExecutor.execute {
+            val outcome = runCatching { AppwriteWalletLinkSync.readLinks(this) }
+            mainHandler.post {
+                if (isFinishing || isDestroyed) return@post
+                outcome.onSuccess { links ->
+                    statusView.text = buildCloudWalletLinkStatus(
+                        links.nativeAddress, links.externalAddress,
+                        "Public wallet links loaded from your FundB account."
+                    )
+                }.onFailure { error ->
+                    statusView.text = error.message ?: "Could not read FundB wallet links. Sign in inside the app and retry."
+                }
+                button.isEnabled = true
+            }
+        }
+    }
+
+    private fun buildCloudWalletLinkStatus(nativeAddress: String?, externalAddress: String?, heading: String): String {
+        val native = nativeAddress?.let { "Native wallet: $it" } ?: "Native wallet: not linked yet"
+        val external = externalAddress?.let { "External wallet: $it" } ?: "External wallet: not linked"
+        return "$heading\n$native\n$external\nNetwork: BNB Smart Chain Testnet (chain ID 97)."
     }
 
     private fun createWallet() {
