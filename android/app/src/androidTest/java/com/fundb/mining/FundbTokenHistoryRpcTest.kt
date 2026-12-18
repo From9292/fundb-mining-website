@@ -72,7 +72,7 @@ class FundbTokenHistoryRpcTest {
 
         val older = FundbTokenHistoryRpc.calculatePageBounds(latest, newest.first.subtract(BigInteger.ONE))!!
         assertEquals(BigInteger.valueOf(5_989), older.first)
-        assertEquals(BigInteger.valueOf(8_000), older.second)
+        assertEquals(BigInteger.valueOf(7_988), older.second)
         assertTrue(older.second < newest.first)
         assertTrue(newest.second.subtract(newest.first) < BigInteger.valueOf(2_000))
     }
