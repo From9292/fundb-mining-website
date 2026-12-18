@@ -97,6 +97,12 @@ def main() -> int:
                      "Import recovery phrase", "Copy receive address", "QRCodeWriter", "BarcodeFormat.QR_CODE", "FLAG_SECURE",
                      "Wallet password", "Lock wallet now", "Show password", "Forgot password? Restore with recovery phrase", "SERVICES NOT YET ENABLED"):
         require(required in wallet, f"Wallet UI missing expected native testnet control: {required}")
+    for required in ("showRecoveryPhraseVerification", "SecureRandom()", "Verify your recovery backup",
+                     "words[positions[0]]", "words[positions[1]]"):
+        require(required in wallet, f"Recovery backup verification safeguard missing: {required}")
+    require(wallet.find("showRecoveryPhraseVerification(generated.recoveryPhrase)") <
+            wallet.find("NativeWalletCore.save(this, generated.recoveryPhrase, passwordChars)"),
+            "A new wallet must pass the local recovery backup challenge before encrypted storage")
     for forbidden in ("Mnemonic(", "HDWallet(", "PrivateKey", "SecretKey", "addJavascriptInterface",
                       "eth_sendRawTransaction", "Appwrite"):
         require(forbidden not in wallet, f"Wallet UI must not handle secrets, networking, or signing: {forbidden}")
