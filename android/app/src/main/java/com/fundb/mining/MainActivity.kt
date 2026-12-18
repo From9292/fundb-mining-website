@@ -146,7 +146,7 @@ class MainActivity : Activity() {
                     uri.scheme == "fundb-wallet" && uri.host == "open"
                 val isLegacyNativeWalletLink =
                     uri.scheme == "https" && uri.host == appHost &&
-                        uri.path == "/" && uri.getQueryParameter("fundb_native_wallet") == "1"
+                        uri.getQueryParameter("fundb_native_wallet") == "1"
                 if (isNativeWalletLink || isLegacyNativeWalletLink) {
                     startActivity(Intent(this@MainActivity, WalletActivity::class.java))
                     return true
