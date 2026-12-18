@@ -59,8 +59,15 @@ internal class WalletKeyManager(context: Context) {
         }
         val bytes = phrase.toByteArray(Charsets.UTF_8)
         try {
-            // AtomicFile keeps the previous encrypted wallet intact if the new write fails.
+            // Preserve the legacy encrypted copy until the replacement can be
+            // decrypted and byte-for-byte verified with the new password.
             passwordVault.store(bytes, newPassword)
+            val verified = passwordVault.load(newPassword)
+            try {
+                check(verified.contentEquals(bytes)) {
+                    "New wallet encryption could not be verified; the previous wallet copy was preserved"
+                }
+            } finally { verified.fill(0) }
             if (legacyVault.hasStoredSecret()) legacyVault.delete()
         } finally { bytes.fill(0) }
         return address
@@ -98,7 +105,15 @@ internal class WalletKeyManager(context: Context) {
             ?: throw IllegalStateException("Legacy wallet data is unavailable")
         try {
             passwordVault.store(legacy, password)
-            // Keep the legacy copy until the new encrypted file has been written successfully.
+            // A successful write alone is not enough: verify that the new
+            // ciphertext decrypts to the exact legacy secret before deleting
+            // the only previously readable wallet copy.
+            val verified = passwordVault.load(password)
+            try {
+                check(verified.contentEquals(legacy)) {
+                    "Wallet migration verification failed; the previous encrypted wallet copy was preserved"
+                }
+            } finally { verified.fill(0) }
             legacyVault.delete()
             return legacy.copyOf()
         } catch (error: Exception) {
