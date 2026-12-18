@@ -1,0 +1,184 @@
+import { Client, Account } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+esm';
+
+const APPWRITE_ENDPOINT = 'https://nyc.cloud.appwrite.io/v1';
+const APPWRITE_PROJECT_ID = '6aedc1580001af2161b0';
+const BSC_TESTNET_CHAIN_ID = '0x61';
+const BSC_TESTNET_CHAIN = {
+  chainId: BSC_TESTNET_CHAIN_ID,
+  chainName: 'BNB Smart Chain Testnet',
+  nativeCurrency: { name: 'tBNB', symbol: 'tBNB', decimals: 18 },
+  rpcUrls: ['https://data-seed-prebsc-1-s1.bnbchain.org:8545/'],
+  blockExplorerUrls: ['https://testnet.bscscan.com/']
+};
+
+const client = new Client().setEndpoint(APPWRITE_ENDPOINT).setProject(APPWRITE_PROJECT_ID);
+const account = new Account(client);
+const byId = id => document.getElementById(id);
+const statusEl = byId('fundbExternalWalletStatus');
+const addressEl = byId('fundbExternalWalletAddress');
+const removeButton = byId('fundbDisconnectExternalWallet');
+const busyButtons = ['fundbConnectMetaMask', 'fundbConnectTrustWallet', 'fundbConnectWalletConnect'].map(byId).filter(Boolean);
+let walletConnectProvider = null;
+
+function status(message, isError = false) {
+  if (!statusEl) return;
+  statusEl.textContent = message;
+  statusEl.setAttribute('aria-live', 'polite');
+  statusEl.dataset.state = isError ? 'error' : 'normal';
+}
+
+function setBusy(busy) {
+  busyButtons.forEach(button => { button.disabled = busy; });
+}
+
+function injectedProvider(kind) {
+  const candidates = [
+    ...(Array.isArray(window.ethereum?.providers) ? window.ethereum.providers : []),
+    window.ethereum,
+    window.trustwallet?.ethereum,
+    window.trustwallet
+  ].filter((provider, index, all) => provider && typeof provider.request === 'function' && all.indexOf(provider) === index);
+  if (kind === 'metamask') {
+    return candidates.find(provider => provider.isMetaMask && !provider.isTrust && !provider.isTrustWallet) || null;
+  }
+  return candidates.find(provider => provider.isTrust || provider.isTrustWallet || provider.isTrustWalletBrowser) || null;
+}
+
+async function ensureBscTestnet(provider) {
+  let chainId = String(await provider.request({ method: 'eth_chainId' })).toLowerCase();
+  if (chainId !== BSC_TESTNET_CHAIN_ID) {
+    try {
+      await provider.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: BSC_TESTNET_CHAIN_ID }] });
+    } catch (error) {
+      if (Number(error?.code) !== 4902) throw error;
+      await provider.request({ method: 'wallet_addEthereumChain', params: [BSC_TESTNET_CHAIN] });
+    }
+    chainId = String(await provider.request({ method: 'eth_chainId' })).toLowerCase();
+  }
+  if (chainId !== BSC_TESTNET_CHAIN_ID) {
+    throw new Error('Your wallet is not connected to BNB Smart Chain Testnet (chain ID 97).');
+  }
+}
+
+async function savePublicLink(address, connector) {
+  const user = await account.get();
+  const normalized = address.toLowerCase();
+  const prefs = { ...(user.prefs || {}), fundbExternalWallet: {
+    address: normalized,
+    chainId: 97,
+    network: 'BNB Smart Chain Testnet',
+    connector,
+    linkedAt: new Date().toISOString()
+  }};
+  await account.updatePrefs(prefs);
+  paintLinked(prefs.fundbExternalWallet);
+}
+
+function paintLinked(link) {
+  if (!addressEl || !removeButton) return;
+  if (!link?.address || !/^0x[0-9a-f]{40}$/i.test(link.address) || Number(link.chainId) !== 97) {
+    addressEl.hidden = true;
+    removeButton.hidden = true;
+    return;
+  }
+  addressEl.textContent = 'Linked public address: ' + link.address + ' · BNB Smart Chain Testnet';
+  addressEl.hidden = false;
+  removeButton.hidden = false;
+}
+
+async function connectInjected(kind) {
+  const provider = injectedProvider(kind);
+  if (!provider) {
+    throw new Error(kind === 'metamask'
+      ? 'MetaMask was not detected. Open this page in the MetaMask browser or install the official wallet.'
+      : 'Trust Wallet was not detected. Open this page in the Trust Wallet browser.');
+  }
+  await account.get();
+  const accounts = await provider.request({ method: 'eth_requestAccounts' });
+  const address = Array.isArray(accounts) ? accounts[0] : null;
+  if (!address || !/^0x[0-9a-f]{40}$/i.test(address)) throw new Error('The wallet did not return a valid public address.');
+  await ensureBscTestnet(provider);
+  await savePublicLink(address, kind === 'metamask' ? 'MetaMask' : 'Trust Wallet');
+  status('Wallet connected and its public address linked to your signed-in FundB account. No private key or recovery phrase was accessed.');
+}
+
+async function connectWalletConnect() {
+  await account.get();
+  const projectId = byId('fundbWalletConnectProjectId')?.value.trim();
+  if (!projectId || !/^[a-f0-9]{32}$/i.test(projectId)) {
+    throw new Error('Enter a valid 32-character WalletConnect Cloud project ID first. It is a public application identifier, not your wallet password.');
+  }
+  const module = await import('https://esm.sh/@walletconnect/ethereum-provider@2.21.1?bundle');
+  const EthereumProvider = module.EthereumProvider || module.default;
+  if (!EthereumProvider?.init) throw new Error('WalletConnect could not be loaded. Check your connection and try again.');
+  walletConnectProvider = await EthereumProvider.init({
+    projectId,
+    chains: [97],
+    optionalChains: [97],
+    showQrModal: true,
+    metadata: {
+      name: 'FundB Mining',
+      description: 'FundB public wallet connection · BNB Smart Chain Testnet',
+      url: window.location.origin,
+      icons: [new URL('./assets/fundb-logo.png', window.location.href).href]
+    }
+  });
+  await walletConnectProvider.connect();
+  const accounts = await walletConnectProvider.request({ method: 'eth_accounts' });
+  const address = Array.isArray(accounts) ? accounts[0] : null;
+  if (!address || !/^0x[0-9a-f]{40}$/i.test(address)) throw new Error('WalletConnect did not return a valid public address.');
+  await ensureBscTestnet(walletConnectProvider);
+  await savePublicLink(address, 'WalletConnect');
+  status('WalletConnect session established and public address linked to your FundB account. No signing was requested.');
+}
+
+async function loadLinkedWallet() {
+  try {
+    const user = await account.get();
+    const link = user.prefs?.fundbExternalWallet;
+    paintLinked(link);
+    if (link?.address) status('A public external wallet is linked to this FundB account. Reconnect the wallet to verify its current session.');
+    else status('Sign in and connect an external wallet to link its public address.');
+  } catch {
+    paintLinked(null);
+    status('Sign in to FundB before connecting an external wallet.');
+  }
+}
+
+async function removeExternalLink() {
+  const user = await account.get();
+  const prefs = { ...(user.prefs || {}) };
+  delete prefs.fundbExternalWallet;
+  await account.updatePrefs(prefs);
+  if (walletConnectProvider) {
+    try { await walletConnectProvider.disconnect(); } catch { /* The Appwrite public link is still removed. */ }
+    walletConnectProvider = null;
+  }
+  paintLinked(null);
+  status('The external wallet link was removed from your FundB account. If you want to end an injected-wallet session, disconnect FundB in your wallet app.');
+}
+
+function bind(id, action) {
+  const button = byId(id);
+  if (!button) return;
+  button.addEventListener('click', async () => {
+    setBusy(true);
+    status('Connecting securely…');
+    try { await action(); }
+    catch (error) { status(error?.message || 'Wallet connection failed. No wallet link was changed.', true); }
+    finally { setBusy(false); }
+  });
+}
+
+bind('fundbConnectMetaMask', () => connectInjected('metamask'));
+bind('fundbConnectTrustWallet', () => connectInjected('trust'));
+bind('fundbConnectWalletConnect', connectWalletConnect);
+removeButton?.addEventListener('click', async () => {
+  removeButton.disabled = true;
+  try { await removeExternalLink(); }
+  catch (error) { status(error?.message || 'Could not remove the external wallet link.', true); }
+  finally { removeButton.disabled = false; }
+});
+
+loadLinkedWallet();
+window.addEventListener('fundb-auth-ready', loadLinkedWallet);
