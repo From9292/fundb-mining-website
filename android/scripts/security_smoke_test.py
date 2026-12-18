@@ -37,19 +37,37 @@ def main() -> int:
     require(ET.parse(adaptive_icon_path).getroot().tag == "adaptive-icon",
             "Android 8+ launcher icon must use an adaptive-icon resource")
 
-    launcher = app.find("activity")
+    launcher = next((node for node in app.findall("activity")
+                     if node.attrib.get(ANDROID_NS + "name") == ".MainActivity"), None)
     require(launcher is not None and launcher.attrib.get(ANDROID_NS + "exported") == "true",
             "Launcher activity must explicitly declare exported=true")
-    actions = {n.attrib.get(ANDROID_NS + "name") for n in launcher.findall("./intent-filter/action")}
-    categories = {n.attrib.get(ANDROID_NS + "name") for n in launcher.findall("./intent-filter/category")}
+    launcher_filters = launcher.findall("intent-filter")
+    main_filter = next((node for node in launcher_filters
+                        if any(action.attrib.get(ANDROID_NS + "name") == "android.intent.action.MAIN"
+                               for action in node.findall("action"))), None)
+    require(main_filter is not None, "Standard launcher intent must remain registered")
+    actions = {n.attrib.get(ANDROID_NS + "name") for n in main_filter.findall("action")}
+    categories = {n.attrib.get(ANDROID_NS + "name") for n in main_filter.findall("category")}
     require(actions == {"android.intent.action.MAIN"} and categories == {"android.intent.category.LAUNCHER"},
-            "Only the standard launcher intent should be declared")
+            "Standard launcher intent must remain unchanged")
+    wallet_filter = next((node for node in launcher_filters
+                          if any(action.attrib.get(ANDROID_NS + "name") == "android.intent.action.VIEW"
+                                 for action in node.findall("action"))), None)
+    require(wallet_filter is not None, "External FundB wallet link must be registered")
+    wallet_actions = {n.attrib.get(ANDROID_NS + "name") for n in wallet_filter.findall("action")}
+    wallet_categories = {n.attrib.get(ANDROID_NS + "name") for n in wallet_filter.findall("category")}
+    wallet_data = wallet_filter.find("data")
+    require(wallet_actions == {"android.intent.action.VIEW"} and
+            wallet_categories == {"android.intent.category.DEFAULT", "android.intent.category.BROWSABLE"} and
+            wallet_data is not None and wallet_data.attrib.get(ANDROID_NS + "scheme") == "fundb-wallet" and
+            wallet_data.attrib.get(ANDROID_NS + "host") == "open",
+            "Only the explicit public FundB wallet route may launch the app")
 
     source = activity_path.read_text(encoding="utf-8")
     for required in ('uri.scheme == "https" && uri.host == appHost', "SslErrorHandler", "handler.cancel()",
                      "WebSettings.MIXED_CONTENT_NEVER_ALLOW", "allowFileAccess = false",
                      "allowContentAccess = false", "Intent.ACTION_VIEW", "fundb_native_wallet",
-                     "WalletActivity::class.java"):
+                     "WalletActivity::class.java", "intent?.data?.let", "isNativeWalletUri(uri, appHost)"):
         require(required in source, f"WebView host is missing security boundary: {required}")
     for forbidden in ("handler.proceed()", "addJavascriptInterface", "PrivateKey", "SecretKey",
                       "Mnemonic", "signTransaction", "eth_sendRawTransaction"):
