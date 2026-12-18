@@ -95,9 +95,22 @@ internal class WalletKeyManager(context: Context) {
     private fun loadOrMigrate(password: CharArray): ByteArray {
         if (passwordVault.exists()) {
             val secret = passwordVault.load(password)
-            // If an earlier migration was interrupted after writing v2, finish cleanup only
-            // after the password-authenticated v2 ciphertext has decrypted successfully.
-            if (legacyVault.hasStoredSecret()) legacyVault.delete()
+            // If an earlier migration was interrupted after writing v2, compare both
+            // decrypted copies before removing the legacy copy.
+            if (legacyVault.hasStoredSecret()) {
+                val legacy = legacyVault.load()
+                    ?: throw IllegalStateException("Legacy wallet data is unavailable; the encrypted copy was preserved")
+                try {
+                    val verified = secret
+                    check(verified.contentEquals(legacy)) {
+                        "Wallet copies do not match; the legacy encrypted wallet was preserved"
+                    }
+                    legacyVault.delete()
+                } catch (error: Exception) {
+                    secret.fill(0)
+                    throw error
+                } finally { legacy.fill(0) }
+            }
             return secret
         }
         check(legacyVault.hasStoredSecret()) { "No wallet is saved on this device" }
