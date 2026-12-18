@@ -562,7 +562,7 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
 <section id="wallet" hidden>
 <div class="page-hero wallet-hero"><div class="hero-copy"><span class="eyebrow">FUNDB WALLET</span><h1>Your assets, with clarity.</h1><p>A secure wallet experience is part of the roadmap.</p></div><div class="hero-mark" aria-hidden="true">◇</div></div>
 <div class="card"><span class="pill">PREVIEW ONLY</span><h2>Wallet overview</h2><div class="balance" id="walletBalance">Not connected</div><p class="muted">No live wallet, deposit address, custody, transfer, swap or withdrawal service is enabled. Do not send funds to any address claiming to be your FundB wallet.</p></div>
-<div class="card wallet-native-entry"><div class="row"><h2>FundB secure wallet</h2><span class="pill">ANDROID PREVIEW</span></div><p class="muted">For wallet creation or recovery, open this page inside the installed FundB Android APK and tap the button below. The native screen keeps your recovery phrase on this device. A normal browser preview cannot create a device wallet. Live balances, deposit tracking, transaction history and transfers are not yet enabled.</p><a class="secondary full" href="fundb-wallet://open" style="display:block;text-align:center;text-decoration:none">Create / Restore wallet in FundB Android app</a></div>
+<div class="card wallet-native-entry"><div class="row"><h2>FundB secure wallet</h2><span class="pill">ANDROID PREVIEW</span></div><p class="muted">For wallet creation or recovery, open this page inside the installed FundB Android APK and tap the button below. The native screen keeps your recovery phrase on this device. A normal browser preview cannot create a device wallet. Live balances, deposit tracking, transaction history and transfers are not yet enabled.</p><a class="secondary full" href="/?fundb_native_wallet=1" style="display:block;text-align:center;text-decoration:none">Create / Restore wallet in FundB Android app</a></div>
 <div class="card"><h2>Wallet features</h2><div class="feature-list">
 <div class="feature-row"><span class="feature-icon">↓</span><span><b>Receive</b><small>Deposit addresses are not available</small></span><span class="pill">COMING SOON</span></div>
 <div class="feature-row"><span class="feature-icon">↑</span><span><b>Send</b><small>Transfers are not available</small></span><span class="pill">COMING SOON</span></div>
@@ -709,7 +709,7 @@ let fundbCurrentPage='home';
 function showTab(id,options={}){
 // In the Android app, opening Wallet must enter the native encrypted wallet, not the PWA preview.
 if(id==='wallet' && navigator.userAgent.includes('FundBAndroidApp')){
- window.location.href='fundb-wallet://open';
+ window.location.href='https://fundb-secure-mining-staging.fundb-mining-website.pages.dev/?fundb_native_wallet=1';
  return;
 }
 if(id==='whitepaper'||id==='trust'){
