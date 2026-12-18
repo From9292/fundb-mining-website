@@ -81,6 +81,27 @@ class WalletKeyManagerInstrumentedTest {
     }
 
     @Test
+    fun interruptedMigrationPreservesLegacyCopyWhenWalletSecretsDiffer() {
+        val firstPhrase = "ripple scissors kick mammal hire column oak again sun offer wealth tomorrow wagon turn fatal"
+        val secondPhrase = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+        val firstBytes = firstPhrase.toByteArray(Charsets.UTF_8)
+        val secondBytes = secondPhrase.toByteArray(Charsets.UTF_8)
+        try {
+            passwordVault.store(firstBytes, TEST_PASSWORD.toCharArray())
+            vault.store(secondBytes)
+        } finally {
+            firstBytes.fill(0)
+            secondBytes.fill(0)
+        }
+
+        assertThrows(IllegalStateException::class.java) {
+            NativeWalletCore.unlock(context, TEST_PASSWORD.toCharArray())
+        }
+        assertTrue("New vault must remain available for recovery", passwordVault.exists())
+        assertTrue("Mismatched legacy wallet must never be deleted", vault.hasStoredSecret())
+    }
+
+    @Test
     fun recoveryPhraseCanResetPasswordWithoutChangingWalletAddress() {
         val fixture = "ripple scissors kick mammal hire column oak again sun offer wealth tomorrow wagon turn fatal"
         val expected = NativeWalletCore.validateAndDeriveAddress(fixture)
