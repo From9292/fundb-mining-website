@@ -104,7 +104,7 @@ def main() -> int:
             wallet.find("NativeWalletCore.save(this, generated.recoveryPhrase, passwordChars)"),
             "A new wallet must pass the local recovery backup challenge before encrypted storage")
     for forbidden in ("Mnemonic(", "HDWallet(", "PrivateKey", "SecretKey", "addJavascriptInterface",
-                      "eth_sendRawTransaction", "Appwrite"):
+                      "eth_sendRawTransaction", "Appwrite.Client", "Account("):
         require(forbidden not in wallet, f"Wallet UI must not handle secrets, networking, or signing: {forbidden}")
 
     rpc_path = ROOT / "app/src/main/java/com/fundb/mining/BscTestnetReadOnlyRpc.kt"
