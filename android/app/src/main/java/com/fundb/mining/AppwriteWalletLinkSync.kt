@@ -23,34 +23,36 @@ internal object AppwriteWalletLinkSync {
         val externalAddress: String?
     )
 
-    fun readLinks(context: Context): Links {
-        val prefs = requestPrefs(context, null)
+    fun readLinks(context: Context, jwt: String? = null): Links {
+        val prefs = requestPrefs(context, null, jwt)
         return Links(
             nativeAddress = readAddress(prefs.optJSONObject("fundbNativeWallet")),
             externalAddress = readAddress(prefs.optJSONObject("fundbExternalWallet"))
         )
     }
 
-    fun linkNativeAddress(context: Context, address: String): Links {
+    fun linkNativeAddress(context: Context, address: String, jwt: String? = null): Links {
         require(isAddress(address)) { "Invalid public wallet address" }
-        val prefs = requestPrefs(context, null)
+        val prefs = requestPrefs(context, null, jwt)
         val native = JSONObject()
             .put("address", address.lowercase())
             .put("chainId", 97)
             .put("network", "BNB Smart Chain Testnet")
             .put("linkedAt", System.currentTimeMillis())
         prefs.put("fundbNativeWallet", native)
-        requestPrefs(context, prefs)
+        requestPrefs(context, prefs, jwt)
         return Links(
             nativeAddress = address.lowercase(),
             externalAddress = readAddress(prefs.optJSONObject("fundbExternalWallet"))
         )
     }
 
-    private fun requestPrefs(context: Context, update: JSONObject?): JSONObject {
-        val cookies = CookieManager.getInstance().getCookie(APPWRITE_HOST)
-            ?: throw IllegalStateException("No active FundB Appwrite session. Sign in to FundB inside the app, then retry.")
-        if (cookies.split(';').none { it.trim().startsWith("a_session_$PROJECT_ID=") }) {
+    private fun requestPrefs(context: Context, update: JSONObject?, jwt: String?): JSONObject {
+        val cookies = if (jwt.isNullOrBlank()) {
+            CookieManager.getInstance().getCookie(APPWRITE_HOST)
+                ?: throw IllegalStateException("No active FundB Appwrite session. Sign in to FundB inside the app, then retry.")
+        } else null
+        if (jwt.isNullOrBlank() && cookies.orEmpty().split(';').none { it.trim().startsWith("a_session_$PROJECT_ID=") }) {
             throw IllegalStateException("Your FundB sign-in session is not available to the wallet. Return to FundB, sign in, and retry.")
         }
 
@@ -60,7 +62,8 @@ internal object AppwriteWalletLinkSync {
             readTimeout = 12_000
             setRequestProperty("X-Appwrite-Project", PROJECT_ID)
             setRequestProperty("Accept", "application/json")
-            setRequestProperty("Cookie", cookies)
+            if (!jwt.isNullOrBlank()) setRequestProperty("X-Appwrite-JWT", jwt)
+            else setRequestProperty("Cookie", cookies)
             if (update != null) {
                 doOutput = true
                 setRequestProperty("Content-Type", "application/json")
