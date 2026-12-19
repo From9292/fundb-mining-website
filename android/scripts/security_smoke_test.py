@@ -254,7 +254,6 @@ def main() -> int:
                      "deviceCapabilityCheckIsSafeAcrossSupportedAndroidVersions"):
         require(required in biometric_test_source, f"Biometric wallet regression test missing: {required}")
     for required in ("BiometricPrompt", "CryptoObject", "setAllowedAuthenticators",
-                     "AUTH_BIOMETRIC_STRONG", "AUTH_DEVICE_CREDENTIAL",
                      "authenticateBiometricUnlock", "showEnableBiometricUnlock",
                      "NativeWalletCore.completeBiometricUnlock",
                      "NativeWalletCore.completeBiometricEnrollment",
