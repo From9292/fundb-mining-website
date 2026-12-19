@@ -132,7 +132,7 @@ async function handleWithdrawalAction({ action, userId, body, request, databaseI
     const statusOf = row => String(row.status || '').toUpperCase();
     const sumRows = rows => rows.reduce((total, row) => {
       const raw = String(row.amountRaw || '');
-      if (!/^\\d+$/.test(raw)) fail('WITHDRAWAL_HISTORY_INVALID', 'Withdrawal history could not be safely reconciled.', 503);
+      if (!/^[0-9]+$/.test(raw)) fail('WITHDRAWAL_HISTORY_INVALID', 'Withdrawal history could not be safely reconciled.', 503);
       return total + BigInt(raw);
     }, 0n);
     const pendingRows = userWithdrawals.filter(row =>
