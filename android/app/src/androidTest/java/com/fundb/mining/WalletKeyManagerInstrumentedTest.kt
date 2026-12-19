@@ -19,17 +19,25 @@ import wallet.core.jni.Mnemonic
 class WalletKeyManagerInstrumentedTest {
     private lateinit var context: Context
     private lateinit var vault: EncryptedSeedVault
+    private lateinit var passwordVault: PasswordProtectedSeedVault
+    private lateinit var addressStore: WalletAddressStore
 
     @Before
     fun setUp() {
         context = ApplicationProvider.getApplicationContext()
         vault = EncryptedSeedVault(context)
+        passwordVault = PasswordProtectedSeedVault(context)
+        addressStore = WalletAddressStore(context)
         vault.delete()
+        passwordVault.delete()
+        addressStore.delete()
     }
 
     @After
     fun tearDown() {
         vault.delete()
+        passwordVault.delete()
+        addressStore.delete()
     }
 
     @Test
@@ -38,11 +46,12 @@ class WalletKeyManagerInstrumentedTest {
         assertNotNull(prepared.recoveryPhrase)
         assertTrue(Mnemonic.isValid(prepared.recoveryPhrase))
         assertBscAddress(prepared.address)
-        assertEquals(null, NativeWalletCore.addressForSavedWallet(context))
+        assertFalse(NativeWalletCore.hasWallet(context))
 
-        NativeWalletCore.save(context, prepared.recoveryPhrase)
-        val restored = NativeWalletCore.addressForSavedWallet(context)
-        assertEquals(prepared.address.lowercase(), restored?.lowercase())
+        NativeWalletCore.save(context, prepared.recoveryPhrase, TEST_PASSWORD.toCharArray())
+        val restored = NativeWalletCore.unlock(context, TEST_PASSWORD.toCharArray())
+        assertEquals(prepared.address.lowercase(), restored.lowercase())
+        assertThrows(Exception::class.java) { NativeWalletCore.unlock(context, "incorrect-password".toCharArray()) }
     }
 
     @Test
@@ -50,9 +59,72 @@ class WalletKeyManagerInstrumentedTest {
         // Public Trust Wallet Core test fixture; never a user's wallet phrase.
         val fixture = "ripple scissors kick mammal hire column oak again sun offer wealth tomorrow wagon turn fatal"
         val expected = NativeWalletCore.validateAndDeriveAddress(fixture)
-        NativeWalletCore.save(context, fixture)
-        val restored = NativeWalletCore.addressForSavedWallet(context)
+        NativeWalletCore.save(context, fixture, TEST_PASSWORD.toCharArray())
+        val restored = NativeWalletCore.unlock(context, TEST_PASSWORD.toCharArray())
         assertEquals(expected.lowercase(), restored?.lowercase())
+    }
+
+    @Test
+    fun legacyKeystoreWalletMigratesWithoutChangingItsAddress() {
+        val fixture = "ripple scissors kick mammal hire column oak again sun offer wealth tomorrow wagon turn fatal"
+        val expected = NativeWalletCore.validateAndDeriveAddress(fixture)
+        val legacyBytes = fixture.toByteArray(Charsets.UTF_8)
+        try { vault.store(legacyBytes) } finally { legacyBytes.fill(0) }
+        assertTrue(vault.hasStoredSecret())
+        val migratedAddress = NativeWalletCore.unlock(context, TEST_PASSWORD.toCharArray())
+        assertEquals(expected.lowercase(), migratedAddress.lowercase())
+        assertTrue(passwordVault.exists())
+        assertFalse(vault.hasStoredSecret())
+        assertThrows(Exception::class.java) {
+            NativeWalletCore.unlock(context, "wrong-wallet-password".toCharArray())
+        }
+    }
+
+    @Test
+    fun interruptedMigrationPreservesLegacyCopyWhenWalletSecretsDiffer() {
+        val firstPhrase = "ripple scissors kick mammal hire column oak again sun offer wealth tomorrow wagon turn fatal"
+        val secondPhrase = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+        val firstBytes = firstPhrase.toByteArray(Charsets.UTF_8)
+        val secondBytes = secondPhrase.toByteArray(Charsets.UTF_8)
+        try {
+            passwordVault.store(firstBytes, TEST_PASSWORD.toCharArray())
+            vault.store(secondBytes)
+        } finally {
+            firstBytes.fill(0)
+            secondBytes.fill(0)
+        }
+
+        assertThrows(IllegalStateException::class.java) {
+            NativeWalletCore.unlock(context, TEST_PASSWORD.toCharArray())
+        }
+        assertTrue("New vault must remain available for recovery", passwordVault.exists())
+        assertTrue("Mismatched legacy wallet must never be deleted", vault.hasStoredSecret())
+    }
+
+    @Test
+    fun recoveryPhraseCanResetPasswordWithoutChangingWalletAddress() {
+        val fixture = "ripple scissors kick mammal hire column oak again sun offer wealth tomorrow wagon turn fatal"
+        val expected = NativeWalletCore.validateAndDeriveAddress(fixture)
+        NativeWalletCore.save(context, fixture, TEST_PASSWORD.toCharArray())
+        val newPassword = "new-test-wallet-passphrase-2026"
+        val resetAddress = NativeWalletCore.resetPassword(context, fixture, newPassword.toCharArray())
+        assertEquals(expected.lowercase(), resetAddress.lowercase())
+        assertEquals(expected.lowercase(), NativeWalletCore.unlock(context, newPassword.toCharArray()).lowercase())
+        assertThrows(Exception::class.java) {
+            NativeWalletCore.unlock(context, TEST_PASSWORD.toCharArray())
+        }
+    }
+
+    @Test
+    fun mismatchedRecoveryPhraseCannotReplaceExistingPasswordVault() {
+        val fixture = "ripple scissors kick mammal hire column oak again sun offer wealth tomorrow wagon turn fatal"
+        NativeWalletCore.save(context, fixture, TEST_PASSWORD.toCharArray())
+        val otherValidPhrase = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+        assertThrows(IllegalArgumentException::class.java) {
+            NativeWalletCore.resetPassword(context, otherValidPhrase, "replacement-password-2026".toCharArray())
+        }
+        assertTrue(NativeWalletCore.hasWallet(context))
+        assertTrue(NativeWalletCore.unlock(context, TEST_PASSWORD.toCharArray()).matches(Regex("^0x[0-9a-fA-F]{40}$")))
     }
 
     @Test
@@ -100,8 +172,10 @@ class WalletKeyManagerInstrumentedTest {
         assertThrows(IllegalArgumentException::class.java) {
             NativeWalletCore.validateAndDeriveAddress("not a valid wallet recovery phrase")
         }
-        assertFalse(vault.load() != null)
+        assertFalse(vault.hasStoredSecret())
     }
+
+    private companion object { const val TEST_PASSWORD = "test-only-wallet-passphrase-2026" }
 
     private fun assertBscAddress(address: String) {
         org.junit.Assert.assertTrue(address.matches(Regex("^0x[0-9a-fA-F]{40}$")))

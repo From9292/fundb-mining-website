@@ -14,9 +14,9 @@ import java.net.URL
  */
 internal object BscTestnetReadOnlyRpc {
     private const val RPC_URL = "https://bsc-testnet-dataseed.bnbchain.org"
-    private const val EXPECTED_CHAIN_ID = "0x61"
-    private const val FUNDB_CONTRACT = "0x6903a593920f9aa15d0673048a4d4eb40c5ee827"
-    private const val FUNDB_DECIMALS = 18
+    private const val EXPECTED_CHAIN_ID = FundbEconomics.TESTNET_CHAIN_ID_HEX
+    private const val FUNDB_CONTRACT = FundbEconomics.TOKEN_CONTRACT
+    private const val FUNDB_DECIMALS = FundbEconomics.TOKEN_DECIMALS
     private const val TIMEOUT_MS = 8_000
 
     fun getTbnbBalance(address: String): String {
@@ -67,6 +67,31 @@ internal object BscTestnetReadOnlyRpc {
             "FUNDB contract returned an invalid balance"
         }
         return formatFundb(BigInteger(balanceResult.substring(2), 16))
+    }
+
+    /** Reads totalSupply() from the verified FUNDB testnet contract; this is not mainnet supply. */
+    fun getFundbTotalSupply(): String {
+        val chainId = rpc("eth_chainId", "[]").optString("result").lowercase()
+        check(chainId == EXPECTED_CHAIN_ID) { "RPC endpoint is not BNB Smart Chain Testnet (97)" }
+        val contract = JSONObject.quote(FUNDB_CONTRACT)
+        val code = rpc("eth_getCode", "[$contract, \"latest\"]").optString("result")
+        check(code.matches(Regex("^0x[0-9a-fA-F]+$")) && !code.matches(Regex("^0x0*$"))) {
+            "Selected FUNDB contract is not deployed on BNB Smart Chain Testnet"
+        }
+        val decimalsResult = rpc("eth_call", "[{\"to\":$contract,\"data\":\"0x313ce567\"}, \"latest\"]")
+            .optString("result")
+        require(decimalsResult.matches(Regex("^0x[0-9a-fA-F]{64}$"))) {
+            "FUNDB contract returned invalid decimals data"
+        }
+        check(BigInteger(decimalsResult.substring(2), 16) == BigInteger.valueOf(FUNDB_DECIMALS.toLong())) {
+            "FUNDB contract decimals do not match the verified 18-decimal token"
+        }
+        val supplyResult = rpc("eth_call", "[{\"to\":$contract,\"data\":\"0x18160ddd\"}, \"latest\"]")
+            .optString("result")
+        require(supplyResult.matches(Regex("^0x[0-9a-fA-F]{64}$"))) {
+            "FUNDB contract returned invalid totalSupply data"
+        }
+        return formatFundb(BigInteger(supplyResult.substring(2), 16))
     }
 
     private fun rpc(method: String, params: String): JSONObject {

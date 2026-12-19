@@ -124,3 +124,124 @@ test('does not verify a reverted transfer as successful', async () => {
   assert.equal(result.verified, false);
   assert.equal(result.receiptFailed, true);
 });
+
+
+function receiptFixture(overrides = {}) {
+  const txHash = '0x' + 'd'.repeat(64);
+  const amountRaw = (21n * 10n ** 18n).toString();
+  const amountHex = BigInt(amountRaw).toString(16).padStart(64, '0');
+  const tx = {
+    hash: txHash, from: WALLET,
+    to: '0x6903A593920F9aA15D0673048A4D4eb40c5eE827',
+    input: '0xa9059cbb' + addressWord(WALLET) + amountHex,
+    ...(overrides.transaction || {})
+  };
+  const receipt = {
+    transactionHash: txHash, status: '0x1', blockNumber: '0xf5',
+    logs: [{
+      address: '0x6903A593920F9aA15D0673048A4D4eb40c5eE827',
+      topics: [
+        '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef',
+        '0x' + addressWord(WALLET), '0x' + addressWord(WALLET)
+      ],
+      data: '0x' + amountHex
+    }],
+    ...(overrides.receipt || {})
+  };
+  const rpc = async (_url, method) => {
+    if (method === 'eth_chainId') return overrides.chainId || '0x61';
+    if (method === 'eth_getTransactionByHash') return tx;
+    if (method === 'eth_getTransactionReceipt') return receipt;
+    if (method === 'eth_blockNumber') return '0x100';
+    throw new Error('Unexpected RPC method ' + method);
+  };
+  return { txHash, amountRaw, rpc };
+}
+
+test('rejects sponsor payout proof from a non-testnet chain', async () => {
+  const fixture = receiptFixture({ chainId: '0x38' });
+  const result = await verifyTransferReceipt({
+    rpcUrl: 'https://bsc-testnet-dataseed.bnbchain.org', transactionHash: fixture.txHash,
+    sponsorWallet: WALLET, destinationAddress: WALLET, amountRaw: fixture.amountRaw, rpc: fixture.rpc
+  });
+  assert.equal(result.verified, false);
+  assert.equal(result.reason, 'WRONG_CHAIN');
+});
+
+test('rejects sponsor payout transaction from an unexpected sender', async () => {
+  const fixture = receiptFixture({ transaction: { from: '0x1111111111111111111111111111111111111111' } });
+  const result = await verifyTransferReceipt({
+    rpcUrl: 'https://bsc-testnet-dataseed.bnbchain.org', transactionHash: fixture.txHash,
+    sponsorWallet: WALLET, destinationAddress: WALLET, amountRaw: fixture.amountRaw, rpc: fixture.rpc
+  });
+  assert.equal(result.verified, false);
+  assert.equal(result.reason, 'TRANSACTION_SENDER_OR_CONTRACT_MISMATCH');
+});
+
+test('rejects sponsor payout transaction targeting a different token contract', async () => {
+  const fixture = receiptFixture({ transaction: { to: '0x1111111111111111111111111111111111111111' } });
+  const result = await verifyTransferReceipt({
+    rpcUrl: 'https://bsc-testnet-dataseed.bnbchain.org', transactionHash: fixture.txHash,
+    sponsorWallet: WALLET, destinationAddress: WALLET, amountRaw: fixture.amountRaw, rpc: fixture.rpc
+  });
+  assert.equal(result.verified, false);
+  assert.equal(result.reason, 'TRANSACTION_SENDER_OR_CONTRACT_MISMATCH');
+});
+
+test('rejects altered recipient or amount in submitted ERC-20 calldata', async () => {
+  const fixture = receiptFixture({ transaction: { input: '0xa9059cbb' + addressWord('0x1111111111111111111111111111111111111111') + '0'.repeat(64) } });
+  const result = await verifyTransferReceipt({
+    rpcUrl: 'https://bsc-testnet-dataseed.bnbchain.org', transactionHash: fixture.txHash,
+    sponsorWallet: WALLET, destinationAddress: WALLET, amountRaw: fixture.amountRaw, rpc: fixture.rpc
+  });
+  assert.equal(result.verified, false);
+  assert.equal(result.reason, 'TRANSFER_CALL_MISMATCH');
+});
+
+test('rejects receipt whose transaction hash does not match the requested hash', async () => {
+  const fixture = receiptFixture({ receipt: { transactionHash: '0x' + 'e'.repeat(64) } });
+  const result = await verifyTransferReceipt({
+    rpcUrl: 'https://bsc-testnet-dataseed.bnbchain.org', transactionHash: fixture.txHash,
+    sponsorWallet: WALLET, destinationAddress: WALLET, amountRaw: fixture.amountRaw, rpc: fixture.rpc
+  });
+  assert.equal(result.verified, false);
+  assert.equal(result.reason, 'RECEIPT_HASH_MISMATCH');
+});
+
+test('rejects receipt without the exact selected-token Transfer event', async () => {
+  const fixture = receiptFixture({ receipt: { logs: [] } });
+  const result = await verifyTransferReceipt({
+    rpcUrl: 'https://bsc-testnet-dataseed.bnbchain.org', transactionHash: fixture.txHash,
+    sponsorWallet: WALLET, destinationAddress: WALLET, amountRaw: fixture.amountRaw, rpc: fixture.rpc
+  });
+  assert.equal(result.verified, false);
+  assert.equal(result.reason, 'TRANSFER_EVENT_MISMATCH');
+});
+
+
+test('treasury signer fails closed when required server secrets or limits are absent', async () => {
+  const { submitSponsoredTransfer } = require('./payout-sponsor');
+  await assert.rejects(
+    submitSponsoredTransfer({ destinationAddress: WALLET, amountRaw: '1', env: {
+      FUNDB_BSC_TESTNET_RPC_URL: 'https://bsc-testnet-dataseed.bnbchain.org',
+      FUNDB_TREASURY_ADDRESS: WALLET,
+      FUNDB_PAYOUT_MAX_TRANSFER_RAW: '100',
+      FUNDB_MIN_TBNB_RESERVE_WEI: '1'
+    } }),
+    error => error.code === 'TREASURY_SIGNER_NOT_CONFIGURED'
+  );
+});
+
+test('treasury signer refuses a signing key that does not match the approved treasury address', async () => {
+  const { submitSponsoredTransfer } = require('./payout-sponsor');
+  await assert.rejects(
+    submitSponsoredTransfer({ destinationAddress: WALLET, amountRaw: '1', env: {
+      FUNDB_BSC_TESTNET_RPC_URL: 'https://bsc-testnet-dataseed.bnbchain.org',
+      FUNDB_TREASURY_PRIVATE_KEY: '0x' + '11'.repeat(32),
+      FUNDB_TREASURY_ADDRESS: WALLET,
+      FUNDB_PAYOUT_MAX_TRANSFER_RAW: '100',
+      FUNDB_MIN_TBNB_RESERVE_WEI: '1'
+    } }),
+    error => error.code === 'TREASURY_SIGNER_ADDRESS_MISMATCH'
+  );
+});

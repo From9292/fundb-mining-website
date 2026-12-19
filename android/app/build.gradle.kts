@@ -20,8 +20,8 @@ android {
         minSdk = 24
         targetSdk = 35
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        versionCode = 3
-        versionName = "1.0.1"
+        versionCode = 4
+        versionName = "1.0.2"
     }
 
     signingConfigs {
@@ -37,6 +37,12 @@ android {
     }
 
     buildTypes {
+        getByName("debug") {
+            // Keep the password-protected staging wallet side-by-side with the
+            // user's existing preview app until a stable release signing key is configured.
+            applicationIdSuffix = ".securepreview"
+            versionNameSuffix = "-securepreview"
+        }
         getByName("release") {
             signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = false
@@ -56,10 +62,13 @@ kotlin {
 }
 
 dependencies {
+    implementation("androidx.biometric:biometric:1.1.0")
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test:core:1.6.1")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")
     implementation("com.google.android.gms:play-services-ads:25.5.0")
+    implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     implementation("com.google.zxing:core:3.5.3")
     if (!trustWalletPackagesToken.isNullOrBlank()) {
         implementation("com.trustwallet:wallet-core:4.11.2")

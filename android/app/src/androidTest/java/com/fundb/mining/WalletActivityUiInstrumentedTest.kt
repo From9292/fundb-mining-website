@@ -1,0 +1,95 @@
+package com.fundb.mining
+
+import android.content.Context
+import android.os.SystemClock
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.espresso.Espresso.onView
+import androidx.test.espresso.action.ViewActions.click
+import androidx.test.espresso.action.ViewActions.closeSoftKeyboard
+import androidx.test.espresso.action.ViewActions.scrollTo
+import androidx.test.espresso.action.ViewActions.typeText
+import androidx.test.espresso.assertion.ViewAssertions.matches
+import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
+import androidx.test.espresso.matcher.ViewMatchers.withHint
+import androidx.test.espresso.matcher.ViewMatchers.withText
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * End-to-end native wallet UI test. Uses a public synthetic BIP-39 fixture only;
+ * never uses or requests a real user's recovery phrase.
+ */
+@RunWith(AndroidJUnit4::class)
+class WalletActivityUiInstrumentedTest {
+    private lateinit var context: Context
+    private var scenario: ActivityScenario<WalletActivity>? = null
+
+    @Before
+    fun cleanWalletState() {
+        context = ApplicationProvider.getApplicationContext()
+        PasswordProtectedSeedVault(context).delete()
+        EncryptedSeedVault(context).delete()
+        WalletAddressStore(context).delete()
+    }
+
+    @After
+    fun cleanUp() {
+        scenario?.close()
+        scenario = null
+        PasswordProtectedSeedVault(context).delete()
+        EncryptedSeedVault(context).delete()
+        WalletAddressStore(context).delete()
+    }
+
+    @Test
+    fun restoreWalletThroughScreenThenLockAndUnlockWithPassword() {
+        val phrase = "ripple scissors kick mammal hire column oak again sun offer wealth tomorrow wagon turn fatal"
+        val password = "test-only-wallet-passphrase-2026"
+        val expectedAddress = NativeWalletCore.validateAndDeriveAddress(phrase)
+
+        scenario = ActivityScenario.launch(WalletActivity::class.java)
+
+        onView(withText("Your wallet space")).check(matches(isDisplayed()))
+        onView(withText("Import recovery phrase")).perform(scrollTo(), click())
+
+        onView(withHint("Enter your 12, 15, 18, 21 or 24 recovery words"))
+            .perform(typeText(phrase))
+        onView(withHint("Create wallet password (12+ characters)"))
+            .perform(typeText(password))
+        onView(withHint("Confirm wallet password"))
+            .perform(typeText(password))
+        onView(withText("Restore")).perform(closeSoftKeyboard(), click())
+
+        waitForWalletReady(expectedAddress)
+        onView(withText("Lock wallet now")).perform(scrollTo(), click())
+
+        onView(withText("Unlock secure wallet")).check(matches(isDisplayed()))
+        onView(withHint("Wallet password")).perform(typeText(password))
+        onView(withText("Unlock")).perform(click())
+
+        waitForWalletReady(expectedAddress)
+        onView(withText(expectedAddress)).check(matches(isDisplayed()))
+        assertEquals(expectedAddress.lowercase(), NativeWalletCore.unlock(context, password.toCharArray()).lowercase())
+    }
+
+    private fun waitForWalletReady(address: String) {
+        val deadline = SystemClock.uptimeMillis() + 30_000
+        var lastError: Throwable? = null
+        while (SystemClock.uptimeMillis() < deadline) {
+            try {
+                onView(withText("WALLET READY")).perform(scrollTo()).check(matches(isDisplayed()))
+                onView(withText(address)).perform(scrollTo()).check(matches(isDisplayed()))
+                return
+            } catch (error: Throwable) {
+                lastError = error
+                SystemClock.sleep(250)
+            }
+        }
+        throw AssertionError("Wallet UI did not reach the ready state within 30 seconds", lastError)
+    }
+}

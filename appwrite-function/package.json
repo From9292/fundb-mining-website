@@ -4,7 +4,8 @@
   "private": true,
   "main": "index.js",
   "dependencies": {
-    "node-appwrite": "^21.1.0"
+    "node-appwrite": "^21.1.0",
+    "ethers": "^6.15.0"
   },
   "scripts": {
     "test": "node --test"

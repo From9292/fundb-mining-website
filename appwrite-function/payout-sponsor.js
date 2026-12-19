@@ -148,3 +148,104 @@ async function verifyTransferReceipt({ rpcUrl, transactionHash, sponsorWallet, d
 }
 
 module.exports = { rpcRequest, inspectSponsor, addressWord, verifyTransferReceipt };
+
+
+// Server-side treasury signer for BNB Smart Chain testnet only.
+// The private key must be configured as an encrypted Appwrite Function secret;
+// it is never accepted from a request, returned by an API, or logged.
+async function submitSponsoredTransfer({ destinationAddress, amountRaw, env = process.env, ethersLib }) {
+  const ethers = ethersLib || require('ethers');
+  const rpcUrl = String(env.FUNDB_BSC_TESTNET_RPC_URL || '').trim();
+  const privateKey = String(env.FUNDB_TREASURY_PRIVATE_KEY || '').trim();
+  const treasuryInput = String(env.FUNDB_TREASURY_ADDRESS || '').trim();
+  const maxPerTransferRaw = String(env.FUNDB_PAYOUT_MAX_TRANSFER_RAW || '');
+  const minimumNativeReserveWei = String(env.FUNDB_MIN_TBNB_RESERVE_WEI || '');
+  if (!rpcUrl || !privateKey || !treasuryInput ||
+      !/^[0-9]+$/.test(maxPerTransferRaw) || !/^[0-9]+$/.test(minimumNativeReserveWei)) {
+    const error = new Error('The secure treasury signer, RPC, and payout limits are not fully configured.');
+    error.code = 'TREASURY_SIGNER_NOT_CONFIGURED';
+    throw error;
+  }
+  const configuredTreasury = rules.normalizeAddress(treasuryInput);
+  if (!rpcUrl.startsWith('https://')) {
+    const error = new Error('The BNB testnet RPC must use HTTPS.');
+    error.code = 'PAYOUT_RPC_HTTPS_REQUIRED';
+    throw error;
+  }
+  const destination = rules.normalizeAddress(destinationAddress);
+  const amount = BigInt(amountRaw);
+  if (amount <= 0n || amount > BigInt(maxPerTransferRaw)) {
+    const error = new Error('The requested transfer exceeds the configured per-transfer limit.');
+    error.code = 'PAYOUT_LIMIT_EXCEEDED';
+    throw error;
+  }
+  const provider = new ethers.JsonRpcProvider(rpcUrl, rules.CHAIN_ID, { staticNetwork: true });
+  const wallet = new ethers.Wallet(privateKey, provider);
+  if (wallet.address.toLowerCase() !== configuredTreasury.toLowerCase()) {
+    const error = new Error('The configured signing key does not match the approved treasury address.');
+    error.code = 'TREASURY_SIGNER_ADDRESS_MISMATCH';
+    throw error;
+  }
+  const network = await provider.getNetwork();
+  if (Number(network.chainId) !== rules.CHAIN_ID) {
+    const error = new Error('The payout signer is connected to the wrong blockchain network.');
+    error.code = 'WRONG_CHAIN';
+    throw error;
+  }
+  const token = new ethers.Contract(rules.CONTRACT_ADDRESS, [
+    'function transfer(address to,uint256 amount) returns (bool)',
+    'function balanceOf(address account) view returns (uint256)'
+  ], wallet);
+  const code = await provider.getCode(rules.CONTRACT_ADDRESS);
+  if (!code || code === '0x') {
+    const error = new Error('The approved FUNDB testnet contract has no deployed bytecode.');
+    error.code = 'TOKEN_CONTRACT_CODE_NOT_FOUND';
+    throw error;
+  }
+  const [nativeBalance, tokenBalance] = await Promise.all([
+    provider.getBalance(wallet.address),
+    token.balanceOf(wallet.address)
+  ]);
+  if (nativeBalance < BigInt(minimumNativeReserveWei)) {
+    const error = new Error('The treasury tBNB balance is below the configured protected gas reserve.');
+    error.code = 'TREASURY_GAS_RESERVE_TOO_LOW';
+    throw error;
+  }
+  if (tokenBalance < amount) {
+    const error = new Error('The treasury does not hold enough FUNDB testnet tokens for this payout.');
+    error.code = 'TREASURY_TOKEN_BALANCE_TOO_LOW';
+    throw error;
+  }
+  const txRequest = await token.transfer.populateTransaction(destination, amount);
+  const feeData = await provider.getFeeData();
+  const gasLimit = await provider.estimateGas({ ...txRequest, from: wallet.address });
+  const maxFeePerGas = feeData.maxFeePerGas || feeData.gasPrice;
+  if (!maxFeePerGas) {
+    const error = new Error('The testnet RPC did not provide a usable gas price.');
+    error.code = 'PAYOUT_GAS_PRICE_UNAVAILABLE';
+    throw error;
+  }
+  const requiredGas = gasLimit * maxFeePerGas;
+  if (nativeBalance < requiredGas + BigInt(minimumNativeReserveWei)) {
+    const error = new Error('The payout would consume the protected tBNB gas reserve.');
+    error.code = 'TREASURY_GAS_RESERVE_WOULD_BE_BREACHED';
+    throw error;
+  }
+  const tx = await wallet.sendTransaction({
+    ...txRequest,
+    chainId: rules.CHAIN_ID,
+    gasLimit,
+    ...(feeData.maxFeePerGas ? { maxFeePerGas: feeData.maxFeePerGas, maxPriorityFeePerGas: feeData.maxPriorityFeePerGas } : { gasPrice: feeData.gasPrice })
+  });
+  return {
+    submitted: true,
+    transactionHash: tx.hash,
+    chainId: rules.CHAIN_ID,
+    tokenContract: rules.CONTRACT_ADDRESS,
+    treasuryAddress: wallet.address,
+    destinationAddress: destination,
+    amountRaw: amount.toString()
+  };
+}
+
+module.exports.submitSponsoredTransfer = submitSponsoredTransfer;

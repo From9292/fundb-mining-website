@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import android.graphics.Bitmap
 import android.os.Bundle
+import android.net.Uri
 import android.view.View
 import android.webkit.SslErrorHandler
 import android.webkit.WebResourceError
@@ -20,6 +21,7 @@ import com.google.android.gms.ads.MobileAds
 import com.google.android.gms.ads.rewarded.RewardedAd
 import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback
 import com.google.android.gms.ads.FullScreenContentCallback
+import org.json.JSONTokener
 
 /**
  * Thin Android host for the existing FundB PWA.
@@ -43,6 +45,7 @@ class MainActivity : Activity() {
     private var rewardedAd: RewardedAd? = null
     private var adStatus: TextView? = null
     private var testAdButton: Button? = null
+    private var pendingWalletOpen = false
 
     private val appHost = "fundb-secure-mining-staging.fundb-mining-website.pages.dev"
     private val appUrl = "https://$appHost/"
@@ -76,7 +79,14 @@ class MainActivity : Activity() {
             setTextColor(android.graphics.Color.WHITE)
             backgroundTintList = android.content.res.ColorStateList.valueOf(android.graphics.Color.rgb(35, 88, 67))
             setOnClickListener {
-                startActivity(Intent(this@MainActivity, WalletActivity::class.java))
+                webView.evaluateJavascript("typeof window.__fundbPrepareNativeWalletOpen === 'function'") { available ->
+                    if (available == "true") {
+                        webView.evaluateJavascript("window.__fundbPrepareNativeWalletOpen()") { }
+                    } else {
+                        AppwriteWalletJwtHandoff.store(null)
+                        startActivity(Intent(this@MainActivity, WalletActivity::class.java))
+                    }
+                }
             }
         }
         root.addView(walletShortcut, LinearLayout.LayoutParams(
@@ -123,6 +133,7 @@ class MainActivity : Activity() {
         setContentView(root)
 
         webView.settings.apply {
+            userAgentString = "$userAgentString FundBAndroidApp"
             javaScriptEnabled = true // Required by the existing PWA UI.
             domStorageEnabled = true
             allowFileAccess = false
@@ -137,18 +148,12 @@ class MainActivity : Activity() {
                 view: WebView,
                 request: WebResourceRequest
             ): Boolean {
-                val uri = request.url
-                if (uri.scheme == "https" && uri.host == appHost &&
-                    uri.path == "/" && uri.getQueryParameter("fundb_native_wallet") == "1"
-                ) {
-                    startActivity(Intent(this@MainActivity, WalletActivity::class.java))
-                    return true
-                }
-                if (uri.scheme == "https" && uri.host == appHost) return false
-                if (uri.scheme == "https" || uri.scheme == "http") {
-                    runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
-                }
-                return true
+                return handleWebNavigation(request.url)
+            }
+
+            @Suppress("DEPRECATION")
+            override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean {
+                return handleWebNavigation(Uri.parse(url))
             }
 
             override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
@@ -158,6 +163,10 @@ class MainActivity : Activity() {
 
             override fun onPageFinished(view: WebView, url: String?) {
                 progress.visibility = View.GONE
+                if (pendingWalletOpen) {
+                    pendingWalletOpen = false
+                    view.evaluateJavascript("window.__fundbPrepareNativeWalletOpen?.()") { }
+                }
             }
 
             override fun onReceivedSslError(
@@ -182,6 +191,11 @@ class MainActivity : Activity() {
 
         if (savedInstanceState == null) {
             webView.loadUrl(appUrl)
+            // The website's public custom-scheme link carries routing only.
+            // Never accept recovery material or signing data through a deep link.
+            intent?.data?.let { uri ->
+                if (isNativeWalletUri(uri, appHost)) pendingWalletOpen = true
+            }
         } else {
             webView.restoreState(savedInstanceState)
         }
@@ -193,6 +207,31 @@ class MainActivity : Activity() {
                     loadTestRewardedAd()
                 }
             }
+        }
+    }
+
+
+    private fun handleWebNavigation(uri: Uri): Boolean {
+        if (isNativeWalletUri(uri, appHost)) {
+            launchNativeWalletWithSession()
+            return true
+        }
+        val isTrustedAppHttps = uri.scheme == "https" && uri.host == appHost
+        if (isTrustedAppHttps) return false
+        if (uri.scheme == "https" || uri.scheme == "http") {
+            runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+        }
+        return true
+    }
+
+    /** Read and immediately clear the short-lived JWT prepared by the signed-in PWA. */
+    private fun launchNativeWalletWithSession() {
+        webView.evaluateJavascript(
+            "(function(){var jwt=window.__fundbWalletLinkJwt||null;window.__fundbWalletLinkJwt=null;return jwt;})()"
+        ) { encoded ->
+            val jwt = runCatching { JSONTokener(encoded).nextValue() as? String }.getOrNull()
+            AppwriteWalletJwtHandoff.store(jwt)
+            startActivity(Intent(this, WalletActivity::class.java))
         }
     }
 
@@ -279,4 +318,35 @@ class MainActivity : Activity() {
         }
         super.onDestroy()
     }
+}
+
+
+/** One-use, in-process handoff for the short-lived Appwrite user JWT. */
+internal object AppwriteWalletJwtHandoff {
+    @Volatile private var pending: String? = null
+
+    @Synchronized fun store(value: String?) {
+        pending = value
+    }
+
+    @Synchronized fun consume(): String? {
+        val value = pending
+        pending = null
+        return value
+    }
+}
+
+/**
+ * Accept only the explicit native-wallet route or the staging HTTPS
+ * compatibility route. Arbitrary external URLs cannot launch WalletActivity.
+ */
+internal fun isNativeWalletUri(uri: Uri, appHost: String): Boolean {
+    val scheme = uri.scheme ?: return false
+    val host = uri.host ?: return false
+    return (scheme.equals("fundb-wallet", ignoreCase = true) &&
+        host.equals("open", ignoreCase = true) &&
+        uri.path.isNullOrEmpty()) ||
+        (scheme.equals("https", ignoreCase = true) &&
+            host.equals(appHost, ignoreCase = true) &&
+            uri.getQueryParameter("fundb_native_wallet") == "1")
 }

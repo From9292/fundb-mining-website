@@ -1,7 +1,11 @@
 package com.fundb.mining
 
-import android.app.Activity
 import android.app.AlertDialog
+import android.os.Build
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
+import androidx.core.content.ContextCompat
+import androidx.fragment.app.FragmentActivity
 import android.graphics.Color
 import android.graphics.Bitmap
 import android.graphics.Typeface
@@ -9,6 +13,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.text.InputType
+import android.text.InputFilter
 import android.view.Gravity
 import android.view.WindowManager
 import android.widget.Button
@@ -23,24 +28,43 @@ import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
+import java.math.BigInteger
+import java.security.SecureRandom
 import java.util.concurrent.Executors
 
 /** Native, self-custody wallet onboarding and BSC testnet receive-address screen. */
-class WalletActivity : Activity() {
+class WalletActivity : FragmentActivity() {
     private val screenBackground = Color.rgb(12, 16, 19)
     private val panel = Color.rgb(25, 32, 36)
     private val gold = Color.rgb(240, 198, 111)
     private val muted = Color.rgb(184, 194, 198)
     private val white = Color.rgb(245, 247, 246)
     private lateinit var content: LinearLayout
+    private var unlockedAddress: String? = null
+    private var passwordGateShown = false
+    private var appwriteWalletJwt: String? = null
     private val rpcExecutor = Executors.newSingleThreadExecutor()
+    private val walletCryptoExecutor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
+
+    // Read-only FUNDB history pagination state; contains no secret wallet material.
+    private var historyAddress: String? = null
+    private var historyNextOlderEndBlock: BigInteger? = null
+    private val historyTransfers = linkedMapOf<String, FundbTransfer>()
+    private var historyStorageHealthy = true
+    private var historySnapshotRestored = false
+    // Native tBNB activity is public read-only chain data, separate from FUNDB logs.
+    private var tbnbHistoryNextOlderEndBlock: BigInteger? = null
+    private val tbnbHistoryTransfers = linkedMapOf<String, TbnbTransfer>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // This screen uses light text on an obsidian surface; use a dark native
         // dialog theme too so recovery words and restore input remain readable.
         setTheme(android.R.style.Theme_Material_NoActionBar)
         super.onCreate(savedInstanceState)
+        appwriteWalletJwt = AppwriteWalletJwtHandoff.consume()
         window.statusBarColor = screenBackground
         window.navigationBarColor = screenBackground
         window.setFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE, android.view.WindowManager.LayoutParams.FLAG_SECURE)
@@ -72,18 +96,51 @@ class WalletActivity : Activity() {
         network.addView(makeText("FUNDB testnet token · no market price or cash value", 13f, muted, false, 6))
         addCard(content, network, 20)
 
+        val scannerCard = makeCard()
+        scannerCard.addView(makeText("QR ADDRESS SCANNER", 11f, gold, true))
+        scannerCard.addView(makeText(
+            "Scan a QR code containing a plain BNB Smart Chain public address. FundB will only read and validate the address; it will not send funds or execute transaction data.",
+            13f, muted, false, 8
+        ))
+        val scanResult = makeText("No address QR scanned yet.", 12f, muted, false, 8)
+        scannerCard.addView(scanResult)
+        scannerCard.addView(makeButton("Scan wallet QR code") {
+            scanPublicAddress(scanResult)
+        }, buttonParams())
+        addCard(content, scannerCard, 14)
+
         // Distinguish an empty wallet from a decryption/Keystore failure. Never
         // offer a fresh wallet over unreadable existing wallet data.
-        val walletAddressResult = runCatching { NativeWalletCore.addressForSavedWallet(this) }
-        val savedAddress = walletAddressResult.getOrNull()
-        if (walletAddressResult.isFailure) {
+        val walletExists = runCatching { NativeWalletCore.hasWallet(this) }
+        if (walletExists.isFailure) {
             val recoveryWarning = makeCard()
             recoveryWarning.addView(makeText("WALLET STORAGE NEEDS ATTENTION", 11f, gold, true))
             recoveryWarning.addView(makeText(
-                "FundB could not safely unlock the wallet stored on this device. No new wallet or restore action is offered because that could put existing wallet access at risk. Do not uninstall the app, clear its storage or reset this device. Keep your recovery phrase private and seek verified support.",
+                "FundB could not safely inspect the wallet stored on this device. No create, import or reset action is offered. Do not uninstall the app, clear its storage or reset this device.",
                 13f, muted, false, 8
             ))
             addCard(content, recoveryWarning, 14)
+        } else if (walletExists.getOrThrow() && unlockedAddress == null) {
+            if (!passwordGateShown) {
+                passwordGateShown = true
+                showWalletPasswordGate()
+            }
+            val programme = makeCard()
+        programme.addView(makeText("PROPOSED TOKENOMICS & DISTRIBUTION", 11f, gold, true))
+        programme.addView(makeText("Proposed total supply cap: 10,000,000,000 FUNDB", 14f, white, true, 8))
+        programme.addView(makeText("Proposed community mining allocation: 35%–40% (3.5B–4B FUNDB). Remaining ecosystem allocation: 60%–65%. These are planning parameters, not proof of deployed supply or guaranteed allocation.", 13f, muted, false, 6))
+        programme.addView(makeText("Base mining reward: 3.000000 tFUNDB per completed 24-hour session. Seven-day base yield: 21.000000 tFUNDB. Weekly withdrawal range: 21.000000–105.000000 tFUNDB, subject to backend eligibility. Cooldown: 168 hours between confirmed withdrawals.", 13f, muted, false, 6))
+        programme.addView(makeText("The verified testnet contract totalSupply() is displayed separately from the proposed 10-billion FUNDB supply cap. Community allocation, remaining allocation and outstanding reward reconciliation are not yet connected to a verified backend supply ledger. This panel cannot authorize distributions or change balances.", 13f, muted, false, 6))
+        programme.addView(makeText("MAINNET MIGRATION & SNAPSHOT PREPARATION · TARGET DECEMBER 2028", 11f, gold, true, 8))
+        programme.addView(makeText("FundB is preparing a transparent historical activity and eligibility review for its planned mainnet transition. Verified mining activity, account integrity and supported wallet records may be considered under the final published migration policy. Testnet tFUNDB has no current monetary value, and mainnet conversion is not guaranteed.", 13f, muted, false, 6))
+        addCard(content, programme, 14)
+
+        content.addView(makeButton("Return to FundB Mining") { finish() }, buttonParams(20))
+            return
+        }
+        val savedAddress = unlockedAddress
+        if (walletExists.isFailure) {
+            // Fail closed; the diagnostic card above remains visible.
         } else if (savedAddress != null) {
             val walletCard = makeCard()
             walletCard.addView(makeText("WALLET READY", 11f, gold, true))
@@ -146,6 +203,33 @@ class WalletActivity : Activity() {
             addCard(content, balanceCard, 14)
             refreshTbnbBalance(savedAddress, balanceValue, balanceStatus, refreshBalance)
 
+            val nativeActivityCard = makeCard()
+            nativeActivityCard.addView(makeText("RECENT NATIVE tBNB ACTIVITY", 11f, gold, true))
+            nativeActivityCard.addView(makeText("Confirmed and failed native BNB testnet transactions", 16f, white, true, 8))
+            val nativeActivityStatus = makeText(
+                "Checking recent native tBNB transactions on BNB Smart Chain Testnet…",
+                12f, muted, false, 6
+            )
+            val nativeActivityList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            nativeActivityCard.addView(nativeActivityStatus)
+            nativeActivityCard.addView(nativeActivityList)
+            val refreshNativeActivity = makeButton("Refresh native tBNB activity") {}
+            val loadOlderNativeActivity = makeButton("Load older tBNB activity") {}
+            refreshNativeActivity.setOnClickListener {
+                refreshTbnbHistory(savedAddress, nativeActivityStatus, nativeActivityList, loadOlderNativeActivity, refreshNativeActivity)
+            }
+            loadOlderNativeActivity.setOnClickListener {
+                loadOlderTbnbHistory(savedAddress, nativeActivityStatus, nativeActivityList, loadOlderNativeActivity)
+            }
+            nativeActivityCard.addView(refreshNativeActivity, buttonParams())
+            nativeActivityCard.addView(loadOlderNativeActivity, buttonParams(8))
+            nativeActivityCard.addView(makeText(
+                "History scans 32-block pages, checks transaction receipts and requires 12 confirmations. Load older to continue. This bounded public RPC history is not a complete lifetime index and does not include FUNDB token transfers.",
+                12f, muted, false, 8
+            ))
+            addCard(content, nativeActivityCard, 14)
+            refreshTbnbHistory(savedAddress, nativeActivityStatus, nativeActivityList, loadOlderNativeActivity, refreshNativeActivity)
+
             val fundbCard = makeCard()
             fundbCard.addView(makeText("READ-ONLY FUNDB TOKEN BALANCE", 11f, gold, true))
             fundbCard.addView(makeText("Your FUNDB testnet tokens", 16f, white, true, 8))
@@ -156,13 +240,22 @@ class WalletActivity : Activity() {
             )
             fundbCard.addView(fundbValue)
             fundbCard.addView(fundbStatus)
+            val supplyValue = makeText("Verified testnet contract supply: Not checked", 13f, white, true, 10)
+            val supplyStatus = makeText(
+                "Reads totalSupply() from the configured BSC Testnet contract only. This is not mainnet supply or proof of community allocation.",
+                12f, muted, false, 6
+            )
+            fundbCard.addView(supplyValue)
+            fundbCard.addView(supplyStatus)
             val refreshFundb = makeButton("Refresh FUNDB token balance") {}
             refreshFundb.setOnClickListener {
                 refreshFundbBalance(savedAddress, fundbValue, fundbStatus, refreshFundb)
+                refreshFundbSupply(supplyValue, supplyStatus)
             }
             fundbCard.addView(refreshFundb, buttonParams())
             addCard(content, fundbCard, 14)
             refreshFundbBalance(savedAddress, fundbValue, fundbStatus, refreshFundb)
+            refreshFundbSupply(supplyValue, supplyStatus)
 
             val activityCard = makeCard()
             activityCard.addView(makeText("RECENT FUNDB TOKEN ACTIVITY", 11f, gold, true))
@@ -175,24 +268,59 @@ class WalletActivity : Activity() {
             activityCard.addView(activityStatus)
             activityCard.addView(activityList)
             val refreshActivity = makeButton("Refresh FUNDB activity") {}
+            val loadOlderActivity = makeButton("Load older FUNDB activity") {}
             refreshActivity.setOnClickListener {
-                refreshFundbTransfers(savedAddress, activityStatus, activityList, refreshActivity)
+                refreshFundbTransfers(savedAddress, activityStatus, activityList, loadOlderActivity)
+            }
+            loadOlderActivity.setOnClickListener {
+                loadOlderFundbTransfers(savedAddress, activityStatus, activityList, loadOlderActivity)
             }
             activityCard.addView(refreshActivity, buttonParams())
+            activityCard.addView(loadOlderActivity, buttonParams(8))
             activityCard.addView(makeText(
-                "Recent window only: last 2,000 blocks, up to 20 transfers, with at least 12 confirmations. Older transfers and native tBNB activity are not included.",
+                "History loads in 2,000-block pages, newest confirmed transfers first. Use Load older to continue toward the beginning of the token contract. Each page requires 12 confirmations. Native tBNB transfers are not included.",
                 12f, muted, false, 8
             ))
             addCard(content, activityCard, 14)
-            refreshFundbTransfers(savedAddress, activityStatus, activityList, refreshActivity)
+            refreshFundbTransfers(savedAddress, activityStatus, activityList, loadOlderActivity)
 
             addCard(content, makeCard().apply {
                 addView(makeText("WALLET SECURITY", 11f, gold, true))
                 addView(makeText(
-                    "Your recovery phrase is encrypted locally with Android Keystore. FundB cannot recover it for you. Keep your offline backup private. Never share it with support, websites or anyone claiming to help.",
+                    "Your recovery phrase is encrypted locally with PBKDF2-HMAC-SHA256 and AES-256-GCM. Your password is never stored or sent to FundB. The password remains your recovery fallback.",
                     13f, muted, false, 8
                 ))
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+                    BiometricSeedVault(this@WalletActivity).isAvailable(this@WalletActivity)) {
+                    if (NativeWalletCore.hasBiometricUnlock(this@WalletActivity)) {
+                        addView(makeText("Biometric / device screen-lock unlock is enabled on this device.", 12f, muted, false, 8))
+                        addView(makeButton("Disable biometric unlock") {
+                            AlertDialog.Builder(this@WalletActivity)
+                                .setTitle("Disable biometric unlock?")
+                                .setMessage("This removes only the optional biometric-encrypted copy. Your password-encrypted wallet and recovery phrase remain unchanged.")
+                                .setNegativeButton("Cancel", null)
+                                .setPositiveButton("Disable") { _, _ ->
+                                    runCatching { NativeWalletCore.disableBiometricUnlock(this@WalletActivity) }
+                                        .onSuccess { Toast.makeText(this@WalletActivity, "Biometric unlock disabled. Password access remains available.", Toast.LENGTH_LONG).show(); render() }
+                                        .onFailure { Toast.makeText(this@WalletActivity, "Could not disable biometric unlock. Your password wallet is unchanged.", Toast.LENGTH_LONG).show() }
+                                }.show()
+                        }, buttonParams(8))
+                    } else {
+                        addView(makeText("Optional Android 11+ biometric or device PIN unlock. Your existing wallet password remains available as fallback.", 12f, muted, false, 8))
+                        addView(makeButton("Enable biometric / device PIN unlock") {
+                            showEnableBiometricUnlock()
+                        }, buttonParams(8))
+                    }
+                } else {
+                    addView(makeText("Biometric unlock is unavailable on this Android version or no supported device authentication is enrolled. Use your FundB wallet password.", 12f, muted, false, 8))
+                }
             }, 14)
+            addCloudWalletLinkCard(savedAddress)
+            content.addView(makeButton("Lock wallet now") {
+                unlockedAddress = null
+                passwordGateShown = false
+                render()
+            }, buttonParams(16))
         } else {
             val status = makeCard()
             status.addView(makeText("WALLET STATUS", 11f, gold, true))
@@ -214,10 +342,21 @@ class WalletActivity : Activity() {
             }, 14)
         }
 
+        // Keep programme information available after unlock as well as on the password gate.
+        val programmeUnlocked = makeCard()
+        programmeUnlocked.addView(makeText("PROPOSED TOKENOMICS & DISTRIBUTION", 11f, gold, true))
+        programmeUnlocked.addView(makeText("Proposed total supply cap: 10,000,000,000 FUNDB", 14f, white, true, 8))
+        programmeUnlocked.addView(makeText("Proposed community mining allocation: 35%–40% (3.5B–4B FUNDB). Remaining ecosystem allocation: 60%–65%. These are planning parameters, not proof of deployed supply or guaranteed allocation.", 13f, muted, false, 6))
+        programmeUnlocked.addView(makeText("Base mining reward: 3.000000 tFUNDB per completed 24-hour session. Seven-day base yield: 21.000000 tFUNDB. Weekly withdrawal range: 21.000000–105.000000 tFUNDB, subject to backend eligibility. Cooldown: 168 hours between confirmed withdrawals.", 13f, muted, false, 6))
+        programmeUnlocked.addView(makeText("The verified testnet contract totalSupply() is displayed separately from the proposed 10-billion FUNDB supply cap. Community allocation, remaining allocation and outstanding reward reconciliation are not yet connected to a verified backend supply ledger. This panel cannot authorize distributions or change balances.", 13f, muted, false, 6))
+        programmeUnlocked.addView(makeText("MAINNET MIGRATION & SNAPSHOT PREPARATION · TARGET DECEMBER 2028", 11f, gold, true, 8))
+        programmeUnlocked.addView(makeText("FundB is preparing a transparent historical activity and eligibility review for its planned mainnet transition. Verified mining activity, account integrity and supported wallet records may be considered under the final published migration policy. Testnet tFUNDB has no current monetary value, and mainnet conversion is not guaranteed.", 13f, muted, false, 6))
+        addCard(content, programmeUnlocked, 14)
+
         val limitations = makeCard()
         limitations.addView(makeText("SERVICES NOT YET ENABLED", 11f, gold, true))
         limitations.addView(makeText(
-            "Balances are read-only testnet lookups. The activity list shows only recent confirmed FUNDB token transfers in a bounded 2,000-block scan; it is not a complete history or automatic deposit monitor. Native tBNB history, sending, gas estimation and withdrawals are not enabled. Do not transfer assets to this preview wallet until the full wallet flow has been independently tested.",
+            "Balances are read-only BNB Smart Chain Testnet (chain ID 97) lookups for the configured FUNDB test token. The FUNDB token activity list loads confirmed token transfers in separate 2,000-block pages. A separate native tBNB activity view scans 32-block pages, verifies transaction receipts and requires 12 confirmations. Neither view is a continuous deposit monitor or a complete lifetime index. Sending, local transaction signing, gas estimation and withdrawals are not enabled in this build. Optional biometric or secure device-PIN unlock is available on supported Android 11+ devices; the wallet password remains the fallback. Withdrawal programme rules are 7 consecutive qualifying mining days, minimum 21 tFUNDB, maximum 105 tFUNDB per qualifying weekly window and a 168-hour interval between confirmed withdrawals. When withdrawals are enabled, a dedicated FundB sponsor/relayer must pay network gas; users and the project owner must never be charged, and gas must not be deducted from rewards. Payouts remain paused until sponsor signing, BNB gas, FUNDB reserves, limits and on-chain receipt verification pass. Testnet tokens have no cash value; December 2028 is the mainnet target, not a guarantee. Do not transfer assets to this preview wallet until the full wallet flow has been independently tested.",
             13f, muted, false, 8
         ))
         addCard(content, limitations, 14)
@@ -225,14 +364,115 @@ class WalletActivity : Activity() {
         content.addView(makeButton("Return to FundB Mining") { finish() }, buttonParams(20))
     }
 
+    /** Use Google Play services' privacy-preserving QR scanner; accept public addresses only. */
+    private fun scanPublicAddress(resultView: TextView) {
+        val options = GmsBarcodeScannerOptions.Builder()
+            .setBarcodeFormats(com.google.mlkit.vision.barcode.common.Barcode.FORMAT_QR_CODE)
+            .build()
+        GmsBarcodeScanning.getClient(this, options).startScan()
+            .addOnSuccessListener { barcode ->
+                val value = barcode.rawValue?.trim().orEmpty()
+                if (!value.matches(Regex("^0x[0-9a-fA-F]{40}$"))) {
+                    resultView.text = "QR rejected. Scan a plain 0x public BNB Smart Chain address only; transaction or payment QR data is not executed."
+                    Toast.makeText(this, "This QR does not contain a supported public wallet address.", Toast.LENGTH_LONG).show()
+                } else {
+                    val address = value.lowercase()
+                    resultView.text = "Scanned public address: $address"
+                    AlertDialog.Builder(this)
+                        .setTitle("Public wallet address scanned")
+                        .setMessage("$address\n\nThis scan does not verify ownership or initiate a transfer. Confirm the recipient and network independently.")
+                        .setNegativeButton("Close", null)
+                        .setPositiveButton("Copy address") { _, _ ->
+                            val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Scanned BSC public address", address))
+                            Toast.makeText(this, "Public address copied", Toast.LENGTH_SHORT).show()
+                        }
+                        .show()
+                }
+            }
+            .addOnCanceledListener { resultView.text = "QR scan cancelled. No wallet data was changed." }
+            .addOnFailureListener { error ->
+                resultView.text = "QR scanner unavailable: ${error.message ?: "Please retry."}"
+            }
+    }
+
+    /** Sync public addresses only; the Appwrite session comes from the FundB WebView cookie jar. */
+    private fun addCloudWalletLinkCard(savedAddress: String) {
+        val card = makeCard()
+        card.addView(makeText("FUNDB ACCOUNT WALLET SYNC", 11f, gold, true))
+        card.addView(makeText(
+            "Link this device's public receive address to your signed-in FundB account. The same account can share a separately connected MetaMask, Trust Wallet or WalletConnect address with this app. Only public addresses are synchronized; recovery phrases and private keys never leave this device.",
+            13f, muted, false, 8
+        ))
+        val syncStatus = makeText("Checking your signed-in FundB account…", 12f, muted, false, 8)
+        card.addView(syncStatus)
+        lateinit var linkButton: Button
+        linkButton = makeButton("Link this native wallet to FundB account") {
+            linkButtonAction(savedAddress, syncStatus, linkButton)
+        }
+        card.addView(linkButton, buttonParams())
+        lateinit var refreshButton: Button
+        refreshButton = makeButton("Refresh linked wallet addresses") {
+            refreshCloudWalletLinks(syncStatus, refreshButton)
+        }
+        card.addView(refreshButton, buttonParams())
+        addCard(content, card, 14)
+        refreshCloudWalletLinks(syncStatus, refreshButton)
+    }
+
+    private fun linkButtonAction(address: String, statusView: TextView, button: Button) {
+        button.isEnabled = false
+        statusView.text = "Linking your public receive address to your authenticated FundB account…"
+        rpcExecutor.execute {
+            val outcome = runCatching { AppwriteWalletLinkSync.linkNativeAddress(this, address, appwriteWalletJwt) }
+            mainHandler.post {
+                if (isFinishing || isDestroyed) return@post
+                outcome.onSuccess { links ->
+                    statusView.text = buildCloudWalletLinkStatus(
+                        links.nativeAddress, links.externalAddress,
+                        "Native wallet public address successfully linked to your FundB account."
+                    )
+                }.onFailure { error ->
+                    statusView.text = error.message ?: "Could not link this public address. No wallet keys were sent."
+                }
+                button.isEnabled = true
+            }
+        }
+    }
+
+    private fun refreshCloudWalletLinks(statusView: TextView, button: Button) {
+        button.isEnabled = false
+        statusView.text = "Reading public wallet links from your authenticated FundB account…"
+        rpcExecutor.execute {
+            val outcome = runCatching { AppwriteWalletLinkSync.readLinks(this, appwriteWalletJwt) }
+            mainHandler.post {
+                if (isFinishing || isDestroyed) return@post
+                outcome.onSuccess { links ->
+                    statusView.text = buildCloudWalletLinkStatus(
+                        links.nativeAddress, links.externalAddress,
+                        "Public wallet links loaded from your FundB account."
+                    )
+                }.onFailure { error ->
+                    statusView.text = error.message ?: "Could not read FundB wallet links. Sign in inside the app and retry."
+                }
+                button.isEnabled = true
+            }
+        }
+    }
+
+    private fun buildCloudWalletLinkStatus(nativeAddress: String?, externalAddress: String?, heading: String): String {
+        val native = nativeAddress?.let { "Native wallet: $it" } ?: "Native wallet: not linked yet"
+        val external = externalAddress?.let { "External wallet: $it" } ?: "External wallet: not linked"
+        return "$heading\n$native\n$external\nNetwork: BNB Smart Chain Testnet (chain ID 97)."
+    }
+
     private fun createWallet() {
-        val existingAddress = try {
-            NativeWalletCore.addressForSavedWallet(this)
-        } catch (error: Exception) {
-            Toast.makeText(this, "Existing wallet storage could not be unlocked. No changes were made.", Toast.LENGTH_LONG).show()
+        val existingWallet = runCatching { NativeWalletCore.hasWallet(this) }
+        if (existingWallet.isFailure) {
+            Toast.makeText(this, "Existing wallet storage needs attention. No changes were made.", Toast.LENGTH_LONG).show()
             return
         }
-        if (existingAddress != null) {
+        if (existingWallet.getOrThrow()) {
             render()
             return
         }
@@ -278,13 +518,24 @@ class WalletActivity : Activity() {
                     dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = checked
                 }
                 dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                    try {
-                        NativeWalletCore.save(this, generated.recoveryPhrase)
-                        dialog.dismiss()
-                        Toast.makeText(this, "Wallet encrypted and saved on this device", Toast.LENGTH_LONG).show()
-                        render()
-                    } catch (error: Exception) {
-                        Toast.makeText(this, "Wallet could not be saved securely. Nothing was enabled.", Toast.LENGTH_LONG).show()
+                    dialog.dismiss()
+                    showRecoveryPhraseVerification(generated.recoveryPhrase) {
+                        showCreatePasswordDialog { passwordChars ->
+                            walletCryptoExecutor.execute {
+                                val outcome = runCatching { NativeWalletCore.save(this, generated.recoveryPhrase, passwordChars) }
+                                passwordChars.fill(0.toChar())
+                                mainHandler.post {
+                                    if (isFinishing || isDestroyed) return@post
+                                    outcome.onSuccess { address ->
+                                        unlockedAddress = address
+                                        Toast.makeText(this, "Wallet password set. Wallet encrypted and saved on this device.", Toast.LENGTH_LONG).show()
+                                        render()
+                                    }.onFailure {
+                                        Toast.makeText(this, "Wallet could not be saved securely. Nothing was enabled.", Toast.LENGTH_LONG).show()
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -294,15 +545,75 @@ class WalletActivity : Activity() {
         }
     }
 
-    private fun importWallet() {
-        val existingAddress = try {
-            NativeWalletCore.addressForSavedWallet(this)
-        } catch (error: Exception) {
-            Toast.makeText(this, "Existing wallet storage could not be unlocked. No changes were made.", Toast.LENGTH_LONG).show()
+    /** Confirm two randomly selected recovery words before the wallet can be saved. */
+    private fun showRecoveryPhraseVerification(phrase: String, onVerified: () -> Unit) {
+        val words = phrase.trim().lowercase().split(Regex("\\s+"))
+        if (words.size != 12) {
+            Toast.makeText(this, "Recovery phrase format could not be verified. No wallet was saved.", Toast.LENGTH_LONG).show()
             return
         }
-        if (existingAddress != null) {
-            Toast.makeText(this, "A wallet is already saved on this device.", Toast.LENGTH_LONG).show()
+        val random = SecureRandom()
+        val firstPosition = random.nextInt(words.size)
+        var secondPosition = random.nextInt(words.size - 1)
+        if (secondPosition >= firstPosition) secondPosition += 1
+        val positions = listOf(firstPosition, secondPosition).sorted()
+        val firstInput = EditText(this).apply {
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+            setSingleLine(true)
+            setTextColor(white)
+            setHintTextColor(muted)
+            hint = "Word ${positions[0] + 1}"
+        }
+        val secondInput = EditText(this).apply {
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+            setSingleLine(true)
+            setTextColor(white)
+            setHintTextColor(muted)
+            hint = "Word ${positions[1] + 1}"
+        }
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), dp(8))
+            addView(makeText(
+                "Enter the two requested words from your backup. Your phrase stays on this device and is never sent to FundB.",
+                13f, muted, false, 8
+            ))
+            addView(firstInput, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(8) })
+            addView(secondInput, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(8) })
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Verify your recovery backup")
+            .setView(body)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Verify", null)
+            .create()
+        dialog.setOnDismissListener {
+            firstInput.setText("")
+            secondInput.setText("")
+        }
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val first = firstInput.text.toString().trim().lowercase()
+                val second = secondInput.text.toString().trim().lowercase()
+                if (first == words[positions[0]] && second == words[positions[1]]) {
+                    firstInput.setText("")
+                    secondInput.setText("")
+                    dialog.dismiss()
+                    onVerified()
+                } else {
+                    firstInput.setText("")
+                    secondInput.setText("")
+                    Toast.makeText(this, "Those words do not match the backup. Check the requested positions and try again.", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+        dialog.show()
+    }
+
+    private fun importWallet() {
+        val existingWallet = runCatching { NativeWalletCore.hasWallet(this) }
+        if (existingWallet.isFailure || existingWallet.getOrDefault(false)) {
+            Toast.makeText(this, "A wallet is already saved or storage needs attention. No changes were made.", Toast.LENGTH_LONG).show()
             render()
             return
         }
@@ -314,30 +625,415 @@ class WalletActivity : Activity() {
             setHintTextColor(muted)
             hint = "Enter your 12, 15, 18, 21 or 24 recovery words"
         }
+        val password = makePasswordInput("Create wallet password (12+ characters)")
+        val confirmPassword = makePasswordInput("Confirm wallet password")
+        val passwordBody = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(input)
+            addView(password, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(12) })
+            addView(confirmPassword, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(8) })
+            addView(makePasswordVisibilityToggle(password, confirmPassword))
+            addView(makeText("Use at least 12 characters. FundB cannot reset this password; your recovery phrase is the recovery method.", 12f, muted, false, 8))
+        }
         val dialog = AlertDialog.Builder(this)
             .setTitle("Restore wallet")
             .setMessage("Your phrase is processed locally on this device. Never paste it into a website or send it to anyone.")
-            .setView(input)
+            .setView(passwordBody)
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Restore", null)
             .create()
         dialog.setOnDismissListener {
             // Clear recovery words from the input widget on success, cancel or error dismissal.
             input.setText("")
+            password.setText("")
+            confirmPassword.setText("")
         }
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val phrase = input.text.toString().trim().lowercase().replace(Regex("\\s+"), " ")
                 try {
+                    val pass = password.text.toString()
+                    val confirm = confirmPassword.text.toString()
+                    if (pass.length < 12 || pass.length > 128 || pass != confirm) {
+                        Toast.makeText(this, "Passwords must match and contain 12 to 128 characters.", Toast.LENGTH_LONG).show()
+                        return@setOnClickListener
+                    }
                     NativeWalletCore.validateAndDeriveAddress(phrase)
-                    NativeWalletCore.save(this, phrase)
+                    val passChars = pass.toCharArray()
                     input.setText("")
+                    password.setText("")
+                    confirmPassword.setText("")
                     dialog.dismiss()
-                    Toast.makeText(this, "Wallet restored and encrypted on this device", Toast.LENGTH_LONG).show()
-                    render()
+                    walletCryptoExecutor.execute {
+                        val outcome = runCatching { NativeWalletCore.save(this, phrase, passChars) }
+                        passChars.fill(0.toChar())
+                        mainHandler.post {
+                            if (isFinishing || isDestroyed) return@post
+                            outcome.onSuccess { address ->
+                                unlockedAddress = address
+                                Toast.makeText(this, "Wallet restored and protected with your password.", Toast.LENGTH_LONG).show()
+                                render()
+                            }.onFailure {
+                                Toast.makeText(this, "Wallet could not be restored securely. Check the phrase and try again.", Toast.LENGTH_LONG).show()
+                            }
+                        }
+                    }
                 } catch (error: Exception) {
+                    // Log only the exception type/message for staging diagnosis; never log the phrase or password.
+                    android.util.Log.e("FundBWallet", "Synchronous restore validation failed: ${error.javaClass.simpleName}")
                     Toast.makeText(this, "That recovery phrase is invalid or could not be stored securely.", Toast.LENGTH_LONG).show()
                 }
+            }
+        }
+        dialog.show()
+    }
+
+    private fun makePasswordInput(hintText: String): EditText = EditText(this).apply {
+        hint = hintText
+        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+        setTextColor(white)
+        setHintTextColor(muted)
+        textSize = 15f
+        isSingleLine = true
+        contentDescription = hintText
+        filters = arrayOf(InputFilter.LengthFilter(128))
+    }
+
+    private fun makePasswordVisibilityToggle(vararg fields: EditText): CheckBox = CheckBox(this).apply {
+        text = "Show password"
+        setTextColor(white)
+        setOnCheckedChangeListener { _, visible ->
+            fields.forEach { field ->
+                val cursor = field.selectionStart
+                field.inputType = InputType.TYPE_CLASS_TEXT or
+                    (if (visible) InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD else InputType.TYPE_TEXT_VARIATION_PASSWORD)
+                if (cursor >= 0) field.setSelection(cursor.coerceAtMost(field.text.length))
+            }
+        }
+    }
+
+
+    private fun biometricPromptInfo(title: String, subtitle: String): BiometricPrompt.PromptInfo =
+        BiometricPrompt.PromptInfo.Builder()
+            .setTitle(title)
+            .setSubtitle(subtitle)
+            .setAllowedAuthenticators(
+                BiometricManager.Authenticators.BIOMETRIC_STRONG or
+                    BiometricManager.Authenticators.DEVICE_CREDENTIAL
+            )
+            .setConfirmationRequired(false)
+            .build()
+
+    private fun authenticateBiometricUnlock() {
+        val pending = try { NativeWalletCore.prepareBiometricUnlock(this) } catch (error: Exception) {
+            Toast.makeText(this, "Biometric unlock is unavailable. Use your wallet password; existing wallet data is unchanged.", Toast.LENGTH_LONG).show()
+            return
+        }
+        val prompt = BiometricPrompt(
+            this,
+            ContextCompat.getMainExecutor(this),
+            object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                    val cipher = result.cryptoObject?.cipher
+                    if (cipher == null) {
+                        pending.clear()
+                        Toast.makeText(this@WalletActivity, "Secure biometric operation could not be completed. Use your wallet password.", Toast.LENGTH_LONG).show()
+                        return
+                    }
+                    walletCryptoExecutor.execute {
+                        val outcome = runCatching {
+                            NativeWalletCore.completeBiometricUnlock(this@WalletActivity, pending, cipher)
+                        }
+                        mainHandler.post {
+                            if (isFinishing || isDestroyed) return@post
+                            outcome.onSuccess { address ->
+                                unlockedAddress = address
+                                passwordGateShown = false
+                                render()
+                            }.onFailure {
+                                Toast.makeText(this@WalletActivity, "Biometric unlock failed. Use your wallet password; the encrypted wallet was preserved.", Toast.LENGTH_LONG).show()
+                            }
+                        }
+                    }
+                }
+
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                    pending.clear()
+                    Toast.makeText(this@WalletActivity, "Biometric unlock cancelled or unavailable. Use your wallet password.", Toast.LENGTH_LONG).show()
+                }
+            }
+        )
+        prompt.authenticate(
+            biometricPromptInfo("Unlock FundB wallet", "Use biometrics or your device screen lock"),
+            BiometricPrompt.CryptoObject(pending.cipher)
+        )
+    }
+
+    private fun showEnableBiometricUnlock() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R ||
+            !BiometricSeedVault(this).isAvailable(this)) {
+            Toast.makeText(this, "This device does not currently support biometric or secure device-PIN unlock.", Toast.LENGTH_LONG).show()
+            return
+        }
+        val password = makePasswordInput("Confirm wallet password")
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(makeText(
+                "Confirm your existing wallet password first. FundB will create an additional Android Keystore-encrypted copy protected by biometrics or your device screen lock. Your password-encrypted recovery copy will not be removed.",
+                13f, muted, false, 4
+            ))
+            addView(password, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(12) })
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Enable secure device unlock")
+            .setView(body)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Continue", null)
+            .create()
+        dialog.setOnDismissListener { password.setText("") }
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val chars = password.text.toString().toCharArray()
+                password.setText("")
+                if (chars.size < 12) {
+                    chars.fill(0.toChar())
+                    Toast.makeText(this, "Enter your existing wallet password.", Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
+                dialog.dismiss()
+                walletCryptoExecutor.execute {
+                    val outcome = runCatching { NativeWalletCore.prepareBiometricEnrollment(this@WalletActivity, chars) }
+                    chars.fill(0.toChar())
+                    mainHandler.post {
+                        if (isFinishing || isDestroyed) {
+                            outcome.getOrNull()?.clear()
+                            return@post
+                        }
+                        outcome.onSuccess { pending -> authenticateBiometricEnrollment(pending) }
+                            .onFailure {
+                                Toast.makeText(this@WalletActivity, "Password verification failed. Your existing wallet remains unchanged.", Toast.LENGTH_LONG).show()
+                            }
+                    }
+                }
+            }
+        }
+        dialog.show()
+    }
+
+    private fun authenticateBiometricEnrollment(pending: BiometricSeedVault.Pending) {
+        val prompt = BiometricPrompt(
+            this,
+            ContextCompat.getMainExecutor(this),
+            object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                    val cipher = result.cryptoObject?.cipher
+                    if (cipher == null) {
+                        pending.clear()
+                        Toast.makeText(this@WalletActivity, "Device authentication did not complete secure enrollment. Password unlock remains available.", Toast.LENGTH_LONG).show()
+                        return
+                    }
+                    walletCryptoExecutor.execute {
+                        val outcome = runCatching {
+                            NativeWalletCore.completeBiometricEnrollment(this@WalletActivity, pending, cipher)
+                        }
+                        mainHandler.post {
+                            if (isFinishing || isDestroyed) return@post
+                            outcome.onSuccess {
+                                Toast.makeText(this@WalletActivity, "Biometric / device PIN unlock enabled. Your password recovery copy remains intact.", Toast.LENGTH_LONG).show()
+                                render()
+                            }.onFailure {
+                                Toast.makeText(this@WalletActivity, "Biometric enrollment failed. Your password-encrypted wallet remains unchanged.", Toast.LENGTH_LONG).show()
+                            }
+                        }
+                    }
+                }
+
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                    pending.clear()
+                    Toast.makeText(this@WalletActivity, "Enrollment cancelled. Your password-encrypted wallet remains unchanged.", Toast.LENGTH_LONG).show()
+                }
+            }
+        )
+        prompt.authenticate(
+            biometricPromptInfo("Enable FundB wallet unlock", "Confirm with biometrics or your device screen lock"),
+            BiometricPrompt.CryptoObject(pending.cipher)
+        )
+    }
+
+    private fun showWalletPasswordGate() {
+        val passwordVaultExists = java.io.File(noBackupFilesDir, "fundb-wallet-password-v2.bin").exists()
+        val legacyVaultExists = java.io.File(noBackupFilesDir, "fundb-wallet-secret-v1.bin").exists()
+        val biometricVaultExists = NativeWalletCore.hasBiometricUnlock(this)
+        val legacyOnly = !passwordVaultExists && legacyVaultExists
+        val password = makePasswordInput(if (legacyOnly) "Create wallet password (12+ characters)" else "Wallet password")
+        val confirm = if (legacyOnly) makePasswordInput("Confirm wallet password") else null
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(makeText(
+                if (legacyOnly) "Protect your existing wallet. Its encrypted recovery data will be migrated without changing your address or recovery phrase."
+                else "Enter your wallet password to unlock. Password verification and decryption happen locally on this device.",
+                13f, muted, false
+            ))
+            addView(password, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(14) })
+            if (confirm != null) {
+                addView(confirm, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(8) })
+                addView(makePasswordVisibilityToggle(password, confirm))
+            } else {
+                addView(makePasswordVisibilityToggle(password))
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && biometricVaultExists) {
+                    addView(makeButton("Unlock with biometrics or device PIN") {
+                        authenticateBiometricUnlock()
+                    }, buttonParams(10))
+                }
+            }
+            addView(makeText("Use at least 12 characters. FundB cannot reset this password. Keep your recovery phrase offline and private.", 12f, muted, false, 8))
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(if (legacyOnly) "Set wallet password" else "Unlock secure wallet")
+            .setView(body)
+            .setCancelable(false)
+            .setPositiveButton(if (legacyOnly) "Protect wallet" else "Unlock", null)
+            .setNegativeButton("Return to FundB") { _, _ -> finish() }
+            .create()
+        if (!legacyOnly) {
+            body.addView(makeButton("Forgot password? Restore with recovery phrase") {
+                dialog.dismiss()
+                passwordGateShown = false
+                showRecoveryPasswordReset()
+            }, buttonParams(12))
+        }
+        dialog.setOnDismissListener { password.setText(""); confirm?.setText("") }
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val pass = password.text.toString()
+                if (pass.length < 12 || (legacyOnly && pass != confirm?.text?.toString())) {
+                    Toast.makeText(this, "Passwords must match and contain at least 12 characters.", Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
+                val chars = pass.toCharArray()
+                password.setText("")
+                confirm?.setText("")
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
+                walletCryptoExecutor.execute {
+                    val outcome = runCatching { NativeWalletCore.unlock(this, chars) }
+                    chars.fill(0.toChar())
+                    mainHandler.post {
+                        if (isFinishing || isDestroyed) return@post
+                        outcome.onSuccess { address ->
+                            unlockedAddress = address
+                            passwordGateShown = false
+                            dialog.dismiss()
+                            render()
+                        }.onFailure {
+                            dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = true
+                            Toast.makeText(this, if (legacyOnly) "Could not protect the existing wallet. No wallet data was deleted." else "Incorrect password or wallet data could not be authenticated.", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }
+            }
+        }
+        dialog.show()
+    }
+
+    private fun showRecoveryPasswordReset() {
+        val phrase = EditText(this).apply {
+            hint = "Enter your recovery phrase"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+            minLines = 3
+            maxLines = 5
+            setTextColor(white)
+            setHintTextColor(muted)
+        }
+        val password = makePasswordInput("Create new wallet password (12+ characters)")
+        val confirm = makePasswordInput("Confirm new wallet password")
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(makeText("Your recovery phrase must match the public address already saved on this device. The existing encrypted wallet is replaced only after that check succeeds.", 13f, muted, false))
+            addView(phrase, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
+            addView(password, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(12) })
+            addView(confirm, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(8) })
+            addView(makePasswordVisibilityToggle(password, confirm))
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Recover wallet access")
+            .setView(body)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Reset password", null)
+            .create()
+        dialog.setOnDismissListener {
+            phrase.setText("")
+            password.setText("")
+            confirm.setText("")
+            if (unlockedAddress == null && !isFinishing && !isDestroyed) {
+                passwordGateShown = true
+                showWalletPasswordGate()
+            }
+        }
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val recoveryPhrase = phrase.text.toString().trim().lowercase().replace(Regex("\\s+"), " ")
+                val newPassword = password.text.toString()
+                if (newPassword.length < 12 || newPassword != confirm.text.toString()) {
+                    Toast.makeText(this, "New passwords must match and contain at least 12 characters.", Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
+                val chars = newPassword.toCharArray()
+                phrase.setText("")
+                password.setText("")
+                confirm.setText("")
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
+                walletCryptoExecutor.execute {
+                    val outcome = runCatching { NativeWalletCore.resetPassword(this, recoveryPhrase, chars) }
+                    chars.fill(0.toChar())
+                    mainHandler.post {
+                        if (isFinishing || isDestroyed) return@post
+                        outcome.onSuccess { address ->
+                            unlockedAddress = address
+                            passwordGateShown = false
+                            dialog.dismiss()
+                            Toast.makeText(this, "Wallet password reset. Your wallet address and recovery phrase are unchanged.", Toast.LENGTH_LONG).show()
+                            render()
+                        }.onFailure {
+                            dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = true
+                            Toast.makeText(this, "Recovery phrase did not match this wallet or secure storage failed. No existing wallet data was intentionally deleted.", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }
+            }
+        }
+        dialog.show()
+    }
+
+    private fun showCreatePasswordDialog(onPassword: (CharArray) -> Unit) {
+        val password = makePasswordInput("Create wallet password (12+ characters)")
+        val confirm = makePasswordInput("Confirm wallet password")
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(makeText("This password is required every time you open this wallet. Use a unique passphrase; it is separate from your FundB sign-in password.", 13f, muted, false))
+            addView(password, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(14) })
+            addView(confirm, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(8) })
+            addView(makePasswordVisibilityToggle(password, confirm))
+            addView(makeText("FundB cannot reset this password. Your recovery phrase is the recovery method if you forget it.", 12f, muted, false, 8))
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Secure your wallet")
+            .setView(body)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Set password", null)
+            .create()
+        dialog.setOnDismissListener { password.setText(""); confirm.setText("") }
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val first = password.text.toString()
+                if (first.length < 12 || first != confirm.text.toString()) {
+                    Toast.makeText(this, "Passwords must match and contain at least 12 characters.", Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
+                val chars = first.toCharArray()
+                password.setText("")
+                confirm.setText("")
+                dialog.dismiss()
+                onPassword(chars)
             }
         }
         dialog.show()
@@ -380,7 +1076,7 @@ class WalletActivity : Activity() {
             mainHandler.post {
                 if (isFinishing || isDestroyed) return@post
                 outcome.onSuccess { amount ->
-                    balanceView.text = "$amount FUNDB"
+                    balanceView.text = "$amount tFUNDB"
                     statusView.text = "Contract verified on BNB Smart Chain Testnet (chain ID 97), 18 decimals. Testnet tokens have no cash value."
                 }.onFailure {
                     balanceView.text = "Unavailable"
@@ -391,42 +1087,249 @@ class WalletActivity : Activity() {
         }
     }
 
+    private fun refreshFundbSupply(valueView: TextView, statusView: TextView) {
+        statusView.text = "Verifying the configured testnet contract and reading totalSupply()…"
+        rpcExecutor.execute {
+            val outcome = runCatching { BscTestnetReadOnlyRpc.getFundbTotalSupply() }
+            mainHandler.post {
+                if (isFinishing || isDestroyed) return@post
+                outcome.onSuccess { amount ->
+                    valueView.text = "Verified BSC Testnet contract supply: $amount tFUNDB"
+                    statusView.text = "Read directly from totalSupply() on chain ID 97. This is testnet supply only; community allocation and mainnet supply are not inferred."
+                }.onFailure {
+                    valueView.text = "Verified testnet contract supply: Unavailable"
+                    statusView.text = "Could not verify totalSupply() from the configured testnet contract. No supply value has been assumed."
+                }
+            }
+        }
+    }
+
+    private fun refreshTbnbHistory(
+        address: String,
+        statusView: TextView,
+        listView: LinearLayout,
+        olderButton: Button,
+        refreshButton: Button
+    ) {
+        tbnbHistoryTransfers.clear()
+        tbnbHistoryNextOlderEndBlock = null
+        listView.removeAllViews()
+        loadTbnbHistoryPage(address, null, false, statusView, listView, olderButton, refreshButton)
+    }
+
+    private fun loadOlderTbnbHistory(
+        address: String,
+        statusView: TextView,
+        listView: LinearLayout,
+        olderButton: Button
+    ) {
+        val cursor = tbnbHistoryNextOlderEndBlock ?: run {
+            statusView.text = "No older confirmed tBNB block range is available."
+            return
+        }
+        loadTbnbHistoryPage(address, cursor, true, statusView, listView, olderButton, olderButton)
+    }
+
+    private fun loadTbnbHistoryPage(
+        address: String,
+        cursor: BigInteger?,
+        append: Boolean,
+        statusView: TextView,
+        listView: LinearLayout,
+        olderButton: Button,
+        actionButton: Button
+    ) {
+        actionButton.isEnabled = false
+        statusView.text = if (append) "Loading older confirmed tBNB activity…" else "Verifying BSC Testnet and scanning recent native tBNB activity…"
+        rpcExecutor.execute {
+            val outcome = runCatching { TbnbTransactionHistoryRpc.loadPage(address, cursor) }
+            mainHandler.post {
+                if (isFinishing || isDestroyed) return@post
+                outcome.onSuccess { page ->
+                    if (!append) tbnbHistoryTransfers.clear()
+                    page.transfers.forEach { transfer ->
+                        tbnbHistoryTransfers[transfer.transactionHash.lowercase()] = transfer
+                    }
+                    tbnbHistoryNextOlderEndBlock = page.nextOlderEndBlock
+                    renderTbnbHistoryRows(listView)
+                    statusView.text = if (tbnbHistoryTransfers.isEmpty()) {
+                        "No native tBNB transactions were found in the confirmed block range ${page.fromBlock}–${page.toBlock}."
+                    } else {
+                        "Showing ${tbnbHistoryTransfers.size} native tBNB transactions from confirmed blocks ${page.fromBlock}–${page.toBlock}. Amounts and network fees are read from transaction receipts; history is not a full lifetime index."
+                    }
+                    olderButton.isEnabled = page.nextOlderEndBlock != null
+                }.onFailure { error ->
+                    statusView.text = error.message ?: "Native tBNB history could not be verified. No transaction status has been assumed."
+                    olderButton.isEnabled = tbnbHistoryNextOlderEndBlock != null
+                }
+                actionButton.isEnabled = true
+            }
+        }
+    }
+
+    private fun renderTbnbHistoryRows(listView: LinearLayout) {
+        listView.removeAllViews()
+        tbnbHistoryTransfers.values
+            .sortedWith(compareByDescending<TbnbTransfer> { it.blockNumber }
+                .thenByDescending { it.transactionHash })
+            .forEach { transfer ->
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(10), dp(10), dp(10), dp(10))
+                    setBackgroundColor(panel)
+                }
+                val title = "${transfer.status} · ${transfer.direction} · ${transfer.amount} tBNB"
+                row.addView(makeText(title, 13f, if (transfer.status == "CONFIRMED") white else gold, true))
+                val date = java.util.Date(transfer.timestampSeconds.toLong() * 1000L)
+                row.addView(makeText(
+                    "Block ${transfer.blockNumber} · $date · Network fee ${transfer.gasFee} tBNB",
+                    11f, muted, false, 5
+                ))
+                row.addView(makeText(
+                    "From ${transfer.fromAddress.take(10)}…${transfer.fromAddress.takeLast(6)} to ${transfer.toAddress.take(10)}…${transfer.toAddress.takeLast(6)}",
+                    11f, muted, false, 5
+                ))
+                row.addView(makeButton("Open verified BscScan transaction") {
+                    val intent = android.content.Intent(
+                        android.content.Intent.ACTION_VIEW,
+                        android.net.Uri.parse("https://testnet.bscscan.com/tx/${transfer.transactionHash}")
+                    )
+                    startActivity(intent)
+                }, buttonParams(6))
+                listView.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+            }
+    }
+
     private fun refreshFundbTransfers(
         address: String,
         statusView: TextView,
         listView: LinearLayout,
-        button: Button
+        loadOlderButton: Button
     ) {
-        button.isEnabled = false
-        statusView.text = "Verifying BSC Testnet, FUNDB contract and recent transfer logs…"
+        historyAddress = address
+        historyNextOlderEndBlock = null
+        historyTransfers.clear()
+        historyStorageHealthy = true
+        historySnapshotRestored = false
         listView.removeAllViews()
+        runCatching { FundbHistoryStore(this, address).read(address) }
+            .onSuccess { snapshot ->
+                if (snapshot != null) {
+                    historySnapshotRestored = true
+                    historyNextOlderEndBlock = snapshot.nextOlderEndBlock
+                    snapshot.transfers.forEach { transfer ->
+                        val key = transfer.transactionHash.lowercase() + ":" + transfer.logIndex.toString(16)
+                        historyTransfers[key] = transfer
+                    }
+                    renderFundbHistory(listView)
+                    statusView.text = "Restored ${historyTransfers.size} previously loaded confirmed FUNDB transfer(s) from this device; checking for newer activity…"
+                } else {
+                    statusView.text = "Starting the newest confirmed FUNDB history page…"
+                }
+            }
+            .onFailure {
+                // Preserve a corrupt snapshot for diagnosis; do not overwrite it automatically.
+                historyStorageHealthy = false
+                statusView.text = "Saved FUNDB history could not be read safely. Live read-only history remains available, but local history will not be overwritten."
+            }
+        loadOlderButton.isEnabled = historyNextOlderEndBlock != null
+        loadFundbHistoryPage(address, null, statusView, listView, loadOlderButton)
+    }
+
+    private fun loadOlderFundbTransfers(
+        address: String,
+        statusView: TextView,
+        listView: LinearLayout,
+        loadOlderButton: Button
+    ) {
+        if (historyAddress != address) {
+            statusView.text = "Refresh history before loading older pages."
+            return
+        }
+        val cursor = historyNextOlderEndBlock
+        if (cursor == null) {
+            statusView.text = "No older FUNDB history pages remain."
+            loadOlderButton.isEnabled = false
+            return
+        }
+        loadFundbHistoryPage(address, cursor, statusView, listView, loadOlderButton)
+    }
+
+    private fun loadFundbHistoryPage(
+        address: String,
+        olderEndBlock: BigInteger?,
+        statusView: TextView,
+        listView: LinearLayout,
+        loadOlderButton: Button
+    ) {
+        loadOlderButton.isEnabled = false
+        statusView.text = if (olderEndBlock == null) {
+            "Verifying BSC Testnet and loading the newest confirmed FUNDB page…"
+        } else {
+            "Loading the next older confirmed FUNDB page…"
+        }
         rpcExecutor.execute {
-            val outcome = runCatching { FundbTokenHistoryRpc.recentTransfers(address) }
+            val outcome = runCatching { FundbTokenHistoryRpc.loadPage(address, olderEndBlock) }
             mainHandler.post {
                 if (isFinishing || isDestroyed) return@post
-                outcome.onSuccess { transfers ->
-                    if (transfers.isEmpty()) {
-                        statusView.text = "No confirmed FUNDB transfers found in the most recent 2,000 blocks. This does not mean the address has never received tokens."
+                outcome.onSuccess { page ->
+                    val nextCursor = if (olderEndBlock == null && historySnapshotRestored) {
+                        historyNextOlderEndBlock
                     } else {
-                        statusView.text = "Showing ${transfers.size} recent confirmed FUNDB transfer(s)."
-                        transfers.forEach { transfer ->
-                            val direction = if (transfer.incoming) "RECEIVED" else "SENT"
-                            listView.addView(makeText(
-                                "$direction · ${transfer.amount} FUNDB",
-                                15f, white, true, 10
-                            ))
-                            val shortHash = transfer.transactionHash.take(10) + "…" + transfer.transactionHash.takeLast(8)
-                            listView.addView(makeText(
-                                "Tx $shortHash · Block ${transfer.blockNumber} · ${transfer.confirmations} confirmations",
-                                11f, muted, false, 3
-                            ))
+                        page.nextOlderEndBlock
+                    }
+                    page.transfers.forEach { transfer ->
+                        val key = transfer.transactionHash.lowercase() + ":" + transfer.logIndex.toString(16)
+                        historyTransfers[key] = transfer
+                    }
+                    if (historyStorageHealthy) {
+                        runCatching {
+                            FundbHistoryStore(this, address).write(address, historyTransfers.values, nextCursor)
+                        }.onFailure {
+                            historyStorageHealthy = false
                         }
                     }
+                    historyNextOlderEndBlock = nextCursor
+                    renderFundbHistory(listView)
+                    statusView.text = "Loaded ${page.transfers.size} transfer(s) from blocks ${page.fromBlock}–${page.toBlock}. Total displayed: ${historyTransfers.size}."
+                    if (page.nextOlderEndBlock == null && nextCursor == null) {
+                        statusView.text = statusView.text.toString() + " Beginning of available chain history reached."
+                    }
+                    if (!historyStorageHealthy) {
+                        statusView.text = statusView.text.toString() + " Device history could not be safely saved; current results remain temporary."
+                    }
+                    loadOlderButton.isEnabled = nextCursor != null
                 }.onFailure {
-                    statusView.text = "Recent FUNDB activity is unavailable right now. The RPC may be rate-limited or unable to serve the requested log range. Retry later; no activity has been assumed."
+                    statusView.text = "FUNDB history page unavailable. The scan cursor was not advanced; retry this page when the RPC is available."
+                    loadOlderButton.isEnabled = olderEndBlock != null
                 }
-                button.isEnabled = true
             }
+        }
+    }
+
+    private fun renderFundbHistory(listView: LinearLayout) {
+        listView.removeAllViews()
+        val ordered = historyTransfers.values.sortedWith(
+            compareByDescending<FundbTransfer> { it.blockNumber }
+                .thenByDescending { it.logIndex }
+        )
+        if (ordered.isEmpty()) {
+            listView.addView(makeText(
+                "No confirmed FUNDB transfers found in the pages loaded so far.",
+                13f, muted, false, 6
+            ))
+        }
+        ordered.forEach { transfer ->
+            val direction = if (transfer.incoming) "RECEIVED" else "SENT"
+            listView.addView(makeText(
+                "$direction · ${transfer.amount} FUNDB",
+                15f, white, true, 10
+            ))
+            val shortHash = transfer.transactionHash.take(10) + "…" + transfer.transactionHash.takeLast(8)
+            listView.addView(makeText(
+                "Tx $shortHash · Block ${transfer.blockNumber} · ${transfer.confirmations} confirmations",
+                11f, muted, false, 3
+            ))
         }
     }
 
@@ -464,8 +1367,26 @@ class WalletActivity : Activity() {
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
+    override fun onStop() {
+        // Drop the unlocked address from memory whenever the app leaves the foreground.
+        unlockedAddress = null
+        passwordGateShown = false
+        appwriteWalletJwt = null
+        super.onStop()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::content.isInitialized && runCatching { NativeWalletCore.hasWallet(this) }.getOrDefault(false) && unlockedAddress == null) {
+            render()
+        }
+    }
+
     override fun onDestroy() {
+        unlockedAddress = null
+        appwriteWalletJwt = null
         rpcExecutor.shutdownNow()
+        walletCryptoExecutor.shutdownNow()
         super.onDestroy()
     }
 }

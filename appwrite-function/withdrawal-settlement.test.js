@@ -101,3 +101,40 @@ test('does not permit cancellation after a transaction enters processing', async
   await assert.rejects(() => call(store, { outcome: 'CANCELLED' }), { code: 'CANNOT_CANCEL_SUBMITTED_WITHDRAWAL' });
   assert.equal(store.state.ledger.testnetBalance, 39);
 });
+
+
+test('rejects confirmation proof when any chain, contract, recipient, amount or transaction identity differs', async () => {
+  const mutations = [
+    proof => ({ ...proof, chainId: 56 }),
+    proof => ({ ...proof, tokenContract: '0x1111111111111111111111111111111111111111' }),
+    proof => ({ ...proof, destinationAddress: '0x1111111111111111111111111111111111111111' }),
+    proof => ({ ...proof, amountRaw: (22n * 10n ** 18n).toString() }),
+    proof => ({ ...proof, transactionHash: '0x' + '2'.repeat(64) })
+  ];
+  for (const mutate of mutations) {
+    const store = fakeStore('PROCESSING');
+    const proof = mutate({
+      verified: true, chainId: 97, tokenContract: CONTRACT, destinationAddress: DEST,
+      amountRaw: (21n * 10n ** 18n).toString(), transactionHash: HASH
+    });
+    await assert.rejects(
+      () => call(store, { outcome: 'CONFIRMED', txHash: HASH, proof }),
+      { code: 'UNVERIFIED_BLOCKCHAIN_CONFIRMATION' }
+    );
+    assert.equal(store.state.ledger.testnetBalance, 39);
+    assert.equal(store.state.committed, false);
+  }
+});
+
+test('terminal settlement is idempotent only for the same terminal outcome', async () => {
+  const store = fakeStore('FAILED');
+  const retry = await call(store, { outcome: 'FAILED' });
+  assert.equal(retry.idempotent, true);
+  assert.equal(store.state.ledger.testnetBalance, 39);
+  await assert.rejects(
+    () => call(store, { outcome: 'CANCELLED' }),
+    { code: 'WITHDRAWAL_ALREADY_SETTLED' }
+  );
+  assert.equal(store.state.ledger.testnetBalance, 39);
+  assert.equal(store.state.committed, false);
+});
