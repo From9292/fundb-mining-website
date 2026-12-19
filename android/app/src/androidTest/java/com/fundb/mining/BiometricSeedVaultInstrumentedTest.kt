@@ -2,11 +2,13 @@ package com.fundb.mining
 
 import android.content.Context
 import android.os.Build
+import androidx.biometric.BiometricManager
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -54,18 +56,17 @@ class BiometricSeedVaultInstrumentedTest {
             recovered.fill(0)
         } finally {
             fixture.fill(0)
-            pass.fill(0)
+            pass.fill('\u0000')
         }
     }
 
     @Test fun deviceCapabilityCheckIsSafeAcrossSupportedAndroidVersions() {
+        assertNotNull(BiometricManager.from(context))
         val available = biometric.isAvailable(context)
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
             assertFalse(available)
-        } else {
-            // Emulator images may not have enrolled biometric/device credentials.
-            // The UI must use the password fallback when the platform reports false.
-            assertTrue(available || !available)
         }
+        // On API 30+ the result depends on emulator/device enrollment. The call
+        // itself must be safe; physical biometric verification remains separate.
     }
 }
