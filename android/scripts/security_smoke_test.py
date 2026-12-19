@@ -264,6 +264,11 @@ def main() -> int:
                      "isMetaMask", "isTrust", "WalletConnect", "showQrModal: true",
                      "No private key or recovery phrase was accessed"):
         require(required in connectors, f"External wallet connection safeguard missing: {required}")
+    for required in ("verifiedUser = await account.get()", "verifiedLink.address.toLowerCase() !== normalized",
+                     "Number(verifiedLink.chainId) !== 97",
+                     "verifiedLink.network !== 'BNB Smart Chain Testnet'",
+                     "paintLinked(verifiedLink, verifiedUser.prefs?.fundbNativeWallet)"):
+        require(required in connectors, f"Website wallet link must be read back and verified before display: {required}")
     for forbidden in ("eth_sendTransaction", "eth_sign", "personal_sign", "eth_signTypedData",
                       "privateKey", "mnemonic", "seedPhrase"):
         require(forbidden not in connectors, f"External wallet linking must not request signing or secrets: {forbidden}")
