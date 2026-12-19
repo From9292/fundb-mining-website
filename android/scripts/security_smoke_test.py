@@ -110,8 +110,25 @@ def main() -> int:
     rpc_path = ROOT / "app/src/main/java/com/fundb/mining/BscTestnetReadOnlyRpc.kt"
     require(rpc_path.is_file(), "Read-only BSC testnet balance client must exist")
     rpc = rpc_path.read_text(encoding="utf-8")
-    for required in ("https://bsc-testnet-dataseed.bnbchain.org", '"0x61"',
-                     '"0x6903a593920f9aa15d0673048a4d4eb40c5ee827"', '"eth_chainId"',
+    economics_path = ROOT / "app/src/main/java/com/fundb/mining/FundbEconomics.kt"
+    require(economics_path.is_file(), "Centralized FundB Android economics configuration must exist")
+    economics = economics_path.read_text(encoding="utf-8")
+    for required in ('const val TESTNET_CHAIN_ID = 97', 'const val TESTNET_CHAIN_ID_HEX = "0x61"',
+                     'const val TESTNET_NETWORK_NAME = "BNB Smart Chain Testnet"',
+                     'const val TOKEN_SYMBOL = "tFUNDB"', 'const val TOKEN_DECIMALS = 18',
+                     'const val TOKEN_CONTRACT = "0x6903a593920f9aa15d0673048a4d4eb40c5ee827"',
+                     'const val MINING_SESSION_SECONDS = 86_400', 'const val BASE_SESSION_REWARD = 3.0',
+                     'const val REQUIRED_CONSECUTIVE_DAYS = 7', 'const val MINIMUM_WITHDRAWAL = 21.0',
+                     'const val MAXIMUM_WITHDRAWAL = 105.0', 'const val WITHDRAWAL_COOLDOWN_HOURS = 168',
+                     'const val PROPOSED_TOTAL_SUPPLY = 10_000_000_000L',
+                     'const val COMMUNITY_ALLOCATION_MIN_BPS = 3_500',
+                     'const val COMMUNITY_ALLOCATION_MAX_BPS = 4_000'):
+        require(required in economics, f"Centralized Android economics setting missing: {required}")
+    require("FundbEconomics.TESTNET_CHAIN_ID_HEX" in rpc
+            and "FundbEconomics.TOKEN_CONTRACT" in rpc
+            and "FundbEconomics.TOKEN_DECIMALS" in rpc,
+            "Read-only RPC must consume the centralized FundB testnet identity")
+    for required in ("https://bsc-testnet-dataseed.bnbchain.org", '"eth_chainId"',
                      '"eth_getBalance"', '"eth_getCode"', '"eth_call"', "0x313ce567",
                      "0x70a08231", "0x18160ddd", "FUNDB_DECIMALS = 18", "getFundbBalance(address: String)", "getFundbTotalSupply()",
                      "BigInteger(hex.substring(2), 16)", "BigDecimal.TEN.pow(decimals)",
@@ -165,8 +182,10 @@ def main() -> int:
     require(history_path.is_file() and history_tests_path.is_file(),
             "Bounded FUNDB transfer scanner and its instrumented tests must exist")
     history = history_path.read_text(encoding="utf-8")
-    for required in ("eth_getLogs", '"0x61"', '"0x6903a593920f9aa15d0673048a4d4eb40c5ee827"',
-                     "TRANSFER_TOPIC", "SCAN_BLOCKS = 2_000L", "REQUIRED_CONFIRMATIONS = 12L",
+    require("FundbEconomics.TESTNET_CHAIN_ID_HEX" in history
+            and "FundbEconomics.TOKEN_CONTRACT" in history,
+            "FUNDB token history must consume the centralized BSC Testnet identity")
+    for required in ("eth_getLogs", "TRANSFER_TOPIC", "SCAN_BLOCKS = 2_000L", "REQUIRED_CONFIRMATIONS = 12L",
                      "parseLogs", "eth_getCode", "0x313ce567"):
         require(required in history, f"FUNDB testnet activity safeguard missing: {required}")
     for forbidden in ("eth_sendRawTransaction", "eth_sendTransaction", "personal_sign",
