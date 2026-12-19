@@ -634,6 +634,24 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
   <div id="walletMiningStreakDays" class="grid" aria-label="Seven-day qualifying mining progress"></div>
   <button class="secondary full" id="walletMiningLedgerRefresh" type="button">Refresh mining rewards</button>
  </div>
+ <div class="card" id="fundbWithdrawalPreviewCard">
+  <div class="wallet-section-heading"><h2>Withdrawal eligibility & calculator</h2><span class="pill">BACKEND PREVIEW</span></div>
+  <p class="muted">This calculator reads your authenticated FundB ledger and withdrawal records. It cannot change balances or submit a payout.</p>
+  <div class="grid">
+   <div class="stat"><span class="eyebrow">CONFIRMED LEDGER BALANCE</span><strong id="fundbPreviewLedgerBalance">—</strong></div>
+   <div class="stat"><span class="eyebrow">AVAILABLE BALANCE</span><strong id="fundbPreviewAvailable">—</strong></div>
+   <div class="stat"><span class="eyebrow">PENDING WITHDRAWAL</span><strong id="fundbPreviewPending">—</strong></div>
+   <div class="stat"><span class="eyebrow">CONFIRMED DISTRIBUTED</span><strong id="fundbPreviewDistributed">—</strong></div>
+   <div class="stat"><span class="eyebrow">FAILED / CANCELLED</span><strong id="fundbPreviewFailed">—</strong></div>
+   <div class="stat"><span class="eyebrow">NEXT WITHDRAWAL WINDOW</span><strong id="fundbPreviewNextWindow">—</strong></div>
+  </div>
+  <label for="fundbWithdrawalAmountPreview">Amount to calculate · tFUNDB</label>
+  <input id="fundbWithdrawalAmountPreview" type="number" min="21" max="105" step="0.01" inputmode="decimal" placeholder="21.00">
+  <p class="muted" id="fundbWithdrawalCalculatorResult" role="status" aria-live="polite">Check your eligibility to load the authoritative backend values.</p>
+  <p class="muted" id="fundbWithdrawalPreviewStatus" role="status" aria-live="polite">No eligibility preview loaded.</p>
+  <button class="secondary full" id="fundbWithdrawalPreviewRefresh" type="button">Check withdrawal eligibility</button>
+  <button class="wallet-disabled-action full" type="button" disabled aria-disabled="true">Withdraw tFUNDB · disabled pending sponsored distributor verification</button>
+ </div>
  <div class="card" id="fundbExternalWalletCard">
   <div class="wallet-section-heading"><h2>Connected wallets</h2><span class="pill">BSC TESTNET ONLY</span></div>
   <p class="muted">Connect MetaMask, Trust Wallet or WalletConnect to link a public address to your signed-in FundB account. This does not import keys or enable sending. Confirm BNB Smart Chain Testnet (chain ID 97) in your wallet. FundB withdrawals are currently disabled; when enabled after verification, the dedicated FundB sponsor/relayer must pay BNB Smart Chain transaction gas. Users and the project owner must not be charged, and gas must never be deducted from mining rewards. Eligibility requires 7 consecutive qualifying days, a 21 tFUNDB minimum, a 105 tFUNDB weekly maximum and a 168-hour interval between confirmed withdrawals. Payouts stay paused until sponsor signing, BNB gas, FUNDB reserves and on-chain verification pass.</p>
