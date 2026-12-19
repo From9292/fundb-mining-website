@@ -2388,6 +2388,31 @@ import { Client, Account, Functions } from 'https://cdn.jsdelivr.net/npm/appwrit
   const status = $('walletMiningLedgerStatus');
   const days = $('walletMiningLedgerDays');
   const session = $('walletMiningLedgerSession');
+  const streakProgress = $('walletMiningStreakProgress');
+  const streakDays = $('walletMiningStreakDays');
+  if (streakDays && !streakDays.dataset.initialized) {
+    for (let day = 1; day <= 7; day++) {
+      const item = document.createElement('div');
+      item.className = 'stat';
+      item.dataset.streakDay = String(day);
+      item.setAttribute('aria-label', 'Day ' + day + ' pending backend verification');
+      item.innerHTML = '<span class="eyebrow">DAY ' + day + '</span><strong>—</strong>';
+      streakDays.appendChild(item);
+    }
+    streakDays.dataset.initialized = 'true';
+  }
+  const renderStreak = value => {
+    const count = Math.max(0, Math.min(7, Math.floor(value)));
+    if (streakProgress) streakProgress.textContent = count + ' / 7 qualifying mining days reported by the authenticated backend.';
+    if (streakDays) Array.from(streakDays.children).forEach((item, index) => {
+      const complete = index < count;
+      const label = complete ? 'Verified qualifying day ' + (index + 1) : 'Day ' + (index + 1) + ' not yet verified';
+      item.setAttribute('aria-label', label);
+      const valueNode = item.querySelector('strong');
+      if (valueNode) valueNode.textContent = complete ? 'Complete' : 'Pending';
+      item.style.borderColor = complete ? '#5e946f' : '#303943';
+    });
+  };
   const refresh = async () => {
     button.disabled = true;
     button.textContent = 'Verifying account…';
@@ -2413,6 +2438,7 @@ import { Client, Account, Functions } from 'https://cdn.jsdelivr.net/npm/appwrit
       }
       balance.textContent = amount.toFixed(2) + ' tFUNDB';
       days.textContent = String(Math.floor(streak));
+      renderStreak(streak);
       if (data.session && data.session.claimable) session.textContent = 'Claim ready';
       else if (data.session) session.textContent = 'Active';
       else session.textContent = 'Not active';
@@ -2422,6 +2448,14 @@ import { Client, Account, Functions } from 'https://cdn.jsdelivr.net/npm/appwrit
     } catch (error) {
       balance.textContent = 'Unavailable';
       days.textContent = '—';
+      renderStreak(0);
+      if (streakProgress) streakProgress.textContent = 'Unable to verify your seven-day progress. Sign in and retry.';
+      if (streakDays) Array.from(streakDays.children).forEach((item,index) => {
+        item.setAttribute('aria-label', 'Day ' + (index + 1) + ' not verified');
+        const valueNode = item.querySelector('strong');
+        if (valueNode) valueNode.textContent = '—';
+        item.style.borderColor = '#303943';
+      });
       session.textContent = '—';
       status.textContent = error && error.message === 'User (role: guests) missing scope (account)'
         ? 'Sign in to FundB to view your mining rewards.'
