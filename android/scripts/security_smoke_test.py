@@ -278,6 +278,11 @@ def main() -> int:
         require(required in sync_source, f"Native Appwrite wallet sync safeguard missing: {required}")
     require("X-Appwrite-JWT" in sync_source and "jwt: String? = null" in sync_source,
             "Native wallet sync must support a short-lived Appwrite user JWT")
+    require("verifiedPrefs = requestPrefs(context, null, jwt)" in sync_source and
+            'verifiedAddress.equals(address.lowercase(), ignoreCase = true)' in sync_source,
+            "Native wallet linking must read back and verify the persisted Appwrite public address")
+    require('value?.optInt("chainId", -1) != 97' in sync_source,
+            "Native wallet sync must reject saved addresses not explicitly linked to BNB Smart Chain Testnet")
     require("account.createJWT()" in connectors and "window.__fundbWalletLinkJwt" in connectors,
             "PWA must mint a short-lived JWT only for the native wallet handoff")
     require("AppwriteWalletJwtHandoff.store(jwt)" in source and "AppwriteWalletJwtHandoff.consume()" in wallet
