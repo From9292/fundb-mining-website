@@ -14,9 +14,9 @@ import java.net.URL
  */
 internal object BscTestnetReadOnlyRpc {
     private const val RPC_URL = "https://bsc-testnet-dataseed.bnbchain.org"
-    private const val EXPECTED_CHAIN_ID = "0x61"
-    private const val FUNDB_CONTRACT = "0x6903a593920f9aa15d0673048a4d4eb40c5ee827"
-    private const val FUNDB_DECIMALS = 18
+    private const val EXPECTED_CHAIN_ID = FundbEconomics.TESTNET_CHAIN_ID_HEX
+    private const val FUNDB_CONTRACT = FundbEconomics.TOKEN_CONTRACT
+    private const val FUNDB_DECIMALS = FundbEconomics.TOKEN_DECIMALS
     private const val TIMEOUT_MS = 8_000
 
     fun getTbnbBalance(address: String): String {
