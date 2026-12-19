@@ -248,7 +248,7 @@ removeButton?.addEventListener('click', async () => {
 // through the already-registered custom-scheme navigation without a JS bridge.
 window.__fundbPrepareNativeWalletOpen = async () => {
   const userAgent = navigator.userAgent || '';
-  const inFundBAndroidWebView = userAgent.includes('FundBAndroidApp') || /;\\s*wv\\)/i.test(userAgent);
+  const inFundBAndroidWebView = userAgent.includes('FundBAndroidApp') || /;\s*wv\)/i.test(userAgent);
   if (!inFundBAndroidWebView) {
     status('Open this page inside your installed FundB Android app to enter the native wallet. The browser wallet remains view-only; no recovery phrase or private key is requested.');
     return;
