@@ -3,6 +3,9 @@ import { Client, Account } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+e
 const APPWRITE_ENDPOINT = 'https://nyc.cloud.appwrite.io/v1';
 const APPWRITE_PROJECT_ID = '6aedc1580001af2161b0';
 const BSC_TESTNET_CHAIN_ID = '0x61';
+const BSC_TESTNET_RPC = 'https://data-seed-prebsc-1-s1.bnbchain.org:8545/';
+const FUNDB_TESTNET_CONTRACT = '0x6903A593920F9aA15D0673048A4D4eb40c5eE827';
+const TOKEN_BALANCE_OF = '0x70a08231';
 const BSC_TESTNET_CHAIN = {
   chainId: BSC_TESTNET_CHAIN_ID,
   chainName: 'BNB Smart Chain Testnet',
@@ -21,6 +24,74 @@ const busyButtons = ['fundbConnectMetaMask', 'fundbConnectTrustWallet', 'fundbCo
 let walletConnectProvider = null;
 let activeInjectedProvider = null;
 let activeConnector = null;
+
+function formatToken(raw, decimals = 18) {
+  const value = BigInt(raw);
+  const base = 10n ** BigInt(decimals);
+  const whole = value / base;
+  const fraction = (value % base).toString().padStart(decimals, '0').slice(0, 6);
+  return whole.toString() + '.' + fraction + ' tFUNDB';
+}
+
+function formatNative(raw) {
+  const value = BigInt(raw);
+  const base = 10n ** 18n;
+  const whole = value / base;
+  const fraction = (value % base).toString().padStart(18, '0').slice(0, 6);
+  return whole.toString() + '.' + fraction + ' tBNB';
+}
+
+async function rpc(method, params) {
+  const response = await fetch(BSC_TESTNET_RPC, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params })
+  });
+  if (!response.ok) throw new Error('The public BNB testnet RPC is temporarily unavailable.');
+  const payload = await response.json();
+  if (payload.error || typeof payload.result !== 'string') {
+    throw new Error(payload.error?.message || 'The public BNB testnet RPC returned an invalid response.');
+  }
+  return payload.result;
+}
+
+async function refreshPublicBalances(address) {
+  const nativeEl = byId('fundbWebTbnbBalance');
+  const tokenEl = byId('fundbWebFundbBalance');
+  const syncEl = byId('fundbWebBalanceSync');
+  const refreshButton = byId('fundbRefreshPublicBalances');
+  if (!nativeEl || !tokenEl || !syncEl) return;
+  if (!address || !/^0x[0-9a-f]{40}$/i.test(address)) {
+    nativeEl.textContent = 'Connect a public wallet to read balance';
+    tokenEl.textContent = 'Connect a public wallet to read balance';
+    syncEl.textContent = 'No public wallet address is linked.';
+    return;
+  }
+  if (refreshButton) { refreshButton.disabled = true; refreshButton.textContent = 'Reading BSC Testnet…'; }
+  nativeEl.textContent = 'Checking…';
+  tokenEl.textContent = 'Checking…';
+  syncEl.textContent = 'Reading public blockchain data only. No signing or account changes are requested.';
+  try {
+    const paddedAddress = address.toLowerCase().replace(/^0x/, '').padStart(64, '0');
+    const [nativeRaw, tokenRaw, chainId] = await Promise.all([
+      rpc('eth_getBalance', [address, 'latest']),
+      rpc('eth_call', [{ to: FUNDB_TESTNET_CONTRACT, data: TOKEN_BALANCE_OF + paddedAddress }, 'latest']),
+      rpc('eth_chainId', [])
+    ]);
+    if (String(chainId).toLowerCase() !== BSC_TESTNET_CHAIN_ID) {
+      throw new Error('The public RPC is not reporting BNB Smart Chain Testnet (chain ID 97).');
+    }
+    nativeEl.textContent = formatNative(nativeRaw);
+    tokenEl.textContent = formatToken(tokenRaw, 18);
+    syncEl.textContent = 'Public balances verified on BNB Smart Chain Testnet at ' + new Date().toLocaleString() + '. No private key or recovery phrase was accessed.';
+  } catch (error) {
+    nativeEl.textContent = 'Unavailable';
+    tokenEl.textContent = 'Unavailable';
+    syncEl.textContent = error?.message || 'Could not read public testnet balances. Retry later.';
+  } finally {
+    if (refreshButton) { refreshButton.disabled = false; refreshButton.textContent = 'Refresh public balances'; }
+  }
+}
 
 function status(message, isError = false) {
   if (!statusEl) return;
@@ -90,6 +161,7 @@ async function savePublicLink(address, connector) {
     throw new Error('FundB could not verify the saved wallet link. Reconnect and retry; no wallet secrets were shared.');
   }
   paintLinked(verifiedLink, verifiedUser.prefs?.fundbNativeWallet);
+  await refreshPublicBalances(verifiedLink.address);
   return verifiedLink;
 }
 
@@ -192,6 +264,7 @@ async function loadLinkedWallet() {
     const link = user.prefs?.fundbExternalWallet;
     const nativeLink = user.prefs?.fundbNativeWallet;
     paintLinked(link, nativeLink);
+    await refreshPublicBalances(link?.address || nativeLink?.address || null);
     if (link?.address || nativeLink?.address) status('Public wallet addresses linked to this FundB account are shown below.');
     else status('Sign in and connect an external wallet or open your Android wallet to link a public address.');
   } catch {
@@ -232,6 +305,16 @@ function bind(id, action) {
     finally { setBusy(false); }
   });
 }
+
+byId('fundbRefreshPublicBalances')?.addEventListener('click', async () => {
+  try {
+    const user = await account.get();
+    const address = user.prefs?.fundbExternalWallet?.address || user.prefs?.fundbNativeWallet?.address || null;
+    await refreshPublicBalances(address);
+  } catch {
+    status('Sign in to FundB and link a public wallet before refreshing balances.', true);
+  }
+});
 
 bind('fundbConnectMetaMask', () => connectInjected('metamask'));
 bind('fundbConnectTrustWallet', () => connectInjected('trust'));
