@@ -31,8 +31,8 @@ internal data class FundbTransferPage(
  */
 internal object FundbTokenHistoryRpc {
     private const val RPC_URL = "https://bsc-testnet-dataseed.bnbchain.org"
-    private const val EXPECTED_CHAIN_ID = "0x61"
-    private const val FUNDB_CONTRACT = "0x6903a593920f9aa15d0673048a4d4eb40c5ee827"
+    private const val EXPECTED_CHAIN_ID = FundbEconomics.TESTNET_CHAIN_ID_HEX
+    private const val FUNDB_CONTRACT = FundbEconomics.TOKEN_CONTRACT
     private const val TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
     private const val SCAN_BLOCKS = 2_000L
     private const val REQUIRED_CONFIRMATIONS = 12L
@@ -64,7 +64,7 @@ internal object FundbTokenHistoryRpc {
         require(decimalsResult.matches(Regex("^0x[0-9a-fA-F]{64}$"))) {
             "FUNDB contract returned invalid decimals data"
         }
-        check(BigInteger(decimalsResult.substring(2), 16) == BigInteger.valueOf(18L)) {
+        check(BigInteger(decimalsResult.substring(2), 16) == BigInteger.valueOf(FundbEconomics.TOKEN_DECIMALS.toLong())) {
             "FUNDB contract decimals do not match the verified 18-decimal token"
         }
 
@@ -222,7 +222,7 @@ internal object FundbTokenHistoryRpc {
     private object BigscAmount {
         fun format(raw: BigInteger): String {
             require(raw.signum() >= 0) { "Transfer amount cannot be negative" }
-            val whole = raw.divide(BigInteger.TEN.pow(18))
+            val whole = raw.divide(BigInteger.TEN.pow(FundbEconomics.TOKEN_DECIMALS))
             val fraction = raw.remainder(BigInteger.TEN.pow(18)).toString().padStart(18, '0').take(6)
             return "$whole.$fraction"
         }
