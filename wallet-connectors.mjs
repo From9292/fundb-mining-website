@@ -6,6 +6,9 @@ const BSC_TESTNET_CHAIN_ID = '0x61';
 const BSC_TESTNET_RPC = 'https://data-seed-prebsc-1-s1.bnbchain.org:8545/';
 const FUNDB_TESTNET_CONTRACT = '0x6903A593920F9aA15D0673048A4D4eb40c5eE827';
 const TOKEN_BALANCE_OF = '0x70a08231';
+const TRANSFER_EVENT_TOPIC = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
+const REQUIRED_HISTORY_CONFIRMATIONS = 12n;
+const HISTORY_SCAN_BLOCKS = 2000n;
 const BSC_TESTNET_CHAIN = {
   chainId: BSC_TESTNET_CHAIN_ID,
   chainName: 'BNB Smart Chain Testnet',
@@ -53,6 +56,88 @@ async function rpc(method, params) {
     throw new Error(payload.error?.message || 'The public BNB testnet RPC returned an invalid response.');
   }
   return payload.result;
+}
+
+async function refreshPublicHistory(address) {
+  const statusNode = byId('fundbWebHistoryStatus');
+  const listNode = byId('fundbWebHistoryList');
+  const refreshButton = byId('fundbRefreshPublicHistory');
+  if (!statusNode || !listNode) return;
+  listNode.replaceChildren();
+  if (!address || !/^0x[0-9a-f]{40}$/i.test(address)) {
+    statusNode.textContent = 'Connect a public wallet to read confirmed token activity.';
+    return;
+  }
+  if (refreshButton) { refreshButton.disabled = true; refreshButton.textContent = 'Reading confirmed activity…'; }
+  statusNode.textContent = 'Scanning a bounded recent block window. No signing or account changes are requested.';
+  try {
+    const latestHex = await rpc('eth_blockNumber', []);
+    if (!/^0x[0-9a-f]+$/i.test(latestHex)) throw new Error('The BNB testnet RPC returned an invalid block height.');
+    const latest = BigInt(latestHex);
+    if (latest < REQUIRED_HISTORY_CONFIRMATIONS) {
+      statusNode.textContent = 'No sufficiently confirmed block window is available yet.';
+      return;
+    }
+    const toBlock = latest - REQUIRED_HISTORY_CONFIRMATIONS;
+    const fromBlock = toBlock >= HISTORY_SCAN_BLOCKS - 1n ? toBlock - (HISTORY_SCAN_BLOCKS - 1n) : 0n;
+    const addressTopic = '0x' + address.slice(2).toLowerCase().padStart(64, '0');
+    const range = { address: FUNDB_TESTNET_CONTRACT, fromBlock: '0x' + fromBlock.toString(16), toBlock: '0x' + toBlock.toString(16) };
+    const [incoming, outgoing] = await Promise.all([
+      rpc('eth_getLogs', [{ ...range, topics: [TRANSFER_EVENT_TOPIC, null, addressTopic] }]),
+      rpc('eth_getLogs', [{ ...range, topics: [TRANSFER_EVENT_TOPIC, addressTopic] }])
+    ]);
+    if (!Array.isArray(incoming) || !Array.isArray(outgoing)) throw new Error('The BNB testnet RPC returned invalid transfer history.');
+    const unique = new Map();
+    for (const log of [...incoming, ...outgoing]) {
+      if (!log || !/^0x[0-9a-f]{64}$/i.test(log.transactionHash || '') ||
+          !/^0x[0-9a-f]+$/i.test(log.blockNumber || '') ||
+          !/^0x[0-9a-f]+$/i.test(log.data || '') ||
+          !Array.isArray(log.topics) || log.topics.length < 3) continue;
+      const from = '0x' + String(log.topics[1]).slice(-40).toLowerCase();
+      const to = '0x' + String(log.topics[2]).slice(-40).toLowerCase();
+      const incomingTransfer = to === address.toLowerCase();
+      const outgoingTransfer = from === address.toLowerCase();
+      if (!incomingTransfer && !outgoingTransfer) continue;
+      const confirmations = latest - BigInt(log.blockNumber) + 1n;
+      if (confirmations < REQUIRED_HISTORY_CONFIRMATIONS) continue;
+      const key = log.transactionHash.toLowerCase() + ':' + String(log.logIndex || '0x0').toLowerCase();
+      unique.set(key, {
+        hash: log.transactionHash,
+        amount: formatToken(log.data, 18),
+        direction: incomingTransfer && outgoingTransfer ? 'Self transfer' : incomingTransfer ? 'Received' : 'Sent',
+        block: BigInt(log.blockNumber)
+      });
+    }
+    const rows = Array.from(unique.values()).sort((left, right) => left.block > right.block ? -1 : left.block < right.block ? 1 : 0).slice(0, 10);
+    if (!rows.length) {
+      statusNode.textContent = 'No confirmed tFUNDB transfers were found in the scanned recent block window.';
+    } else {
+      for (const row of rows) {
+        const item = document.createElement('div');
+        item.className = 'wallet-asset-row';
+        const copy = document.createElement('div');
+        copy.className = 'wallet-asset-copy';
+        const title = document.createElement('b');
+        title.textContent = row.direction + ' · ' + row.amount;
+        const details = document.createElement('small');
+        details.textContent = 'Block ' + row.block.toString() + ' · 12+ confirmations';
+        const link = document.createElement('a');
+        link.href = 'https://testnet.bscscan.com/tx/' + row.hash;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = row.hash.slice(0, 10) + '…' + row.hash.slice(-8);
+        copy.append(title, details, link);
+        item.append(copy);
+        listNode.appendChild(item);
+      }
+      statusNode.textContent = 'Showing ' + rows.length + ' confirmed tFUNDB transfers from blocks ' +
+        fromBlock.toString() + '–' + toBlock.toString() + '. This bounded scan is not a complete lifetime history.';
+    }
+  } catch (error) {
+    statusNode.textContent = error?.message || 'Could not read confirmed tFUNDB activity. Retry later.';
+  } finally {
+    if (refreshButton) { refreshButton.disabled = false; refreshButton.textContent = 'Refresh on-chain activity'; }
+  }
 }
 
 async function refreshPublicBalances(address) {
@@ -161,7 +246,7 @@ async function savePublicLink(address, connector) {
     throw new Error('FundB could not verify the saved wallet link. Reconnect and retry; no wallet secrets were shared.');
   }
   paintLinked(verifiedLink, verifiedUser.prefs?.fundbNativeWallet);
-  await refreshPublicBalances(verifiedLink.address);
+  await Promise.all([refreshPublicBalances(verifiedLink.address), refreshPublicHistory(verifiedLink.address)]);
   return verifiedLink;
 }
 
@@ -264,7 +349,8 @@ async function loadLinkedWallet() {
     const link = user.prefs?.fundbExternalWallet;
     const nativeLink = user.prefs?.fundbNativeWallet;
     paintLinked(link, nativeLink);
-    await refreshPublicBalances(link?.address || nativeLink?.address || null);
+    const linkedAddress = link?.address || nativeLink?.address || null;
+    await Promise.all([refreshPublicBalances(linkedAddress), refreshPublicHistory(linkedAddress)]);
     if (link?.address || nativeLink?.address) status('Public wallet addresses linked to this FundB account are shown below.');
     else status('Sign in and connect an external wallet or open your Android wallet to link a public address.');
   } catch {
@@ -305,6 +391,16 @@ function bind(id, action) {
     finally { setBusy(false); }
   });
 }
+
+byId('fundbRefreshPublicHistory')?.addEventListener('click', async () => {
+  try {
+    const user = await account.get();
+    const address = user.prefs?.fundbExternalWallet?.address || user.prefs?.fundbNativeWallet?.address || null;
+    await refreshPublicHistory(address);
+  } catch {
+    status('Sign in to FundB and link a public wallet before refreshing activity.', true);
+  }
+});
 
 byId('fundbRefreshPublicBalances')?.addEventListener('click', async () => {
   try {
