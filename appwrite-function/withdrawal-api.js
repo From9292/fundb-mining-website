@@ -4,7 +4,7 @@ const crypto = require('node:crypto');
 const rules = require('./withdrawal-rules');
 
 const UNIT_2DP = 10n ** 16n;
-const DAY_MS = 86400000;
+const COOLDOWN_MS = rules.WITHDRAWAL_COOLDOWN_HOURS * 60 * 60 * 1000;
 
 function fail(code, message, statusCode = 400) {
   const error = new Error(message);
@@ -146,17 +146,17 @@ async function handleWithdrawalAction({ action, userId, body, request, databaseI
     const confirmedLedgerRaw = BigInt(balanceRaw) + pendingRaw;
     const confirmedRaw = sumRows(confirmedRows);
     const failedRaw = sumRows(failedRows);
-    const days = Math.max(0, Math.min(7, Math.floor(Number(ledger.consecutiveDays || 0))));
+    const days = Math.max(0, Math.min(rules.REQUIRED_CONSECUTIVE_MINING_DAYS, Math.floor(Number(ledger.consecutiveDays || 0))));
     const nowMs = new Date(now).getTime();
     const previousMs = ledger.lastWeeklyWithdrawalAt ? new Date(ledger.lastWeeklyWithdrawalAt).getTime() : null;
-    const cooldownMs = 7 * DAY_MS;
+    const cooldownMs = COOLDOWN_MS;
     const nextWithdrawalAt = previousMs === null || !Number.isFinite(previousMs)
       ? null : new Date(previousMs + cooldownMs).toISOString();
     const cooldownActive = previousMs !== null &&
       (!Number.isFinite(previousMs) || previousMs > nowMs || nowMs - previousMs < cooldownMs);
     const available = BigInt(balanceRaw);
     const policyReasons = [];
-    if (days < 7) policyReasons.push('SEVEN_DAY_MINING_STREAK_REQUIRED');
+    if (days < rules.REQUIRED_CONSECUTIVE_MINING_DAYS) policyReasons.push('SEVEN_DAY_MINING_STREAK_REQUIRED');
     if (available < rules.MIN_WITHDRAWAL) policyReasons.push('WITHDRAWAL_BELOW_MINIMUM');
     if (cooldownActive) policyReasons.push('WEEKLY_WITHDRAWAL_COOLDOWN');
     if (pendingRows.length) policyReasons.push('WITHDRAWAL_ALREADY_PENDING');
