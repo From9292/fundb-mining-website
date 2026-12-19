@@ -216,6 +216,7 @@ class WalletActivity : Activity() {
             val refreshFundb = makeButton("Refresh FUNDB token balance") {}
             refreshFundb.setOnClickListener {
                 refreshFundbBalance(savedAddress, fundbValue, fundbStatus, refreshFundb)
+                refreshFundbSupply(supplyValue, supplyStatus)
             }
             fundbCard.addView(refreshFundb, buttonParams())
             addCard(content, fundbCard, 14)
@@ -861,7 +862,7 @@ class WalletActivity : Activity() {
             mainHandler.post {
                 if (isFinishing || isDestroyed) return@post
                 outcome.onSuccess { amount ->
-                    balanceView.text = "$amount FUNDB"
+                    balanceView.text = "$amount tFUNDB"
                     statusView.text = "Contract verified on BNB Smart Chain Testnet (chain ID 97), 18 decimals. Testnet tokens have no cash value."
                 }.onFailure {
                     balanceView.text = "Unavailable"
