@@ -145,7 +145,7 @@ def main() -> int:
     for required in ("eth_getBlockByNumber", "eth_getTransactionReceipt", '"0x61"',
                      "PAGE_BLOCKS = 32L", "REQUIRED_CONFIRMATIONS = 12L",
                      "MAX_MATCHING_TRANSACTIONS", "effectiveGasPrice", "parseTransactions",
-                     "status = if (success) "CONFIRMED" else "FAILED""):
+                     'status = if (success) "CONFIRMED" else "FAILED"'):
         require(required in native_history, f"Native tBNB history safeguard missing: {required}")
     for forbidden in ("eth_sendRawTransaction", "eth_sendTransaction", "personal_sign",
                       "PrivateKey", "Mnemonic", "Appwrite", "signTransaction"):
@@ -338,7 +338,7 @@ def main() -> int:
     require(sync_path.is_file(), "Native Appwrite public-wallet synchronization must exist")
     sync_source = sync_path.read_text(encoding="utf-8")
     for required in ("CookieManager.getInstance().getCookie", "a_session_$PROJECT_ID",
-                     "/account/prefs", "X-Appwrite-Project", "requestMethod = if (update == null) \"GET\" else \"PATCH\"",
+                     "/account/prefs", "X-Appwrite-Project", 'requestMethod = if (update == null) "GET" else "PATCH"',
                      "fundbNativeWallet", "fundbExternalWallet", "BNB Smart Chain Testnet",
                      "MAX_RESPONSE_BYTES = 64 * 1024"):
         require(required in sync_source, f"Native Appwrite wallet sync safeguard missing: {required}")
@@ -365,7 +365,7 @@ def main() -> int:
     for required in ('id="fundbConnectMetaMask"', 'id="fundbConnectTrustWallet"',
                      'id="fundbConnectWalletConnect"', 'id="fundbWalletConnectProjectId"',
                      'id="fundbExternalWalletStatus"', 'id="fundbDisconnectExternalWallet"',
-                     'wallet-connectors.mjs'):
+                     "wallet-connectors.mjs"):
         require(required in website, f"Wallet connector UI integration missing: {required}")
 
     print("FundB Android static safety checks: PASS")
