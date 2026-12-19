@@ -68,7 +68,8 @@ internal object TbnbTransactionHistoryRpc {
                 val tx = txs.optJSONObject(index) ?: continue
                 val fromAddress = tx.optString("from")
                 val toAddress = tx.optString("to")
-                if (fromAddress.equals(address, true) || toAddress.equals(address, true)) {
+                if (isAddress(fromAddress) && isAddress(toAddress) &&
+                    (fromAddress.equals(address, true) || toAddress.equals(address, true))) {
                     candidates.put(tx)
                     if (candidates.length() > MAX_MATCHING_TRANSACTIONS) {
                         throw IllegalStateException("This block page contains unusually many wallet transactions. Narrower history paging is required; no partial history was displayed.")
