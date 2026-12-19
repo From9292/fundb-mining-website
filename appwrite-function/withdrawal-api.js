@@ -116,6 +116,7 @@ async function handleWithdrawalAction({ action, userId, body, request, databaseI
   const auditPath = rowsPath(databaseId, tableIds.audit);
 
   if (action === 'withdrawalPreview') {
+    await requireSchema(request, headers, databaseId, tableIds.ledger, tableIds.withdrawals);
     // Read-only account-scoped preview for the wallet calculator. The ledger
     // remains authoritative; pending reservations are reported separately and
     // are not subtracted a second time from the already-reserved ledger balance.
@@ -130,7 +131,7 @@ async function handleWithdrawalAction({ action, userId, body, request, databaseI
     const balanceRaw = toLedgerRaw(ledger.testnetBalance);
     const statusOf = row => String(row.status || '').toUpperCase();
     const sumRows = rows => rows.reduce((total, row) => {
-      const raw = String(row.amountRaw || '0');
+      const raw = String(row.amountRaw || '');
       if (!/^\\d+$/.test(raw)) fail('WITHDRAWAL_HISTORY_INVALID', 'Withdrawal history could not be safely reconciled.', 503);
       return total + BigInt(raw);
     }, 0n);
@@ -145,7 +146,8 @@ async function handleWithdrawalAction({ action, userId, body, request, databaseI
     const nowMs = new Date(now).getTime();
     const previousMs = ledger.lastWeeklyWithdrawalAt ? new Date(ledger.lastWeeklyWithdrawalAt).getTime() : null;
     const cooldownMs = 7 * DAY_MS;
-    const nextWithdrawalAt = previousMs === null ? null : new Date(previousMs + cooldownMs).toISOString();
+    const nextWithdrawalAt = previousMs === null || !Number.isFinite(previousMs)
+      ? null : new Date(previousMs + cooldownMs).toISOString();
     const cooldownActive = previousMs !== null &&
       (!Number.isFinite(previousMs) || previousMs > nowMs || nowMs - previousMs < cooldownMs);
     const available = BigInt(balanceRaw);
