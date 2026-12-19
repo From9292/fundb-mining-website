@@ -297,6 +297,9 @@ def main() -> int:
                      "fundbWithdrawalPreviewCard",
                      "fundbWebHistoryCard",
                      "fundbWebHistoryList",
+                     "fundbWebNativeHistoryCard",
+                     "fundbWebNativeHistoryStatus",
+                     "fundbWebNativeHistoryList",
                      "fundbWebTotalSupply",
                      "VERIFIED TESTNET CONTRACT TOTAL SUPPLY",
                      "walletMiningStreakDays"):
@@ -310,7 +313,9 @@ def main() -> int:
     require(connector_path.is_file(), "External wallet connector module must exist")
     connectors = connector_path.read_text(encoding="utf-8")
     for required in ("eth_requestAccounts", "wallet_switchEthereumChain", "wallet_addEthereumChain",
-                     "eth_getBalance", "eth_call", "eth_getLogs", "REQUIRED_HISTORY_CONFIRMATIONS",
+                     "eth_getBalance", "eth_call", "eth_getLogs", "eth_getBlockByNumber",
+                     "eth_getTransactionReceipt", "refreshNativeHistory", "loadOlderNativeHistory",
+                     "fundbRefreshNativeHistory", "REQUIRED_HISTORY_CONFIRMATIONS",
                      "fundbRefreshPublicHistory", "refreshContractSupply", "0x18160ddd", "FUNDB_TESTNET_CONTRACT",
                      "BSC_TESTNET_CHAIN_ID = '0x61'", "fundbExternalWallet", "account.updatePrefs",
                      "isMetaMask", "isTrust", "WalletConnect", "showQrModal: true",
