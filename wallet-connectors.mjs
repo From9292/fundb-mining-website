@@ -27,6 +27,9 @@ const busyButtons = ['fundbConnectMetaMask', 'fundbConnectTrustWallet', 'fundbCo
 let walletConnectProvider = null;
 let activeInjectedProvider = null;
 let activeConnector = null;
+let nativeHistoryAddress = null;
+let nativeHistoryCursor = null;
+let nativeHistoryRows = new Map();
 
 function formatToken(raw, decimals = 18) {
   const value = BigInt(raw);
@@ -52,7 +55,8 @@ async function rpc(method, params) {
   });
   if (!response.ok) throw new Error('The public BNB testnet RPC is temporarily unavailable.');
   const payload = await response.json();
-  if (payload.error || (typeof payload.result !== 'string' && !Array.isArray(payload.result))) {
+  if (payload.error || payload.result === undefined || payload.result === null ||
+      (typeof payload.result !== 'string' && typeof payload.result !== 'object')) {
     throw new Error(payload.error?.message || 'The public BNB testnet RPC returned an invalid response.');
   }
   return payload.result;
@@ -172,6 +176,138 @@ async function refreshContractSupply() {
   }
 }
 
+async function refreshNativeHistory(address) {
+  nativeHistoryAddress = address && /^0x[0-9a-f]{40}$/i.test(address) ? address : null;
+  nativeHistoryCursor = null;
+  nativeHistoryRows = new Map();
+  const statusNode = byId('fundbWebNativeHistoryStatus');
+  const listNode = byId('fundbWebNativeHistoryList');
+  const olderButton = byId('fundbLoadOlderNativeHistory');
+  if (listNode) listNode.replaceChildren();
+  if (olderButton) olderButton.disabled = true;
+  if (!nativeHistoryAddress) {
+    if (statusNode) statusNode.textContent = 'Connect a public wallet to read native tBNB activity.';
+    return;
+  }
+  await loadNativeHistoryPage(nativeHistoryAddress, null, false);
+}
+
+async function loadOlderNativeHistory() {
+  if (!nativeHistoryAddress || nativeHistoryCursor === null) return;
+  await loadNativeHistoryPage(nativeHistoryAddress, nativeHistoryCursor, true);
+}
+
+async function loadNativeHistoryPage(address, requestedEndBlock, append) {
+  const statusNode = byId('fundbWebNativeHistoryStatus');
+  const listNode = byId('fundbWebNativeHistoryList');
+  const refreshButton = byId('fundbRefreshNativeHistory');
+  const olderButton = byId('fundbLoadOlderNativeHistory');
+  if (!statusNode || !listNode) return;
+  if (!append) nativeHistoryRows = new Map();
+  if (refreshButton) { refreshButton.disabled = true; refreshButton.textContent = 'Scanning native activity…'; }
+  if (olderButton) olderButton.disabled = true;
+  statusNode.textContent = append ? 'Loading older confirmed native tBNB transactions…' : 'Checking BSC Testnet and scanning confirmed native tBNB transactions…';
+  try {
+    const [chainId, latestHex] = await Promise.all([rpc('eth_chainId', []), rpc('eth_blockNumber', [])]);
+    if (String(chainId).toLowerCase() !== BSC_TESTNET_CHAIN_ID) {
+      throw new Error('The RPC is not BNB Smart Chain Testnet (chain ID 97).');
+    }
+    if (typeof latestHex !== 'string' || !/^0x[0-9a-f]+$/i.test(latestHex)) {
+      throw new Error('The BNB testnet RPC returned an invalid block height.');
+    }
+    const latest = BigInt(latestHex);
+    const latestConfirmed = latest - 12n;
+    if (latestConfirmed < 0n) {
+      statusNode.textContent = 'No sufficiently confirmed BSC Testnet block range is available yet.';
+      return;
+    }
+    const toBlock = requestedEndBlock === null ? latestConfirmed : (BigInt(requestedEndBlock) < latestConfirmed ? BigInt(requestedEndBlock) : latestConfirmed);
+    if (toBlock < 0n) {
+      statusNode.textContent = 'No older confirmed BSC Testnet block range is available.';
+      return;
+    }
+    const fromBlock = toBlock >= 31n ? toBlock - 31n : 0n;
+    const candidates = [];
+    for (let number = toBlock; number >= fromBlock; number--) {
+      const block = await rpc('eth_getBlockByNumber', ['0x' + number.toString(16), true]);
+      if (!block || !Array.isArray(block.transactions) || typeof block.timestamp !== 'string' ||
+          !/^0x[0-9a-f]+$/i.test(block.timestamp)) {
+        throw new Error('A BSC Testnet block did not return verifiable transaction data.');
+      }
+      for (const tx of block.transactions) {
+        if (!tx || typeof tx.hash !== 'string' || !/^0x[0-9a-f]{64}$/i.test(tx.hash) ||
+            typeof tx.from !== 'string' || !/^0x[0-9a-f]{40}$/i.test(tx.from) ||
+            typeof tx.to !== 'string' || !/^0x[0-9a-f]{40}$/i.test(tx.to) ||
+            typeof tx.value !== 'string' || !/^0x[0-9a-f]+$/i.test(tx.value) ||
+            typeof tx.gasPrice !== 'string' || !/^0x[0-9a-f]+$/i.test(tx.gasPrice)) continue;
+        if (tx.from.toLowerCase() === address.toLowerCase() || tx.to.toLowerCase() === address.toLowerCase()) {
+          candidates.push({ tx, timestamp: BigInt(block.timestamp), block: number });
+          if (candidates.length > 80) throw new Error('This native transaction page is unusually dense. No partial history was displayed; retry with a narrower page.');
+        }
+      }
+      if (number === 0n) break;
+    }
+    for (const candidate of candidates) {
+      const receipt = await rpc('eth_getTransactionReceipt', [candidate.tx.hash]);
+      if (!receipt || !['0x1', '0x0'].includes(String(receipt.status).toLowerCase()) ||
+          typeof receipt.gasUsed !== 'string' || !/^0x[0-9a-f]+$/i.test(receipt.gasUsed)) {
+        throw new Error('A matching native transaction receipt could not be verified. No status was assumed.');
+      }
+      const gasPrice = typeof receipt.effectiveGasPrice === 'string' && /^0x[0-9a-f]+$/i.test(receipt.effectiveGasPrice)
+        ? receipt.effectiveGasPrice : candidate.tx.gasPrice;
+      const success = String(receipt.status).toLowerCase() === '0x1';
+      const from = candidate.tx.from.toLowerCase();
+      const to = candidate.tx.to.toLowerCase();
+      const incoming = to === address.toLowerCase();
+      const outgoing = from === address.toLowerCase();
+      const row = {
+        hash: candidate.tx.hash,
+        block: candidate.block,
+        timestamp: candidate.timestamp,
+        direction: incoming && outgoing ? 'Self transfer' : incoming ? 'Received' : 'Sent',
+        status: success ? 'CONFIRMED' : 'FAILED',
+        amount: success ? formatNative(candidate.tx.value) : '0.000000 tBNB',
+        fee: formatNative((BigInt(receipt.gasUsed) * BigInt(gasPrice)).toString()),
+        from,
+        to
+      };
+      nativeHistoryRows.set(row.hash.toLowerCase(), row);
+    }
+    nativeHistoryCursor = fromBlock > 0n ? fromBlock - 1n : null;
+    const rows = Array.from(nativeHistoryRows.values()).sort((a, b) => a.block > b.block ? -1 : a.block < b.block ? 1 : 0);
+    listNode.replaceChildren();
+    for (const row of rows) {
+      const item = document.createElement('div');
+      item.className = 'wallet-asset-row';
+      const copy = document.createElement('div');
+      copy.className = 'wallet-asset-copy';
+      const title = document.createElement('b');
+      title.textContent = row.status + ' · ' + row.direction + ' · ' + row.amount;
+      const details = document.createElement('small');
+      details.textContent = 'Block ' + row.block.toString() + ' · ' + new Date(Number(row.timestamp) * 1000).toLocaleString() + ' · Network fee ' + row.fee;
+      const addresses = document.createElement('small');
+      addresses.textContent = 'From ' + row.from.slice(0, 10) + '…' + row.from.slice(-6) + ' to ' + row.to.slice(0, 10) + '…' + row.to.slice(-6);
+      const link = document.createElement('a');
+      link.href = 'https://testnet.bscscan.com/tx/' + row.hash;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = row.hash.slice(0, 10) + '…' + row.hash.slice(-8);
+      copy.append(title, details, addresses, link);
+      item.append(copy);
+      listNode.appendChild(item);
+    }
+    statusNode.textContent = rows.length
+      ? 'Showing ' + rows.length + ' receipt-verified native tBNB transactions from confirmed blocks ' + fromBlock + '–' + toBlock + '. Load older to continue; this is not a full lifetime index.'
+      : 'No native tBNB transactions were found in confirmed blocks ' + fromBlock + '–' + toBlock + '.';
+    if (olderButton) olderButton.disabled = nativeHistoryCursor === null;
+  } catch (error) {
+    statusNode.textContent = error?.message || 'Could not verify native tBNB activity. No transaction status has been assumed.';
+    if (olderButton) olderButton.disabled = nativeHistoryCursor === null;
+  } finally {
+    if (refreshButton) { refreshButton.disabled = false; refreshButton.textContent = 'Refresh native tBNB activity'; }
+  }
+}
+
 async function refreshPublicBalances(address) {
   const nativeEl = byId('fundbWebTbnbBalance');
   const tokenEl = byId('fundbWebFundbBalance');
@@ -278,7 +414,7 @@ async function savePublicLink(address, connector) {
     throw new Error('FundB could not verify the saved wallet link. Reconnect and retry; no wallet secrets were shared.');
   }
   paintLinked(verifiedLink, verifiedUser.prefs?.fundbNativeWallet);
-  await Promise.all([refreshPublicBalances(verifiedLink.address), refreshPublicHistory(verifiedLink.address), refreshContractSupply()]);
+  await Promise.all([refreshPublicBalances(verifiedLink.address), refreshPublicHistory(verifiedLink.address), refreshNativeHistory(verifiedLink.address), refreshContractSupply()]);
   return verifiedLink;
 }
 
@@ -382,12 +518,12 @@ async function loadLinkedWallet() {
     const nativeLink = user.prefs?.fundbNativeWallet;
     paintLinked(link, nativeLink);
     const linkedAddress = link?.address || nativeLink?.address || null;
-    await Promise.all([refreshPublicBalances(linkedAddress), refreshPublicHistory(linkedAddress), refreshContractSupply()]);
+    await Promise.all([refreshPublicBalances(linkedAddress), refreshPublicHistory(linkedAddress), refreshNativeHistory(linkedAddress), refreshContractSupply()]);
     if (link?.address || nativeLink?.address) status('Public wallet addresses linked to this FundB account are shown below.');
     else status('Sign in and connect an external wallet or open your Android wallet to link a public address.');
   } catch {
     paintLinked(null);
-    await refreshContractSupply();
+    await Promise.all([refreshContractSupply(), refreshNativeHistory(null)]);
     status('Sign in to FundB before connecting an external wallet.');
   }
 }
@@ -429,11 +565,23 @@ byId('fundbRefreshPublicHistory')?.addEventListener('click', async () => {
   try {
     const user = await account.get();
     const address = user.prefs?.fundbExternalWallet?.address || user.prefs?.fundbNativeWallet?.address || null;
-    await refreshPublicHistory(address);
+    await Promise.all([refreshPublicHistory(address), refreshNativeHistory(address)]);
   } catch {
     status('Sign in to FundB and link a public wallet before refreshing activity.', true);
   }
 });
+
+byId('fundbRefreshNativeHistory')?.addEventListener('click', async () => {
+  try {
+    const user = await account.get();
+    const address = user.prefs?.fundbExternalWallet?.address || user.prefs?.fundbNativeWallet?.address || null;
+    await refreshNativeHistory(address);
+  } catch {
+    await refreshNativeHistory(null);
+    status('Sign in to FundB and link a public wallet before refreshing native tBNB activity.', true);
+  }
+});
+byId('fundbLoadOlderNativeHistory')?.addEventListener('click', loadOlderNativeHistory);
 
 byId('fundbRefreshPublicBalances')?.addEventListener('click', async () => {
   try {
