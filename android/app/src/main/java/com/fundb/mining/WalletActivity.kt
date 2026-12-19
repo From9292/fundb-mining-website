@@ -861,7 +861,10 @@ class WalletActivity : FragmentActivity() {
     }
 
     private fun showWalletPasswordGate() {
-        val legacyOnly = !java.io.File(noBackupFilesDir, "fundb-wallet-password-v2.bin").exists()
+        val passwordVaultExists = java.io.File(noBackupFilesDir, "fundb-wallet-password-v2.bin").exists()
+        val legacyVaultExists = java.io.File(noBackupFilesDir, "fundb-wallet-secret-v1.bin").exists()
+        val biometricVaultExists = NativeWalletCore.hasBiometricUnlock(this)
+        val legacyOnly = !passwordVaultExists && legacyVaultExists
         val password = makePasswordInput(if (legacyOnly) "Create wallet password (12+ characters)" else "Wallet password")
         val confirm = if (legacyOnly) makePasswordInput("Confirm wallet password") else null
         val body = LinearLayout(this).apply {
@@ -877,8 +880,7 @@ class WalletActivity : FragmentActivity() {
                 addView(makePasswordVisibilityToggle(password, confirm))
             } else {
                 addView(makePasswordVisibilityToggle(password))
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
-                    NativeWalletCore.hasBiometricUnlock(this@WalletActivity)) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && biometricVaultExists) {
                     addView(makeButton("Unlock with biometrics or device PIN") {
                         authenticateBiometricUnlock()
                     }, buttonParams(10))
