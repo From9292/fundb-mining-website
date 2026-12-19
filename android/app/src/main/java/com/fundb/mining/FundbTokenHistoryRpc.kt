@@ -16,10 +16,18 @@ internal data class FundbTransfer(
     val confirmations: BigInteger
 )
 
+/** A bounded page of confirmed FUNDB activity, with an explicit older-page cursor. */
+internal data class FundbTransferPage(
+    val transfers: List<FundbTransfer>,
+    val fromBlock: BigInteger,
+    val toBlock: BigInteger,
+    val nextOlderEndBlock: BigInteger?
+)
+
 /**
- * Recent FUNDB token activity only. This deliberately does not claim to be a
- * complete wallet history: the public RPC scan is bounded to the latest 2,000
- * blocks and does not index native tBNB transfers.
+ * Paginated, read-only FUNDB ERC-20 history. Each RPC page covers at most 2,000
+ * blocks, is confirmation-gated, and returns an exclusive older-page cursor.
+ * Native tBNB transfers still require a transaction indexer and are not included.
  */
 internal object FundbTokenHistoryRpc {
     private const val RPC_URL = "https://bsc-testnet-dataseed.bnbchain.org"
@@ -30,7 +38,14 @@ internal object FundbTokenHistoryRpc {
     private const val REQUIRED_CONFIRMATIONS = 12L
     private const val TIMEOUT_MS = 8_000
 
-    fun recentTransfers(address: String): List<FundbTransfer> {
+    fun recentTransfers(address: String): List<FundbTransfer> = loadPage(address).transfers
+
+    /**
+     * Loads one bounded page. Pass nextOlderEndBlock from the previous result
+     * to continue backwards without overlapping block ranges. A null cursor
+     * starts at the newest fully-confirmed block.
+     */
+    fun loadPage(address: String, olderEndBlock: BigInteger? = null): FundbTransferPage {
         require(address.matches(Regex("^0x[0-9a-fA-F]{40}$"))) { "Invalid public address" }
         val chainId = rpc("eth_chainId", "[]").optString("result").lowercase()
         check(chainId == EXPECTED_CHAIN_ID) { "RPC endpoint is not BNB Smart Chain Testnet (97)" }
@@ -56,17 +71,31 @@ internal object FundbTokenHistoryRpc {
         val latestHex = rpc("eth_blockNumber", "[]").optString("result")
         require(latestHex.matches(Regex("^0x[0-9a-fA-F]+$"))) { "RPC returned an invalid block height" }
         val latest = BigInteger(latestHex.substring(2), 16)
-        if (latest <= BigInteger.valueOf(REQUIRED_CONFIRMATIONS)) return emptyList()
-
-        val from = latest.subtract(BigInteger.valueOf(SCAN_BLOCKS)).max(BigInteger.ZERO)
-        val to = latest.subtract(BigInteger.valueOf(REQUIRED_CONFIRMATIONS))
+        val bounds = calculatePageBounds(latest, olderEndBlock)
+            ?: return FundbTransferPage(emptyList(), BigInteger.ZERO, BigInteger.ZERO, null)
+        val (from, to) = bounds
         val addressTopic = addressTopic(address)
         val incoming = getLogs(from, to, addressTopic, true)
         val outgoing = getLogs(from, to, addressTopic, false)
         val combined = JSONArray()
         for (i in 0 until incoming.length()) combined.put(incoming.getJSONObject(i))
         for (i in 0 until outgoing.length()) combined.put(outgoing.getJSONObject(i))
-        return parseLogs(address, latest, combined)
+        val next = if (from.signum() > 0) from.subtract(BigInteger.ONE) else null
+        return FundbTransferPage(parseLogs(address, latest, combined), from, to, next)
+    }
+
+    /** Returns an inclusive [from, to] range of at most 2,000 confirmed blocks. */
+    internal fun calculatePageBounds(
+        latestBlock: BigInteger,
+        requestedEndBlock: BigInteger? = null
+    ): Pair<BigInteger, BigInteger>? {
+        require(latestBlock.signum() >= 0) { "Invalid latest block" }
+        val latestConfirmed = latestBlock.subtract(BigInteger.valueOf(REQUIRED_CONFIRMATIONS))
+        if (latestConfirmed.signum() < 0) return null
+        val to = (requestedEndBlock ?: latestConfirmed).min(latestConfirmed)
+        if (to.signum() < 0) return null
+        val from = to.subtract(BigInteger.valueOf(SCAN_BLOCKS - 1)).max(BigInteger.ZERO)
+        return from to to
     }
 
     internal fun addressTopic(address: String): String {
@@ -158,7 +187,7 @@ internal object FundbTokenHistoryRpc {
         return unique.values.sortedWith(
             compareByDescending<FundbTransfer> { it.blockNumber }
                 .thenByDescending { it.logIndex }
-        ).take(20)
+        )
     }
 
     private fun rpc(method: String, params: String): JSONObject {

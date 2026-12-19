@@ -37,19 +37,37 @@ def main() -> int:
     require(ET.parse(adaptive_icon_path).getroot().tag == "adaptive-icon",
             "Android 8+ launcher icon must use an adaptive-icon resource")
 
-    launcher = app.find("activity")
+    launcher = next((node for node in app.findall("activity")
+                     if node.attrib.get(ANDROID_NS + "name") == ".MainActivity"), None)
     require(launcher is not None and launcher.attrib.get(ANDROID_NS + "exported") == "true",
             "Launcher activity must explicitly declare exported=true")
-    actions = {n.attrib.get(ANDROID_NS + "name") for n in launcher.findall("./intent-filter/action")}
-    categories = {n.attrib.get(ANDROID_NS + "name") for n in launcher.findall("./intent-filter/category")}
+    launcher_filters = launcher.findall("intent-filter")
+    main_filter = next((node for node in launcher_filters
+                        if any(action.attrib.get(ANDROID_NS + "name") == "android.intent.action.MAIN"
+                               for action in node.findall("action"))), None)
+    require(main_filter is not None, "Standard launcher intent must remain registered")
+    actions = {n.attrib.get(ANDROID_NS + "name") for n in main_filter.findall("action")}
+    categories = {n.attrib.get(ANDROID_NS + "name") for n in main_filter.findall("category")}
     require(actions == {"android.intent.action.MAIN"} and categories == {"android.intent.category.LAUNCHER"},
-            "Only the standard launcher intent should be declared")
+            "Standard launcher intent must remain unchanged")
+    wallet_filter = next((node for node in launcher_filters
+                          if any(action.attrib.get(ANDROID_NS + "name") == "android.intent.action.VIEW"
+                                 for action in node.findall("action"))), None)
+    require(wallet_filter is not None, "External FundB wallet link must be registered")
+    wallet_actions = {n.attrib.get(ANDROID_NS + "name") for n in wallet_filter.findall("action")}
+    wallet_categories = {n.attrib.get(ANDROID_NS + "name") for n in wallet_filter.findall("category")}
+    wallet_data = wallet_filter.find("data")
+    require(wallet_actions == {"android.intent.action.VIEW"} and
+            wallet_categories == {"android.intent.category.DEFAULT", "android.intent.category.BROWSABLE"} and
+            wallet_data is not None and wallet_data.attrib.get(ANDROID_NS + "scheme") == "fundb-wallet" and
+            wallet_data.attrib.get(ANDROID_NS + "host") == "open",
+            "Only the explicit public FundB wallet route may launch the app")
 
     source = activity_path.read_text(encoding="utf-8")
     for required in ('uri.scheme == "https" && uri.host == appHost', "SslErrorHandler", "handler.cancel()",
                      "WebSettings.MIXED_CONTENT_NEVER_ALLOW", "allowFileAccess = false",
                      "allowContentAccess = false", "Intent.ACTION_VIEW", "fundb_native_wallet",
-                     "WalletActivity::class.java"):
+                     "WalletActivity::class.java", "intent?.data?.let", "isNativeWalletUri(uri, appHost)"):
         require(required in source, f"WebView host is missing security boundary: {required}")
     for forbidden in ("handler.proceed()", "addJavascriptInterface", "PrivateKey", "SecretKey",
                       "Mnemonic", "signTransaction", "eth_sendRawTransaction"):
@@ -77,10 +95,16 @@ def main() -> int:
     core = core_path.read_text(encoding="utf-8")
     for required in ("BNB Smart Chain Testnet", "Chain ID: 97", "Create new wallet",
                      "Import recovery phrase", "Copy receive address", "QRCodeWriter", "BarcodeFormat.QR_CODE", "FLAG_SECURE",
-                     "SERVICES NOT YET ENABLED"):
+                     "Wallet password", "Lock wallet now", "Show password", "Forgot password? Restore with recovery phrase", "SERVICES NOT YET ENABLED"):
         require(required in wallet, f"Wallet UI missing expected native testnet control: {required}")
+    for required in ("showRecoveryPhraseVerification", "SecureRandom()", "Verify your recovery backup",
+                     "words[positions[0]]", "words[positions[1]]"):
+        require(required in wallet, f"Recovery backup verification safeguard missing: {required}")
+    require(wallet.find("showRecoveryPhraseVerification(generated.recoveryPhrase)") <
+            wallet.find("NativeWalletCore.save(this, generated.recoveryPhrase, passwordChars)"),
+            "A new wallet must pass the local recovery backup challenge before encrypted storage")
     for forbidden in ("Mnemonic(", "HDWallet(", "PrivateKey", "SecretKey", "addJavascriptInterface",
-                      "eth_sendRawTransaction", "Appwrite"):
+                      "eth_sendRawTransaction", "Appwrite.Client", "Account("):
         require(forbidden not in wallet, f"Wallet UI must not handle secrets, networking, or signing: {forbidden}")
 
     rpc_path = ROOT / "app/src/main/java/com/fundb/mining/BscTestnetReadOnlyRpc.kt"
@@ -121,12 +145,36 @@ def main() -> int:
                      "parserDeduplicatesSameLogReturnedByBothDirectionQueries"):
         require(required in history_tests, f"FUNDB token history regression test missing: {required}")
     for required in ("System.loadLibrary", "Mnemonic.isValid", "HDWallet(128,",
-                     "getAddressForCoin(CoinType.ETHEREUM)", "vault.store(bytes)",
-                     "bytes.fill(0)"):
+                     "getAddressForCoin(CoinType.ETHEREUM)", "passwordVault.store(bytes, password)",
+                     "passwordVault.load(password)", "legacyVault.load()", "legacyVault.delete()",
+                     "resetPasswordFromRecoveryPhrase", "addressStore.read()", "addressStore.write(address)",
+                     "bytes.fill(0)", "verified.contentEquals(legacy)",
+                     "verified.contentEquals(bytes)", "verified.fill(0)"):
         require(required in core, f"Native wallet core missing expected safeguard or operation: {required}")
+    migration_verify = core.find("verified.contentEquals(legacy)")
+    migration_delete = core.find("legacyVault.delete()", core.find("private fun loadOrMigrate"))
+    require(migration_verify >= 0 and migration_delete > migration_verify,
+            "Legacy wallet data must not be deleted until the new password vault is decrypted and verified")
+    reset_verify = core.find("verified.contentEquals(bytes)")
+    reset_delete = core.find("legacyVault.delete()")
+    require(reset_verify >= 0 and reset_delete > reset_verify,
+            "Password reset must verify the new encrypted wallet before deleting a legacy copy")
     for forbidden in ("Log.d(", "Log.i(", "Log.e(", "SharedPreferences", "addJavascriptInterface",
                       "eth_sendRawTransaction", "https://", "http://"):
         require(forbidden not in core, f"Native wallet core must not log, persist in browser, or access network: {forbidden}")
+
+    password_vault_path = ROOT / "app/src/main/java/com/fundb/mining/PasswordProtectedSeedVault.kt"
+    require(password_vault_path.is_file(), "Password-derived wallet vault must exist")
+    password_vault = password_vault_path.read_text(encoding="utf-8")
+    for required in ("PBKDF2WithHmacSHA256", "PBKDF2_ITERATIONS = 600_000",
+                     "AES/GCM/NoPadding", "GCMParameterSpec", "SecureRandom",
+                     "AtomicFile", "context.noBackupFilesDir", "updateAAD",
+                     "MIN_PASSWORD_CHARS = 12", "fun load(password: CharArray)",
+                     "fun store(secret: ByteArray, password: CharArray)"):
+        require(required in password_vault, f"Password vault safeguard missing: {required}")
+    for forbidden in ("Log.d(", "Log.i(", "Log.e(", "SharedPreferences",
+                      "addJavascriptInterface", "https://", "http://"):
+        require(forbidden not in password_vault, f"Password vault must not log, use browser storage, or access network: {forbidden}")
     require("WindowManager.LayoutParams.FLAG_SECURE" in wallet,
             "Recovery phrase display must block screenshots")
 
@@ -135,6 +183,13 @@ def main() -> int:
     for required in ("limited native BNB Smart Chain testnet wallet onboarding", "Android Keystore",
                      "Never transmit it", "independent review by a wallet/cryptography specialist", "Explicitly not implemented"):
         require(required in policy, f"Wallet security policy missing: {required}")
+
+    address_store_path = ROOT / "app/src/main/java/com/fundb/mining/WalletAddressStore.kt"
+    require(address_store_path.is_file(), "Public wallet identity metadata store must exist for recovery verification")
+    address_store = address_store_path.read_text(encoding="utf-8")
+    for required in ("AtomicFile", "context.noBackupFilesDir", "fun read(): String?",
+                     "fun write(address: String)", "0x[0-9a-fA-F]{40}", "ADDRESS_BYTES = 42"):
+        require(required in address_store, f"Wallet address metadata safeguard missing: {required}")
 
     test_ad_unit = "ca-app-pub-3940256099942544/5224354917"
     require(test_ad_unit in source and "if (BuildConfig.DEBUG)" in source
@@ -167,6 +222,15 @@ def main() -> int:
             "Google Mobile Ads SDK dependency must be present")
     require('implementation("com.google.zxing:core:3.5.3")' in gradle,
             "Pinned QR encoder dependency must be present for public-address-only receive QR")
+    require('implementation("com.google.android.gms:play-services-code-scanner:16.1.0")' in gradle,
+            "Google Play QR scanner dependency must be pinned")
+    require("com.google.mlkit.vision.DEPENDENCIES" in app.attrib.get("xmlns:android", "") or
+            'android:name="com.google.mlkit.vision.DEPENDENCIES"' in manifest_path.read_text(encoding="utf-8"),
+            "Google Play QR scanner module must be declared in the manifest")
+    for required in ("GmsBarcodeScanning.getClient", "FORMAT_QR_CODE",
+                     "plain 0x public BNB Smart Chain address only",
+                     "does not verify ownership or initiate a transfer"):
+        require(required in wallet, f"Native QR scanner safeguard missing: {required}")
     require(re.search(r"minSdk\s*=\s*24", gradle) is not None,
             "Minimum Android SDK must remain 24")
     require(re.search(r"targetSdk\s*=\s*35", gradle) is not None,
@@ -180,11 +244,78 @@ def main() -> int:
     wallet_start = website.find('<section id="wallet"')
     require(wallet_start >= 0, "FundB PWA wallet preview section must remain present")
     wallet_section = website[wallet_start:website.find("</section>", wallet_start)]
-    for required in ("PREVIEW ONLY",
-                     "No live wallet, deposit address, custody, transfer, swap or withdrawal service is enabled.",
-                     "Do not send funds to any address claiming to be your FundB wallet.",
-                     "Deposit addresses are not available", "Transfers are not available"):
-        require(required in wallet_section, f"PWA must remain clear that web wallet service is unavailable: {required}")
+    for required in ("Your wallet. Your keys. Your control.",
+                     "BNB SMART CHAIN TESTNET",
+                     "Balances are not displayed in this browser because it cannot read your native wallet's live state",
+                     "tBNB · Testnet gas",
+                     "FUNDB · Testnet token",
+                     "Mining rewards · tFUNDB",
+                     "not an on-chain token balance",
+                     "Receive",
+                     "Send and sign",
+                     "Swap, bridge and staking",
+                     "Biometric app lock",
+                     "Recovery phrase and private key material must remain on your device",
+                     "Users will be responsible for applicable network gas",
+                     "walletMiningLedgerBalance"):
+        require(required in wallet_section, f"Trust-style wallet overview or security disclosure is incomplete: {required}")
+    require("No live wallet, deposit address, custody, transfer, swap or withdrawal service is enabled." not in wallet_section,
+            "Do not incorrectly describe the native Android testnet receive wallet as unavailable.")
+
+    connector_path = ROOT.parent / "wallet-connectors.mjs"
+    require(connector_path.is_file(), "External wallet connector module must exist")
+    connectors = connector_path.read_text(encoding="utf-8")
+    for required in ("eth_requestAccounts", "wallet_switchEthereumChain", "wallet_addEthereumChain",
+                     "BSC_TESTNET_CHAIN_ID = '0x61'", "fundbExternalWallet", "account.updatePrefs",
+                     "isMetaMask", "isTrust", "WalletConnect", "showQrModal: true",
+                     "No private key or recovery phrase was accessed"):
+        require(required in connectors, f"External wallet connection safeguard missing: {required}")
+    for required in ("verifiedUser = await account.get()", "verifiedLink.address.toLowerCase() !== normalized",
+                     "Number(verifiedLink.chainId) !== 97",
+                     "verifiedLink.network !== 'BNB Smart Chain Testnet'",
+                     "paintLinked(verifiedLink, verifiedUser.prefs?.fundbNativeWallet)"):
+        require(required in connectors, f"Website wallet link must be read back and verified before display: {required}")
+    for required in ("const verifiedUser = await account.get()",
+                     "hasOwnProperty.call(verifiedUser.prefs || {}, 'fundbExternalWallet')",
+                     "paintLinked(null, verifiedUser.prefs?.fundbNativeWallet)"):
+        require(required in connectors, f"Website wallet unlink must be read back and verified before display: {required}")
+    for forbidden in ("eth_sendTransaction", "eth_sign", "personal_sign", "eth_signTypedData",
+                      "privateKey", "mnemonic", "seedPhrase"):
+        require(forbidden not in connectors, f"External wallet linking must not request signing or secrets: {forbidden}")
+
+    sync_path = ROOT / "app/src/main/java/com/fundb/mining/AppwriteWalletLinkSync.kt"
+    require(sync_path.is_file(), "Native Appwrite public-wallet synchronization must exist")
+    sync_source = sync_path.read_text(encoding="utf-8")
+    for required in ("CookieManager.getInstance().getCookie", "a_session_$PROJECT_ID",
+                     "/account/prefs", "X-Appwrite-Project", "requestMethod = if (update == null) \"GET\" else \"PATCH\"",
+                     "fundbNativeWallet", "fundbExternalWallet", "BNB Smart Chain Testnet",
+                     "MAX_RESPONSE_BYTES = 64 * 1024"):
+        require(required in sync_source, f"Native Appwrite wallet sync safeguard missing: {required}")
+    require("X-Appwrite-JWT" in sync_source and "jwt: String? = null" in sync_source,
+            "Native wallet sync must support a short-lived Appwrite user JWT")
+    require("verifiedPrefs = requestPrefs(context, null, jwt)" in sync_source and
+            'verifiedAddress.equals(address.lowercase(), ignoreCase = true)' in sync_source,
+            "Native wallet linking must read back and verify the persisted Appwrite public address")
+    require('value?.optInt("chainId", -1) != 97' in sync_source,
+            "Native wallet sync must reject saved addresses not explicitly linked to BNB Smart Chain Testnet")
+    require("account.createJWT()" in connectors and "window.__fundbWalletLinkJwt" in connectors,
+            "PWA must mint a short-lived JWT only for the native wallet handoff")
+    require("AppwriteWalletJwtHandoff.store(jwt)" in source and "AppwriteWalletJwtHandoff.consume()" in wallet
+            and "JSONTokener" in source and "window.__fundbWalletLinkJwt=null" in source
+            and "private var pending: String? = null" in source,
+            "Android host must transfer the ephemeral JWT through one-use process memory, not an Intent or JavaScript bridge")
+    require("addJavascriptInterface" not in source,
+            "Do not expose a JavaScript-to-native bridge for wallet synchronization")
+    for forbidden in ("Log.d(", "Log.i(", "Log.e(", "privateKey", "mnemonic", "seedPhrase"):
+        require(forbidden not in sync_source, f"Appwrite wallet sync must not log or transmit wallet secrets: {forbidden}")
+    for required in ("addCloudWalletLinkCard(savedAddress)", "AppwriteWalletLinkSync.linkNativeAddress",
+                     "AppwriteWalletLinkSync.readLinks", "Link this native wallet to FundB account"):
+        require(required in wallet, f"Native wallet sync UI missing: {required}")
+    for required in ('id="fundbConnectMetaMask"', 'id="fundbConnectTrustWallet"',
+                     'id="fundbConnectWalletConnect"', 'id="fundbWalletConnectProjectId"',
+                     'id="fundbExternalWalletStatus"', 'id="fundbDisconnectExternalWallet"',
+                     'wallet-connectors.mjs'):
+        require(required in website, f"Wallet connector UI integration missing: {required}")
 
     print("FundB Android static safety checks: PASS")
     print("Scope: manifest, WebView isolation, Android Keystore vault, native testnet wallet onboarding, PWA preview disclosure, test ads")

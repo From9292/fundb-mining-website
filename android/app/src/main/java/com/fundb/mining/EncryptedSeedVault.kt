@@ -25,6 +25,9 @@ internal class EncryptedSeedVault(context: Context) {
     private val file = AtomicFile(File(context.noBackupFilesDir, FILE_NAME))
 
     @Synchronized
+    fun hasStoredSecret(): Boolean = file.baseFile.isFile
+
+    @Synchronized
     @Throws(Exception::class)
     fun store(secret: ByteArray) {
         require(secret.isNotEmpty()) { "Secret cannot be empty" }

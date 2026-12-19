@@ -5,15 +5,17 @@ import wallet.core.jni.CoinType
 import wallet.core.jni.HDWallet
 import wallet.core.jni.Mnemonic
 
-/** Native-only BIP-39 / BIP-44 lifecycle for BNB Smart Chain's Ethereum-compatible account format. */
+/** Native-only BIP-39 / BIP-44 lifecycle for BNB Smart Chain-compatible accounts. */
 internal class WalletKeyManager(context: Context) {
-    private val vault = EncryptedSeedVault(context.applicationContext)
+    private val passwordVault = PasswordProtectedSeedVault(context.applicationContext)
+    // Retained only to migrate wallets created by the earlier Android-Keystore-only preview.
+    private val legacyVault = EncryptedSeedVault(context.applicationContext)
+    private val addressStore = WalletAddressStore(context.applicationContext)
 
     init { System.loadLibrary("TrustWalletCore") }
 
     data class CreatedWallet(val recoveryPhrase: String, val address: String)
 
-    /** Generates locally but does not persist until the user confirms the offline backup. */
     fun prepareNewWallet(): CreatedWallet {
         check(!hasWallet()) { "A wallet already exists on this device" }
         val wallet = HDWallet(128, "")
@@ -25,7 +27,10 @@ internal class WalletKeyManager(context: Context) {
     }
 
     @Synchronized
-    fun saveRecoveryPhrase(phraseInput: String): String {
+    fun hasWallet(): Boolean = passwordVault.exists() || legacyVault.hasStoredSecret()
+
+    @Synchronized
+    fun saveRecoveryPhrase(phraseInput: String, password: CharArray): String {
         check(!hasWallet()) { "A wallet already exists on this device" }
         val phrase = phraseInput.trim().lowercase().replace(Regex("\\s+"), " ")
         require(Mnemonic.isValid(phrase)) { "Recovery phrase is invalid. Check all words and their order." }
@@ -33,41 +38,125 @@ internal class WalletKeyManager(context: Context) {
         val address = wallet.getAddressForCoin(CoinType.ETHEREUM)
         require(isBscAddress(address)) { "Could not derive a valid BNB-compatible address" }
         val bytes = phrase.toByteArray(Charsets.UTF_8)
-        try { vault.store(bytes) } finally { bytes.fill(0) }
+        try {
+            addressStore.write(address)
+            passwordVault.store(bytes, password)
+        } finally { bytes.fill(0) }
         return address
     }
 
+    /** Replaces only the encryption password after the recovery phrase matches the saved public address. */
     @Synchronized
-    fun hasWallet(): Boolean {
-        val bytes = vault.load() ?: return false
-        bytes.fill(0)
-        return true
+    fun resetPasswordFromRecoveryPhrase(phraseInput: String, newPassword: CharArray): String {
+        val phrase = phraseInput.trim().lowercase().replace(Regex("\\s+"), " ")
+        require(Mnemonic.isValid(phrase)) { "Recovery phrase is invalid" }
+        val address = HDWallet(phrase, "").getAddressForCoin(CoinType.ETHEREUM)
+        require(isBscAddress(address)) { "Recovery phrase did not derive a valid BNB address" }
+        val recordedAddress = addressStore.read()
+            ?: throw IllegalStateException("Wallet identity metadata is unavailable; unlock the wallet once before resetting its password")
+        require(recordedAddress.equals(address, ignoreCase = true)) {
+            "Recovery phrase does not match the wallet saved on this device"
+        }
+        val bytes = phrase.toByteArray(Charsets.UTF_8)
+        try {
+            // Preserve the legacy encrypted copy until the replacement can be
+            // decrypted and byte-for-byte verified with the new password.
+            passwordVault.store(bytes, newPassword)
+            val verified = passwordVault.load(newPassword)
+            try {
+                check(verified.contentEquals(bytes)) {
+                    "New wallet encryption could not be verified; the previous wallet copy was preserved"
+                }
+            } finally { verified.fill(0) }
+            if (legacyVault.hasStoredSecret()) legacyVault.delete()
+        } finally { bytes.fill(0) }
+        return address
     }
 
+    /** Unlocks with the user's password. Legacy preview vaults migrate atomically on first unlock. */
     @Synchronized
-    fun address(): String? {
-        val bytes = vault.load() ?: return null
+    fun address(password: CharArray): String {
+        val bytes = loadOrMigrate(password)
         try {
             val phrase = bytes.toString(Charsets.UTF_8)
-            return HDWallet(phrase, "").getAddressForCoin(CoinType.ETHEREUM).takeIf(::isBscAddress)
+            val address = HDWallet(phrase, "").getAddressForCoin(CoinType.ETHEREUM)
+            check(isBscAddress(address)) { "Stored wallet did not derive a valid BNB-compatible address" }
+            val recordedAddress = addressStore.read()
+            if (recordedAddress != null) {
+                check(recordedAddress.equals(address, ignoreCase = true)) { "Wallet address metadata does not match the decrypted recovery phrase" }
+            } else {
+                addressStore.write(address)
+            }
+            return address
         } finally { bytes.fill(0) }
     }
 
-    private fun isBscAddress(address: String): Boolean = address.matches(Regex("^0x[0-9a-fA-F]{40}$"))
+    @Synchronized
+    private fun loadOrMigrate(password: CharArray): ByteArray {
+        if (passwordVault.exists()) {
+            val secret = passwordVault.load(password)
+            // If an earlier migration was interrupted after writing v2, compare both
+            // decrypted copies before removing the legacy copy.
+            if (legacyVault.hasStoredSecret()) {
+                val legacy = legacyVault.load() ?: run {
+                    secret.fill(0)
+                    throw IllegalStateException("Legacy wallet data is unavailable; the encrypted copy was preserved")
+                }
+                try {
+                    val verified = secret
+                    check(verified.contentEquals(legacy)) {
+                        "Wallet copies do not match; the legacy encrypted wallet was preserved"
+                    }
+                    legacyVault.delete()
+                } catch (error: Exception) {
+                    secret.fill(0)
+                    throw error
+                } finally { legacy.fill(0) }
+            }
+            return secret
+        }
+        check(legacyVault.hasStoredSecret()) { "No wallet is saved on this device" }
+        val legacy = legacyVault.load()
+            ?: throw IllegalStateException("Legacy wallet data is unavailable")
+        try {
+            passwordVault.store(legacy, password)
+            // A successful write alone is not enough: verify that the new
+            // ciphertext decrypts to the exact legacy secret before deleting
+            // the only previously readable wallet copy.
+            val verified = passwordVault.load(password)
+            try {
+                check(verified.contentEquals(legacy)) {
+                    "Wallet migration verification failed; the previous encrypted wallet copy was preserved"
+                }
+            } finally { verified.fill(0) }
+            legacyVault.delete()
+            return legacy.copyOf()
+        } catch (error: Exception) {
+            throw error
+        } finally { legacy.fill(0) }
+    }
+
+    private fun isBscAddress(address: String): Boolean =
+        address.matches(Regex("^0x[0-9a-fA-F]{40}$"))
 }
 
 /** Narrow native UI adapter; wallet secrets never cross the Android boundary. */
 internal object NativeWalletCore {
-    // Validation/import helpers can run before WalletKeyManager is constructed.
-    // Load the JNI library here as well so Mnemonic/HDWallet never fail with
-    // UnsatisfiedLinkError on the first invalid-phrase validation attempt.
     init { System.loadLibrary("TrustWalletCore") }
 
     fun create(context: Context): WalletKeyManager.CreatedWallet =
         WalletKeyManager(context).prepareNewWallet()
 
-    fun save(context: Context, phrase: String): String =
-        WalletKeyManager(context).saveRecoveryPhrase(phrase)
+    fun hasWallet(context: Context): Boolean = WalletKeyManager(context).hasWallet()
+
+    fun save(context: Context, phrase: String, password: CharArray): String =
+        WalletKeyManager(context).saveRecoveryPhrase(phrase, password)
+
+    fun unlock(context: Context, password: CharArray): String =
+        WalletKeyManager(context).address(password)
+
+    fun resetPassword(context: Context, phrase: String, newPassword: CharArray): String =
+        WalletKeyManager(context).resetPasswordFromRecoveryPhrase(phrase, newPassword)
 
     fun validateAndDeriveAddress(phrase: String): String {
         val normalized = phrase.trim().lowercase().replace(Regex("\\s+"), " ")
@@ -79,7 +168,4 @@ internal object NativeWalletCore {
         }
         return address
     }
-
-    fun addressForSavedWallet(context: Context): String? =
-        WalletKeyManager(context).address()
 }

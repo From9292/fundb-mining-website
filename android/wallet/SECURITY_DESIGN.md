@@ -9,7 +9,10 @@ The wallet is a native Android Activity separate from the FundB PWA WebView. The
 Implemented in the current staging source:
 - BIP-39 12-word wallet creation and recovery-phrase validation/import using the pinned Trust Wallet Core dependency when its package credential is available.
 - EVM-compatible public address derivation for BNB Smart Chain.
-- Local recovery phrase storage encrypted with AES-256-GCM using an Android Keystore key and an AtomicFile-backed envelope.
+- New wallet recovery phrase storage encrypted with AES-256-GCM using a 256-bit key derived locally from the user's wallet password with PBKDF2-HMAC-SHA256 (600,000 iterations), a fresh random salt and IV, authenticated additional data, and an AtomicFile-backed envelope under noBackupFilesDir. The password is never stored or transmitted; a minimum 12-character password is required.
+- A password gate on every wallet opening, a manual Lock wallet now control, and automatic relocking when the wallet Activity leaves the foreground. Password fields support show/hide; password derivation and decryption run off the UI thread.
+- Safe first-unlock migration from the earlier Android-Keystore-only preview vault: the new password-encrypted envelope is written successfully before the legacy encrypted copy and Keystore key are removed.
+- Recovery-based password reset that verifies the supplied recovery phrase derives the exact public address saved for this wallet before replacing the password-encrypted envelope. The address metadata contains only the public address, not a secret.
 - Private phrase display during creation with screenshot/recents protection and explicit backup acknowledgement; phrase input/display widgets are cleared when dialogs close. Immutable JVM strings cannot be reliably zeroed.
 - Public receive address display and manual copy, plus a QR code for the public address only.
 - Read-only tBNB balance lookup on BNB Smart Chain Testnet (chain ID 97).
@@ -25,7 +28,7 @@ The selected FUNDB contract was checked against the BNB testnet RPC by a separat
 - Transaction construction, fee estimation, native signing, broadcast, or receipt tracking.
 - Send, swap, bridge, staking, or wallet withdrawal.
 - Automated Appwrite wallet synchronization or server-side custody.
-- Biometric/app-lock authentication policy.
+- Biometric authentication or a configurable inactivity timeout (the current automatic lock occurs when the Activity leaves the foreground).
 - Mainnet support or real-value custody.
 
 Do not send real assets to a staging wallet. The balances shown are testnet-only and have no cash value. The wallet's send/receive transaction lifecycle is incomplete; displaying a public receive address does not mean deposits are monitored or recoverable through FundB.
@@ -36,7 +39,7 @@ Do not send real assets to a staging wallet. The balances shown are testnet-only
 - Never transmit it to the WebView, Appwrite, analytics, logs, crash reports, Git, or any server.
 - Never automatically copy the phrase to the clipboard.
 - The user is responsible for an offline backup; FundB cannot recover a lost phrase.
-- The Android Keystore key is device-local; cross-device recovery requires the user's recovery phrase.
+- Legacy preview vaults use a device-local Android Keystore key during migration. The current v2 wallet secret is protected by a password-derived encryption key; cross-device recovery still requires the user's recovery phrase and a new local password.
 - Plaintext byte arrays are zeroed after use where possible. Java/Kotlin immutable strings cannot be reliably zeroed; minimize their lifetime and never log them.
 - Screenshot blocking reduces casual exposure but cannot protect against compromised/rooted devices, malicious accessibility services, overlays, or external cameras.
 - An unreadable existing vault must fail closed. Never silently create a replacement wallet over it.
