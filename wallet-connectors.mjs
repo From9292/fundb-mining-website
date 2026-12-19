@@ -254,7 +254,7 @@ window.__fundbPrepareNativeWalletOpen = async () => {
   } catch {
     window.__fundbWalletLinkJwt = null;
   }
-  window.location.href = 'fundb-wallet://open';
+  window.location.href = '/?fundb_native_wallet=1';
 };
 
 document.addEventListener('click', event => {
