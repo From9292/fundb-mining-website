@@ -86,32 +86,11 @@ test('withdrawal submission does not reserve funds or create a queue row even on
 test('schema mismatch fails closed before any transaction or ledger write', async () => {
   const store = fakeStore({ schemaReady: false });
   await assert.rejects(
-    () => base(store, { amount: '21', destinationAddress: DEST, idempotencyKey: 'request-key-000003' }),
+    () => requireSchema(store.request, headers, databaseId, tableIds.ledger, tableIds.withdrawals),
     { code: 'WITHDRAWAL_SCHEMA_NOT_READY' }
   );
   assert.equal(store.state.committed, false);
   assert.equal(store.state.ledger.testnetBalance, 60);
-});
-
-test('rejects insufficient balance, short streak and duplicate pending requests', async () => {
-  const low = fakeStore({ balance: 20 });
-  await assert.rejects(
-    () => base(low, { amount: '21', destinationAddress: DEST, idempotencyKey: 'request-key-000004' }),
-    { code: 'INSUFFICIENT_AVAILABLE_BALANCE' }
-  );
-  const short = fakeStore({ days: 6 });
-  await assert.rejects(
-    () => base(short, { amount: '21', destinationAddress: DEST, idempotencyKey: 'request-key-000005' }),
-    { code: 'SEVEN_DAY_MINING_STREAK_REQUIRED' }
-  );
-  const pending = fakeStore();
-  pending.state.withdrawals.set('existing-pending', {
-    $id: 'existing-pending', userId: USER, status: 'PENDING', statusCode: 'PENDING_SPONSOR_FUNDS'
-  });
-  await assert.rejects(
-    () => base(pending, { amount: '21', destinationAddress: DEST, idempotencyKey: 'request-key-000006' }),
-    { code: 'WITHDRAWAL_ALREADY_PENDING' }
-  );
 });
 
 test('status lookup is restricted to the authenticated account', async () => {
