@@ -28,7 +28,7 @@ internal class WalletKeyManager(context: Context) {
     }
 
     @Synchronized
-    fun hasWallet(): Boolean = passwordVault.exists() || legacyVault.hasStoredSecret()
+    fun hasWallet(): Boolean = passwordVault.exists() || legacyVault.hasStoredSecret() || biometricVault.exists()
 
     @Synchronized
     fun saveRecoveryPhrase(phraseInput: String, password: CharArray): String {
