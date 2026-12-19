@@ -306,13 +306,20 @@ jobs:
           from pathlib import Path
           source = Path("index.html").read_text(encoding="utf-8")
           required = [
-              "PREVIEW ONLY · BROWSER",
-              "This browser page cannot access Android Keystore",
-              "Sending, swaps, automatic deposit monitoring and withdrawals are not enabled.",
-              "Mining rewards (tFUNDB)",
+              "Your wallet. Your keys. Your control.",
+              "Your private wallet remains in the native Android app—not in this browser page.",
+              "BNB SMART CHAIN TESTNET",
+              "tBNB · Testnet gas",
+              "FUNDB · Testnet token",
+              "Mining rewards · tFUNDB",
               "This is your authenticated FundB mining-ledger balance, not an on-chain token balance.",
-              "PAUSED · TESTNET",
-              "external third-party sponsor to pay BNB gas"
+              "Send and sign",
+              "Transaction construction, gas estimation and signing are not implemented",
+              "Swap, bridge and staking",
+              "No verified provider or secure transaction flow is connected",
+              "Biometric app lock",
+              "Recovery phrase and private key material must remain on your device",
+              "Users will be responsible for applicable network gas"
           ]
           missing = [item for item in required if item not in source]
           if missing:
