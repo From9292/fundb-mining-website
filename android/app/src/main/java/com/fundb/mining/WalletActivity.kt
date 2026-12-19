@@ -51,6 +51,9 @@ class WalletActivity : Activity() {
     private val historyTransfers = linkedMapOf<String, FundbTransfer>()
     private var historyStorageHealthy = true
     private var historySnapshotRestored = false
+    // Native tBNB activity is public read-only chain data, separate from FUNDB logs.
+    private var tbnbHistoryNextOlderEndBlock: BigInteger? = null
+    private val tbnbHistoryTransfers = linkedMapOf<String, TbnbTransfer>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // This screen uses light text on an obsidian surface; use a dark native
@@ -195,6 +198,33 @@ class WalletActivity : Activity() {
             balanceCard.addView(refreshBalance, buttonParams())
             addCard(content, balanceCard, 14)
             refreshTbnbBalance(savedAddress, balanceValue, balanceStatus, refreshBalance)
+
+            val nativeActivityCard = makeCard()
+            nativeActivityCard.addView(makeText("RECENT NATIVE tBNB ACTIVITY", 11f, gold, true))
+            nativeActivityCard.addView(makeText("Confirmed and failed native BNB testnet transactions", 16f, white, true, 8))
+            val nativeActivityStatus = makeText(
+                "Checking recent native tBNB transactions on BNB Smart Chain Testnet…",
+                12f, muted, false, 6
+            )
+            val nativeActivityList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            nativeActivityCard.addView(nativeActivityStatus)
+            nativeActivityCard.addView(nativeActivityList)
+            val refreshNativeActivity = makeButton("Refresh native tBNB activity") {}
+            val loadOlderNativeActivity = makeButton("Load older tBNB activity") {}
+            refreshNativeActivity.setOnClickListener {
+                refreshTbnbHistory(savedAddress, nativeActivityStatus, nativeActivityList, loadOlderNativeActivity, refreshNativeActivity)
+            }
+            loadOlderNativeActivity.setOnClickListener {
+                loadOlderTbnbHistory(savedAddress, nativeActivityStatus, nativeActivityList, loadOlderNativeActivity)
+            }
+            nativeActivityCard.addView(refreshNativeActivity, buttonParams())
+            nativeActivityCard.addView(loadOlderNativeActivity, buttonParams(8))
+            nativeActivityCard.addView(makeText(
+                "History scans 32-block pages, checks transaction receipts and requires 12 confirmations. Load older to continue. This bounded public RPC history is not a complete lifetime index and does not include FUNDB token transfers.",
+                12f, muted, false, 8
+            ))
+            addCard(content, nativeActivityCard, 14)
+            refreshTbnbHistory(savedAddress, nativeActivityStatus, nativeActivityList, loadOlderNativeActivity, refreshNativeActivity)
 
             val fundbCard = makeCard()
             fundbCard.addView(makeText("READ-ONLY FUNDB TOKEN BALANCE", 11f, gold, true))
@@ -888,6 +918,101 @@ class WalletActivity : Activity() {
                 }
             }
         }
+    }
+
+    private fun refreshTbnbHistory(
+        address: String,
+        statusView: TextView,
+        listView: LinearLayout,
+        olderButton: Button,
+        refreshButton: Button
+    ) {
+        tbnbHistoryTransfers.clear()
+        tbnbHistoryNextOlderEndBlock = null
+        loadTbnbHistoryPage(address, null, false, statusView, listView, olderButton, refreshButton)
+    }
+
+    private fun loadOlderTbnbHistory(
+        address: String,
+        statusView: TextView,
+        listView: LinearLayout,
+        olderButton: Button
+    ) {
+        val cursor = tbnbHistoryNextOlderEndBlock ?: run {
+            statusView.text = "No older confirmed tBNB block range is available."
+            return
+        }
+        loadTbnbHistoryPage(address, cursor, true, statusView, listView, olderButton, olderButton)
+    }
+
+    private fun loadTbnbHistoryPage(
+        address: String,
+        cursor: BigInteger?,
+        append: Boolean,
+        statusView: TextView,
+        listView: LinearLayout,
+        olderButton: Button,
+        actionButton: Button
+    ) {
+        actionButton.isEnabled = false
+        statusView.text = if (append) "Loading older confirmed tBNB activity…" else "Verifying BSC Testnet and scanning recent native tBNB activity…"
+        rpcExecutor.execute {
+            val outcome = runCatching { TbnbTransactionHistoryRpc.loadPage(address, cursor) }
+            mainHandler.post {
+                if (isFinishing || isDestroyed) return@post
+                outcome.onSuccess { page ->
+                    if (!append) tbnbHistoryTransfers.clear()
+                    page.transfers.forEach { transfer ->
+                        tbnbHistoryTransfers[transfer.transactionHash.lowercase()] = transfer
+                    }
+                    tbnbHistoryNextOlderEndBlock = page.nextOlderEndBlock
+                    renderTbnbHistoryRows(listView)
+                    statusView.text = if (tbnbHistoryTransfers.isEmpty()) {
+                        "No native tBNB transactions were found in the confirmed block range ${page.fromBlock}–${page.toBlock}."
+                    } else {
+                        "Showing ${tbnbHistoryTransfers.size} native tBNB transactions from confirmed blocks ${page.fromBlock}–${page.toBlock}. Amounts and network fees are read from transaction receipts; history is not a full lifetime index."
+                    }
+                    olderButton.isEnabled = page.nextOlderEndBlock != null
+                }.onFailure { error ->
+                    statusView.text = error.message ?: "Native tBNB history could not be verified. No transaction status has been assumed."
+                    olderButton.isEnabled = tbnbHistoryNextOlderEndBlock != null
+                }
+                actionButton.isEnabled = true
+            }
+        }
+    }
+
+    private fun renderTbnbHistoryRows(listView: LinearLayout) {
+        listView.removeAllViews()
+        tbnbHistoryTransfers.values
+            .sortedWith(compareByDescending<TbnbTransfer> { it.blockNumber }
+                .thenByDescending { it.transactionHash })
+            .forEach { transfer ->
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(10), dp(10), dp(10), dp(10))
+                    setBackgroundColor(panel)
+                }
+                val title = "${transfer.status} · ${transfer.direction} · ${transfer.amount} tBNB"
+                row.addView(makeText(title, 13f, if (transfer.status == "CONFIRMED") white else gold, true))
+                val date = java.util.Date(transfer.timestampSeconds.toLong() * 1000L)
+                row.addView(makeText(
+                    "Block ${transfer.blockNumber} · $date · Network fee ${transfer.gasFee} tBNB",
+                    11f, muted, false, 5
+                ))
+                row.addView(makeText(
+                    "From ${transfer.fromAddress.take(10)}…${transfer.fromAddress.takeLast(6)} to ${transfer.toAddress.take(10)}…${transfer.toAddress.takeLast(6)}",
+                    11f, muted, false, 5
+                ))
+                row.addView(makeButton("Open verified BscScan transaction") {
+                    val intent = android.content.Intent(
+                        android.content.Intent.ACTION_VIEW,
+                        android.net.Uri.parse("https://testnet.bscscan.com/tx/${transfer.transactionHash}")
+                    )
+                    startActivity(intent)
+                }, buttonParams(6))
+                listView.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+            }
     }
 
     private fun refreshFundbTransfers(
