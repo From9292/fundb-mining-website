@@ -5,6 +5,7 @@ on:
   pull_request:
     branches:
       - fundb-secure-mining-staging
+      - fundb-wallet-directive-integration
     paths:
       - "android/**"
       - ".github/workflows/wallet-device-tests.yml"
