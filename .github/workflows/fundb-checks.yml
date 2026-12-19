@@ -253,6 +253,7 @@ jobs:
                   subprocess.run(["node", "--check", handle.name], check=True)
               print(f"Embedded script {number}: syntax OK")
           PY
+          node --check wallet-connectors.mjs
       - name: Verify Appwrite function execution is authenticated-only
         run: |
           python3 - <<'PY'
