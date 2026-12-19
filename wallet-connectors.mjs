@@ -247,6 +247,12 @@ removeButton?.addEventListener('click', async () => {
 // It carries account authentication, never wallet secrets, and is handed to Android
 // through the already-registered custom-scheme navigation without a JS bridge.
 window.__fundbPrepareNativeWalletOpen = async () => {
+  const userAgent = navigator.userAgent || '';
+  const inFundBAndroidWebView = userAgent.includes('FundBAndroidApp') || /;\\s*wv\\)/i.test(userAgent);
+  if (!inFundBAndroidWebView) {
+    status('Open this page inside your installed FundB Android app to enter the native wallet. The browser wallet remains view-only; no recovery phrase or private key is requested.');
+    return;
+  }
   try {
     await account.get();
     const sessionJwt = await account.createJWT();
@@ -254,6 +260,8 @@ window.__fundbPrepareNativeWalletOpen = async () => {
   } catch {
     window.__fundbWalletLinkJwt = null;
   }
+  // The HTTPS route is understood by both the existing APK and the updated
+  // native host, preserving navigation for already-installed older builds.
   window.location.href = '/?fundb_native_wallet=1';
 };
 
