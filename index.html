@@ -604,9 +604,11 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
  </div>
  <div class="card">
   <div class="wallet-section-heading"><h2>Assets</h2><span class="pill">READ-ONLY</span></div>
-  <div class="wallet-asset-row"><span class="wallet-asset-icon">B</span><div class="wallet-asset-copy"><b>tBNB · Testnet gas</b><small>Native BNB Smart Chain test asset</small></div><span class="wallet-asset-state">View in Android</span></div>
-  <div class="wallet-asset-row"><span class="wallet-asset-icon">F</span><div class="wallet-asset-copy"><b>FUNDB · Testnet token</b><small>Selected contract · 18 decimals</small></div><span class="wallet-asset-state">View in Android</span></div>
-  <div class="wallet-safety-note">Balances are not displayed in this browser because it cannot read your native wallet's live state. Open the Android wallet to request read-only testnet balance checks. Never treat testnet assets as real money.</div>
+  <div class="wallet-asset-row"><span class="wallet-asset-icon">B</span><div class="wallet-asset-copy"><b>tBNB · Testnet gas</b><small>Native BNB Smart Chain test asset</small><small id="fundbWebTbnbBalance" aria-live="polite">Connect a public wallet to read balance</small></div><span class="wallet-asset-state">READ ONLY</span></div>
+  <div class="wallet-asset-row"><span class="wallet-asset-icon">F</span><div class="wallet-asset-copy"><b>tFUNDB · Testnet token</b><small>Contract: 0x6903A593920F9aA15D0673048A4D4eb40c5eE827 · 18 decimals</small><small id="fundbWebFundbBalance" aria-live="polite">Connect a public wallet to read balance</small></div><span class="wallet-asset-state">READ ONLY</span></div>
+  <div class="wallet-safety-note">Live balances are public read-only blockchain data for the linked address on BNB Smart Chain Testnet. The authenticated FundB mining ledger remains separate. Testnet assets have no established monetary value.</div>
+  <p class="muted" id="fundbWebBalanceSync" role="status" aria-live="polite">No public wallet balance has been checked yet.</p>
+  <button class="secondary full" id="fundbRefreshPublicBalances" type="button">Refresh public balances</button>
  </div>
  <div class="card" id="fundbTokenomicsSnapshot">
   <div class="wallet-section-heading"><div><span class="eyebrow">PROPOSED TOKENOMICS</span><h2>tFUNDB supply & distribution</h2></div><span class="pill">PLANNING CONFIGURATION</span></div>
