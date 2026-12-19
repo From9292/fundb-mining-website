@@ -11,6 +11,7 @@ Implemented in the current staging source:
 - EVM-compatible public address derivation for BNB Smart Chain.
 - New wallet recovery phrase storage encrypted with AES-256-GCM using a 256-bit key derived locally from the user's wallet password with PBKDF2-HMAC-SHA256 (600,000 iterations), a fresh random salt and IV, authenticated additional data, and an AtomicFile-backed envelope under noBackupFilesDir. The password is never stored or transmitted; a minimum 12-character password is required.
 - A password gate on every wallet opening, a manual Lock wallet now control, and automatic relocking when the wallet Activity leaves the foreground. Password fields support show/hide; password derivation and decryption run off the UI thread.
+- Optional Android 11+ biometric or secure device-credential unlock using a separate Android Keystore AES-256-GCM key that requires per-operation user authentication. The encrypted biometric envelope is an additional copy only; the original password-derived vault remains intact as the fallback and recovery path. Disabling biometric unlock deletes only the biometric envelope and its Keystore key.
 - Safe first-unlock migration from the earlier Android-Keystore-only preview vault: the new password-encrypted envelope is written successfully before the legacy encrypted copy and Keystore key are removed.
 - Recovery-based password reset that verifies the supplied recovery phrase derives the exact public address saved for this wallet before replacing the password-encrypted envelope. The address metadata contains only the public address, not a secret.
 - Private phrase display during creation with screenshot/recents protection and explicit backup acknowledgement; phrase input/display widgets are cleared when dialogs close. Immutable JVM strings cannot be reliably zeroed.
@@ -28,7 +29,7 @@ The selected FUNDB contract was checked against the BNB testnet RPC by a separat
 - Transaction construction, fee estimation, native signing, broadcast, or receipt tracking.
 - Send, swap, bridge, staking, or wallet withdrawal.
 - Automated Appwrite wallet synchronization or server-side custody.
-- Biometric authentication or a configurable inactivity timeout (the current automatic lock occurs when the Activity leaves the foreground).
+- Biometric unlock on Android 10 and older; those devices continue to use the wallet password. A configurable inactivity timeout (the current automatic lock occurs when the Activity leaves the foreground).
 - Mainnet support or real-value custody.
 
 Do not send real assets to a staging wallet. The balances shown are testnet-only and have no cash value. The wallet's send/receive transaction lifecycle is incomplete; displaying a public receive address does not mean deposits are monitored or recoverable through FundB.
@@ -48,7 +49,7 @@ Do not send real assets to a staging wallet. The balances shown are testnet-only
 
 1. Complete and review a threat model covering rooted devices, overlays, malicious accessibility services, clipboard leakage, phishing, deep links, compromised RPC endpoints, chain-ID confusion, replay, and dependency compromise.
 2. Verify Trust Wallet Core package provenance, pinned version, ABI coverage, software bill of materials, and release licensing.
-3. Add and test an appropriate device-authentication policy; assess hardware-backed Keystore availability and define unsupported-device behavior.
+3. Independently review the Android 11+ biometric/device-credential Keystore integration, verify hardware-backed Keystore availability, and test lockout, key invalidation, device-credential fallback and unsupported-device behavior on physical devices.
 4. Independently verify production RPC providers, chain IDs, and token contract configuration.
 5. Implement deposit monitoring, confirmations, transaction history, and reorg handling.
 6. Implement recipient validation, transaction simulation, gas/fee estimation and disclosure, chain re-check, native on-device signing, broadcast, and receipt verification.
