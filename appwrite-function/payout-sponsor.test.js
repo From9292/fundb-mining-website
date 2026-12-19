@@ -217,3 +217,31 @@ test('rejects receipt without the exact selected-token Transfer event', async ()
   assert.equal(result.verified, false);
   assert.equal(result.reason, 'TRANSFER_EVENT_MISMATCH');
 });
+
+
+test('treasury signer fails closed when required server secrets or limits are absent', async () => {
+  const { submitSponsoredTransfer } = require('./payout-sponsor');
+  await assert.rejects(
+    submitSponsoredTransfer({ destinationAddress: WALLET, amountRaw: '1', env: {
+      FUNDB_BSC_TESTNET_RPC_URL: 'https://bsc-testnet-dataseed.bnbchain.org',
+      FUNDB_TREASURY_ADDRESS: WALLET,
+      FUNDB_PAYOUT_MAX_TRANSFER_RAW: '100',
+      FUNDB_MIN_TBNB_RESERVE_WEI: '1'
+    } }),
+    error => error.code === 'TREASURY_SIGNER_NOT_CONFIGURED'
+  );
+});
+
+test('treasury signer refuses a signing key that does not match the approved treasury address', async () => {
+  const { submitSponsoredTransfer } = require('./payout-sponsor');
+  await assert.rejects(
+    submitSponsoredTransfer({ destinationAddress: WALLET, amountRaw: '1', env: {
+      FUNDB_BSC_TESTNET_RPC_URL: 'https://bsc-testnet-dataseed.bnbchain.org',
+      FUNDB_TREASURY_PRIVATE_KEY: '0x' + '11'.repeat(32),
+      FUNDB_TREASURY_ADDRESS: WALLET,
+      FUNDB_PAYOUT_MAX_TRANSFER_RAW: '100',
+      FUNDB_MIN_TBNB_RESERVE_WEI: '1'
+    } }),
+    error => error.code === 'TREASURY_SIGNER_ADDRESS_MISMATCH'
+  );
+});
