@@ -262,11 +262,12 @@ def main() -> int:
                      "users and the project owner must not be charged",
                      "walletMiningLedgerBalance",
                      "fundbWithdrawalPreviewCard",
-                     "withdrawalPreview",
                      "fundbWebHistoryCard",
                      "fundbWebHistoryList",
                      "walletMiningStreakDays"):
         require(required in wallet_section, f"Trust-style wallet overview or security disclosure is incomplete: {required}")
+    require("action: 'withdrawalPreview'" in website,
+            "Withdrawal eligibility calculator must use the authenticated backend preview action")
     require("No live wallet, deposit address, custody, transfer, swap or withdrawal service is enabled." not in wallet_section,
             "Do not incorrectly describe the native Android testnet receive wallet as unavailable.")
 
