@@ -617,6 +617,14 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
   <div id="fundbWebHistoryList"></div>
   <button class="secondary full" id="fundbRefreshPublicHistory" type="button">Refresh on-chain activity</button>
  </div>
+ <div class="card" id="fundbWebNativeHistoryCard">
+  <div class="wallet-section-heading"><h2>Native tBNB activity</h2><span class="pill">READ ONLY</span></div>
+  <p class="muted">Confirmed and failed native BNB Smart Chain Testnet transactions for your linked public wallet. Receipt status and network fees are verified from BSC Testnet RPC data. This bounded history is not a complete lifetime index.</p>
+  <p class="muted" id="fundbWebNativeHistoryStatus" role="status" aria-live="polite">Connect a public wallet to read native tBNB activity.</p>
+  <div id="fundbWebNativeHistoryList"></div>
+  <button class="secondary full" id="fundbRefreshNativeHistory" type="button">Refresh native tBNB activity</button>
+  <button class="secondary full" id="fundbLoadOlderNativeHistory" type="button" disabled>Load older tBNB activity</button>
+ </div>
  <div class="card" id="fundbTokenomicsSnapshot">
   <div class="wallet-section-heading"><div><span class="eyebrow">PROPOSED TOKENOMICS</span><h2>tFUNDB supply & distribution</h2></div><span class="pill">PLANNING CONFIGURATION</span></div>
   <div class="grid">
