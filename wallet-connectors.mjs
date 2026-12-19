@@ -249,9 +249,12 @@ async function loadNativeHistoryPage(address, requestedEndBlock, append) {
     }
     for (const candidate of candidates) {
       const receipt = await rpc('eth_getTransactionReceipt', [candidate.tx.hash]);
+      const expectedBlock = '0x' + candidate.block.toString(16);
       if (!receipt || !['0x1', '0x0'].includes(String(receipt.status).toLowerCase()) ||
+          String(receipt.transactionHash || '').toLowerCase() !== candidate.tx.hash.toLowerCase() ||
+          String(receipt.blockNumber || '').toLowerCase() !== expectedBlock.toLowerCase() ||
           typeof receipt.gasUsed !== 'string' || !/^0x[0-9a-f]+$/i.test(receipt.gasUsed)) {
-        throw new Error('A matching native transaction receipt could not be verified. No status was assumed.');
+        throw new Error('A matching native transaction receipt could not be verified against its transaction hash and block. No status was assumed.');
       }
       const gasPrice = typeof receipt.effectiveGasPrice === 'string' && /^0x[0-9a-f]+$/i.test(receipt.effectiveGasPrice)
         ? receipt.effectiveGasPrice : candidate.tx.gasPrice;
