@@ -132,3 +132,64 @@ test('status lookup is restricted to the authenticated account', async () => {
     request: store.request, databaseId, headers, tableIds, now: NOW
   }), { code: 'WITHDRAWAL_NOT_FOUND' });
 });
+
+
+const preview = store => handleWithdrawalAction({
+  action: 'withdrawalPreview', userId: USER, body: {}, request: store.request,
+  databaseId, headers, tableIds, now: NOW
+});
+
+test('read-only withdrawal preview reports separate ledger and withdrawal states', async () => {
+  const store = fakeStore({ balance: 60, days: 7 });
+  store.state.withdrawals.set('pending-1', {
+    $id: 'pending-1', userId: USER, status: 'PENDING',
+    amountRaw: (3n * 10n ** 18n).toString()
+  });
+  store.state.withdrawals.set('confirmed-1', {
+    $id: 'confirmed-1', userId: USER, status: 'CONFIRMED',
+    amountRaw: (21n * 10n ** 18n).toString()
+  });
+  store.state.withdrawals.set('failed-1', {
+    $id: 'failed-1', userId: USER, status: 'FAILED',
+    amountRaw: (5n * 10n ** 18n).toString()
+  });
+  const beforeBalance = store.state.ledger.testnetBalance;
+  const result = await preview(store);
+  assert.equal(result.readOnly, true);
+  assert.equal(result.withdrawalEnabled, false);
+  assert.equal(result.policyEligible, true);
+  assert.equal(result.confirmedLedgerBalance, '60');
+  assert.equal(result.availableWithdrawalBalance, '60');
+  assert.equal(result.pendingWithdrawalAmount, '3');
+  assert.equal(result.confirmedOnChainDistributedAmount, '21');
+  assert.equal(result.failedOrCancelledWithdrawalAmount, '5');
+  assert.equal(result.consecutiveQualifyingDays, 7);
+  assert.equal(result.minimumWithdrawal, '21');
+  assert.equal(result.maximumWithdrawal, '105');
+  assert.equal(store.state.ledger.testnetBalance, beforeBalance);
+  assert.equal(store.state.operations.length, 0);
+  assert.equal(store.state.committed, false);
+});
+
+test('read-only preview returns policy blockers without changing the ledger', async () => {
+  const store = fakeStore({ balance: 20, days: 6 });
+  const result = await preview(store);
+  assert.equal(result.readOnly, true);
+  assert.equal(result.policyEligible, false);
+  assert.deepEqual(result.policyReasons, [
+    'SEVEN_DAY_MINING_STREAK_REQUIRED',
+    'WITHDRAWAL_BELOW_MINIMUM'
+  ]);
+  assert.equal(store.state.ledger.testnetBalance, 20);
+  assert.equal(store.state.operations.length, 0);
+});
+
+test('read-only preview fails closed when historical withdrawal amount is malformed', async () => {
+  const store = fakeStore();
+  store.state.withdrawals.set('bad-history', {
+    $id: 'bad-history', userId: USER, status: 'CONFIRMED', amountRaw: 'not-an-integer'
+  });
+  await assert.rejects(() => preview(store), { code: 'WITHDRAWAL_HISTORY_INVALID' });
+  assert.equal(store.state.ledger.testnetBalance, 60);
+  assert.equal(store.state.operations.length, 0);
+});
