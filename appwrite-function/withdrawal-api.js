@@ -115,6 +115,69 @@ async function handleWithdrawalAction({ action, userId, body, request, databaseI
   const withdrawalsPath = rowsPath(databaseId, tableIds.withdrawals);
   const auditPath = rowsPath(databaseId, tableIds.audit);
 
+  if (action === 'withdrawalPreview') {
+    // Read-only account-scoped preview for the wallet calculator. The ledger
+    // remains authoritative; pending reservations are reported separately and
+    // are not subtracted a second time from the already-reserved ledger balance.
+    const [ledgerRows, userWithdrawals] = await Promise.all([
+      listRows(request, ledgerPath, headers, 'userId', userId),
+      listRows(request, withdrawalsPath, headers, 'userId', userId)
+    ]);
+    if (ledgerRows.length !== 1) {
+      fail('MINING_LEDGER_NOT_UNIQUE', 'Exactly one mining ledger is required before withdrawal eligibility can be checked.', 409);
+    }
+    const ledger = ledgerRows[0];
+    const balanceRaw = toLedgerRaw(ledger.testnetBalance);
+    const statusOf = row => String(row.status || '').toUpperCase();
+    const sumRows = rows => rows.reduce((total, row) => {
+      const raw = String(row.amountRaw || '0');
+      if (!/^\\d+$/.test(raw)) fail('WITHDRAWAL_HISTORY_INVALID', 'Withdrawal history could not be safely reconciled.', 503);
+      return total + BigInt(raw);
+    }, 0n);
+    const pendingRows = userWithdrawals.filter(row =>
+      ['PENDING', 'PENDING_SPONSOR_FUNDS', 'PROCESSING'].includes(statusOf(row)));
+    const confirmedRows = userWithdrawals.filter(row => statusOf(row) === 'CONFIRMED');
+    const failedRows = userWithdrawals.filter(row => ['FAILED', 'CANCELLED'].includes(statusOf(row)));
+    const pendingRaw = sumRows(pendingRows);
+    const confirmedRaw = sumRows(confirmedRows);
+    const failedRaw = sumRows(failedRows);
+    const days = Math.max(0, Math.min(7, Math.floor(Number(ledger.consecutiveDays || 0))));
+    const nowMs = new Date(now).getTime();
+    const previousMs = ledger.lastWeeklyWithdrawalAt ? new Date(ledger.lastWeeklyWithdrawalAt).getTime() : null;
+    const cooldownMs = 7 * DAY_MS;
+    const nextWithdrawalAt = previousMs === null ? null : new Date(previousMs + cooldownMs).toISOString();
+    const cooldownActive = previousMs !== null &&
+      (!Number.isFinite(previousMs) || previousMs > nowMs || nowMs - previousMs < cooldownMs);
+    const available = BigInt(balanceRaw);
+    const policyReasons = [];
+    if (days < 7) policyReasons.push('SEVEN_DAY_MINING_STREAK_REQUIRED');
+    if (available < rules.MIN_WITHDRAWAL) policyReasons.push('WITHDRAWAL_BELOW_MINIMUM');
+    if (cooldownActive) policyReasons.push('WEEKLY_WITHDRAWAL_COOLDOWN');
+    if (pendingRows.length) policyReasons.push('WITHDRAWAL_ALREADY_PENDING');
+    return {
+      ok: true,
+      readOnly: true,
+      withdrawalEnabled: false,
+      policyEligible: policyReasons.length === 0,
+      policyReasons,
+      confirmedLedgerBalance: rules.formatTokenAmount(balanceRaw),
+      availableWithdrawalBalance: rules.formatTokenAmount(balanceRaw),
+      pendingWithdrawalAmount: rules.formatTokenAmount(pendingRaw),
+      confirmedOnChainDistributedAmount: rules.formatTokenAmount(confirmedRaw),
+      failedOrCancelledWithdrawalAmount: rules.formatTokenAmount(failedRaw),
+      consecutiveQualifyingDays: days,
+      requiredQualifyingDays: 7,
+      minimumWithdrawal: rules.formatTokenAmount(rules.MIN_WITHDRAWAL),
+      maximumWithdrawal: rules.formatTokenAmount(rules.MAX_WITHDRAWAL),
+      cooldownHours: 168,
+      nextWithdrawalAt,
+      cooldownActive,
+      pendingWithdrawalCount: pendingRows.length,
+      sponsorStatus: 'HANDLED_SEPARATELY',
+      message: 'This is a read-only eligibility preview. Withdrawal submission remains disabled until the separate sponsored-distributor flow is verified.'
+    };
+  }
+
   if (action === 'withdrawalStatus') {
     const requestId = String(body.requestId || '').trim();
     if (!/^[a-f0-9]{32}$/.test(requestId)) fail('INVALID_WITHDRAWAL_ID', 'A valid withdrawal request ID is required.');
