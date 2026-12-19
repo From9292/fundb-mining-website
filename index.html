@@ -657,6 +657,14 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
   <p class="muted">Withdrawals are not enabled. Any future withdrawal must be separately approved, fully funded and verified on-chain. Users will be responsible for applicable network gas; gas will not be deducted from mining rewards. The 7-consecutive-day and 21 tFUNDB thresholds are programme rules, not proof that withdrawals are currently available. Mainnet remains a December 2028 target, not a guarantee.</p>
  </div>
 </div>
+
+ <div class="card" id="fundbAccountTransactionHistory">
+  <div class="wallet-section-heading"><h2>FundB account transaction history</h2><span class="pill">AUTHENTICATED</span></div>
+  <p class="muted">This is your FundB account transaction record, separate from public on-chain wallet activity and separate from your mining ledger. Refresh uses your signed-in Appwrite session and does not create or change transactions.</p>
+  <p id="transactionHistoryStatus" class="muted">Transaction history has not been refreshed yet.</p>
+  <div id="transactionHistoryList" class="muted"></div>
+  <button class="secondary full" id="viewTransactionsBtn" type="button">Refresh transaction history</button>
+ </div>
 </section>
 
 <section id="tasks" hidden>
