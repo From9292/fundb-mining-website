@@ -143,7 +143,7 @@ test('read-only withdrawal preview reports separate ledger and withdrawal states
   const store = fakeStore({ balance: 60, days: 7 });
   store.state.withdrawals.set('pending-1', {
     $id: 'pending-1', userId: USER, status: 'PENDING',
-    amountRaw: (3n * 10n ** 18n).toString()
+    amountRaw: (3n * 10n ** 18n).toString(), reservedAt: NOW.toISOString()
   });
   store.state.withdrawals.set('confirmed-1', {
     $id: 'confirmed-1', userId: USER, status: 'CONFIRMED',
@@ -159,7 +159,7 @@ test('read-only withdrawal preview reports separate ledger and withdrawal states
   assert.equal(result.withdrawalEnabled, false);
   assert.equal(result.policyEligible, false);
   assert.ok(result.policyReasons.includes('WITHDRAWAL_ALREADY_PENDING'));
-  assert.equal(result.confirmedLedgerBalance, '60');
+  assert.equal(result.confirmedLedgerBalance, '63');
   assert.equal(result.availableWithdrawalBalance, '60');
   assert.equal(result.pendingWithdrawalAmount, '3');
   assert.equal(result.confirmedOnChainDistributedAmount, '21');
