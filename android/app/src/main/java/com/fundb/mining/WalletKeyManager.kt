@@ -165,6 +165,21 @@ internal object NativeWalletCore {
     fun hasBiometricUnlock(context: Context): Boolean =
         WalletKeyManager(context).hasBiometricUnlock()
 
+    fun prepareBiometricUnlock(context: Context): BiometricSeedVault.Pending =
+        WalletKeyManager(context).prepareBiometricUnlock()
+
+    fun completeBiometricUnlock(context: Context, pending: BiometricSeedVault.Pending, cipher: javax.crypto.Cipher): String =
+        WalletKeyManager(context).completeBiometricUnlock(pending, cipher)
+
+    fun prepareBiometricEnrollment(context: Context, password: CharArray): BiometricSeedVault.Pending =
+        WalletKeyManager(context).prepareBiometricEnrollment(password)
+
+    fun completeBiometricEnrollment(context: Context, pending: BiometricSeedVault.Pending, cipher: javax.crypto.Cipher) =
+        WalletKeyManager(context).completeBiometricEnrollment(pending, cipher)
+
+    fun disableBiometricUnlock(context: Context) =
+        WalletKeyManager(context).disableBiometricUnlock()
+
     fun prepareBiometricEnrollment(context: Context, password: CharArray): BiometricSeedVault.Pending =
         WalletKeyManager(context).prepareBiometricEnrollment(password)
 
