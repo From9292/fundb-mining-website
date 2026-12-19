@@ -1,13 +1,14 @@
 'use strict';
 
-// Pure withdrawal policy. Amounts are represented as integer 18-decimal token units;
+// Pure withdrawal policy. Amounts are represented as integer token units;
 // JavaScript floating-point values are never used for on-chain token arithmetic.
-const DECIMALS = 18;
-const UNIT = 10n ** 18n;
-const MIN_WITHDRAWAL = 21n * UNIT;
-const MAX_WITHDRAWAL = 105n * UNIT;
-const CONTRACT_ADDRESS = '0x6903A593920F9aA15D0673048A4D4eb40c5eE827';
-const CHAIN_ID = 97;
+const economics = require('./fundb-economics');
+const DECIMALS = economics.TOKEN_DECIMALS;
+const UNIT = economics.TOKEN_UNIT;
+const MIN_WITHDRAWAL = economics.MINIMUM_WITHDRAWAL_RAW;
+const MAX_WITHDRAWAL = economics.MAXIMUM_WITHDRAWAL_RAW;
+const CONTRACT_ADDRESS = economics.TESTNET_TOKEN_CONTRACT;
+const CHAIN_ID = economics.TESTNET_CHAIN_ID;
 const STATUSES = Object.freeze([
   'PENDING', 'PENDING_SPONSOR_FUNDS', 'PROCESSING',
   'CONFIRMED', 'FAILED', 'CANCELLED'
@@ -48,12 +49,12 @@ function validateWithdrawal({ amount, balanceRaw, consecutiveDays, lastWeeklyWit
   const current = new Date(now).getTime();
   if (!Number.isFinite(current)) throw Object.assign(new TypeError('Invalid server time.'), { code: 'INVALID_SERVER_TIME' });
   if (hasPending) return { eligible: false, code: 'WITHDRAWAL_ALREADY_PENDING' };
-  if (!Number.isInteger(Number(consecutiveDays)) || Number(consecutiveDays) < 7) {
+  if (!Number.isInteger(Number(consecutiveDays)) || Number(consecutiveDays) < economics.REQUIRED_CONSECUTIVE_MINING_DAYS) {
     return { eligible: false, code: 'SEVEN_DAY_MINING_STREAK_REQUIRED' };
   }
   if (lastWeeklyWithdrawalAt) {
     const previous = new Date(lastWeeklyWithdrawalAt).getTime();
-    if (!Number.isFinite(previous) || previous > current || current - previous < 7 * 86400000) {
+    if (!Number.isFinite(previous) || previous > current || current - previous < economics.WITHDRAWAL_COOLDOWN_MS) {
       return { eligible: false, code: 'WEEKLY_WITHDRAWAL_COOLDOWN' };
     }
   }
@@ -90,6 +91,8 @@ function canTransition(from, to) {
 
 module.exports = {
   DECIMALS, UNIT, MIN_WITHDRAWAL, MAX_WITHDRAWAL, CONTRACT_ADDRESS, CHAIN_ID,
+  REQUIRED_CONSECUTIVE_MINING_DAYS: economics.REQUIRED_CONSECUTIVE_MINING_DAYS,
+  WITHDRAWAL_COOLDOWN_HOURS: economics.WITHDRAWAL_COOLDOWN_HOURS,
   STATUSES, parseTokenAmount, formatTokenAmount, normalizeAddress,
   validateWithdrawal, getSponsorDecision, canTransition
 };
