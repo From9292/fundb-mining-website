@@ -51,6 +51,7 @@ internal class BiometricSeedVault(context: Context) {
         require(secret.isNotEmpty() && secret.size <= MAX_SECRET_BYTES)
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
+        cipher.updateAAD(AAD)
         return Pending(cipher, secret.copyOf(), cipher.iv.copyOf(), true)
     }
 
