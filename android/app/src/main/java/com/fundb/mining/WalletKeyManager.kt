@@ -6,7 +6,7 @@ import wallet.core.jni.HDWallet
 import wallet.core.jni.Mnemonic
 
 /** Native-only BIP-39 / BIP-44 lifecycle for BNB Smart Chain-compatible accounts. */
-internal class WalletKeyManager(context: Context) {
+internal class WalletKeyManager(private val context: Context) {
     private val passwordVault = PasswordProtectedSeedVault(context.applicationContext)
     // Retained only to migrate wallets created by the earlier Android-Keystore-only preview.
     private val legacyVault = EncryptedSeedVault(context.applicationContext)
@@ -140,6 +140,52 @@ internal class WalletKeyManager(context: Context) {
         } finally { legacy.fill(0) }
     }
 
+    @Synchronized
+    fun hasBiometricUnlock(): Boolean = biometricVault.exists()
+
+    @Synchronized
+    fun prepareBiometricEnrollment(password: CharArray): BiometricSeedVault.Pending {
+        check(biometricVault.isAvailable(context)) {
+            "Biometric or device-credential unlock is not available on this device"
+        }
+        val secret = loadOrMigrate(password)
+        return try { biometricVault.prepareEncryption(secret) }
+        finally { secret.fill(0) }
+    }
+
+    @Synchronized
+    fun completeBiometricEnrollment(pending: BiometricSeedVault.Pending, cipher: javax.crypto.Cipher) {
+        biometricVault.complete(pending, cipher).fill(0)
+    }
+
+    @Synchronized
+    fun prepareBiometricUnlock(): BiometricSeedVault.Pending =
+        biometricVault.prepareDecryption()
+
+    @Synchronized
+    fun completeBiometricUnlock(pending: BiometricSeedVault.Pending, cipher: javax.crypto.Cipher): String {
+        val secret = biometricVault.complete(pending, cipher)
+        try {
+            val phrase = secret.toString(Charsets.UTF_8)
+            require(wallet.core.jni.Mnemonic.isValid(phrase)) {
+                "Biometric wallet data is invalid"
+            }
+            val address = HDWallet(phrase, "").getAddressForCoin(CoinType.ETHEREUM)
+            check(isBscAddress(address)) { "Biometric wallet data did not derive a valid BNB address" }
+            val recorded = addressStore.read()
+            if (recorded == null) addressStore.write(address)
+            else check(recorded.equals(address, ignoreCase = true)) {
+                "Wallet address metadata does not match the biometric recovery data"
+            }
+            return address
+        } finally { secret.fill(0) }
+    }
+
+    @Synchronized
+    fun disableBiometricUnlock() {
+        biometricVault.delete()
+    }
+
     private fun isBscAddress(address: String): Boolean =
         address.matches(Regex("^0x[0-9a-fA-F]{40}$"))
 }
@@ -176,21 +222,6 @@ internal object NativeWalletCore {
 
     fun completeBiometricEnrollment(context: Context, pending: BiometricSeedVault.Pending, cipher: javax.crypto.Cipher) =
         WalletKeyManager(context).completeBiometricEnrollment(pending, cipher)
-
-    fun disableBiometricUnlock(context: Context) =
-        WalletKeyManager(context).disableBiometricUnlock()
-
-    fun prepareBiometricEnrollment(context: Context, password: CharArray): BiometricSeedVault.Pending =
-        WalletKeyManager(context).prepareBiometricEnrollment(password)
-
-    fun completeBiometricEnrollment(context: Context, pending: BiometricSeedVault.Pending, cipher: javax.crypto.Cipher) =
-        WalletKeyManager(context).completeBiometricEnrollment(pending, cipher)
-
-    fun prepareBiometricUnlock(context: Context): BiometricSeedVault.Pending =
-        WalletKeyManager(context).prepareBiometricUnlock()
-
-    fun completeBiometricUnlock(context: Context, pending: BiometricSeedVault.Pending, cipher: javax.crypto.Cipher): String =
-        WalletKeyManager(context).completeBiometricUnlock(pending, cipher)
 
     fun disableBiometricUnlock(context: Context) =
         WalletKeyManager(context).disableBiometricUnlock()
