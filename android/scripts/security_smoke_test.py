@@ -130,7 +130,7 @@ def main() -> int:
             "Read-only RPC must consume the centralized FundB testnet identity")
     for required in ("https://bsc-testnet-dataseed.bnbchain.org", '"eth_chainId"',
                      '"eth_getBalance"', '"eth_getCode"', '"eth_call"', "0x313ce567",
-                     "0x70a08231", "0x18160ddd", "FUNDB_DECIMALS = 18", "getFundbBalance(address: String)", "getFundbTotalSupply()",
+                     "0x70a08231", "0x18160ddd", "FUNDB_DECIMALS = FundbEconomics.TOKEN_DECIMALS", "getFundbBalance(address: String)", "getFundbTotalSupply()",
                      "BigInteger(hex.substring(2), 16)", "BigDecimal.TEN.pow(decimals)",
                      "connectTimeout = TIMEOUT_MS", "readTimeout = TIMEOUT_MS", "RoundingMode.DOWN"):
         require(required in rpc, f"Read-only testnet RPC safeguard or balance conversion missing: {required}")
@@ -159,7 +159,9 @@ def main() -> int:
     require(native_history_path.is_file() and native_history_tests_path.is_file(),
             "Read-only native tBNB history scanner and instrumented tests must exist")
     native_history = native_history_path.read_text(encoding="utf-8")
-    for required in ("eth_getBlockByNumber", "eth_getTransactionReceipt", '"0x61"',
+    require("EXPECTED_CHAIN_ID = FundbEconomics.TESTNET_CHAIN_ID_HEX" in native_history,
+            "Native tBNB history must consume the centralized BSC Testnet chain ID")
+    for required in ("eth_getBlockByNumber", "eth_getTransactionReceipt",
                      "PAGE_BLOCKS = 32L", "REQUIRED_CONFIRMATIONS = 12L",
                      "MAX_MATCHING_TRANSACTIONS", "effectiveGasPrice", "parseTransactions",
                      'status = if (success) "CONFIRMED" else "FAILED"'):
