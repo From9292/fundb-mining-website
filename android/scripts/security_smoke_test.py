@@ -256,7 +256,8 @@ def main() -> int:
                      "Swap, bridge and staking",
                      "Biometric app lock",
                      "Recovery phrase and private key material must remain on your device",
-                     "Users will be responsible for applicable network gas",
+                     "the dedicated FundB sponsor/relayer must pay BNB Smart Chain transaction gas",
+                     "users and the project owner must not be charged",
                      "walletMiningLedgerBalance"):
         require(required in wallet_section, f"Trust-style wallet overview or security disclosure is incomplete: {required}")
     require("No live wallet, deposit address, custody, transfer, swap or withdrawal service is enabled." not in wallet_section,
