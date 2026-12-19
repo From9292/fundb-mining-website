@@ -139,7 +139,11 @@ async function handleWithdrawalAction({ action, userId, body, request, databaseI
       ['PENDING', 'PENDING_SPONSOR_FUNDS', 'PROCESSING'].includes(statusOf(row)));
     const confirmedRows = userWithdrawals.filter(row => statusOf(row) === 'CONFIRMED');
     const failedRows = userWithdrawals.filter(row => ['FAILED', 'CANCELLED'].includes(statusOf(row)));
+    if (pendingRows.some(row => !row.reservedAt)) {
+      fail('WITHDRAWAL_RESERVATION_UNVERIFIED', 'A pending withdrawal has no verified reservation timestamp. The balance preview is unavailable until reconciliation.', 503);
+    }
     const pendingRaw = sumRows(pendingRows);
+    const confirmedLedgerRaw = BigInt(balanceRaw) + pendingRaw;
     const confirmedRaw = sumRows(confirmedRows);
     const failedRaw = sumRows(failedRows);
     const days = Math.max(0, Math.min(7, Math.floor(Number(ledger.consecutiveDays || 0))));
@@ -162,7 +166,7 @@ async function handleWithdrawalAction({ action, userId, body, request, databaseI
       withdrawalEnabled: false,
       policyEligible: policyReasons.length === 0,
       policyReasons,
-      confirmedLedgerBalance: rules.formatTokenAmount(balanceRaw),
+      confirmedLedgerBalance: rules.formatTokenAmount(confirmedLedgerRaw),
       availableWithdrawalBalance: rules.formatTokenAmount(balanceRaw),
       pendingWithdrawalAmount: rules.formatTokenAmount(pendingRaw),
       confirmedOnChainDistributedAmount: rules.formatTokenAmount(confirmedRaw),
