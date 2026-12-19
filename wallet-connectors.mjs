@@ -387,6 +387,7 @@ async function loadLinkedWallet() {
     else status('Sign in and connect an external wallet or open your Android wallet to link a public address.');
   } catch {
     paintLinked(null);
+    await refreshContractSupply();
     status('Sign in to FundB before connecting an external wallet.');
   }
 }
@@ -484,5 +485,4 @@ document.addEventListener('click', event => {
 });
 
 loadLinkedWallet();
-refreshContractSupply();
 window.addEventListener('fundb-auth-ready', loadLinkedWallet);
