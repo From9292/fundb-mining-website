@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { handleWithdrawalAction } = require('./withdrawal-api');
+const { handleWithdrawalAction, requireSchema } = require('./withdrawal-api');
 
 const USER = 'staging:verified-user-1';
 const DEST = '0xeccfc01cbf7dcbfad98f87485361f70c8080e833';
@@ -10,7 +10,8 @@ const tableIds = { ledger: 'fundBusers_ledger', withdrawals: 'withdrawal_request
 const headers = { 'X-Appwrite-Project': 'test-project', 'X-Appwrite-Key': 'test-key' };
 const ledgerColumns = ['userId','testnetBalance','consecutiveDays','lastWeeklyWithdrawalAt'];
 const withdrawalColumns = ['userId','destinationAddress','amount','status','bscTestnetTxHash','createdAt',
-  'amountRaw','idempotencyKeyHash','updatedAt','reservedAt','attemptCount','failureCode','confirmedAt','chainId','tokenContract'];
+  'amountUnits','idempotencyKey','chainId','tokenContract','statusCode','updatedAt','failureCode',
+  'processingLeaseId','broadcastAt','confirmedAt'];
 
 function fakeStore({ schemaReady = true, balance = 60, days = 7 } = {}) {
   const state = {
@@ -22,8 +23,8 @@ function fakeStore({ schemaReady = true, balance = 60, days = 7 } = {}) {
       return { columns: ledgerColumns.map(key => ({ key })) };
     }
     if (path.endsWith('/tables/withdrawal_requests/columns?limit=100')) {
-      const columns = (schemaReady ? withdrawalColumns : withdrawalColumns.filter(key => key !== 'amountRaw'));
-      return { columns: columns.map(key => ({ key, ...(key === 'status' ? { size: 32 } : {}) })) };
+      const columns = (schemaReady ? withdrawalColumns : withdrawalColumns.filter(key => key !== 'amountUnits'));
+      return { columns: columns.map(key => ({ key, ...(key === 'statusCode' ? { size: 32 } : key === 'status' ? { size: 20 } : {}) })) };
     }
     if (path.includes('/tables/fundBusers_ledger/rows?')) return { rows: [state.ledger], total: 1 };
     if (path.includes('/tables/withdrawal_requests/rows?')) return { rows: [...state.withdrawals.values()].filter(r => r.userId === USER), total: state.withdrawals.size };
@@ -58,36 +59,28 @@ const base = (store, body) => handleWithdrawalAction({
   databaseId, headers, tableIds, now: NOW
 });
 
-test('withdrawal request atomically reserves balance, creates request and writes audit', async () => {
+test('withdrawal submission fails closed while no sponsored payout worker is deployed', async () => {
   const store = fakeStore();
-  const result = await base(store, { amount: '21', destinationAddress: DEST, idempotencyKey: 'request-key-000001' });
-  assert.equal(result.ok, true);
-  assert.equal(result.created, true);
-  assert.equal(result.status, 'PENDING');
-  assert.equal(result.amount, '21');
-  assert.equal(result.amountRaw, (21n * 10n ** 18n).toString());
-  assert.equal(result.tokenContract, '0x6903A593920F9aA15D0673048A4D4eb40c5eE827');
-  assert.equal(result.chainId, 97);
-  assert.equal(store.state.ledger.testnetBalance, 39);
-  assert.equal(store.state.withdrawals.size, 1);
-  assert.equal(store.state.audit.size, 1);
-  const saved = [...store.state.withdrawals.values()][0];
-  assert.equal(saved.amountRaw, (21n * 10n ** 18n).toString());
-  assert.equal(saved.status, 'PENDING');
-  assert.equal(saved.bscTestnetTxHash, '');
-  assert.equal(saved.tokenContract, '0x6903A593920F9aA15D0673048A4D4eb40c5eE827');
-  assert.equal(result.sponsorPayout, 'NOT_YET_SUBMITTED');
+  await assert.rejects(
+    () => base(store, { amount: '21', destinationAddress: DEST, idempotencyKey: 'request-key-000001' }),
+    { code: 'WITHDRAWAL_PAYOUT_WORKER_NOT_READY' }
+  );
+  assert.equal(store.state.ledger.testnetBalance, 60);
+  assert.equal(store.state.withdrawals.size, 0);
+  assert.equal(store.state.audit.size, 0);
+  assert.equal(store.state.operations.length, 0);
+  assert.equal(store.state.committed, false);
 });
 
-test('same idempotency key returns the original request without a second debit', async () => {
+test('withdrawal submission does not reserve funds or create a queue row even on retries', async () => {
   const store = fakeStore();
   const body = { amount: '21', destinationAddress: DEST, idempotencyKey: 'request-key-000002' };
-  const first = await base(store, body);
-  const second = await base(store, body);
-  assert.equal(second.idempotent, true);
-  assert.equal(second.requestId, first.requestId);
-  assert.equal(store.state.ledger.testnetBalance, 39);
-  assert.equal(store.state.withdrawals.size, 1);
+  for (let i = 0; i < 2; i++) {
+    await assert.rejects(() => base(store, body), { code: 'WITHDRAWAL_PAYOUT_WORKER_NOT_READY' });
+  }
+  assert.equal(store.state.ledger.testnetBalance, 60);
+  assert.equal(store.state.withdrawals.size, 0);
+  assert.equal(store.state.operations.length, 0);
 });
 
 test('schema mismatch fails closed before any transaction or ledger write', async () => {
@@ -113,7 +106,7 @@ test('rejects insufficient balance, short streak and duplicate pending requests'
   );
   const pending = fakeStore();
   pending.state.withdrawals.set('existing-pending', {
-    $id: 'existing-pending', userId: USER, status: 'PENDING_SPONSOR_FUNDS'
+    $id: 'existing-pending', userId: USER, status: 'PENDING', statusCode: 'PENDING_SPONSOR_FUNDS'
   });
   await assert.rejects(
     () => base(pending, { amount: '21', destinationAddress: DEST, idempotencyKey: 'request-key-000006' }),
@@ -125,7 +118,7 @@ test('status lookup is restricted to the authenticated account', async () => {
   const store = fakeStore();
   store.state.withdrawals.set('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', {
     $id: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', userId: 'another-user',
-    status: 'PENDING', amountRaw: '21', destinationAddress: DEST
+    status: 'PENDING', statusCode: 'PENDING', amountUnits: '21', destinationAddress: DEST
   });
   await assert.rejects(() => handleWithdrawalAction({
     action: 'withdrawalStatus', userId: USER, body: { requestId: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' },
@@ -142,16 +135,16 @@ const preview = store => handleWithdrawalAction({
 test('read-only withdrawal preview reports separate ledger and withdrawal states', async () => {
   const store = fakeStore({ balance: 60, days: 7 });
   store.state.withdrawals.set('pending-1', {
-    $id: 'pending-1', userId: USER, status: 'PENDING',
-    amountRaw: (3n * 10n ** 18n).toString(), reservedAt: NOW.toISOString()
+    $id: 'pending-1', userId: USER, status: 'PENDING', statusCode: 'PENDING',
+    amountUnits: (3n * 10n ** 18n).toString(), createdAt: NOW.toISOString()
   });
   store.state.withdrawals.set('confirmed-1', {
-    $id: 'confirmed-1', userId: USER, status: 'CONFIRMED',
-    amountRaw: (21n * 10n ** 18n).toString()
+    $id: 'confirmed-1', userId: USER, status: 'CONFIRMED', statusCode: 'CONFIRMED',
+    amountUnits: (21n * 10n ** 18n).toString()
   });
   store.state.withdrawals.set('failed-1', {
-    $id: 'failed-1', userId: USER, status: 'FAILED',
-    amountRaw: (5n * 10n ** 18n).toString()
+    $id: 'failed-1', userId: USER, status: 'FAILED', statusCode: 'FAILED',
+    amountUnits: (5n * 10n ** 18n).toString()
   });
   const beforeBalance = store.state.ledger.testnetBalance;
   const result = await preview(store);
@@ -190,9 +183,23 @@ test('read-only preview returns policy blockers without changing the ledger', as
 test('read-only preview fails closed when historical withdrawal amount is malformed', async () => {
   const store = fakeStore();
   store.state.withdrawals.set('bad-history', {
-    $id: 'bad-history', userId: USER, status: 'CONFIRMED', amountRaw: 'not-an-integer'
+    $id: 'bad-history', userId: USER, status: 'CONFIRMED', statusCode: 'CONFIRMED', amountUnits: 'not-an-integer'
   });
   await assert.rejects(() => preview(store), { code: 'WITHDRAWAL_HISTORY_INVALID' });
   assert.equal(store.state.ledger.testnetBalance, 60);
   assert.equal(store.state.operations.length, 0);
+});
+
+
+test('live Appwrite withdrawal schema is accepted using its existing column names', async () => {
+  const store = fakeStore();
+  await requireSchema(store.request, headers, databaseId, tableIds.ledger, tableIds.withdrawals);
+});
+
+test('schema guard rejects missing exact-unit amount storage before any write', async () => {
+  const store = fakeStore({ schemaReady: false });
+  await assert.rejects(
+    () => requireSchema(store.request, headers, databaseId, tableIds.ledger, tableIds.withdrawals),
+    { code: 'WITHDRAWAL_SCHEMA_NOT_READY' }
+  );
 });
