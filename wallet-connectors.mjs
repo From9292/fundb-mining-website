@@ -140,6 +140,38 @@ async function refreshPublicHistory(address) {
   }
 }
 
+async function refreshContractSupply() {
+  const supplyNode = byId('fundbWebTotalSupply');
+  if (!supplyNode) return;
+  supplyNode.textContent = 'Verifying testnet contract…';
+  try {
+    const [chainId, code, decimalsRaw, totalSupplyRaw] = await Promise.all([
+      rpc('eth_chainId', []),
+      rpc('eth_getCode', [FUNDB_TESTNET_CONTRACT, 'latest']),
+      rpc('eth_call', [{ to: FUNDB_TESTNET_CONTRACT, data: '0x313ce567' }, 'latest']),
+      rpc('eth_call', [{ to: FUNDB_TESTNET_CONTRACT, data: '0x18160ddd' }, 'latest'])
+    ]);
+    if (String(chainId).toLowerCase() !== BSC_TESTNET_CHAIN_ID) {
+      throw new Error('The RPC is not BNB Smart Chain Testnet (chain ID 97).');
+    }
+    if (typeof code !== 'string' || !/^0x[0-9a-f]+$/i.test(code) || /^0x0+$/i.test(code)) {
+      throw new Error('The configured FUNDB contract has no deployed bytecode on BSC Testnet.');
+    }
+    if (typeof decimalsRaw !== 'string' || !/^0x[0-9a-f]{64}$/i.test(decimalsRaw) || BigInt(decimalsRaw) !== 18n) {
+      throw new Error('The configured FUNDB contract did not verify as an 18-decimal token.');
+    }
+    if (typeof totalSupplyRaw !== 'string' || !/^0x[0-9a-f]{64}$/i.test(totalSupplyRaw)) {
+      throw new Error('The FUNDB contract returned invalid totalSupply() data.');
+    }
+    supplyNode.textContent = formatToken(totalSupplyRaw, 18);
+    supplyNode.dataset.state = 'verified';
+  } catch (error) {
+    supplyNode.textContent = 'Unavailable · not verified';
+    supplyNode.dataset.state = 'unavailable';
+    supplyNode.title = error?.message || 'Could not verify testnet total supply.';
+  }
+}
+
 async function refreshPublicBalances(address) {
   const nativeEl = byId('fundbWebTbnbBalance');
   const tokenEl = byId('fundbWebFundbBalance');
@@ -246,7 +278,7 @@ async function savePublicLink(address, connector) {
     throw new Error('FundB could not verify the saved wallet link. Reconnect and retry; no wallet secrets were shared.');
   }
   paintLinked(verifiedLink, verifiedUser.prefs?.fundbNativeWallet);
-  await Promise.all([refreshPublicBalances(verifiedLink.address), refreshPublicHistory(verifiedLink.address)]);
+  await Promise.all([refreshPublicBalances(verifiedLink.address), refreshPublicHistory(verifiedLink.address), refreshContractSupply()]);
   return verifiedLink;
 }
 
@@ -350,7 +382,7 @@ async function loadLinkedWallet() {
     const nativeLink = user.prefs?.fundbNativeWallet;
     paintLinked(link, nativeLink);
     const linkedAddress = link?.address || nativeLink?.address || null;
-    await Promise.all([refreshPublicBalances(linkedAddress), refreshPublicHistory(linkedAddress)]);
+    await Promise.all([refreshPublicBalances(linkedAddress), refreshPublicHistory(linkedAddress), refreshContractSupply()]);
     if (link?.address || nativeLink?.address) status('Public wallet addresses linked to this FundB account are shown below.');
     else status('Sign in and connect an external wallet or open your Android wallet to link a public address.');
   } catch {
@@ -406,7 +438,7 @@ byId('fundbRefreshPublicBalances')?.addEventListener('click', async () => {
   try {
     const user = await account.get();
     const address = user.prefs?.fundbExternalWallet?.address || user.prefs?.fundbNativeWallet?.address || null;
-    await refreshPublicBalances(address);
+    await Promise.all([refreshPublicBalances(address), refreshContractSupply()]);
   } catch {
     status('Sign in to FundB and link a public wallet before refreshing balances.', true);
   }
@@ -452,4 +484,5 @@ document.addEventListener('click', event => {
 });
 
 loadLinkedWallet();
+refreshContractSupply();
 window.addEventListener('fundb-auth-ready', loadLinkedWallet);
