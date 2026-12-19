@@ -157,7 +157,8 @@ test('read-only withdrawal preview reports separate ledger and withdrawal states
   const result = await preview(store);
   assert.equal(result.readOnly, true);
   assert.equal(result.withdrawalEnabled, false);
-  assert.equal(result.policyEligible, true);
+  assert.equal(result.policyEligible, false);
+  assert.ok(result.policyReasons.includes('WITHDRAWAL_ALREADY_PENDING'));
   assert.equal(result.confirmedLedgerBalance, '60');
   assert.equal(result.availableWithdrawalBalance, '60');
   assert.equal(result.pendingWithdrawalAmount, '3');
