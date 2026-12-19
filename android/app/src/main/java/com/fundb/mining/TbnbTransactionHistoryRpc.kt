@@ -71,7 +71,7 @@ internal object TbnbTransactionHistoryRpc {
                 if (isAddress(fromAddress) && isAddress(toAddress) &&
                     (fromAddress.equals(address, true) || toAddress.equals(address, true))) {
                     candidates.put(tx)
-                    if (candidates.length() > MAX_MATCHING_TRANSACTIONS) {
+                    if (all.size + candidates.length() > MAX_MATCHING_TRANSACTIONS) {
                         throw IllegalStateException("This block page contains unusually many wallet transactions. Narrower history paging is required; no partial history was displayed.")
                     }
                 }
