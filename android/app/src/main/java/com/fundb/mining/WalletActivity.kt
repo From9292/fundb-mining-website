@@ -929,6 +929,7 @@ class WalletActivity : Activity() {
     ) {
         tbnbHistoryTransfers.clear()
         tbnbHistoryNextOlderEndBlock = null
+        listView.removeAllViews()
         loadTbnbHistoryPage(address, null, false, statusView, listView, olderButton, refreshButton)
     }
 
