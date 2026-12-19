@@ -52,7 +52,7 @@ async function rpc(method, params) {
   });
   if (!response.ok) throw new Error('The public BNB testnet RPC is temporarily unavailable.');
   const payload = await response.json();
-  if (payload.error || typeof payload.result !== 'string') {
+  if (payload.error || (typeof payload.result !== 'string' && !Array.isArray(payload.result))) {
     throw new Error(payload.error?.message || 'The public BNB testnet RPC returned an invalid response.');
   }
   return payload.result;
