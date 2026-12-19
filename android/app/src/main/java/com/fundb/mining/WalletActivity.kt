@@ -50,6 +50,7 @@ class WalletActivity : Activity() {
     private var historyNextOlderEndBlock: BigInteger? = null
     private val historyTransfers = linkedMapOf<String, FundbTransfer>()
     private var historyStorageHealthy = true
+    private var historySnapshotRestored = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // This screen uses light text on an obsidian surface; use a dark native
@@ -852,10 +853,12 @@ class WalletActivity : Activity() {
         historyNextOlderEndBlock = null
         historyTransfers.clear()
         historyStorageHealthy = true
+        historySnapshotRestored = false
         listView.removeAllViews()
         runCatching { FundbHistoryStore(this, address).read(address) }
             .onSuccess { snapshot ->
                 if (snapshot != null) {
+                    historySnapshotRestored = true
                     historyNextOlderEndBlock = snapshot.nextOlderEndBlock
                     snapshot.transfers.forEach { transfer ->
                         val key = transfer.transactionHash.lowercase() + ":" + transfer.logIndex.toString(16)
@@ -913,7 +916,7 @@ class WalletActivity : Activity() {
             mainHandler.post {
                 if (isFinishing || isDestroyed) return@post
                 outcome.onSuccess { page ->
-                    val nextCursor = if (olderEndBlock == null && historyNextOlderEndBlock != null) {
+                    val nextCursor = if (olderEndBlock == null && historySnapshotRestored) {
                         historyNextOlderEndBlock
                     } else {
                         page.nextOlderEndBlock
