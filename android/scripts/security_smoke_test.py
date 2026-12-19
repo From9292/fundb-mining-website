@@ -113,7 +113,7 @@ def main() -> int:
     for required in ("https://bsc-testnet-dataseed.bnbchain.org", '"0x61"',
                      '"0x6903a593920f9aa15d0673048a4d4eb40c5ee827"', '"eth_chainId"',
                      '"eth_getBalance"', '"eth_getCode"', '"eth_call"', "0x313ce567",
-                     "0x70a08231", "FUNDB_DECIMALS = 18", "getFundbBalance(address: String)",
+                     "0x70a08231", "0x18160ddd", "FUNDB_DECIMALS = 18", "getFundbBalance(address: String)", "getFundbTotalSupply()",
                      "BigInteger(hex.substring(2), 16)", "BigDecimal.TEN.pow(decimals)",
                      "connectTimeout = TIMEOUT_MS", "readTimeout = TIMEOUT_MS", "RoundingMode.DOWN"):
         require(required in rpc, f"Read-only testnet RPC safeguard or balance conversion missing: {required}")
@@ -124,8 +124,18 @@ def main() -> int:
             and "BscTestnetReadOnlyRpc.getFundbBalance" in wallet
             and "READ-ONLY FUNDB TOKEN BALANCE" in wallet
             and "18 decimals" in wallet
-            and "testnet balance" in wallet.lower(),
+            and "testnet balance" in wallet.lower()
+            and "BscTestnetReadOnlyRpc.getFundbTotalSupply()" in wallet
+            and "Verified BSC Testnet contract supply" in wallet,
             "Native wallet must expose read-only tBNB and verified FUNDB testnet balances")
+
+    supply_tests_path = ROOT / "app/src/androidTest/java/com/fundb/mining/BscTestnetSupplyReadOnlyTest.kt"
+    require(supply_tests_path.is_file(), "Read-only FUNDB supply formatting tests must exist")
+    supply_tests = supply_tests_path.read_text(encoding="utf-8")
+    for required in ("proposedTenBillionTokenSupplyFormatsWithoutFloatingPointLoss",
+                     "smallFractionalSupplyUsesSixDecimalPlaces",
+                     "negativeSupplyIsRejected"):
+        require(required in supply_tests, f"FUNDB supply regression test missing: {required}")
 
     history_path = ROOT / "app/src/main/java/com/fundb/mining/FundbTokenHistoryRpc.kt"
     history_tests_path = ROOT / "app/src/androidTest/java/com/fundb/mining/FundbTokenHistoryRpcTest.kt"
@@ -264,6 +274,8 @@ def main() -> int:
                      "fundbWithdrawalPreviewCard",
                      "fundbWebHistoryCard",
                      "fundbWebHistoryList",
+                     "fundbWebTotalSupply",
+                     "VERIFIED TESTNET CONTRACT TOTAL SUPPLY",
                      "walletMiningStreakDays"):
         require(required in wallet_section, f"Trust-style wallet overview or security disclosure is incomplete: {required}")
     require("action: 'withdrawalPreview'" in website,
@@ -276,7 +288,7 @@ def main() -> int:
     connectors = connector_path.read_text(encoding="utf-8")
     for required in ("eth_requestAccounts", "wallet_switchEthereumChain", "wallet_addEthereumChain",
                      "eth_getBalance", "eth_call", "eth_getLogs", "REQUIRED_HISTORY_CONFIRMATIONS",
-                     "fundbRefreshPublicHistory", "FUNDB_TESTNET_CONTRACT",
+                     "fundbRefreshPublicHistory", "refreshContractSupply", "0x18160ddd", "FUNDB_TESTNET_CONTRACT",
                      "BSC_TESTNET_CHAIN_ID = '0x61'", "fundbExternalWallet", "account.updatePrefs",
                      "isMetaMask", "isTrust", "WalletConnect", "showQrModal: true",
                      "No private key or recovery phrase was accessed"):
