@@ -49,6 +49,7 @@ class WalletActivity : Activity() {
     private var historyAddress: String? = null
     private var historyNextOlderEndBlock: BigInteger? = null
     private val historyTransfers = linkedMapOf<String, FundbTransfer>()
+    private var historyStorageHealthy = true
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // This screen uses light text on an obsidian surface; use a dark native
@@ -850,9 +851,28 @@ class WalletActivity : Activity() {
         historyAddress = address
         historyNextOlderEndBlock = null
         historyTransfers.clear()
+        historyStorageHealthy = true
         listView.removeAllViews()
-        statusView.text = "Starting the newest confirmed FUNDB history page…"
-        loadOlderButton.isEnabled = false
+        runCatching { FundbHistoryStore(this, address).read(address) }
+            .onSuccess { snapshot ->
+                if (snapshot != null) {
+                    historyNextOlderEndBlock = snapshot.nextOlderEndBlock
+                    snapshot.transfers.forEach { transfer ->
+                        val key = transfer.transactionHash.lowercase() + ":" + transfer.logIndex.toString(16)
+                        historyTransfers[key] = transfer
+                    }
+                    renderFundbHistory(listView)
+                    statusView.text = "Restored ${historyTransfers.size} previously loaded confirmed FUNDB transfer(s) from this device; checking for newer activity…"
+                } else {
+                    statusView.text = "Starting the newest confirmed FUNDB history page…"
+                }
+            }
+            .onFailure {
+                // Preserve a corrupt snapshot for diagnosis; do not overwrite it automatically.
+                historyStorageHealthy = false
+                statusView.text = "Saved FUNDB history could not be read safely. Live read-only history remains available, but local history will not be overwritten."
+            }
+        loadOlderButton.isEnabled = historyNextOlderEndBlock != null
         loadFundbHistoryPage(address, null, statusView, listView, loadOlderButton)
     }
 
@@ -893,44 +913,63 @@ class WalletActivity : Activity() {
             mainHandler.post {
                 if (isFinishing || isDestroyed) return@post
                 outcome.onSuccess { page ->
-                    historyNextOlderEndBlock = page.nextOlderEndBlock
+                    val nextCursor = if (olderEndBlock == null && historyNextOlderEndBlock != null) {
+                        historyNextOlderEndBlock
+                    } else {
+                        page.nextOlderEndBlock
+                    }
                     page.transfers.forEach { transfer ->
                         val key = transfer.transactionHash.lowercase() + ":" + transfer.logIndex.toString(16)
                         historyTransfers[key] = transfer
                     }
-                    listView.removeAllViews()
-                    val ordered = historyTransfers.values.sortedWith(
-                        compareByDescending<FundbTransfer> { it.blockNumber }
-                            .thenByDescending { it.logIndex }
-                    )
-                    if (ordered.isEmpty()) {
-                        listView.addView(makeText(
-                            "No confirmed FUNDB transfers found in the pages loaded so far.",
-                            13f, muted, false, 6
-                        ))
+                    if (historyStorageHealthy) {
+                        runCatching {
+                            FundbHistoryStore(this, address).write(address, historyTransfers.values, nextCursor)
+                        }.onFailure {
+                            historyStorageHealthy = false
+                        }
                     }
-                    ordered.forEach { transfer ->
-                        val direction = if (transfer.incoming) "RECEIVED" else "SENT"
-                        listView.addView(makeText(
-                            "$direction · ${transfer.amount} FUNDB",
-                            15f, white, true, 10
-                        ))
-                        val shortHash = transfer.transactionHash.take(10) + "…" + transfer.transactionHash.takeLast(8)
-                        listView.addView(makeText(
-                            "Tx $shortHash · Block ${transfer.blockNumber} · ${transfer.confirmations} confirmations",
-                            11f, muted, false, 3
-                        ))
-                    }
-                    statusView.text = "Loaded ${page.transfers.size} transfer(s) from blocks ${page.fromBlock}–${page.toBlock}. Total displayed: ${ordered.size}."
-                    if (page.nextOlderEndBlock == null) {
+                    historyNextOlderEndBlock = nextCursor
+                    renderFundbHistory(listView)
+                    statusView.text = "Loaded ${page.transfers.size} transfer(s) from blocks ${page.fromBlock}–${page.toBlock}. Total displayed: ${historyTransfers.size}."
+                    if (page.nextOlderEndBlock == null && nextCursor == null) {
                         statusView.text = statusView.text.toString() + " Beginning of available chain history reached."
                     }
-                    loadOlderButton.isEnabled = page.nextOlderEndBlock != null
+                    if (!historyStorageHealthy) {
+                        statusView.text = statusView.text.toString() + " Device history could not be safely saved; current results remain temporary."
+                    }
+                    loadOlderButton.isEnabled = nextCursor != null
                 }.onFailure {
                     statusView.text = "FUNDB history page unavailable. The scan cursor was not advanced; retry this page when the RPC is available."
                     loadOlderButton.isEnabled = olderEndBlock != null
                 }
             }
+        }
+    }
+
+    private fun renderFundbHistory(listView: LinearLayout) {
+        listView.removeAllViews()
+        val ordered = historyTransfers.values.sortedWith(
+            compareByDescending<FundbTransfer> { it.blockNumber }
+                .thenByDescending { it.logIndex }
+        )
+        if (ordered.isEmpty()) {
+            listView.addView(makeText(
+                "No confirmed FUNDB transfers found in the pages loaded so far.",
+                13f, muted, false, 6
+            ))
+        }
+        ordered.forEach { transfer ->
+            val direction = if (transfer.incoming) "RECEIVED" else "SENT"
+            listView.addView(makeText(
+                "$direction · ${transfer.amount} FUNDB",
+                15f, white, true, 10
+            ))
+            val shortHash = transfer.transactionHash.take(10) + "…" + transfer.transactionHash.takeLast(8)
+            listView.addView(makeText(
+                "Tx $shortHash · Block ${transfer.blockNumber} · ${transfer.confirmations} confirmations",
+                11f, muted, false, 3
+            ))
         }
     }
 
