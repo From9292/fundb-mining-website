@@ -63,6 +63,9 @@ async function ensureBscTestnet(provider) {
 }
 
 async function savePublicLink(address, connector) {
+  if (typeof address !== 'string' || !/^0x[0-9a-f]{40}$/i.test(address)) {
+    throw new Error('The wallet returned an invalid public address. No account link was changed.');
+  }
   const user = await account.get();
   const normalized = address.toLowerCase();
   const prefs = { ...(user.prefs || {}), fundbExternalWallet: {
@@ -73,7 +76,21 @@ async function savePublicLink(address, connector) {
     linkedAt: new Date().toISOString()
   }};
   await account.updatePrefs(prefs);
-  paintLinked(prefs.fundbExternalWallet, prefs.fundbNativeWallet);
+
+  // Only show a wallet as linked after Appwrite confirms the saved value.
+  // A successful PATCH response alone is not proof that the intended
+  // public address and testnet metadata were persisted.
+  const verifiedUser = await account.get();
+  const verifiedLink = verifiedUser.prefs?.fundbExternalWallet;
+  if (!verifiedLink ||
+      typeof verifiedLink.address !== 'string' ||
+      verifiedLink.address.toLowerCase() !== normalized ||
+      Number(verifiedLink.chainId) !== 97 ||
+      verifiedLink.network !== 'BNB Smart Chain Testnet') {
+    throw new Error('FundB could not verify the saved wallet link. Reconnect and retry; no wallet secrets were shared.');
+  }
+  paintLinked(verifiedLink, verifiedUser.prefs?.fundbNativeWallet);
+  return verifiedLink;
 }
 
 function paintLinked(externalLink, nativeLink) {
