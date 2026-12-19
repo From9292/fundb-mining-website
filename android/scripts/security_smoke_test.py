@@ -246,7 +246,7 @@ def main() -> int:
     wallet_section = website[wallet_start:website.find("</section>", wallet_start)]
     for required in ("Your wallet. Your keys. Your control.",
                      "BNB SMART CHAIN TESTNET",
-                     "This browser page because it cannot read your native wallet's live state",
+                     "Balances are not displayed in this browser because it cannot read your native wallet's live state",
                      "tBNB · Testnet gas",
                      "FUNDB · Testnet token",
                      "Mining rewards · tFUNDB",
