@@ -11,6 +11,7 @@ internal class WalletKeyManager(context: Context) {
     // Retained only to migrate wallets created by the earlier Android-Keystore-only preview.
     private val legacyVault = EncryptedSeedVault(context.applicationContext)
     private val addressStore = WalletAddressStore(context.applicationContext)
+    private val biometricVault = BiometricSeedVault(context.applicationContext)
 
     init { System.loadLibrary("TrustWalletCore") }
 
@@ -160,6 +161,24 @@ internal object NativeWalletCore {
 
     fun resetPassword(context: Context, phrase: String, newPassword: CharArray): String =
         WalletKeyManager(context).resetPasswordFromRecoveryPhrase(phrase, newPassword)
+
+    fun hasBiometricUnlock(context: Context): Boolean =
+        WalletKeyManager(context).hasBiometricUnlock()
+
+    fun prepareBiometricEnrollment(context: Context, password: CharArray): BiometricSeedVault.Pending =
+        WalletKeyManager(context).prepareBiometricEnrollment(password)
+
+    fun completeBiometricEnrollment(context: Context, pending: BiometricSeedVault.Pending, cipher: javax.crypto.Cipher) =
+        WalletKeyManager(context).completeBiometricEnrollment(pending, cipher)
+
+    fun prepareBiometricUnlock(context: Context): BiometricSeedVault.Pending =
+        WalletKeyManager(context).prepareBiometricUnlock()
+
+    fun completeBiometricUnlock(context: Context, pending: BiometricSeedVault.Pending, cipher: javax.crypto.Cipher): String =
+        WalletKeyManager(context).completeBiometricUnlock(pending, cipher)
+
+    fun disableBiometricUnlock(context: Context) =
+        WalletKeyManager(context).disableBiometricUnlock()
 
     fun validateAndDeriveAddress(phrase: String): String {
         val normalized = phrase.trim().lowercase().replace(Regex("\\s+"), " ")
