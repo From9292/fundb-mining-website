@@ -260,7 +260,12 @@ def main() -> int:
                      "Recovery phrase and private key material must remain on your device",
                      "the dedicated FundB sponsor/relayer must pay BNB Smart Chain transaction gas",
                      "users and the project owner must not be charged",
-                     "walletMiningLedgerBalance"):
+                     "walletMiningLedgerBalance",
+                     "fundbWithdrawalPreviewCard",
+                     "withdrawalPreview",
+                     "fundbWebHistoryCard",
+                     "fundbWebHistoryList",
+                     "walletMiningStreakDays"):
         require(required in wallet_section, f"Trust-style wallet overview or security disclosure is incomplete: {required}")
     require("No live wallet, deposit address, custody, transfer, swap or withdrawal service is enabled." not in wallet_section,
             "Do not incorrectly describe the native Android testnet receive wallet as unavailable.")
@@ -269,6 +274,8 @@ def main() -> int:
     require(connector_path.is_file(), "External wallet connector module must exist")
     connectors = connector_path.read_text(encoding="utf-8")
     for required in ("eth_requestAccounts", "wallet_switchEthereumChain", "wallet_addEthereumChain",
+                     "eth_getBalance", "eth_call", "eth_getLogs", "REQUIRED_HISTORY_CONFIRMATIONS",
+                     "fundbRefreshPublicHistory", "FUNDB_TESTNET_CONTRACT",
                      "BSC_TESTNET_CHAIN_ID = '0x61'", "fundbExternalWallet", "account.updatePrefs",
                      "isMetaMask", "isTrust", "WalletConnect", "showQrModal: true",
                      "No private key or recovery phrase was accessed"):
