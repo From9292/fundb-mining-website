@@ -232,6 +232,34 @@ def main() -> int:
     require("WindowManager.LayoutParams.FLAG_SECURE" in wallet,
             "Recovery phrase display must block screenshots")
 
+    biometric_path = ROOT / "app/src/main/java/com/fundb/mining/BiometricSeedVault.kt"
+    require(biometric_path.is_file(), "Optional Android Keystore biometric wallet vault must exist")
+    biometric = biometric_path.read_text(encoding="utf-8")
+    for required in ("AndroidKeyStore", "AES/GCM/NoPadding", "AtomicFile",
+                     "setUserAuthenticationRequired(true)",
+                     "setUserAuthenticationParameters(0, authenticators)",
+                     "AUTH_BIOMETRIC_STRONG", "AUTH_DEVICE_CREDENTIAL",
+                     "context.noBackupFilesDir", "updateAAD",
+                     "fun prepareEncryption(secret: ByteArray)",
+                     "fun prepareDecryption()", "fun complete(pending: Pending, authenticatedCipher: Cipher)",
+                     "fun delete()"):
+        require(required in biometric, f"Biometric vault safeguard missing: {required}")
+    for forbidden in ("SharedPreferences", "Log.d(", "Log.i(", "Log.e(", "https://", "http://"):
+        require(forbidden not in biometric, f"Biometric vault must not use browser storage, log or access network: {forbidden}")
+    for required in ("BiometricPrompt", "CryptoObject", "setAllowedAuthenticators",
+                     "AUTH_BIOMETRIC_STRONG", "AUTH_DEVICE_CREDENTIAL",
+                     "authenticateBiometricUnlock", "showEnableBiometricUnlock",
+                     "NativeWalletCore.completeBiometricUnlock",
+                     "NativeWalletCore.completeBiometricEnrollment",
+                     "Your password-encrypted wallet remains unchanged"):
+        require(required in wallet, f"Native biometric unlock/fallback UI missing: {required}")
+    for required in ("fun prepareBiometricEnrollment", "fun completeBiometricEnrollment",
+                     "fun prepareBiometricUnlock", "fun completeBiometricUnlock",
+                     "fun disableBiometricUnlock", "passwordVault"):
+        require(required in core, f"Biometric/password fallback integration missing: {required}")
+    require("implementation(\"androidx.biometric:biometric:1.1.0\")" in gradle_path.read_text(encoding="utf-8"),
+            "Pinned AndroidX biometric prompt dependency must be present")
+
     require(wallet_policy_path.is_file(), "Wallet security design must be documented")
     policy = wallet_policy_path.read_text(encoding="utf-8")
     for required in ("limited native BNB Smart Chain testnet wallet onboarding", "Android Keystore",
