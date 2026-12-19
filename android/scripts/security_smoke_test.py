@@ -269,6 +269,10 @@ def main() -> int:
                      "verifiedLink.network !== 'BNB Smart Chain Testnet'",
                      "paintLinked(verifiedLink, verifiedUser.prefs?.fundbNativeWallet)"):
         require(required in connectors, f"Website wallet link must be read back and verified before display: {required}")
+    for required in ("const verifiedUser = await account.get()",
+                     "hasOwnProperty.call(verifiedUser.prefs || {}, 'fundbExternalWallet')",
+                     "paintLinked(null, verifiedUser.prefs?.fundbNativeWallet)"):
+        require(required in connectors, f"Website wallet unlink must be read back and verified before display: {required}")
     for forbidden in ("eth_sendTransaction", "eth_sign", "personal_sign", "eth_signTypedData",
                       "privateKey", "mnemonic", "seedPhrase"):
         require(forbidden not in connectors, f"External wallet linking must not request signing or secrets: {forbidden}")
