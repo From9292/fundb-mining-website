@@ -257,7 +257,7 @@ def main() -> int:
                      "Biometric app lock",
                      "Recovery phrase and private key material must remain on your device",
                      "Users will be responsible for applicable network gas",
-                     "fundbMiningLedgerBalance"):
+                     "walletMiningLedgerBalance"):
         require(required in wallet_section, f"Trust-style wallet overview or security disclosure is incomplete: {required}")
     require("No live wallet, deposit address, custody, transfer, swap or withdrawal service is enabled." not in wallet_section,
             "Do not incorrectly describe the native Android testnet receive wallet as unavailable.")
