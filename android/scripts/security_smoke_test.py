@@ -137,6 +137,29 @@ def main() -> int:
                      "negativeSupplyIsRejected"):
         require(required in supply_tests, f"FUNDB supply regression test missing: {required}")
 
+    native_history_path = ROOT / "app/src/main/java/com/fundb/mining/TbnbTransactionHistoryRpc.kt"
+    native_history_tests_path = ROOT / "app/src/androidTest/java/com/fundb/mining/TbnbTransactionHistoryRpcTest.kt"
+    require(native_history_path.is_file() and native_history_tests_path.is_file(),
+            "Read-only native tBNB history scanner and instrumented tests must exist")
+    native_history = native_history_path.read_text(encoding="utf-8")
+    for required in ("eth_getBlockByNumber", "eth_getTransactionReceipt", '"0x61"',
+                     "PAGE_BLOCKS = 32L", "REQUIRED_CONFIRMATIONS = 12L",
+                     "MAX_MATCHING_TRANSACTIONS", "effectiveGasPrice", "parseTransactions",
+                     "status = if (success) "CONFIRMED" else "FAILED""):
+        require(required in native_history, f"Native tBNB history safeguard missing: {required}")
+    for forbidden in ("eth_sendRawTransaction", "eth_sendTransaction", "personal_sign",
+                      "PrivateKey", "Mnemonic", "Appwrite", "signTransaction"):
+        require(forbidden not in native_history,
+                f"Native tBNB history must remain read-only and secret-free: {forbidden}")
+    native_history_tests = native_history_tests_path.read_text(encoding="utf-8")
+    for required in ("parserReportsConfirmedIncomingAndFailedOutgoingWithActualGasFees",
+                     "parserRejectsMatchingTransactionsWithoutVerifiableReceipts",
+                     "formatterRejectsNegativeNativeAmounts"):
+        require(required in native_history_tests, f"Native tBNB history regression test missing: {required}")
+    for required in ("RECENT NATIVE tBNB ACTIVITY", "TbnbTransactionHistoryRpc.loadPage",
+                     "Open verified BscScan transaction"):
+        require(required in wallet, f"Native tBNB activity UI missing: {required}")
+
     history_path = ROOT / "app/src/main/java/com/fundb/mining/FundbTokenHistoryRpc.kt"
     history_tests_path = ROOT / "app/src/androidTest/java/com/fundb/mining/FundbTokenHistoryRpcTest.kt"
     require(history_path.is_file() and history_tests_path.is_file(),
