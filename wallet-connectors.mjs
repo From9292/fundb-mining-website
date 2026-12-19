@@ -205,11 +205,19 @@ async function removeExternalLink() {
   const prefs = { ...(user.prefs || {}) };
   delete prefs.fundbExternalWallet;
   await account.updatePrefs(prefs);
+
+  // Confirm the unlink on the server before changing the UI or disconnecting
+  // the WalletConnect session. A failed read-back must not claim success.
+  const verifiedUser = await account.get();
+  if (Object.prototype.hasOwnProperty.call(verifiedUser.prefs || {}, 'fundbExternalWallet')) {
+    throw new Error('FundB could not verify that the external wallet link was removed. The current link is being kept visible; retry after reconnecting.');
+  }
+
   if (walletConnectProvider) {
-    try { await walletConnectProvider.disconnect(); } catch { /* The Appwrite public link is still removed. */ }
+    try { await walletConnectProvider.disconnect(); } catch { /* The Appwrite public link is already verified as removed. */ }
     walletConnectProvider = null;
   }
-  paintLinked(null, prefs.fundbNativeWallet);
+  paintLinked(null, verifiedUser.prefs?.fundbNativeWallet);
   status('The external wallet link was removed from your FundB account. If you want to end an injected-wallet session, disconnect FundB in your wallet app.');
 }
 
