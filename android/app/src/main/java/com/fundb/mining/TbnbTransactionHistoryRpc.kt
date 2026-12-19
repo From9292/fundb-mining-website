@@ -30,7 +30,7 @@ internal data class TbnbTransferPage(
 /** Bounded, read-only tBNB history; each page requires 12 confirmations. */
 internal object TbnbTransactionHistoryRpc {
     private const val RPC_URL = "https://bsc-testnet-dataseed.bnbchain.org"
-    private const val EXPECTED_CHAIN_ID = "0x61"
+    private const val EXPECTED_CHAIN_ID = FundbEconomics.TESTNET_CHAIN_ID_HEX
     private const val PAGE_BLOCKS = 32L
     private const val REQUIRED_CONFIRMATIONS = 12L
     private const val MAX_MATCHING_TRANSACTIONS = 80
