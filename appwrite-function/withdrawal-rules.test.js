@@ -96,3 +96,31 @@ test('only allows safe payout status transitions', () => {
   assert.equal(rules.canTransition('CONFIRMED', 'PROCESSING'), false);
   assert.equal(rules.canTransition('FAILED', 'CONFIRMED'), false);
 });
+
+
+test('central economics configuration is the source for network, token and proposed policy values', () => {
+  const economics = require('./fundb-economics');
+  assert.equal(economics.TOKEN_DECIMALS, 18);
+  assert.equal(economics.TESTNET_CHAIN_ID, 97);
+  assert.equal(economics.TESTNET_TOKEN_CONTRACT, rules.CONTRACT_ADDRESS);
+  assert.equal(economics.MINIMUM_WITHDRAWAL_RAW, rules.MIN_WITHDRAWAL);
+  assert.equal(economics.MAXIMUM_WITHDRAWAL_RAW, rules.MAX_WITHDRAWAL);
+  assert.equal(economics.REQUIRED_CONSECUTIVE_MINING_DAYS, rules.REQUIRED_CONSECUTIVE_MINING_DAYS);
+  assert.equal(economics.WITHDRAWAL_COOLDOWN_HOURS, rules.WITHDRAWAL_COOLDOWN_HOURS);
+  assert.equal(economics.MINING_SESSION_SECONDS, 86400);
+  assert.equal(economics.MINING_SESSION_REWARD_RAW, 3n * UNIT);
+  assert.equal(economics.PROPOSED_TOTAL_SUPPLY_RAW, 10_000_000_000n * UNIT);
+  assert.equal(economics.COMMUNITY_ALLOCATION_MIN_BPS, 3500);
+  assert.equal(economics.COMMUNITY_ALLOCATION_MAX_BPS, 4000);
+});
+
+test('withdrawal cooldown permits exactly 168 hours and rejects one millisecond early', () => {
+  const common = {
+    amount: '21', balanceRaw: (50n * UNIT).toString(),
+    consecutiveDays: rules.REQUIRED_CONSECUTIVE_MINING_DAYS, now: NOW
+  };
+  const justEarly = new Date(NOW.getTime() - rules.WITHDRAWAL_COOLDOWN_HOURS * 3600000 + 1).toISOString();
+  const exactBoundary = new Date(NOW.getTime() - rules.WITHDRAWAL_COOLDOWN_HOURS * 3600000).toISOString();
+  assert.equal(rules.validateWithdrawal({ ...common, lastWeeklyWithdrawalAt: justEarly }).code, 'WEEKLY_WITHDRAWAL_COOLDOWN');
+  assert.equal(rules.validateWithdrawal({ ...common, lastWeeklyWithdrawalAt: exactBoundary }).eligible, true);
+});
