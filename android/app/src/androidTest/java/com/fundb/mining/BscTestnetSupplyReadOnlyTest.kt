@@ -22,6 +22,23 @@ class BscTestnetSupplyReadOnlyTest {
     }
 
     @Test
+    fun androidNetworkAndTokenomicsMatchTheApprovedFundbConfiguration() {
+        assertEquals(97, FundbEconomics.TESTNET_CHAIN_ID)
+        assertEquals("0x61", FundbEconomics.TESTNET_CHAIN_ID_HEX)
+        assertEquals("0x6903a593920f9aa15d0673048a4d4eb40c5ee827", FundbEconomics.TOKEN_CONTRACT)
+        assertEquals(18, FundbEconomics.TOKEN_DECIMALS)
+        assertEquals(86_400, FundbEconomics.MINING_SESSION_SECONDS)
+        assertEquals(3.0, FundbEconomics.BASE_SESSION_REWARD, 0.0)
+        assertEquals(7, FundbEconomics.REQUIRED_CONSECUTIVE_DAYS)
+        assertEquals(21.0, FundbEconomics.MINIMUM_WITHDRAWAL, 0.0)
+        assertEquals(105.0, FundbEconomics.MAXIMUM_WITHDRAWAL, 0.0)
+        assertEquals(168, FundbEconomics.WITHDRAWAL_COOLDOWN_HOURS)
+        assertEquals(10_000_000_000L, FundbEconomics.PROPOSED_TOTAL_SUPPLY)
+        assertEquals(3_500, FundbEconomics.COMMUNITY_ALLOCATION_MIN_BPS)
+        assertEquals(4_000, FundbEconomics.COMMUNITY_ALLOCATION_MAX_BPS)
+    }
+
+    @Test
     fun negativeSupplyIsRejected() {
         assertThrows(IllegalArgumentException::class.java) {
             BscTestnetReadOnlyRpc.formatFundb(BigInteger("-1"))
