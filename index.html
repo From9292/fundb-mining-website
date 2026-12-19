@@ -610,6 +610,13 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
   <p class="muted" id="fundbWebBalanceSync" role="status" aria-live="polite">No public wallet balance has been checked yet.</p>
   <button class="secondary full" id="fundbRefreshPublicBalances" type="button">Refresh public balances</button>
  </div>
+ <div class="card" id="fundbWebHistoryCard">
+  <div class="wallet-section-heading"><h2>On-chain activity</h2><span class="pill">READ ONLY</span></div>
+  <p class="muted">Recent confirmed tFUNDB transfers for your linked public address on BNB Smart Chain Testnet. This view does not include native tBNB transfers or FundB's separate mining ledger.</p>
+  <p class="muted" id="fundbWebHistoryStatus" role="status" aria-live="polite">Connect a public wallet to read confirmed token activity.</p>
+  <div id="fundbWebHistoryList"></div>
+  <button class="secondary full" id="fundbRefreshPublicHistory" type="button">Refresh on-chain activity</button>
+ </div>
  <div class="card" id="fundbTokenomicsSnapshot">
   <div class="wallet-section-heading"><div><span class="eyebrow">PROPOSED TOKENOMICS</span><h2>tFUNDB supply & distribution</h2></div><span class="pill">PLANNING CONFIGURATION</span></div>
   <div class="grid">
