@@ -560,38 +560,103 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
 
 
 <section id="wallet" hidden>
-<div class="page-hero wallet-hero"><div class="hero-copy"><span class="eyebrow">FUNDB WALLET</span><h1>Your assets, with clarity.</h1><p>A secure wallet experience is part of the roadmap.</p></div><div class="hero-mark" aria-hidden="true">◇</div></div>
-<div class="card"><span class="pill">PREVIEW ONLY · BROWSER</span><span class="pill">BNB TESTNET · ANDROID WALLET</span><h2>Secure wallet overview</h2><div class="balance" id="walletBalance">Use the FundB Android app</div><p class="muted">Your encrypted self-custody wallet runs inside the FundB Android app. This browser page cannot access Android Keystore or display the device wallet's private state. In the Android app you can view your public BNB Smart Chain testnet receive address and QR, read-only tBNB and FUNDB balances, and recent confirmed FUNDB transfers from a limited scan. Sending, swaps, automatic deposit monitoring and withdrawals are not enabled. Never share your recovery phrase.</p></div>
+<style>
+#wallet .wallet-shell{display:grid;gap:14px}
+#wallet .wallet-topline{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-bottom:10px}
+#wallet .wallet-hero-panel{position:relative;overflow:hidden;border:1px solid #806b3d;border-radius:22px;padding:20px;background:radial-gradient(circle at 90% 8%,#b98c3830,transparent 38%),linear-gradient(135deg,#202c30,#12191e 68%,#211d15)}
+#wallet .wallet-hero-panel h1{font-size:clamp(25px,6vw,34px);line-height:1.12;margin:8px 0;color:#fff0c4}
+#wallet .wallet-hero-panel p{max-width:560px;color:#c2cbd0;font-size:13px;line-height:1.6;margin:0}
+#wallet .wallet-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#wallet .wallet-tile{min-width:0;border:1px solid #39464b;border-radius:17px;padding:14px;background:linear-gradient(145deg,#202a30,#151c21)}
+#wallet .wallet-tile .eyebrow{display:block;color:#d7b66c;font-size:10px;font-weight:850;letter-spacing:.08em}
+#wallet .wallet-tile h3{font-size:15px;color:#f3f4ef;margin:8px 0 5px}
+#wallet .wallet-tile p{font-size:11px;line-height:1.5;color:#b7c1c5;margin:0}
+#wallet .wallet-action-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+#wallet .wallet-action-row a,#wallet .wallet-action-row button{display:flex;min-height:48px;align-items:center;justify-content:center;text-align:center;border-radius:13px;padding:8px 5px;font-size:11px;font-weight:800;text-decoration:none}
+#wallet .wallet-primary-action{background:linear-gradient(135deg,#e7c579,#b88b39);color:#171711;border:1px solid #e8cc8c}
+#wallet .wallet-secondary-action{background:#202c31;color:#e8d7aa;border:1px solid #6b5a37}
+#wallet .wallet-disabled-action{background:#1a2024;color:#7f8b8f;border:1px solid #394348}
+#wallet .wallet-section-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+#wallet .wallet-section-heading h2{margin:0}
+#wallet .wallet-asset-row{display:flex;align-items:center;gap:11px;padding:12px 0;border-top:1px solid #344047}
+#wallet .wallet-asset-icon{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border-radius:50%;background:#29342f;border:1px solid #6b6546;color:#f4d98e;font-weight:900}
+#wallet .wallet-asset-copy{min-width:0;flex:1}
+#wallet .wallet-asset-copy b{display:block;color:#f0f2ed;font-size:13px}
+#wallet .wallet-asset-copy small{display:block;color:#aebbc0;font-size:10px;margin-top:3px}
+#wallet .wallet-asset-state{font-size:10px;color:#e6d29e;text-align:right}
+#wallet .wallet-safety-note{border-left:3px solid #b9954c;padding:9px 11px;background:#211e17;border-radius:0 10px 10px 0;color:#d7d0bd;font-size:11px;line-height:1.55}
+@media(max-width:390px){#wallet .wallet-grid{grid-template-columns:1fr}#wallet .wallet-action-row{gap:6px}#wallet .wallet-action-row a,#wallet .wallet-action-row button{font-size:10px}}
+</style>
+<div class="wallet-shell">
+ <div class="wallet-hero-panel">
+  <div class="wallet-topline"><span class="pill">FUNDB WALLET</span><span class="pill">BNB SMART CHAIN TESTNET</span><span class="pill">CHAIN ID 97</span></div>
+  <h1>Your wallet. Your keys. Your control.</h1>
+  <p>A self-custody wallet experience with clear asset separation, transparent network information and security-first controls. Your private wallet remains in the native Android app—not in this browser page.</p>
+  <div class="wallet-action-row">
+   <a class="wallet-primary-action" href="fundb-wallet://open">↙ Open wallet</a>
+   <a class="wallet-secondary-action" href="#fundbExternalWalletCard">＋ Connect wallet</a>
+   <button class="wallet-disabled-action" type="button" disabled aria-disabled="true">↑ Send · unavailable</button>
+  </div>
+ </div>
+ <div class="wallet-grid" aria-label="Wallet overview">
+  <div class="wallet-tile"><span class="eyebrow">SELF-CUSTODY</span><h3>On-device keys</h3><p>Recovery material is encrypted locally in Android. This browser cannot read or export it.</p></div>
+  <div class="wallet-tile"><span class="eyebrow">NETWORK</span><h3>BNB Testnet · 97</h3><p>Test assets only. No mainnet access, market price or cash value is represented here.</p></div>
+ </div>
+ <div class="card">
+  <div class="wallet-section-heading"><h2>Assets</h2><span class="pill">READ-ONLY</span></div>
+  <div class="wallet-asset-row"><span class="wallet-asset-icon">B</span><div class="wallet-asset-copy"><b>tBNB · Testnet gas</b><small>Native BNB Smart Chain test asset</small></div><span class="wallet-asset-state">View in Android</span></div>
+  <div class="wallet-asset-row"><span class="wallet-asset-icon">F</span><div class="wallet-asset-copy"><b>FUNDB · Testnet token</b><small>Selected contract · 18 decimals</small></div><span class="wallet-asset-state">View in Android</span></div>
+  <div class="wallet-safety-note">Balances are not displayed in this browser because it cannot read your native wallet's live state. Open the Android wallet to request read-only testnet balance checks. Never treat testnet assets as real money.</div>
+ </div>
  <div class="card" id="walletMiningLedgerCard">
-  <div class="row"><div><span class="eyebrow">ACCOUNT REWARDS · READ ONLY</span><h2>Mining rewards (tFUNDB)</h2></div><span class="pill">TEST LEDGER</span></div>
+  <div class="wallet-section-heading"><div><span class="eyebrow">ACCOUNT REWARDS</span><h2>Mining rewards · tFUNDB</h2></div><span class="pill">SEPARATE LEDGER</span></div>
   <div class="balance" id="walletMiningLedgerBalance">Not checked</div>
   <p class="muted">This is your authenticated FundB mining-ledger balance, not an on-chain token balance. It cannot be sent from this card and has no cash value. Your on-chain FUNDB balance is shown separately in the native wallet.</p>
   <p class="muted" id="walletMiningLedgerStatus" role="status" aria-live="polite">Sign in and refresh to verify your mining ledger.</p>
   <div class="grid"><div class="stat"><span class="eyebrow">CONSECUTIVE DAYS</span><strong id="walletMiningLedgerDays">—</strong></div><div class="stat"><span class="eyebrow">MINING SESSION</span><strong id="walletMiningLedgerSession">—</strong></div></div>
   <button class="secondary full" id="walletMiningLedgerRefresh" type="button">Refresh mining rewards</button>
  </div>
-<div class="card" id="fundbExternalWalletCard">
- <div class="row"><h2>Connect an external wallet</h2><span class="pill">BSC TESTNET ONLY</span></div>
- <p class="muted">Connect MetaMask, Trust Wallet or WalletConnect to view and link a public address to your signed-in FundB account. This does not import your native FundB wallet, expose a recovery phrase, or enable sending. Confirm BNB Smart Chain Testnet (chain ID 97) in your wallet.</p>
- <div class="grid">
-  <button class="secondary full" id="fundbConnectMetaMask" type="button">Connect MetaMask</button>
-  <button class="secondary full" id="fundbConnectTrustWallet" type="button">Connect Trust Wallet</button>
+ <div class="card" id="fundbExternalWalletCard">
+  <div class="wallet-section-heading"><h2>Connected wallets</h2><span class="pill">BSC TESTNET ONLY</span></div>
+  <p class="muted">Connect MetaMask, Trust Wallet or WalletConnect to link a public address to your signed-in FundB account. This does not import keys or enable sending. Confirm BNB Smart Chain Testnet (chain ID 97) in your wallet.</p>
+  <div class="grid">
+   <button class="secondary full" id="fundbConnectMetaMask" type="button">Connect MetaMask</button>
+   <button class="secondary full" id="fundbConnectTrustWallet" type="button">Connect Trust Wallet</button>
+  </div>
+  <label for="fundbWalletConnectProjectId">WalletConnect project ID</label>
+  <input id="fundbWalletConnectProjectId" type="text" inputmode="text" autocomplete="off" maxlength="128" placeholder="Enter your WalletConnect Cloud project ID">
+  <button class="secondary full" id="fundbConnectWalletConnect" type="button">Connect with WalletConnect QR</button>
+  <p class="muted" id="fundbExternalWalletStatus" role="status" aria-live="polite">No external wallet linked to this FundB account.</p>
+  <p class="muted" id="fundbExternalWalletAddress" hidden></p>
+  <p class="muted" id="fundbNativeWalletAddress" hidden></p>
+  <button class="ghost full" id="fundbDisconnectExternalWallet" type="button" hidden>Remove external wallet link</button>
  </div>
- <label for="fundbWalletConnectProjectId">WalletConnect project ID</label>
- <input id="fundbWalletConnectProjectId" type="text" inputmode="text" autocomplete="off" maxlength="128" placeholder="Enter your WalletConnect Cloud project ID">
- <button class="secondary full" id="fundbConnectWalletConnect" type="button">Connect with WalletConnect QR</button>
- <p class="muted" id="fundbExternalWalletStatus" role="status" aria-live="polite">No external wallet linked to this FundB account.</p>
- <p class="muted" id="fundbExternalWalletAddress" hidden></p>
- <p class="muted" id="fundbNativeWalletAddress" hidden></p>
- <button class="ghost full" id="fundbDisconnectExternalWallet" type="button" hidden>Remove external wallet link</button>
+ <div class="card wallet-native-entry">
+  <div class="wallet-section-heading"><h2>Native FundB wallet</h2><span class="pill">ANDROID APP</span></div>
+  <p class="muted">Open your password-protected self-custody wallet. Existing wallet data must be unlocked, never silently replaced. The app displays your public receive address and QR, read-only testnet balances, recent confirmed FUNDB transfers, wallet lock and public-address account sync.</p>
+  <a class="secondary full" href="fundb-wallet://open" style="display:block;text-align:center;text-decoration:none">Open secure wallet in FundB Android app</a>
+ </div>
+ <div class="card">
+  <div class="wallet-section-heading"><h2>Wallet capabilities</h2><span class="pill">HONEST STATUS</span></div>
+  <div class="feature-list">
+   <div class="feature-row"><span class="feature-icon">↓</span><span><b>Receive</b><small>Public address and QR in native Android wallet</small></span><span class="pill">AVAILABLE</span></div>
+   <div class="feature-row"><span class="feature-icon">▦</span><span><b>Scan address QR</b><small>Validates public BSC addresses only; does not execute QR payment data</small></span><span class="pill">AVAILABLE</span></div>
+   <div class="feature-row"><span class="feature-icon">◷</span><span><b>FUNDB activity</b><small>Confirmed token transfers in paginated testnet scans; not full wallet history</small></span><span class="pill">LIMITED</span></div>
+   <div class="feature-row"><span class="feature-icon">↑</span><span><b>Send and sign</b><small>Transaction construction, gas estimation and signing are not implemented</small></span><span class="pill">DISABLED</span></div>
+   <div class="feature-row"><span class="feature-icon">↔</span><span><b>Swap, bridge and staking</b><small>No verified provider or secure transaction flow is connected</small></span><span class="pill">DISABLED</span></div>
+   <div class="feature-row"><span class="feature-icon">◇</span><span><b>Biometric app lock</b><small>Biometric policy and recovery-safe fallback are not implemented</small></span><span class="pill">PENDING</span></div>
+  </div>
+ </div>
+ <div class="card">
+  <div class="wallet-section-heading"><h2>Security and privacy</h2><span class="pill">SELF-CUSTODY</span></div>
+  <p class="muted">Recovery phrase and private key material must remain on your device. FundB account sync stores public wallet addresses only. Never share your password, recovery phrase, private key or one-time code with anyone, including support.</p>
+  <p class="wallet-safety-note">If an existing wallet cannot be unlocked or inspected, stop and protect its app data. Do not uninstall the app, clear storage or create a replacement wallet as a troubleshooting step.</p>
+ </div>
+ <div class="card">
+  <div class="wallet-section-heading"><h2>Withdrawals</h2><span class="pill">DISABLED</span></div>
+  <p class="muted">Withdrawals are not enabled. Any future withdrawal must be separately approved, fully funded and verified on-chain. Users will be responsible for applicable network gas; gas will not be deducted from mining rewards. The 7-consecutive-day and 21 tFUNDB thresholds are programme rules, not proof that withdrawals are currently available. Mainnet remains a December 2028 target, not a guarantee.</p>
+ </div>
 </div>
-<div class="card wallet-native-entry"><div class="row"><h2>FundB secure wallet</h2><span class="pill">ANDROID APP</span></div><p class="muted">Open your password-protected wallet in the installed FundB Android app. Your recovery data stays encrypted on this device; this browser cannot access your wallet keys. If a wallet already exists, the app should ask for your wallet password instead of creating or replacing it.</p><a class="secondary full" href="fundb-wallet://open" style="display:block;text-align:center;text-decoration:none">Open secure wallet in FundB Android app</a></div>
-<div class="card"><h2>Wallet features</h2><div class="feature-list">
-<div class="feature-row"><span class="feature-icon">↓</span><span><b>Receive</b><small>Public testnet address and QR in the Android app</small></span><span class="pill">AVAILABLE</span></div>
-<div class="feature-row"><span class="feature-icon">↑</span><span><b>Send</b><small>Outgoing transfers are not enabled</small></span><span class="pill">NOT ENABLED</span></div>
-<div class="feature-row"><span class="feature-icon">↔</span><span><b>Activity</b><small>Recent confirmed FUNDB transfers in a limited Android scan</small></span><span class="pill">LIMITED</span></div>
-</div><p class="muted">The Android activity view is not a complete transaction history or an automatic deposit monitor. This browser page does not provide transaction signing or outgoing transfers.</p></div>
-<div class="card"><div class="row"><h2>Withdrawals</h2><span class="pill">PAUSED · TESTNET</span></div><p class="muted">Withdrawals are not enabled yet. The agreed design uses an external third-party sponsor to pay BNB gas: users and the FundB project owner are not charged, and gas is never deducted from mining rewards. Requests must remain paused until sponsor funding, secure signing and on-chain confirmation are verified. Mainnet remains a 2028 target.</p></div>
 </section>
 
 <section id="tasks" hidden>
