@@ -21,8 +21,8 @@ internal data class FundbHistorySnapshot(
  * incompatible snapshots fail closed and are never silently overwritten.
  */
 internal class FundbHistoryStore private constructor(private val file: AtomicFile) {
-    constructor(context: Context) : this(
-        AtomicFile(File(context.noBackupFilesDir, FILE_NAME))
+    constructor(context: Context, address: String) : this(
+        AtomicFile(File(context.noBackupFilesDir, fileName(address)))
     )
 
     internal constructor(file: File) : this(AtomicFile(file))
@@ -174,12 +174,15 @@ internal class FundbHistoryStore private constructor(private val file: AtomicFil
     }
 
     private companion object {
-        const val FILE_NAME = "fundb-fundb-history-v1.json"
         const val SCHEMA_VERSION = 1
         const val CHAIN_ID = 97
         const val CONTRACT = "0x6903a593920f9aa15d0673048a4d4eb40c5ee827"
         const val MAX_TRANSFERS = 10_000
         const val MAX_FILE_BYTES = 2 * 1024 * 1024
+        fun fileName(address: String): String {
+            require(address.matches(ADDRESS_REGEX)) { "Invalid public wallet address" }
+            return "fundb-fundb-history-${address.removePrefix("0x").lowercase()}.json"
+        }
         val ADDRESS_REGEX = Regex("^0x[0-9a-fA-F]{40}$")
         val HASH_REGEX = Regex("^0x[0-9a-fA-F]{64}$")
         val UNSIGNED_REGEX = Regex("^(0|[1-9][0-9]{0,77})$")
