@@ -39,8 +39,11 @@ internal class WalletKeyManager(context: Context) {
         require(isBscAddress(address)) { "Could not derive a valid BNB-compatible address" }
         val bytes = phrase.toByteArray(Charsets.UTF_8)
         try {
-            addressStore.write(address)
+            // Commit encrypted recovery material first. If metadata persistence
+            // fails (for example, storage exhaustion), unlock can safely derive
+            // and repair the public address metadata without losing the wallet.
             passwordVault.store(bytes, password)
+            addressStore.write(address)
         } finally { bytes.fill(0) }
         return address
     }
