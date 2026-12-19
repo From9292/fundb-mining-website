@@ -246,9 +246,11 @@ def main() -> int:
     wallet_section = website[wallet_start:website.find("</section>", wallet_start)]
     for required in ("Your wallet. Your keys. Your control.",
                      "BNB SMART CHAIN TESTNET",
-                     "Balances are not displayed in this browser because it cannot read your native wallet's live state",
+                     "Live balances are public read-only blockchain data for the linked address on BNB Smart Chain Testnet",
+                     "fundbWebTbnbBalance",
+                     "fundbWebFundbBalance",
                      "tBNB · Testnet gas",
-                     "FUNDB · Testnet token",
+                     "tFUNDB · Testnet token",
                      "Mining rewards · tFUNDB",
                      "not an on-chain token balance",
                      "Receive",
