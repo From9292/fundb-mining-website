@@ -41,9 +41,19 @@ internal object AppwriteWalletLinkSync {
             .put("linkedAt", System.currentTimeMillis())
         prefs.put("fundbNativeWallet", native)
         requestPrefs(context, prefs, jwt)
+
+        // Do not report a successful cross-platform link based only on the
+        // PATCH response. Read the authenticated preference back and verify
+        // that Appwrite persisted the exact public address on the expected chain.
+        val verifiedPrefs = requestPrefs(context, null, jwt)
+        val verifiedNative = verifiedPrefs.optJSONObject("fundbNativeWallet")
+        val verifiedAddress = readAddress(verifiedNative)
+        check(verifiedAddress.equals(address.lowercase(), ignoreCase = true)) {
+            "FundB accepted the wallet-link update but could not verify the saved address. Retry the sync; no wallet keys were sent."
+        }
         return Links(
-            nativeAddress = address.lowercase(),
-            externalAddress = readAddress(prefs.optJSONObject("fundbExternalWallet"))
+            nativeAddress = verifiedAddress,
+            externalAddress = readAddress(verifiedPrefs.optJSONObject("fundbExternalWallet"))
         )
     }
 
@@ -105,7 +115,10 @@ internal object AppwriteWalletLinkSync {
     }
 
     private fun readAddress(value: JSONObject?): String? {
-        val address = value?.optString("address")?.takeIf { isAddress(it) } ?: return null
+        // A syntactically valid address linked on another network must never
+        // be presented as a supported FundB BNB Smart Chain Testnet wallet.
+        if (value?.optInt("chainId", -1) != 97) return null
+        val address = value.optString("address")?.takeIf { isAddress(it) } ?: return null
         return address.lowercase()
     }
 
