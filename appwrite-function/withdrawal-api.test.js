@@ -165,8 +165,10 @@ test('read-only withdrawal preview reports separate ledger and withdrawal states
   assert.equal(result.confirmedOnChainDistributedAmount, '21');
   assert.equal(result.failedOrCancelledWithdrawalAmount, '5');
   assert.equal(result.consecutiveQualifyingDays, 7);
+  assert.equal(result.requiredQualifyingDays, 7);
   assert.equal(result.minimumWithdrawal, '21');
   assert.equal(result.maximumWithdrawal, '105');
+  assert.equal(result.cooldownHours, 168);
   assert.equal(store.state.ledger.testnetBalance, beforeBalance);
   assert.equal(store.state.operations.length, 0);
   assert.equal(store.state.committed, false);
