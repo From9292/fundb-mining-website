@@ -84,6 +84,10 @@ internal object TbnbTransactionHistoryRpc {
                 val receipt = rpc("eth_getTransactionReceipt", "[${JSONObject.quote(hash)}]")
                     .optJSONObject("result")
                     ?: throw IllegalStateException("A matching transaction receipt is not available yet")
+                check(receipt.optString("transactionHash").equals(hash, ignoreCase = true) &&
+                    receipt.optString("blockNumber").equals(actualNumber, ignoreCase = true)) {
+                    "Transaction receipt does not match the requested transaction and block"
+                }
                 receipts[hash.lowercase()] = receipt
             }
             all.addAll(parseTransactions(address, BigInteger(actualNumber.substring(2), 16),
