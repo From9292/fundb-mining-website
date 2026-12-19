@@ -244,15 +244,21 @@ def main() -> int:
     wallet_start = website.find('<section id="wallet"')
     require(wallet_start >= 0, "FundB PWA wallet preview section must remain present")
     wallet_section = website[wallet_start:website.find("</section>", wallet_start)]
-    for required in ("PREVIEW ONLY · BROWSER",
-                     "This browser page cannot access Android Keystore",
-                     "public BNB Smart Chain testnet receive address and QR",
-                     "read-only tBNB and FUNDB balances",
-                     "Sending, swaps, automatic deposit monitoring and withdrawals are not enabled.",
-                     "Never share your recovery phrase.",
-                     "Mining rewards (tFUNDB)",
-                     "not an on-chain token balance"):
-        require(required in wallet_section, f"PWA/native wallet scope disclosure is incomplete: {required}")
+    for required in ("Your wallet. Your keys. Your control.",
+                     "BNB SMART CHAIN TESTNET",
+                     "This browser page because it cannot read your native wallet's live state",
+                     "tBNB · Testnet gas",
+                     "FUNDB · Testnet token",
+                     "Mining rewards · tFUNDB",
+                     "not an on-chain token balance",
+                     "Receive",
+                     "Send and sign",
+                     "Swap, bridge and staking",
+                     "Biometric app lock",
+                     "Recovery phrase and private key material must remain on your device",
+                     "Users will be responsible for applicable network gas",
+                     "fundbMiningLedgerBalance"):
+        require(required in wallet_section, f"Trust-style wallet overview or security disclosure is incomplete: {required}")
     require("No live wallet, deposit address, custody, transfer, swap or withdrawal service is enabled." not in wallet_section,
             "Do not incorrectly describe the native Android testnet receive wallet as unavailable.")
 
