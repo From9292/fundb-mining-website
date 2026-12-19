@@ -630,6 +630,8 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
   <p class="muted">This is your authenticated FundB mining-ledger balance, not an on-chain token balance. It cannot be sent from this card and has no cash value. Your on-chain FUNDB balance is shown separately in the native wallet.</p>
   <p class="muted" id="walletMiningLedgerStatus" role="status" aria-live="polite">Sign in and refresh to verify your mining ledger.</p>
   <div class="grid"><div class="stat"><span class="eyebrow">CONSECUTIVE DAYS</span><strong id="walletMiningLedgerDays">—</strong></div><div class="stat"><span class="eyebrow">MINING SESSION</span><strong id="walletMiningLedgerSession">—</strong></div></div>
+  <p class="muted" id="walletMiningStreakProgress" role="status" aria-live="polite">Seven-day progress appears after the backend verifies your account.</p>
+  <div id="walletMiningStreakDays" class="grid" aria-label="Seven-day qualifying mining progress"></div>
   <button class="secondary full" id="walletMiningLedgerRefresh" type="button">Refresh mining rewards</button>
  </div>
  <div class="card" id="fundbExternalWalletCard">
