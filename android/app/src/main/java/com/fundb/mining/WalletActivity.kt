@@ -275,6 +275,17 @@ class WalletActivity : Activity() {
             }, 14)
         }
 
+        // Keep programme information available after unlock as well as on the password gate.
+        val programmeUnlocked = makeCard()
+        programmeUnlocked.addView(makeText("PROPOSED TOKENOMICS & DISTRIBUTION", 11f, gold, true))
+        programmeUnlocked.addView(makeText("Proposed total supply cap: 10,000,000,000 tFUNDB", 14f, white, true, 8))
+        programmeUnlocked.addView(makeText("Proposed community mining allocation: 35%–40% (3.5B–4B tFUNDB). Remaining ecosystem allocation: 60%–65%. These are planning parameters, not proof of deployed supply or guaranteed allocation.", 13f, muted, false, 6))
+        programmeUnlocked.addView(makeText("Base mining reward: 3.000000 tFUNDB per completed 24-hour session. Seven-day base yield: 21.000000 tFUNDB. Weekly withdrawal range: 21.000000–105.000000 tFUNDB, subject to backend eligibility. Cooldown: 168 hours between confirmed withdrawals.", 13f, muted, false, 6))
+        programmeUnlocked.addView(makeText("Supply monitoring, allocation reconciliation and an interactive withdrawal calculator are not connected to verified backend allocation and sponsor data in this build. This panel is informational only and cannot determine eligibility or change balances. Actual distributions require backend authorization and verified on-chain receipts.", 13f, muted, false, 6))
+        programmeUnlocked.addView(makeText("MAINNET MIGRATION & SNAPSHOT PREPARATION · TARGET DECEMBER 2028", 11f, gold, true, 8))
+        programmeUnlocked.addView(makeText("FundB is preparing a transparent historical activity and eligibility review for its planned mainnet transition. Verified mining activity, account integrity and supported wallet records may be considered under the final published migration policy. Testnet tFUNDB has no current monetary value, and mainnet conversion is not guaranteed.", 13f, muted, false, 6))
+        addCard(content, programmeUnlocked, 14)
+
         val limitations = makeCard()
         limitations.addView(makeText("SERVICES NOT YET ENABLED", 11f, gold, true))
         limitations.addView(makeText(
