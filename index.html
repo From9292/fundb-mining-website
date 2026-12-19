@@ -2487,5 +2487,101 @@ import { Client, Account, Functions } from 'https://cdn.jsdelivr.net/npm/appwrit
   window.addEventListener('fundb-auth-ready', () => { refresh(); });
 })();
 </script>
+<script type="module">
+import { Client, Account, Functions } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+esm';
+(() => {
+  const endpoint = 'https://nyc.cloud.appwrite.io/v1';
+  const project = '6aedc1580001af2161b0';
+  const functionId = 'FundBRewardsAPI';
+  const client = new Client().setEndpoint(endpoint).setProject(project);
+  const account = new Account(client);
+  const functions = new Functions(client);
+  const $ = id => document.getElementById(id);
+  const button = $('fundbWithdrawalPreviewRefresh');
+  if (!button || button.dataset.bound === 'true') return;
+  button.dataset.bound = 'true';
+  const fields = {
+    ledger: $('fundbPreviewLedgerBalance'),
+    available: $('fundbPreviewAvailable'),
+    pending: $('fundbPreviewPending'),
+    distributed: $('fundbPreviewDistributed'),
+    failed: $('fundbPreviewFailed'),
+    next: $('fundbPreviewNextWindow'),
+    status: $('fundbWithdrawalPreviewStatus'),
+    result: $('fundbWithdrawalCalculatorResult'),
+    amount: $('fundbWithdrawalAmountPreview')
+  };
+  let preview = null;
+  const showAmountEstimate = () => {
+    if (!preview || !fields.amount || !fields.result) return;
+    const raw = String(fields.amount.value || '').trim();
+    if (!raw) { fields.result.textContent = 'Enter an amount to see how it compares with the verified limits.'; return; }
+    if (!/^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/.test(raw)) {
+      fields.result.textContent = 'Enter a positive amount with no more than two decimal places.';
+      return;
+    }
+    const amount = Number(raw);
+    const minimum = Number(preview.minimumWithdrawal);
+    const maximum = Number(preview.maximumWithdrawal);
+    const available = Number(preview.availableWithdrawalBalance);
+    if (!Number.isFinite(amount) || amount < minimum) {
+      fields.result.textContent = 'The backend minimum is ' + preview.minimumWithdrawal + ' tFUNDB.';
+    } else if (amount > maximum) {
+      fields.result.textContent = 'The backend maximum is ' + preview.maximumWithdrawal + ' tFUNDB per eligible window.';
+    } else if (amount > available) {
+      fields.result.textContent = 'Your verified available balance is below this amount.';
+    } else if (!preview.policyEligible) {
+      fields.result.textContent = 'The amount is within the numerical limits, but your account does not currently meet all backend eligibility conditions.';
+    } else {
+      fields.result.textContent = 'The amount is within the verified numerical limits. Final authorization remains server-side; withdrawal submission is disabled until sponsored distribution is verified.';
+    }
+  };
+  fields.amount?.addEventListener('input', showAmountEstimate);
+  const refresh = async () => {
+    button.disabled = true;
+    button.textContent = 'Checking authenticated ledger…';
+    fields.status.textContent = 'Requesting a read-only eligibility preview from FundB.';
+    try {
+      await account.get();
+      const execution = await functions.createExecution(
+        functionId,
+        JSON.stringify({ action: 'withdrawalPreview', clientOrigin: window.location.origin }),
+        false, '/', 'POST'
+      );
+      let data = {};
+      try { data = execution.responseBody ? JSON.parse(execution.responseBody) : {}; }
+      catch (_) { throw new Error('The withdrawal preview returned an unreadable response.'); }
+      if (execution.responseStatusCode < 200 || execution.responseStatusCode >= 300 || !data.ok || !data.readOnly) {
+        throw new Error(data.message || 'The backend could not verify withdrawal eligibility.');
+      }
+      preview = data;
+      fields.ledger.textContent = data.confirmedLedgerBalance + ' tFUNDB';
+      fields.available.textContent = data.availableWithdrawalBalance + ' tFUNDB';
+      fields.pending.textContent = data.pendingWithdrawalAmount + ' tFUNDB';
+      fields.distributed.textContent = data.confirmedOnChainDistributedAmount + ' tFUNDB';
+      fields.failed.textContent = data.failedOrCancelledWithdrawalAmount + ' tFUNDB';
+      fields.next.textContent = data.nextWithdrawalAt
+        ? new Date(data.nextWithdrawalAt).toLocaleString()
+        : (data.cooldownActive ? 'Unavailable' : 'No prior confirmed withdrawal');
+      fields.status.textContent = data.policyEligible
+        ? 'Backend policy checks currently pass. This is not a payout approval; withdrawal submission remains disabled pending the separate sponsored distributor flow.'
+        : 'Not currently eligible: ' + (Array.isArray(data.policyReasons) ? data.policyReasons.join(', ') : 'backend policy requirements not met') + '.';
+      showAmountEstimate();
+    } catch (error) {
+      preview = null;
+      Object.values(fields).forEach(field => {
+        if (field && ['ledger','available','pending','distributed','failed','next'].some(key => fields[key] === field)) field.textContent = 'Unavailable';
+      });
+      fields.status.textContent = error?.message || 'Could not verify withdrawal eligibility. No balance was changed.';
+      fields.result.textContent = 'Calculator unavailable until the backend preview succeeds.';
+    } finally {
+      button.disabled = false;
+      button.textContent = 'Check withdrawal eligibility';
+    }
+  };
+  button.addEventListener('click', refresh);
+  window.addEventListener('fundb-auth-ready', refresh);
+})();
+</script>
 <script type="module" src="./wallet-connectors.mjs"></script>
 </body></html>
