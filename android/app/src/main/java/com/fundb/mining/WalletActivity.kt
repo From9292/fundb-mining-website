@@ -1,7 +1,11 @@
 package com.fundb.mining
 
-import android.app.Activity
 import android.app.AlertDialog
+import android.os.Build
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
+import androidx.core.content.ContextCompat
+import androidx.fragment.app.FragmentActivity
 import android.graphics.Color
 import android.graphics.Bitmap
 import android.graphics.Typeface
@@ -31,7 +35,7 @@ import java.security.SecureRandom
 import java.util.concurrent.Executors
 
 /** Native, self-custody wallet onboarding and BSC testnet receive-address screen. */
-class WalletActivity : Activity() {
+class WalletActivity : FragmentActivity() {
     private val screenBackground = Color.rgb(12, 16, 19)
     private val panel = Color.rgb(25, 32, 36)
     private val gold = Color.rgb(240, 198, 111)
@@ -283,9 +287,33 @@ class WalletActivity : Activity() {
             addCard(content, makeCard().apply {
                 addView(makeText("WALLET SECURITY", 11f, gold, true))
                 addView(makeText(
-                    "Your recovery phrase is encrypted using a key derived from your wallet password with PBKDF2-HMAC-SHA256 and AES-256-GCM. Your password is never stored or sent to FundB. FundB cannot reset it.",
+                    "Your recovery phrase is encrypted locally with PBKDF2-HMAC-SHA256 and AES-256-GCM. Your password is never stored or sent to FundB. The password remains your recovery fallback.",
                     13f, muted, false, 8
                 ))
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+                    BiometricSeedVault(this@WalletActivity).isAvailable(this@WalletActivity)) {
+                    if (NativeWalletCore.hasBiometricUnlock(this@WalletActivity)) {
+                        addView(makeText("Biometric / device screen-lock unlock is enabled on this device.", 12f, muted, false, 8))
+                        addView(makeButton("Disable biometric unlock") {
+                            AlertDialog.Builder(this@WalletActivity)
+                                .setTitle("Disable biometric unlock?")
+                                .setMessage("This removes only the optional biometric-encrypted copy. Your password-encrypted wallet and recovery phrase remain unchanged.")
+                                .setNegativeButton("Cancel", null)
+                                .setPositiveButton("Disable") { _, _ ->
+                                    runCatching { NativeWalletCore.disableBiometricUnlock(this@WalletActivity) }
+                                        .onSuccess { Toast.makeText(this@WalletActivity, "Biometric unlock disabled. Password access remains available.", Toast.LENGTH_LONG).show(); render() }
+                                        .onFailure { Toast.makeText(this@WalletActivity, "Could not disable biometric unlock. Your password wallet is unchanged.", Toast.LENGTH_LONG).show() }
+                                }.show()
+                        }, buttonParams(8))
+                    } else {
+                        addView(makeText("Optional Android 11+ biometric or device PIN unlock. Your existing wallet password remains available as fallback.", 12f, muted, false, 8))
+                        addView(makeButton("Enable biometric / device PIN unlock") {
+                            showEnableBiometricUnlock()
+                        }, buttonParams(8))
+                    }
+                } else {
+                    addView(makeText("Biometric unlock is unavailable on this Android version or no supported device authentication is enrolled. Use your FundB wallet password.", 12f, muted, false, 8))
+                }
             }, 14)
             addCloudWalletLinkCard(savedAddress)
             content.addView(makeButton("Lock wallet now") {
@@ -684,6 +712,154 @@ class WalletActivity : Activity() {
         }
     }
 
+
+    private fun biometricPromptInfo(title: String, subtitle: String): BiometricPrompt.PromptInfo =
+        BiometricPrompt.PromptInfo.Builder()
+            .setTitle(title)
+            .setSubtitle(subtitle)
+            .setAllowedAuthenticators(
+                BiometricManager.Authenticators.BIOMETRIC_STRONG or
+                    BiometricManager.Authenticators.DEVICE_CREDENTIAL
+            )
+            .setConfirmationRequired(false)
+            .build()
+
+    private fun authenticateBiometricUnlock() {
+        val pending = try { NativeWalletCore.prepareBiometricUnlock(this) } catch (error: Exception) {
+            Toast.makeText(this, "Biometric unlock is unavailable. Use your wallet password; existing wallet data is unchanged.", Toast.LENGTH_LONG).show()
+            return
+        }
+        val prompt = BiometricPrompt(
+            this,
+            ContextCompat.getMainExecutor(this),
+            object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                    val cipher = result.cryptoObject?.cipher
+                    if (cipher == null) {
+                        pending.clear()
+                        Toast.makeText(this@WalletActivity, "Secure biometric operation could not be completed. Use your wallet password.", Toast.LENGTH_LONG).show()
+                        return
+                    }
+                    walletCryptoExecutor.execute {
+                        val outcome = runCatching {
+                            NativeWalletCore.completeBiometricUnlock(this@WalletActivity, pending, cipher)
+                        }
+                        mainHandler.post {
+                            if (isFinishing || isDestroyed) return@post
+                            outcome.onSuccess { address ->
+                                unlockedAddress = address
+                                passwordGateShown = false
+                                render()
+                            }.onFailure {
+                                Toast.makeText(this@WalletActivity, "Biometric unlock failed. Use your wallet password; the encrypted wallet was preserved.", Toast.LENGTH_LONG).show()
+                            }
+                        }
+                    }
+                }
+
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                    pending.clear()
+                    Toast.makeText(this@WalletActivity, "Biometric unlock cancelled or unavailable. Use your wallet password.", Toast.LENGTH_LONG).show()
+                }
+            }
+        )
+        prompt.authenticate(
+            biometricPromptInfo("Unlock FundB wallet", "Use biometrics or your device screen lock"),
+            BiometricPrompt.CryptoObject(pending.cipher)
+        )
+    }
+
+    private fun showEnableBiometricUnlock() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R ||
+            !BiometricSeedVault(this).isAvailable(this)) {
+            Toast.makeText(this, "This device does not currently support biometric or secure device-PIN unlock.", Toast.LENGTH_LONG).show()
+            return
+        }
+        val password = makePasswordInput("Confirm wallet password")
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(makeText(
+                "Confirm your existing wallet password first. FundB will create an additional Android Keystore-encrypted copy protected by biometrics or your device screen lock. Your password-encrypted recovery copy will not be removed.",
+                13f, muted, false, 4
+            ))
+            addView(password, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(12) })
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Enable secure device unlock")
+            .setView(body)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Continue", null)
+            .create()
+        dialog.setOnDismissListener { password.setText("") }
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val chars = password.text.toString().toCharArray()
+                password.setText("")
+                if (chars.size < 12) {
+                    chars.fill(0.toChar())
+                    Toast.makeText(this, "Enter your existing wallet password.", Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
+                dialog.dismiss()
+                walletCryptoExecutor.execute {
+                    val outcome = runCatching { NativeWalletCore.prepareBiometricEnrollment(this@WalletActivity, chars) }
+                    chars.fill(0.toChar())
+                    mainHandler.post {
+                        if (isFinishing || isDestroyed) {
+                            outcome.getOrNull()?.clear()
+                            return@post
+                        }
+                        outcome.onSuccess { pending -> authenticateBiometricEnrollment(pending) }
+                            .onFailure {
+                                Toast.makeText(this@WalletActivity, "Password verification failed. Your existing wallet remains unchanged.", Toast.LENGTH_LONG).show()
+                            }
+                    }
+                }
+            }
+        }
+        dialog.show()
+    }
+
+    private fun authenticateBiometricEnrollment(pending: BiometricSeedVault.Pending) {
+        val prompt = BiometricPrompt(
+            this,
+            ContextCompat.getMainExecutor(this),
+            object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                    val cipher = result.cryptoObject?.cipher
+                    if (cipher == null) {
+                        pending.clear()
+                        Toast.makeText(this@WalletActivity, "Device authentication did not complete secure enrollment. Password unlock remains available.", Toast.LENGTH_LONG).show()
+                        return
+                    }
+                    walletCryptoExecutor.execute {
+                        val outcome = runCatching {
+                            NativeWalletCore.completeBiometricEnrollment(this@WalletActivity, pending, cipher)
+                        }
+                        mainHandler.post {
+                            if (isFinishing || isDestroyed) return@post
+                            outcome.onSuccess {
+                                Toast.makeText(this@WalletActivity, "Biometric / device PIN unlock enabled. Your password recovery copy remains intact.", Toast.LENGTH_LONG).show()
+                                render()
+                            }.onFailure {
+                                Toast.makeText(this@WalletActivity, "Biometric enrollment failed. Your password-encrypted wallet remains unchanged.", Toast.LENGTH_LONG).show()
+                            }
+                        }
+                    }
+                }
+
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                    pending.clear()
+                    Toast.makeText(this@WalletActivity, "Enrollment cancelled. Your password-encrypted wallet remains unchanged.", Toast.LENGTH_LONG).show()
+                }
+            }
+        )
+        prompt.authenticate(
+            biometricPromptInfo("Enable FundB wallet unlock", "Confirm with biometrics or your device screen lock"),
+            BiometricPrompt.CryptoObject(pending.cipher)
+        )
+    }
+
     private fun showWalletPasswordGate() {
         val legacyOnly = !java.io.File(noBackupFilesDir, "fundb-wallet-password-v2.bin").exists()
         val password = makePasswordInput(if (legacyOnly) "Create wallet password (12+ characters)" else "Wallet password")
@@ -701,6 +877,12 @@ class WalletActivity : Activity() {
                 addView(makePasswordVisibilityToggle(password, confirm))
             } else {
                 addView(makePasswordVisibilityToggle(password))
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+                    NativeWalletCore.hasBiometricUnlock(this@WalletActivity)) {
+                    addView(makeButton("Unlock with biometrics or device PIN") {
+                        authenticateBiometricUnlock()
+                    }, buttonParams(10))
+                }
             }
             addView(makeText("Use at least 12 characters. FundB cannot reset this password. Keep your recovery phrase offline and private.", 12f, muted, false, 8))
         }
