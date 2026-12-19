@@ -161,12 +161,12 @@ async function submitSponsoredTransfer({ destinationAddress, amountRaw, env = pr
   const maxPerTransferRaw = String(env.FUNDB_PAYOUT_MAX_TRANSFER_RAW || '');
   const minimumNativeReserveWei = String(env.FUNDB_MIN_TBNB_RESERVE_WEI || '');
   if (!rpcUrl || !privateKey || !configuredTreasury ||
-      !/^\\d+$/.test(maxPerTransferRaw) || !/^\\d+$/.test(minimumNativeReserveWei)) {
+      !/^[0-9]+$/.test(maxPerTransferRaw) || !/^[0-9]+$/.test(minimumNativeReserveWei)) {
     const error = new Error('The secure treasury signer, RPC, and payout limits are not fully configured.');
     error.code = 'TREASURY_SIGNER_NOT_CONFIGURED';
     throw error;
   }
-  if (!/^https:\\/\\//i.test(rpcUrl)) {
+  if (!rpcUrl.startsWith('https://')) {
     const error = new Error('The BNB testnet RPC must use HTTPS.');
     error.code = 'PAYOUT_RPC_HTTPS_REQUIRED';
     throw error;
