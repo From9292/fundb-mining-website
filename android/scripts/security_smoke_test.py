@@ -246,6 +246,13 @@ def main() -> int:
         require(required in biometric, f"Biometric vault safeguard missing: {required}")
     for forbidden in ("SharedPreferences", "Log.d(", "Log.i(", "Log.e(", "https://", "http://"):
         require(forbidden not in biometric, f"Biometric vault must not use browser storage, log or access network: {forbidden}")
+    biometric_tests = ROOT / "app/src/androidTest/java/com/fundb/mining/BiometricSeedVaultInstrumentedTest.kt"
+    require(biometric_tests.is_file(), "Biometric wallet fallback instrumentation tests must exist")
+    biometric_test_source = biometric_tests.read_text(encoding="utf-8")
+    for required in ("missingBiometricEnvelopeFailsClosed",
+                     "passwordFallbackRemainsReadableWhenBiometricCopyIsDisabled",
+                     "deviceCapabilityCheckIsSafeAcrossSupportedAndroidVersions"):
+        require(required in biometric_test_source, f"Biometric wallet regression test missing: {required}")
     for required in ("BiometricPrompt", "CryptoObject", "setAllowedAuthenticators",
                      "AUTH_BIOMETRIC_STRONG", "AUTH_DEVICE_CREDENTIAL",
                      "authenticateBiometricUnlock", "showEnableBiometricUnlock",
