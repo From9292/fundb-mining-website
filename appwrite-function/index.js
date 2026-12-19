@@ -209,7 +209,8 @@ module.exports = async ({ req, res, log, error }) => {
       'miningStatus',
       'miningClaim',
       'withdrawalRequest',
-      'withdrawalStatus'
+      'withdrawalStatus',
+      'withdrawalPreview'
     ]);
     if (requestBody.action !== undefined &&
         (typeof requestBody.action !== 'string' || !allowedActions.has(requestBody.action))) {
@@ -379,7 +380,7 @@ module.exports = async ({ req, res, log, error }) => {
       }
     }
 
-    if (['withdrawalRequest', 'withdrawalStatus'].includes(requestBody.action)) {
+    if (['withdrawalRequest', 'withdrawalStatus', 'withdrawalPreview'].includes(requestBody.action)) {
       try {
         const withdrawalResult = await handleWithdrawalAction({
           action: requestBody.action,
