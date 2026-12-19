@@ -2,13 +2,21 @@ name: FundB wallet device security tests
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - fundb-secure-mining-staging
+    paths:
+      - "android/**"
+      - ".github/workflows/wallet-device-tests.yml"
   push:
     branches:
       - fundb-android-foundation
       - fundb-production-hardening
       - fundb-secure-mining-staging
+      - fundb-wallet-password-security-staging
     paths:
       - "android/**"
+      - "index.html"
       - ".github/workflows/wallet-device-tests.yml"
 
 permissions:
@@ -20,9 +28,14 @@ concurrency:
 
 jobs:
   encrypted-wallet-device-tests:
-    # Use the standard Linux KVM-backed Android emulator runner; keep device tests isolated from preview APK delivery.
+    # Verify both Android 10 (API 29) and Android 11 (API 30) without touching production.
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        api-level: [29, 30]
+    name: encrypted-wallet-device-tests-api-${{ matrix.api-level }}
     steps:
       - name: Check out source
         uses: actions/checkout@v5
@@ -70,7 +83,7 @@ jobs:
           TRUST_WALLET_PACKAGES_TOKEN: ${{ secrets.TRUST_WALLET_PACKAGES_TOKEN }}
           TRUST_WALLET_PACKAGES_USERNAME: From9292
         with:
-          api-level: 30
+          api-level: ${{ matrix.api-level }}
           target: google_apis
           arch: x86_64
           profile: pixel_2
@@ -84,7 +97,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: fundb-wallet-device-test-reports
+          name: fundb-wallet-device-test-reports-api-${{ matrix.api-level }}
           path: |
             android/app/build/reports/androidTests/connected/
             android/app/build/outputs/androidTest-results/connected/
