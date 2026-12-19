@@ -613,7 +613,7 @@ class WalletActivity : Activity() {
                     }
                 } catch (error: Exception) {
                     // Log only the exception type/message for staging diagnosis; never log the phrase or password.
-                    android.util.Log.e("FundBWallet", "Synchronous restore validation failed: ${error.javaClass.simpleName}: ${error.message ?: "no detail"}")
+                    android.util.Log.e("FundBWallet", "Synchronous restore validation failed: ${error.javaClass.simpleName}")
                     Toast.makeText(this, "That recovery phrase is invalid or could not be stored securely.", Toast.LENGTH_LONG).show()
                 }
             }
