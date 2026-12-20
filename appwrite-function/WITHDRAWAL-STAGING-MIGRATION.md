@@ -7,7 +7,8 @@ This document records the verified live Appwrite schema and the remaining work r
 - Database: `fundB_database` (shared with the existing FundB API; do not create another database).
 - Token: `0x6903A593920F9aA15D0673048A4D4eb40c5eE827`.
 - Chain: BNB Smart Chain Testnet, chain ID `97`.
-- Treasury/sponsor public address: `0xeccfc01cbf7dcbfad98f87485361f70c8080e833`.
+- The previously supplied public address `0xeccfc01cbf7dcbfad98f87485361f70c8080e833` is associated with the existing Rabby/total-supply wallet context. It is **not approved or designated as a payout signer or treasury**.
+- Proposed SafePal allocation reserve address: `0xD4B30732782754F64E52deF847586cffDfB7F115`. This is reserve-only unless separately reviewed and explicitly approved; it is not an automated signer.
 - Preserve mining rows, claims, user balances, and production behavior.
 
 ## Live schema observed (read-only inspection)
