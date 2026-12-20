@@ -245,3 +245,148 @@ test('treasury signer refuses a signing key that does not match the approved tre
     error => error.code === 'TREASURY_SIGNER_ADDRESS_MISMATCH'
   );
 });
+
+
+function signerTestEnvironment(overrides = {}) {
+  return {
+    FUNDB_BSC_TESTNET_RPC_URL: 'https://data-seed-prebsc-1-s1.bnbchain.org:8545',
+    FUNDB_TREASURY_PRIVATE_KEY: 'test-only-not-a-real-private-key',
+    FUNDB_TREASURY_ADDRESS: '0x1111111111111111111111111111111111111111',
+    FUNDB_PAYOUT_MAX_TRANSFER_RAW: (105n * 10n ** 18n).toString(),
+    FUNDB_MIN_TBNB_RESERVE_WEI: '1000000000000',
+    ...overrides
+  };
+}
+
+function signerMock(overrides = {}) {
+  const state = {
+    broadcasts: [], chainId: 97n, code: '0x60006000',
+    nativeBalance: 100000000000000000n, tokenBalance: 1000n * 10n ** 18n,
+    gasLimit: 65000n, maxFeePerGas: 2n,
+    walletAddress: '0x1111111111111111111111111111111111111111',
+    ...overrides
+  };
+  class JsonRpcProvider {
+    async getNetwork() { return { chainId: state.chainId }; }
+    async getCode() { return state.code; }
+    async getBalance() { return state.nativeBalance; }
+    async getFeeData() {
+      return { maxFeePerGas: state.maxFeePerGas, maxPriorityFeePerGas: 1n, gasPrice: state.maxFeePerGas };
+    }
+    async estimateGas() { return state.gasLimit; }
+  }
+  class Wallet {
+    constructor() { this.address = state.walletAddress; }
+    async sendTransaction(transaction) {
+      state.broadcasts.push(transaction);
+      return { hash: '0x' + 'a'.repeat(64) };
+    }
+  }
+  class Contract {
+    constructor() {
+      this.balanceOf = async () => state.tokenBalance;
+      this.transfer = {
+        populateTransaction: async (to, amount) => ({
+          to: '0x6903A593920F9aA15D0673048A4D4eb40c5eE827',
+          data: '0xa9059cbb' + to.slice(2).toLowerCase().padStart(64, '0') +
+            BigInt(amount).toString(16).padStart(64, '0')
+        })
+      };
+    }
+  }
+  return { ethers: { JsonRpcProvider, Wallet, Contract }, state };
+}
+
+const SIGNER_DESTINATION = '0x3333333333333333333333333333333333333333';
+const SIGNER_AMOUNT = (21n * 10n ** 18n).toString();
+
+test('signer refuses incomplete secrets and limits without broadcasting', async () => {
+  const { submitSponsoredTransfer } = require('./payout-sponsor');
+  const mock = signerMock();
+  await assert.rejects(
+    submitSponsoredTransfer({ destinationAddress: SIGNER_DESTINATION, amountRaw: SIGNER_AMOUNT, env: {}, ethersLib: mock.ethers }),
+    error => error.code === 'TREASURY_SIGNER_NOT_CONFIGURED'
+  );
+  assert.equal(mock.state.broadcasts.length, 0);
+});
+
+test('signer refuses key/address mismatch before broadcast', async () => {
+  const { submitSponsoredTransfer } = require('./payout-sponsor');
+  const mock = signerMock({ walletAddress: '0x2222222222222222222222222222222222222222' });
+  await assert.rejects(
+    submitSponsoredTransfer({ destinationAddress: SIGNER_DESTINATION, amountRaw: SIGNER_AMOUNT,
+      env: signerTestEnvironment(), ethersLib: mock.ethers }),
+    error => error.code === 'TREASURY_SIGNER_ADDRESS_MISMATCH'
+  );
+  assert.equal(mock.state.broadcasts.length, 0);
+});
+
+test('signer refuses wrong chain, missing contract, and insufficient token balance', async t => {
+  const { submitSponsoredTransfer } = require('./payout-sponsor');
+  for (const [label, overrides, expected] of [
+    ['wrong chain', { chainId: 56n }, 'WRONG_CHAIN'],
+    ['missing contract bytecode', { code: '0x' }, 'TOKEN_CONTRACT_CODE_NOT_FOUND'],
+    ['insufficient FUNDB', { tokenBalance: 20n * 10n ** 18n }, 'TREASURY_TOKEN_BALANCE_TOO_LOW']
+  ]) {
+    await t.test(label, async () => {
+      const mock = signerMock(overrides);
+      await assert.rejects(
+        submitSponsoredTransfer({ destinationAddress: SIGNER_DESTINATION, amountRaw: SIGNER_AMOUNT,
+          env: signerTestEnvironment(), ethersLib: mock.ethers }),
+        error => error.code === expected
+      );
+      assert.equal(mock.state.broadcasts.length, 0);
+    });
+  }
+});
+
+test('signer refuses transfer above per-transfer cap', async () => {
+  const { submitSponsoredTransfer } = require('./payout-sponsor');
+  const mock = signerMock();
+  await assert.rejects(
+    submitSponsoredTransfer({ destinationAddress: SIGNER_DESTINATION,
+      amountRaw: (106n * 10n ** 18n).toString(), env: signerTestEnvironment(), ethersLib: mock.ethers }),
+    error => error.code === 'PAYOUT_LIMIT_EXCEEDED'
+  );
+  assert.equal(mock.state.broadcasts.length, 0);
+});
+
+test('signer refuses low tBNB and refuses to breach the protected reserve after gas estimate', async t => {
+  const { submitSponsoredTransfer } = require('./payout-sponsor');
+  await t.test('balance below reserve', async () => {
+    const mock = signerMock({ nativeBalance: 999999999999n });
+    await assert.rejects(
+      submitSponsoredTransfer({ destinationAddress: SIGNER_DESTINATION, amountRaw: SIGNER_AMOUNT,
+        env: signerTestEnvironment(), ethersLib: mock.ethers }),
+      error => error.code === 'TREASURY_GAS_RESERVE_TOO_LOW'
+    );
+    assert.equal(mock.state.broadcasts.length, 0);
+  });
+  await t.test('estimated fee would breach reserve', async () => {
+    const mock = signerMock({ nativeBalance: 1000000000100n, gasLimit: 65000n, maxFeePerGas: 2n });
+    await assert.rejects(
+      submitSponsoredTransfer({ destinationAddress: SIGNER_DESTINATION, amountRaw: SIGNER_AMOUNT,
+        env: signerTestEnvironment(), ethersLib: mock.ethers }),
+      error => error.code === 'TREASURY_GAS_RESERVE_WOULD_BE_BREACHED'
+    );
+    assert.equal(mock.state.broadcasts.length, 0);
+  });
+});
+
+test('signer broadcasts only after all chain, token, gas, and limit checks pass', async () => {
+  const { submitSponsoredTransfer } = require('./payout-sponsor');
+  const mock = signerMock();
+  const result = await submitSponsoredTransfer({
+    destinationAddress: SIGNER_DESTINATION, amountRaw: SIGNER_AMOUNT,
+    env: signerTestEnvironment(), ethersLib: mock.ethers
+  });
+  assert.equal(mock.state.broadcasts.length, 1);
+  assert.equal(result.submitted, true);
+  assert.equal(result.chainId, 97);
+  assert.equal(result.tokenContract, '0x6903A593920F9aA15D0673048A4D4eb40c5eE827');
+  assert.equal(result.treasuryAddress, '0x1111111111111111111111111111111111111111');
+  assert.equal(result.destinationAddress, SIGNER_DESTINATION);
+  assert.equal(result.amountRaw, SIGNER_AMOUNT);
+  assert.equal(mock.state.broadcasts[0].chainId, 97);
+  assert.equal(mock.state.broadcasts[0].gasLimit, 65000n);
+});
