@@ -1,8 +1,11 @@
 // Read-only verification of the selected FundB token contract on BNB Smart Chain Testnet.
-// This script never signs transactions, sends tokens, or changes project/app data.
+// This script never signs transactions, sends tokens, deploys contracts, or changes project/app data.
 const RPC_URL = "https://bsc-testnet-dataseed.bnbchain.org";
 const EXPECTED_CHAIN_ID = "0x61";
 const CONTRACT = "0x6903a593920f9aa15d0673048a4d4eb40c5ee827";
+const INITIAL_HOLDER = "0xeccfc01cbf7dcbfad98f87485361f70c8080e833";
+const DEPLOYMENT_TX = "0x416404b89f48ed603d683d583bc5fd441356fee90034f4dffc80cb133eae94b1";
+const EXPECTED_SUPPLY = 10_000_000_000n * 10n ** 18n;
 let requestId = 0;
 
 async function rpc(method, params) {
@@ -35,52 +38,71 @@ function decodeAbiString(hex) {
       return Buffer.from(data.slice(start, end), "hex").toString("utf8");
     }
   }
-  // Some older ERC-20 contracts return bytes32 instead of a dynamic string.
   const bytes32 = Buffer.from(data.slice(0, 64), "hex").toString("utf8").replace(/\0+$/, "");
   if (bytes32) return bytes32;
   throw new Error("Token name/symbol is empty or uses an unsupported ABI encoding");
 }
 
+function decodeUint(hex, label) {
+  if (typeof hex !== "string" || !/^0x[0-9a-f]{64}$/i.test(hex)) {
+    throw new Error(`${label} returned invalid ABI uint256 data`);
+  }
+  return BigInt(hex);
+}
+
 async function main() {
-  const chainId = String(await rpc("eth_chainId", [] )).toLowerCase();
+  const chainId = String(await rpc("eth_chainId", [])).toLowerCase();
   if (chainId !== EXPECTED_CHAIN_ID) {
     throw new Error(`Wrong network: expected BSC Testnet chain ID 97, received ${chainId}`);
   }
 
-  const code = await rpc("eth_getCode", [CONTRACT, "latest"]);
+  const [code, receipt] = await Promise.all([
+    rpc("eth_getCode", [CONTRACT, "latest"]),
+    rpc("eth_getTransactionReceipt", [DEPLOYMENT_TX]),
+  ]);
   if (typeof code !== "string" || !/^0x[0-9a-f]+$/i.test(code) || code === "0x" || /^0x0+$/i.test(code)) {
     throw new Error("No deployed contract bytecode found at the selected FUNDB address");
   }
+  if (!receipt || String(receipt.status).toLowerCase() !== "0x1" ||
+      String(receipt.contractAddress).toLowerCase() !== CONTRACT) {
+    throw new Error("Recorded deployment transaction does not confirm the exact configured contract address");
+  }
 
-  const [decimalsHex, symbolHex, nameHex] = await Promise.all([
+  const holderArg = INITIAL_HOLDER.slice(2).toLowerCase().padStart(64, "0");
+  const [decimalsHex, symbolHex, nameHex, supplyHex, holderBalanceHex] = await Promise.all([
     rpc("eth_call", [{ to: CONTRACT, data: "0x313ce567" }, "latest"]),
     rpc("eth_call", [{ to: CONTRACT, data: "0x95d89b41" }, "latest"]),
     rpc("eth_call", [{ to: CONTRACT, data: "0x06fdde03" }, "latest"]),
+    rpc("eth_call", [{ to: CONTRACT, data: "0x18160ddd" }, "latest"]),
+    rpc("eth_call", [{ to: CONTRACT, data: `0x70a08231${holderArg}` }, "latest"]),
   ]);
 
-  if (typeof decimalsHex !== "string" || !/^0x[0-9a-f]{64}$/i.test(decimalsHex)) {
-    throw new Error("FUNDB decimals() returned invalid ABI data");
-  }
-  const decimals = Number(BigInt(decimalsHex));
-  if (!Number.isInteger(decimals) || decimals < 0 || decimals > 36) {
-    throw new Error("FUNDB decimals() returned an unsupported value");
-  }
+  const decimals = Number(decodeUint(decimalsHex, "decimals"));
+  const totalSupply = decodeUint(supplyHex, "totalSupply");
+  const holderBalance = decodeUint(holderBalanceHex, "initial holder balance");
   const symbol = decodeAbiString(symbolHex);
   const name = decodeAbiString(nameHex);
-  if (symbol.length > 32 || name.length > 96) {
-    throw new Error("Token metadata exceeds safe display limits");
+
+  if (name !== "FundB" || symbol !== "FUNDB" || decimals !== 18 ||
+      totalSupply !== EXPECTED_SUPPLY || holderBalance !== EXPECTED_SUPPLY) {
+    throw new Error("Existing contract metadata, decimals, total supply, or initial-holder balance did not match the approved deployment values");
   }
 
   console.log(JSON.stringify({
     status: "verified",
+    mode: "READ_ONLY — NO DEPLOYMENT OR TRANSACTIONS",
     network: "BNB Smart Chain Testnet",
     chainId: 97,
     contract: CONTRACT,
     contractCode: "deployed",
+    deploymentTransaction: DEPLOYMENT_TX,
+    deploymentReceipt: "confirmed",
     name,
     symbol,
     decimals,
-    balanceDisplay: "NOT ENABLED — verification only; no token balance is queried",
+    totalSupply: totalSupply.toString(),
+    initialHolder: INITIAL_HOLDER,
+    initialHolderBalance: holderBalance.toString(),
   }, null, 2));
 }
 

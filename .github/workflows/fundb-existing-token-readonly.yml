@@ -1,0 +1,31 @@
+name: Verify existing FUNDB testnet contract (read-only)
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - fundb-secure-mining-staging
+    paths:
+      - "android/scripts/verify_fundb_token_contract.mjs"
+      - ".github/workflows/fundb-existing-token-readonly.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fundb-existing-token-readonly-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify-existing-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify the approved existing contract only
+        run: node android/scripts/verify_fundb_token_contract.mjs
