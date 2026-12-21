@@ -688,6 +688,12 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
   <p class="muted">Open the FundB native wallet installed on this device. Available security controls and wallet features depend on the APK version. The updated native integration adds password protection, local recovery safeguards and public-address account sync; do not uninstall the app or clear its data to troubleshoot.</p>
   <a class="secondary full" href="fundb-wallet://open" style="display:block;text-align:center;text-decoration:none">Open native wallet in FundB Android app</a>
  </div>
+ <div class="card" id="fundbTurnkeyReadOnlyCard">
+  <div class="wallet-section-heading"><h2>Secure service connection</h2><span class="pill">READ-ONLY</span></div>
+  <p class="muted">Check the FundB staging signing-service credentials without opening your recovery phrase, accessing private keys or signing a transaction. This confirms the service connection only; it does not verify your personal wallet or enable transfers.</p>
+  <button class="secondary full" id="fundbTurnkeyVerifyButton" type="button">Verify secure service connection</button>
+  <p class="muted" id="fundbTurnkeyVerifyStatus" role="status" aria-live="polite">Not checked. No wallet or account data has been sent.</p>
+ </div>
  <div class="card">
   <div class="wallet-section-heading"><h2>Wallet capabilities</h2><span class="pill">HONEST STATUS</span></div>
   <div class="feature-list">
@@ -2600,4 +2606,35 @@ import { Client, Account, Functions } from 'https://cdn.jsdelivr.net/npm/appwrit
 })();
 </script>
 <script type="module" src="./wallet-connectors.mjs"></script>
+<script>
+(() => {
+  const button = document.getElementById('fundbTurnkeyVerifyButton');
+  const status = document.getElementById('fundbTurnkeyVerifyStatus');
+  if (!button || !status) return;
+  const endpoint = 'https://fundbturnkeystaging.luckyutu9.workers.dev/turnkey/verify';
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    status.textContent = 'Checking the staging service…';
+    try {
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        mode: 'cors',
+        credentials: 'omit',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ check: 'fundb-staging-turnkey-readonly' })
+      });
+      const result = await response.json();
+      if (!response.ok || result.authenticated !== true) {
+        throw new Error(result.message || result.error || 'The service could not confirm its credentials.');
+      }
+      status.textContent = 'Verified: FundB staging service credentials are authenticated. Read-only check only; signing, transfers and payouts remain disabled.';
+    } catch (error) {
+      status.textContent = 'Not verified: ' + (error && error.message ? error.message : 'connection failed') + ' No wallet balance or mining record was changed.';
+    } finally {
+      button.disabled = false;
+    }
+  });
+})();
+</script>
 </body></html>
