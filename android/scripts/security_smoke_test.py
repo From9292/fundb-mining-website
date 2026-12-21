@@ -93,6 +93,21 @@ def main() -> int:
             "Native wallet UI, core, and instrumented tests must all exist")
     wallet = wallet_path.read_text(encoding="utf-8")
     core = core_path.read_text(encoding="utf-8")
+    turnkey_path = ROOT / "app/src/main/java/com/fundb/mining/TurnkeyReadOnlyService.kt"
+    require(turnkey_path.is_file(), "Native read-only Turnkey client must exist")
+    turnkey = turnkey_path.read_text(encoding="utf-8")
+    for required in ("turnkey/verify-native", "Authorization", "Bearer $appwriteJwt",
+                     "connectTimeout = 10_000", "readTimeout = 12_000",
+                     'response.optBoolean("ok")', 'response.optBoolean("authenticated")',
+                     'response.optBoolean("readOnly")', "MAX_RESPONSE_BYTES"):
+        require(required in turnkey, f"Native Turnkey read-only authentication safeguard missing: {required}")
+    for forbidden in ("unlockedAddress", "recoveryPhrase", "privateKey", "seedPhrase",
+                      "eth_sendRawTransaction", "eth_sendTransaction", "personal_sign"):
+        require(forbidden not in turnkey, f"Turnkey service client must not transmit wallet data or sign: {forbidden}")
+    for required in ("TurnkeyReadOnlyService.verify(sessionJwt)", "SECURE SERVICE CONNECTION",
+                     "signing, transfers and payouts remain disabled", "turnkeyExecutor.shutdownNow()"):
+        require(required in wallet, f"Native read-only Turnkey UI integration missing: {required}")
+
     for required in ("BNB Smart Chain Testnet", "Chain ID: 97", "Create new wallet",
                      "Import recovery phrase", "Copy receive address", "QRCodeWriter", "BarcodeFormat.QR_CODE", "FLAG_SECURE",
                      "Wallet password", "Lock wallet now", "Show password", "Forgot password? Restore with recovery phrase", "SERVICES NOT YET ENABLED"):
