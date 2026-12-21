@@ -16,7 +16,8 @@ function fakeStore(status = 'PENDING') {
   const state = {
     ledger: { $id: 'ledger-row-1', userId: USER, testnetBalance: 39, consecutiveDays: 7, lastWeeklyWithdrawalAt: null },
     withdrawal: { $id: ID, userId: USER, destinationAddress: DEST, amount: 21,
-      amountRaw: (21n * 10n ** 18n).toString(), status, bscTestnetTxHash: '' },
+      amountUnits: (21n * 10n ** 18n).toString(), status: status === 'PENDING_SPONSOR_FUNDS' ? 'PENDING' : status,
+      statusCode: status, bscTestnetTxHash: '' },
     audit: new Map(), operations: [], committed: false
   };
   const request = async (path, method, _headers, body) => {
@@ -52,6 +53,7 @@ test('failed pre-submission request refunds exactly once and writes audit atomic
   assert.equal(result.status, 'FAILED');
   assert.equal(store.state.ledger.testnetBalance, 60);
   assert.equal(store.state.withdrawal.status, 'FAILED');
+  assert.equal(store.state.withdrawal.statusCode, 'FAILED');
   assert.equal(store.state.audit.size, 1);
   const retry = await call(store, { outcome: 'FAILED' });
   assert.equal(retry.idempotent, true);
