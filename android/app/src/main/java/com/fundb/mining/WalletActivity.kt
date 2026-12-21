@@ -482,7 +482,7 @@ class WalletActivity : FragmentActivity() {
         strip.addView(items)
         addCard(content, makeCard().apply {
             setPadding(0, dp(8), 0, dp(8))
-            addView(items.parent?.let { items } ?: items)
+            addView(strip, LinearLayout.LayoutParams(-1, dp(44)))
         }, 10)
     }
 
