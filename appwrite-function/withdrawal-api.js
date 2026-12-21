@@ -110,7 +110,7 @@ function requestRowMatches(row, idempotencyHash, destination, amountRaw) {
     String(row.destinationAddress || '').toLowerCase() === destination.toLowerCase() &&
     String(row.amountRaw || '') === amountRaw;
 }
-async function handleWithdrawalAction({ action, userId, body, request, databaseId, headers, tableIds, now = new Date() }) {
+async function handleWithdrawalAction({ action, userId, body, request, databaseId, headers, tableIds, now = new Date(), withdrawalRequestsEnabled = false }) {
   const ledgerPath = rowsPath(databaseId, tableIds.ledger);
   const withdrawalsPath = rowsPath(databaseId, tableIds.withdrawals);
   const auditPath = rowsPath(databaseId, tableIds.audit);
@@ -197,6 +197,9 @@ async function handleWithdrawalAction({ action, userId, body, request, databaseI
     };
   }
   if (action !== 'withdrawalRequest') fail('UNSUPPORTED_ACTION', 'This withdrawal action is not available.');
+  if (withdrawalRequestsEnabled !== true) {
+    fail('WITHDRAWALS_DISABLED', 'Withdrawal requests remain disabled until the Turnkey signer and project-funded gas sponsor are fully verified. No balance was reserved.', 503);
+  }
   await requireSchema(request, headers, databaseId, tableIds.ledger, tableIds.withdrawals);
 
   const idempotencyKey = verifyIdempotencyKey(body.idempotencyKey);
