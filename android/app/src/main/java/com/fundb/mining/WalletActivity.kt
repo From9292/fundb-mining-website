@@ -47,6 +47,7 @@ class WalletActivity : FragmentActivity() {
     private var appwriteWalletJwt: String? = null
     private val rpcExecutor = Executors.newSingleThreadExecutor()
     private val walletCryptoExecutor = Executors.newSingleThreadExecutor()
+    private val turnkeyExecutor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
 
     // Read-only FUNDB history pagination state; contains no secret wallet material.
@@ -95,6 +96,50 @@ class WalletActivity : FragmentActivity() {
         network.addView(makeText("BNB Smart Chain Testnet", 18f, white, true, 8))
         network.addView(makeText("FUNDB testnet token · no market price or cash value", 13f, muted, false, 6))
         addCard(content, network, 20)
+
+        // Turnkey authentication is a separate read-only service check. It receives
+        // only the short-lived Appwrite session JWT; no wallet address or key material.
+        val serviceCard = makeCard()
+        serviceCard.addView(makeText("SECURE SERVICE CONNECTION", 11f, gold, true))
+        serviceCard.addView(makeText("Turnkey · authenticated read-only service", 16f, white, true, 8))
+        val serviceStatus = makeText(
+            if (appwriteWalletJwt.isNullOrBlank())
+                "Sign in to FundB in this app, then reopen the wallet to verify the service."
+            else
+                "Not yet verified on this device. This check does not enable signing or transfers.",
+            12f, muted, false, 8
+        )
+        serviceCard.addView(serviceStatus)
+        val verifyService = makeButton("Verify secure service connection") {}
+        verifyService.isEnabled = !appwriteWalletJwt.isNullOrBlank()
+        verifyService.setOnClickListener {
+            val sessionJwt = appwriteWalletJwt?.takeIf { it.isNotBlank() }
+            if (sessionJwt == null) {
+                serviceStatus.text = "FundB sign-in is required. Return to FundB, sign in, and reopen the wallet."
+                verifyService.isEnabled = false
+                return@setOnClickListener
+            }
+            verifyService.isEnabled = false
+            serviceStatus.text = "Verifying your FundB session and Turnkey read-only authentication…"
+            turnkeyExecutor.execute {
+                val outcome = runCatching { TurnkeyReadOnlyService.verify(sessionJwt) }
+                mainHandler.post {
+                    if (isFinishing || isDestroyed) return@post
+                    serviceStatus.text = if (outcome.isSuccess) {
+                        "Verified: FundB session and Turnkey credentials are authenticated. Read-only check only; no wallet data was shared, and signing, transfers and payouts remain disabled."
+                    } else {
+                        "Verification could not be completed. Check your FundB sign-in session and internet connection, then retry. No wallet data or keys were sent."
+                    }
+                    verifyService.isEnabled = !appwriteWalletJwt.isNullOrBlank()
+                }
+            }
+        }
+        serviceCard.addView(verifyService, buttonParams())
+        serviceCard.addView(makeText(
+            "Only a short-lived FundB sign-in token is used to authenticate this check. Your recovery phrase, private key, password and public wallet address are never sent.",
+            12f, muted, false, 8
+        ))
+        addCard(content, serviceCard, 14)
 
         val scannerCard = makeCard()
         scannerCard.addView(makeText("QR ADDRESS SCANNER", 11f, gold, true))
@@ -1387,6 +1432,7 @@ class WalletActivity : FragmentActivity() {
         appwriteWalletJwt = null
         rpcExecutor.shutdownNow()
         walletCryptoExecutor.shutdownNow()
+        turnkeyExecutor.shutdownNow()
         super.onDestroy()
     }
 }
