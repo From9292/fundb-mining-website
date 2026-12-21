@@ -21,6 +21,7 @@ import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ImageView
+import android.widget.HorizontalScrollView
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
@@ -42,6 +43,7 @@ class WalletActivity : FragmentActivity() {
     private val muted = Color.rgb(184, 194, 198)
     private val white = Color.rgb(245, 247, 246)
     private lateinit var content: LinearLayout
+    private lateinit var walletScroll: ScrollView
     private var unlockedAddress: String? = null
     private var passwordGateShown = false
     private var appwriteWalletJwt: String? = null
@@ -75,22 +77,25 @@ class WalletActivity : FragmentActivity() {
             setPadding(dp(20), dp(22), dp(20), dp(24))
             setBackgroundColor(screenBackground)
         }
-        val scroll = ScrollView(this).apply {
+        walletScroll = ScrollView(this).apply {
             addView(content)
             isFillViewport = true
+            isSmoothScrollingEnabled = true
         }
-        setContentView(scroll)
+        setContentView(walletScroll)
         render()
     }
 
     private fun render() {
         content.removeAllViews()
-        content.addView(makeText("FUNDB  /  SECURE WALLET", 12f, gold, true))
-        content.addView(makeText("Your wallet space", 28f, white, true, 12))
+        content.addView(makeText("FUNDB  /  SECURE WALLET", 11f, gold, true))
+        content.addView(makeText("Your wallet space", 27f, white, true, 8))
         content.addView(makeText(
-            "Self-custody wallet · BNB Smart Chain Testnet · Chain ID: 97",
-            14f, muted, false, 8
+            "A clear view of your wallet, network and on-chain activity.",
+            13f, muted, false, 4
         ))
+        addDashboardHero()
+        addDashboardNavigation()
         val network = makeCard()
         network.addView(makeText("NETWORK", 11f, gold, true))
         network.addView(makeText("BNB Smart Chain Testnet", 18f, white, true, 8))
@@ -407,6 +412,97 @@ class WalletActivity : FragmentActivity() {
         addCard(content, limitations, 14)
 
         content.addView(makeButton("Return to FundB Mining") { finish() }, buttonParams(20))
+    }
+
+    /**
+     * A compact dashboard introduction. All figures below remain sourced from the
+     * existing read-only chain services; this header deliberately shows no invented balance.
+     */
+    private fun addDashboardHero() {
+        val hero = makeCard().apply {
+            setPadding(dp(18), dp(18), dp(18), dp(18))
+            addView(makeText("SECURE WALLET OVERVIEW", 10f, gold, true))
+            addView(makeText("Your assets. Your control.", 21f, white, true, 9))
+            addView(makeText(
+                "BNB Smart Chain Testnet  ·  Chain ID 97",
+                12f, muted, false, 5
+            ))
+            val status = TextView(this@WalletActivity).apply {
+                text = "PREVIEW MODE  ·  READ-ONLY"
+                textSize = 10f
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(Color.rgb(151, 218, 184))
+                setPadding(dp(10), dp(7), dp(10), dp(7))
+                setBackgroundColor(Color.rgb(24, 55, 45))
+            }
+            addView(status, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(12) })
+            addView(makeText(
+                "Balances and history are public testnet lookups. Sending and withdrawals are not enabled.",
+                12f, muted, false, 10
+            ))
+        }
+        addCard(content, hero, 14)
+    }
+
+    /** Quick navigation keeps the long-form wallet tools easy to reach on phones. */
+    private fun addDashboardNavigation() {
+        val strip = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            clipToPadding = false
+        }
+        val items = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(2), dp(4), dp(2))
+        }
+        val destinations = listOf(
+            "Overview" to "NETWORK",
+            "Receive" to "WALLET READY",
+            "Balances" to "READ-ONLY TESTNET BALANCE",
+            "Activity" to "RECENT FUNDB TOKEN ACTIVITY",
+            "Security" to "WALLET SECURITY"
+        )
+        destinations.forEach { (label, heading) ->
+            val button = TextView(this).apply {
+                text = label
+                textSize = 12f
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(gold)
+                gravity = Gravity.CENTER
+                setPadding(dp(15), dp(11), dp(15), dp(11))
+                setBackgroundColor(panel)
+                isClickable = true
+                isFocusable = true
+                contentDescription = "Go to $label section"
+                setOnClickListener { scrollToDashboardSection(heading) }
+            }
+            items.addView(button, LinearLayout.LayoutParams(-2, dp(42)).apply {
+                rightMargin = dp(8)
+            })
+        }
+        strip.addView(items)
+        addCard(content, makeCard().apply {
+            setPadding(0, dp(8), 0, dp(8))
+            addView(items.parent?.let { items } ?: items)
+        }, 10)
+    }
+
+    private fun scrollToDashboardSection(heading: String) {
+        val target = (0 until content.childCount)
+            .asSequence()
+            .map { content.getChildAt(it) }
+            .firstOrNull { view -> containsDashboardHeading(view, heading) }
+        if (target != null) walletScroll.post { walletScroll.smoothScrollTo(0, target.top) }
+        else Toast.makeText(this, "Unlock your wallet to access this section.", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun containsDashboardHeading(view: android.view.View, heading: String): Boolean {
+        if (view is TextView && view.text?.toString()?.contains(heading, ignoreCase = true) == true) return true
+        if (view is LinearLayout) {
+            for (index in 0 until view.childCount) {
+                if (containsDashboardHeading(view.getChildAt(index), heading)) return true
+            }
+        }
+        return false
     }
 
     /** Use Google Play services' privacy-preserving QR scanner; accept public addresses only. */
