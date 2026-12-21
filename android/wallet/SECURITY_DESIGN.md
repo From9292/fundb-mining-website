@@ -4,7 +4,7 @@ Status: **limited native BNB Smart Chain testnet wallet onboarding; read-only ba
 
 ## Current staging implementation
 
-The wallet is a native Android Activity separate from the FundB PWA WebView. The WebView has no JavaScript-to-native bridge and receives no recovery phrase, private key, Keystore handle, or signing capability.
+The wallet is a native Android Activity separate from the FundB PWA WebView. The WebView has no JavaScript-to-native bridge and receives no recovery phrase, private key, Keystore handle, or signing capability. The native wallet can perform a separate read-only Turnkey service authentication using the short-lived Appwrite JWT handed off in one-use process memory. The staging Worker validates that JWT with Appwrite before calling Turnkey whoami; it does not receive a wallet address or key material.
 
 Implemented in the current staging source:
 - BIP-39 12-word wallet creation and recovery-phrase validation/import using the pinned Trust Wallet Core dependency when its package credential is available.
@@ -15,7 +15,7 @@ Implemented in the current staging source:
 - Safe first-unlock migration from the earlier Android-Keystore-only preview vault: the new password-encrypted envelope is written successfully before the legacy encrypted copy and Keystore key are removed.
 - Recovery-based password reset that verifies the supplied recovery phrase derives the exact public address saved for this wallet before replacing the password-encrypted envelope. The address metadata contains only the public address, not a secret.
 - Private phrase display during creation with screenshot/recents protection and explicit backup acknowledgement; phrase input/display widgets are cleared when dialogs close. Immutable JVM strings cannot be reliably zeroed.
-- Public receive address display and manual copy, plus a QR code for the public address only.
+- Public receive address display and manual copy, plus a QR code for the public address only.\n- Native read-only Turnkey service verification, authenticated by the existing short-lived Appwrite session JWT; no wallet address, recovery phrase, private key or password is sent.
 - Read-only tBNB balance lookup on BNB Smart Chain Testnet (chain ID 97).
 - Read-only FUNDB balance lookup for contract `0x6903a593920f9aa15d0673048a4d4eb40c5eE827`, requiring deployed bytecode and 18 decimals before displaying the result.
 - Bounded recent FUNDB ERC-20 Transfer event lookup on BNB Smart Chain Testnet, verifying chain ID, contract bytecode and 18 decimals; only logs with at least 12 confirmations are displayed, within the latest 2,000 blocks and up to 20 results.
@@ -28,7 +28,7 @@ The selected FUNDB contract was checked against the BNB testnet RPC by a separat
 - Complete deposit monitoring, native tBNB transaction history, full historical indexing, persistent confirmation tracking, or reorg handling. The recent FUNDB event view is not a complete wallet history or an automatic deposit monitor.
 - Transaction construction, fee estimation, native signing, broadcast, or receipt tracking.
 - Send, swap, bridge, staking, or wallet withdrawal.
-- Automated Appwrite wallet synchronization or server-side custody.
+- Server-side custody or synchronization of wallet secrets. Appwrite synchronization is limited to public wallet-link metadata.
 - Biometric unlock on Android 10 and older; those devices continue to use the wallet password. A configurable inactivity timeout (the current automatic lock occurs when the Activity leaves the foreground).
 - Mainnet support or real-value custody.
 
