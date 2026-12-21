@@ -22,6 +22,7 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         versionCode = 4
         versionName = "1.0.2"
+        resValue("string", "app_name", "FundB Secure Preview")
     }
 
     signingConfigs {
@@ -54,6 +55,7 @@ android {
             initWith(getByName("release"))
             applicationIdSuffix = ".securepreview2"
             versionNameSuffix = "-securepreview2"
+            resValue("string", "app_name", "FundB Wallet Migration")
             signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = false
             matchingFallbacks += listOf("release")
