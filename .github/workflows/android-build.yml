@@ -206,9 +206,9 @@ jobs:
           set -euo pipefail
           APK="app/build/outputs/apk/securePreview/app-securePreview.apk"
           test -s "$APK"
-          apksigner verify --verbose "$APK"
-          apksigner verify --print-certs "$APK" | grep -F "Signer #1 certificate SHA-256 digest: d1733e77383745f8152d654e0676c1e676143da5ca4035b2140183311e1b3c47"
-          aapt dump badging "$APK" | grep -F "package: name='com.fundb.mining.securepreview2'"
+          "$ANDROID_SDK_ROOT/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+          "$ANDROID_SDK_ROOT/build-tools/35.0.0/apksigner" verify --print-certs "$APK" | grep -F "Signer #1 certificate SHA-256 digest: d1733e77383745f8152d654e0676c1e676143da5ca4035b2140183311e1b3c47"
+          "$ANDROID_SDK_ROOT/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.fundb.mining.securepreview2'"
       - name: Upload stable wallet migration APK
         uses: actions/upload-artifact@v4
         with:
