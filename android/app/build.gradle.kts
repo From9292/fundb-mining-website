@@ -22,6 +22,7 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         versionCode = 4
         versionName = "1.0.2"
+        resValue("string", "app_name", "FundB Secure Preview")
     }
 
     signingConfigs {
@@ -46,6 +47,18 @@ android {
         getByName("release") {
             signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = false
+        }
+        create("securePreview") {
+            // One-time migration package: a new application ID avoids replacing the
+            // old debug-signed preview, while the protected FundB release key gives
+            // this package a stable signer for all future updates.
+            initWith(getByName("release"))
+            applicationIdSuffix = ".securepreview2"
+            versionNameSuffix = "-securepreview2"
+            resValue("string", "app_name", "FundB Wallet Migration")
+            signingConfig = signingConfigs.getByName("release")
+            isMinifyEnabled = false
+            matchingFallbacks += listOf("release")
         }
     }
 
