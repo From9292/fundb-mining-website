@@ -424,7 +424,7 @@ class WalletActivity : FragmentActivity() {
             addView(makeText("SECURE WALLET OVERVIEW", 10f, gold, true))
             addView(makeText("Your assets. Your control.", 21f, white, true, 9))
             addView(makeText(
-                "BNB Smart Chain Testnet  ·  Chain ID 97",
+                "BNB Smart Chain Testnet  ·  Chain ID: 97",
                 12f, muted, false, 5
             ))
             val status = TextView(this@WalletActivity).apply {
