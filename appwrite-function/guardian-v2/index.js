@@ -1,8 +1,11 @@
 'use strict';
 
 // Isolated Guardian v2 API. This function never imports or writes to FundB Rewards API.
+// Staging-only mining routes are added below without changing Guardian task handling.
 const https = require('https');
 const crypto = require('crypto');
+const { handleMiningAction } = require('../mining-api');
+const { resolveMiningStorageUserId } = require('../mining-scope');
 const { URL } = require('url');
 
 const PROJECT_ID = process.env.APPWRITE_FUNCTION_PROJECT_ID || '';
@@ -16,7 +19,9 @@ const ALLOWED_ORIGINS = new Set([
   'https://fundb-secure-mining-staging.fundb-mining-website.pages.dev',
   'https://fundb-production-hardening.fundb-mining-website.pages.dev',
   'https://fundb-guardian-v2-clean-rebu.fundb-mining-website.pages.dev',
-  'https://fundb-bolt-orbit-redesign-st.fundb-mining-website.pages.dev'
+  'https://fundb-bolt-orbit-redesign-st.fundb-mining-website.pages.dev',
+  'https://fundb-secure-mining-staging.fundb-mining-website.pages.dev',
+  'https://fundb-staging-recovery-isolated.fundb-mining-website.pages.dev'
 ]);
 const WORDS = ['community', 'honesty', 'curiosity', 'respect', 'progress', 'resilience', 'discovery', 'kindness', 'responsibility', 'innovation', 'courage', 'patience', 'teamwork', 'integrity', 'opportunity', 'knowledge'];
 
@@ -761,6 +766,76 @@ module.exports = async context => {
     if (!account || typeof account.$id !== 'string') return reply(res, 401, { ok: false, code: 'AUTH_REQUIRED' }, origin);
     const body = readBody(req);
     body.__guardianApiKey = functionApiKey;
+    if (['miningStart', 'miningStatus', 'miningClaim'].includes(body.action)) {
+      const miningDatabaseId = process.env.FUNDB_MINING_DATABASE_ID || '';
+      if (!miningDatabaseId) {
+        return reply(res, 503, {
+          ok: false, code: 'MINING_DATABASE_NOT_CONFIGURED',
+          message: 'FundB mining is temporarily unavailable because its database setting is missing.'
+        }, origin);
+      }
+      try {
+        const miningResult = await handleMiningAction({
+          action: body.action,
+          userId: resolveMiningStorageUserId(account.$id, origin),
+          request: (path, method, headers, payload) =>
+            requestJson(API_ENDPOINT + path, method, headers, payload),
+          databaseId: miningDatabaseId,
+          headers: { 'X-Appwrite-Project': PROJECT_ID, 'X-Appwrite-Key': functionApiKey },
+          tableIds: {
+            ledger: process.env.FUNDB_MINING_LEDGER_TABLE_ID || 'fundBusers_ledger',
+            audit: process.env.FUNDB_MINING_AUDIT_TABLE_ID || 'mining_audit_log',
+            sessions: process.env.FUNDB_MINING_SESSIONS_TABLE_ID || 'mining_sessions'
+          }
+        });
+        return reply(res, 200, miningResult, origin);
+      } catch (miningError) {
+        // Appwrite does not capture HTTP response bodies in the execution view.
+        // Log the already-sanitized, account-scoped diagnostics so failed recovery
+        // guards can be identified without exposing request bodies or credentials.
+        const safeDiagnostics = miningError && miningError.diagnostics
+          ? {
+              activeSessionCount: miningError.diagnostics.activeSessionCount,
+              ledgerFound: miningError.diagnostics.ledgerFound,
+              ledgerId: miningError.diagnostics.ledgerId || null,
+              ledgerBalance: miningError.diagnostics.ledgerBalance ?? null,
+              consecutiveDays: miningError.diagnostics.consecutiveDays ?? null,
+              ledgerSessionStartTime: miningError.diagnostics.ledgerSessionStartTime || null,
+              ledgerSessionEndTime: miningError.diagnostics.ledgerSessionEndTime || null,
+              lastClaimAt: miningError.diagnostics.lastClaimAt || null,
+              activeSessions: Array.isArray(miningError.diagnostics.activeSessions)
+                ? miningError.diagnostics.activeSessions.slice(0, 5)
+                : [],
+              recentAuditEvents: Array.isArray(miningError.diagnostics.recentAuditEvents)
+                ? miningError.diagnostics.recentAuditEvents.slice(0, 20)
+                : []
+            }
+          : null;
+        // context.log() is surfaced in Appwrite's Logs tab; response bodies are
+        // not captured there. Keep this separate from the error summary.
+        if (safeDiagnostics) {
+          log('FundB staging mining diagnostics: ' + JSON.stringify(safeDiagnostics));
+        }
+        error('FundB staging mining request failed: ' + JSON.stringify({
+          action: body.action,
+          code: miningError && miningError.code || null,
+          statusCode: Number(miningError && miningError.statusCode) || null,
+          message: String(miningError && miningError.message || 'Unknown mining error').slice(0, 180),
+          diagnostics: safeDiagnostics
+        }));
+        const hasSafeDomainError = Boolean(miningError && miningError.code);
+        const statusCode = hasSafeDomainError && Number(miningError.statusCode) >= 400 &&
+          Number(miningError.statusCode) <= 499 ? Number(miningError.statusCode) : 503;
+        return reply(res, statusCode, {
+          ok: false,
+          code: hasSafeDomainError ? miningError.code : 'MINING_SERVICE_UNAVAILABLE',
+          message: hasSafeDomainError
+            ? miningError.message
+            : 'FundB mining is temporarily unavailable. No reward or balance change was confirmed.',
+          ...(miningError && miningError.diagnostics ? { diagnostics: miningError.diagnostics } : {})
+        }, origin);
+      }
+    }
     let result;
     if (body.action === 'guardianQuestion') { stage = 'current_affairs_question'; result = await createCurrentAffairsTask(body, account.$id); }
     else if (body.action === 'guardianAnswer') { stage = 'current_affairs_answer'; result = await checkCurrentAffairs(body, account.$id); }
