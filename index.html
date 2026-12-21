@@ -871,7 +871,7 @@ if(id==='wallet' && isFundBAndroidWebView){
  if(typeof window.__fundbPrepareNativeWalletOpen === 'function'){
   window.__fundbPrepareNativeWalletOpen();
  }else{
-  window.location.href='/?fundb_native_wallet=1';
+  window.location.href='fundb-wallet://open';
  }
  return;
 }
