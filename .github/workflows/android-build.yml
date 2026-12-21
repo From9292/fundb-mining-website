@@ -183,6 +183,11 @@ jobs:
           EXPECTED_FINGERPRINT="d1733e77383745f8152d654e0676c1e676143da5ca4035b2140183311e1b3c47"
           test "$FINGERPRINT" = "$EXPECTED_FINGERPRINT" || { echo "::error::Signing identity does not match the previously verified FundB release certificate."; exit 1; }
           echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/fundb-release-key.jks" >> "$GITHUB_ENV"
+      - name: Verify Trust Wallet package credential
+        env:
+          TRUST_WALLET_PACKAGES_TOKEN: ${{ secrets.TRUST_WALLET_PACKAGES_TOKEN }}
+        run: |
+          test -n "$TRUST_WALLET_PACKAGES_TOKEN" || { echo "::error::Missing TRUST_WALLET_PACKAGES_TOKEN repository Actions secret."; exit 1; }
       - name: Run Android security smoke checks
         working-directory: android
         run: python3 scripts/security_smoke_test.py
