@@ -92,23 +92,33 @@ async function requireSchema(request, headers, databaseId, ledgerTableId, withdr
   for (const key of ['userId', 'testnetBalance', 'consecutiveDays', 'lastWeeklyWithdrawalAt']) {
     if (!ledger.has(key)) missing.push('ledger.' + key);
   }
+  // Match the live FundB schema. The original short status column is retained
+  // for backwards compatibility; statusCode carries extended lifecycle states.
   for (const key of ['userId', 'destinationAddress', 'amount', 'status', 'bscTestnetTxHash',
-    'createdAt', 'amountRaw', 'idempotencyKeyHash', 'updatedAt', 'reservedAt',
-    'attemptCount', 'failureCode', 'confirmedAt', 'chainId', 'tokenContract']) {
+    'createdAt', 'amountUnits', 'idempotencyKey', 'statusCode', 'updatedAt',
+    'failureCode', 'processingLeaseId', 'broadcastAt', 'confirmedAt', 'chainId', 'tokenContract']) {
     if (!withdrawal.has(key)) missing.push('withdrawal_requests.' + key);
   }
-  const status = withdrawal.get('status');
-  if (status && Number(status.size || 0) < 32) missing.push('withdrawal_requests.status(size>=32)');
+  const statusCode = withdrawal.get('statusCode');
+  if (statusCode && Number(statusCode.size || 0) < 32) {
+    missing.push('withdrawal_requests.statusCode(size>=32)');
+  }
   if (missing.length) {
     fail('WITHDRAWAL_SCHEMA_NOT_READY',
-      'Withdrawals are safely disabled until the approved staging schema migration is applied. Missing: ' +
+      'The existing FundB withdrawal schema is incomplete. No balance or request was changed. Missing: ' +
       missing.join(', '), 503);
   }
 }
+function rowStatus(row) {
+  return String(row && (row.statusCode || row.status) || '').toUpperCase();
+}
+function rowAmountRaw(row) {
+  return String(row && (row.amountUnits || row.amountRaw) || '');
+}
 function requestRowMatches(row, idempotencyHash, destination, amountRaw) {
-  return row && row.idempotencyKeyHash === idempotencyHash &&
+  return row && String(row.idempotencyKey || row.idempotencyKeyHash || '') === idempotencyHash &&
     String(row.destinationAddress || '').toLowerCase() === destination.toLowerCase() &&
-    String(row.amountRaw || '') === amountRaw;
+    rowAmountRaw(row) === amountRaw;
 }
 async function handleWithdrawalAction({ action, userId, body, request, databaseId, headers, tableIds, now = new Date() }) {
   const ledgerPath = rowsPath(databaseId, tableIds.ledger);
@@ -129,18 +139,19 @@ async function handleWithdrawalAction({ action, userId, body, request, databaseI
     }
     const ledger = ledgerRows[0];
     const balanceRaw = toLedgerRaw(ledger.testnetBalance);
-    const statusOf = row => String(row.status || '').toUpperCase();
     const sumRows = rows => rows.reduce((total, row) => {
-      const raw = String(row.amountRaw || '');
+      const raw = rowAmountRaw(row);
       if (!/^[0-9]+$/.test(raw)) fail('WITHDRAWAL_HISTORY_INVALID', 'Withdrawal history could not be safely reconciled.', 503);
       return total + BigInt(raw);
     }, 0n);
     const pendingRows = userWithdrawals.filter(row =>
-      ['PENDING', 'PENDING_SPONSOR_FUNDS', 'PROCESSING'].includes(statusOf(row)));
-    const confirmedRows = userWithdrawals.filter(row => statusOf(row) === 'CONFIRMED');
-    const failedRows = userWithdrawals.filter(row => ['FAILED', 'CANCELLED'].includes(statusOf(row)));
-    if (pendingRows.some(row => !row.reservedAt)) {
-      fail('WITHDRAWAL_RESERVATION_UNVERIFIED', 'A pending withdrawal has no verified reservation timestamp. The balance preview is unavailable until reconciliation.', 503);
+      ['PENDING', 'PENDING_SPONSOR_FUNDS', 'PROCESSING'].includes(rowStatus(row)));
+    const confirmedRows = userWithdrawals.filter(row => rowStatus(row) === 'CONFIRMED');
+    const failedRows = userWithdrawals.filter(row => ['FAILED', 'CANCELLED'].includes(rowStatus(row)));
+    // In the deployed schema createdAt is the atomic reservation timestamp;
+    // older rows may additionally carry reservedAt from a previous draft.
+    if (pendingRows.some(row => !(row.reservedAt || row.createdAt))) {
+      fail('WITHDRAWAL_RESERVATION_UNVERIFIED', 'A pending withdrawal has no verified creation/reservation timestamp. The balance preview is unavailable until reconciliation.', 503);
     }
     const pendingRaw = sumRows(pendingRows);
     const confirmedLedgerRaw = BigInt(balanceRaw) + pendingRaw;
@@ -189,14 +200,21 @@ async function handleWithdrawalAction({ action, userId, body, request, databaseI
     if (!/^[a-f0-9]{32}$/.test(requestId)) fail('INVALID_WITHDRAWAL_ID', 'A valid withdrawal request ID is required.');
     const row = await readRow(request, withdrawalsPath, headers, requestId);
     if (!row || String(row.userId || '') !== userId) fail('WITHDRAWAL_NOT_FOUND', 'This withdrawal request was not found.', 404);
+    const amountRaw = rowAmountRaw(row);
     return {
-      ok: true, requestId, status: String(row.status || ''),
-      amount: rules.formatTokenAmount(row.amountRaw || '0'), amountRaw: String(row.amountRaw || ''), destinationAddress: String(row.destinationAddress || ''),
+      ok: true, requestId, status: rowStatus(row),
+      amount: rules.formatTokenAmount(amountRaw || '0'), amountRaw, destinationAddress: String(row.destinationAddress || ''),
       transactionHash: row.bscTestnetTxHash || null,
       createdAt: row.createdAt || null, updatedAt: row.updatedAt || null
     };
   }
   if (action !== 'withdrawalRequest') fail('UNSUPPORTED_ACTION', 'This withdrawal action is not available.');
+  // Hard server-side stop: the staging project has no deployed, idempotent
+  // payout worker/relayer. Never reserve a user's mining balance into a queue
+  // that cannot safely complete or refund it. UI disabling alone is not a guard.
+  fail('WITHDRAWAL_PAYOUT_WORKER_NOT_READY',
+    'Withdrawals are temporarily paused until the sponsored testnet payout worker and receipt settlement are deployed and verified. Your mining balance has not been changed.',
+    503);
   await requireSchema(request, headers, databaseId, tableIds.ledger, tableIds.withdrawals);
 
   const idempotencyKey = verifyIdempotencyKey(body.idempotencyKey);
@@ -213,7 +231,7 @@ async function handleWithdrawalAction({ action, userId, body, request, databaseI
     if (!requestRowMatches(existingById, idempotencyHash, destination, amountRaw)) {
       fail('IDEMPOTENCY_KEY_REUSED', 'This request key was already used for a different withdrawal.', 409);
     }
-    return { ok: true, created: false, idempotent: true, requestId, status: existingById.status, amount: rules.formatTokenAmount(amountRaw), amountRaw };
+    return { ok: true, created: false, idempotent: true, requestId, status: rowStatus(existingById), amount: rules.formatTokenAmount(amountRaw), amountRaw };
   }
 
   const [ledgerRows, userWithdrawals] = await Promise.all([
@@ -223,7 +241,7 @@ async function handleWithdrawalAction({ action, userId, body, request, databaseI
   if (ledgerRows.length !== 1) fail('MINING_LEDGER_NOT_UNIQUE', 'Exactly one mining ledger is required before withdrawal. No balance was changed.', 409);
   const ledger = ledgerRows[0];
   const hasPending = userWithdrawals.some(row =>
-    ['PENDING', 'PENDING_SPONSOR_FUNDS', 'PROCESSING'].includes(String(row.status || '').toUpperCase()));
+    ['PENDING', 'PENDING_SPONSOR_FUNDS', 'PROCESSING'].includes(rowStatus(row)));
   const balanceRaw = toLedgerRaw(ledger.testnetBalance);
   const decision = rules.validateWithdrawal({
     amount: String(body.amount), balanceRaw,
@@ -252,10 +270,10 @@ async function handleWithdrawalAction({ action, userId, body, request, databaseI
     { action: 'create', databaseId, tableId: tableIds.withdrawals, rowId: requestId,
       data: {
         userId, destinationAddress: destination, amount: amountNumber,
-        amountRaw, idempotencyKeyHash: idempotencyHash,
-        status: 'PENDING', bscTestnetTxHash: '',
-        createdAt: nowIso, updatedAt: nowIso, reservedAt: nowIso,
-        attemptCount: 0, failureCode: '',
+        amountUnits: amountRaw, idempotencyKey: idempotencyHash,
+        status: 'PENDING', statusCode: 'PENDING', bscTestnetTxHash: '',
+        createdAt: nowIso, updatedAt: nowIso,
+        processingLeaseId: '', broadcastAt: null, failureCode: '',
         chainId: rules.CHAIN_ID, tokenContract: rules.CONTRACT_ADDRESS
       } },
     { action: 'create', databaseId, tableId: tableIds.audit,
@@ -270,7 +288,7 @@ async function handleWithdrawalAction({ action, userId, body, request, databaseI
     const saved = await readRow(request, withdrawalsPath, headers, requestId).catch(() => null);
     if (requestRowMatches(saved, idempotencyHash, destination, amountRaw) &&
         String(saved.userId || '') === userId) {
-      return { ok: true, created: false, idempotent: true, requestId, status: saved.status, amount: rules.formatTokenAmount(amountRaw), amountRaw };
+      return { ok: true, created: false, idempotent: true, requestId, status: rowStatus(saved), amount: rules.formatTokenAmount(amountRaw), amountRaw };
     }
     if (Number(writeError && writeError.statusCode) === 409 || writeError && /conflict/i.test(String(writeError.type || writeError.message || ''))) {
       fail('WITHDRAWAL_CONCURRENT_UPDATE', 'Another mining or withdrawal update occurred at the same time. Refresh your balance and retry with the same request key.', 409);
