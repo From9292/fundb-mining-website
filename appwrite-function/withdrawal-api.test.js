@@ -55,7 +55,23 @@ function fakeStore({ schemaReady = true, balance = 60, days = 7 } = {}) {
 
 const base = (store, body) => handleWithdrawalAction({
   action: 'withdrawalRequest', userId: USER, body, request: store.request,
-  databaseId, headers, tableIds, now: NOW
+  databaseId, headers, tableIds, now: NOW, withdrawalRequestsEnabled: true
+});
+
+test('withdrawal requests are disabled by default before any schema read or balance reservation', async () => {
+  const store = fakeStore();
+  await assert.rejects(
+    () => handleWithdrawalAction({
+      action: 'withdrawalRequest', userId: USER,
+      body: { amount: '21', destinationAddress: DEST, idempotencyKey: 'request-key-disabled' },
+      request: store.request, databaseId, headers, tableIds, now: NOW
+    }),
+    { code: 'WITHDRAWALS_DISABLED', statusCode: 503 }
+  );
+  assert.equal(store.state.committed, false);
+  assert.equal(store.state.ledger.testnetBalance, 60);
+  assert.equal(store.state.withdrawals.size, 0);
+  assert.equal(store.state.audit.size, 0);
 });
 
 test('withdrawal request atomically reserves balance, creates request and writes audit', async () => {
