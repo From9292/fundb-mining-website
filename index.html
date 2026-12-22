@@ -586,9 +586,47 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
 #wallet .wallet-asset-state{font-size:10px;color:#e6d29e;text-align:right}
 #wallet .wallet-safety-note{border-left:3px solid #b9954c;padding:9px 11px;background:#211e17;border-radius:0 10px 10px 0;color:#d7d0bd;font-size:11px;line-height:1.55}
 @media(max-width:390px){#wallet .wallet-grid{grid-template-columns:1fr}#wallet .wallet-action-row{gap:6px}#wallet .wallet-action-row a,#wallet .wallet-action-row button{font-size:10px}}
+
+/* FundB Wallet global premium visual system — local vector art, responsive and offline-safe */
+#wallet .wallet-hero-panel{min-height:238px;padding:22px;isolation:isolate;border:1px solid #92713b;border-radius:26px;background:radial-gradient(ellipse at 88% 10%,#d8b15a38 0,transparent 30%),radial-gradient(ellipse at 100% 100%,#2a665b55 0,transparent 38%),linear-gradient(118deg,#14252c 0%,#17232a 48%,#292316 100%);box-shadow:0 20px 48px #0008,inset 0 1px #fff1}
+#wallet .wallet-hero-panel:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.72;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 720 320'%3E%3Cg fill='none' stroke='%23e9c777' stroke-opacity='.25'%3E%3Ccircle cx='590' cy='155' r='48' stroke-width='2'/%3E%3Ccircle cx='590' cy='155' r='82'/%3E%3Ccircle cx='590' cy='155' r='118'/%3E%3Cpath d='M365 320 590 155 720 30M440 0l150 155 130 120M0 265 590 155'/%3E%3C/g%3E%3Cg fill='%23f0cd7a' fill-opacity='.22'%3E%3Ccircle cx='590' cy='37' r='4'/%3E%3Ccircle cx='472' cy='155' r='4'/%3E%3Ccircle cx='590' cy='273' r='4'/%3E%3C/g%3E%3C/svg%3E");background-position:right center;background-size:cover}
+#wallet .wallet-brand-lockup{display:flex;align-items:center;gap:12px;margin-bottom:17px}
+#wallet .wallet-brand-lockup img{width:54px;height:54px;flex:0 0 54px;filter:drop-shadow(0 7px 15px #0008)}
+#wallet .wallet-brand-copy{display:flex;flex-direction:column;gap:3px}
+#wallet .wallet-brand-copy b{font-size:15px;letter-spacing:1.5px;color:#fff0c4}
+#wallet .wallet-brand-copy small{font-size:9px;letter-spacing:1.8px;color:#c9b47d;font-weight:850}
+#wallet .wallet-topline .pill{backdrop-filter:blur(10px);background:#111a20c9}
+#wallet .wallet-hero-panel h1{max-width:560px;font-size:clamp(27px,6vw,38px);letter-spacing:-1.1px;text-shadow:0 3px 22px #0008}
+#wallet .wallet-hero-panel p{max-width:590px;font-size:13px;color:#d1d9dc}
+#wallet .wallet-action-row{max-width:540px;grid-template-columns:1.15fr 1fr .9fr}
+#wallet .wallet-action-row a,#wallet .wallet-action-row button{min-height:50px;border-radius:15px}
+#wallet .wallet-grid{gap:12px}
+#wallet .wallet-tile{position:relative;overflow:hidden;min-height:126px;padding:16px;border-radius:19px;background:linear-gradient(145deg,#1d3035,#131b20 70%);box-shadow:inset 0 1px #ffffff0b,0 8px 22px #0004}
+#wallet .wallet-tile:after{content:"";position:absolute;width:90px;height:90px;right:-28px;bottom:-38px;border:1px solid #e8c77830;border-radius:50%;box-shadow:0 0 0 12px #e8c77808,0 0 0 26px #e8c77805}
+#wallet .wallet-tile .eyebrow{display:flex;align-items:center;gap:7px}
+#wallet .wallet-tile .eyebrow:before{content:"";width:7px;height:7px;border-radius:50%;background:#e8c778;box-shadow:0 0 12px #e8c778}
+#wallet .wallet-tile h3{font-size:16px;margin:10px 0 6px}
+#wallet .wallet-section-heading{align-items:center;padding-bottom:10px;border-bottom:1px solid #ffffff10}
+#wallet .wallet-section-heading h2{display:flex;align-items:center;gap:9px;font-size:16px}
+#wallet .wallet-section-heading h2:before{content:"✦";display:inline-grid;place-items:center;width:29px;height:29px;flex:0 0 29px;border:1px solid #9b7a3d;border-radius:10px;background:linear-gradient(145deg,#594522,#202b2d);color:#ffe5a0;font-size:14px;box-shadow:inset 0 1px #fff2}
+#wallet #fundbWebHistoryCard .wallet-section-heading h2:before{content:"↗"}
+#wallet #fundbWebNativeHistoryCard .wallet-section-heading h2:before{content:"⌁"}
+#wallet #fundbTokenomicsSnapshot .wallet-section-heading h2:before{content:"◈"}
+#wallet #walletMiningLedgerCard .wallet-section-heading h2:before{content:"✦"}
+#wallet #fundbWithdrawalPreviewCard .wallet-section-heading h2:before{content:"◷"}
+#wallet #fundbExternalWalletCard .wallet-section-heading h2:before{content:"◎"}
+#wallet .wallet-asset-icon{width:42px;height:42px;flex-basis:42px;border-radius:14px;background:linear-gradient(145deg,#4a3b20,#1c292d);border-color:#9a7c42;box-shadow:inset 0 1px #fff2,0 5px 14px #0005;font-size:15px}
+#wallet .card{border-radius:21px;box-shadow:0 13px 30px #0005,inset 0 1px #ffffff08}
+#wallet .wallet-safety-note{border-left-color:#e1b95f;background:linear-gradient(100deg,#2a2418,#1a2022);border-radius:0 13px 13px 0}
+#wallet .wallet-action-row .wallet-primary-action{box-shadow:0 8px 20px #d3a13b33}
+#wallet .wallet-action-row .wallet-secondary-action{background:linear-gradient(145deg,#26373c,#192329)}
+@media(min-width:760px){#wallet .wallet-hero-panel{padding:30px;min-height:270px}#wallet .wallet-tile{min-height:142px}}
+@media(max-width:420px){#wallet .wallet-hero-panel{padding:17px;min-height:unset}#wallet .wallet-brand-lockup img{width:46px;height:46px;flex-basis:46px}#wallet .wallet-action-row{grid-template-columns:1fr 1fr}#wallet .wallet-action-row button{grid-column:1/-1}}
+
 </style>
 <div class="wallet-shell">
  <div class="wallet-hero-panel">
+  <div class="wallet-brand-lockup"><img src="assets/fundb-wallet-mark.svg" alt="FundB wallet emblem"><span class="wallet-brand-copy"><b>FUNDB WALLET</b><small>GLOBAL SELF-CUSTODY EXPERIENCE</small></span></div>
   <div class="wallet-topline"><span class="pill">FUNDB WALLET</span><span class="pill">BNB SMART CHAIN TESTNET</span><span class="pill">CHAIN ID 97</span></div>
   <h1>Your wallet. Your keys. Your control.</h1>
   <p>A self-custody wallet experience with clear asset separation, transparent network information and security-first controls. Your private wallet remains in the native Android app—not in this browser page.</p>
