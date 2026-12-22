@@ -52,7 +52,7 @@ internal object FundbMiningLedgerService {
             setRequestProperty("Cache-Control", "no-store")
         }
 
-        try {
+        return try {
             val bytes = requestBody.toString().toByteArray(Charsets.UTF_8)
             try {
                 connection.outputStream.use { it.write(bytes) }
