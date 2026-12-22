@@ -440,12 +440,23 @@ class WalletActivity : FragmentActivity() {
      */
     private fun addDashboardHero() {
         val hero = makeCard().apply {
-            setPadding(dp(18), dp(18), dp(18), dp(18))
-            addView(makeText("SECURE WALLET OVERVIEW", 10f, gold, true))
-            addView(makeText("Your assets. Your control.", 21f, white, true, 9))
+            setPadding(dp(20), dp(20), dp(20), dp(20))
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(8, 18, 16), Color.rgb(20, 48, 38), Color.rgb(19, 25, 31))
+            ).apply {
+                cornerRadius = dp(24).toFloat()
+                setStroke(dp(1), Color.rgb(157, 126, 61))
+            }
+            addView(makeText("◈  FUNDB  /  GLOBAL SELF-CUSTODY", 11f, gold, true))
+            addView(makeText("Your assets. Your control.", 25f, white, true, 11))
+            addView(makeText(
+                "A secure wallet experience with clear asset separation and transparent network information.",
+                13f, muted, false, 8
+            ))
             addView(makeText(
                 "BNB Smart Chain Testnet  ·  Chain ID: 97",
-                12f, muted, false, 5
+                12f, gold, true, 7
             ))
             val status = TextView(this@WalletActivity).apply {
                 text = "PREVIEW MODE  ·  READ-ONLY"
@@ -475,15 +486,15 @@ class WalletActivity : FragmentActivity() {
             setPadding(0, dp(2), dp(4), dp(2))
         }
         val destinations = listOf(
-            "Overview" to "NETWORK",
-            "Receive" to "WALLET READY",
-            "Balances" to "READ-ONLY TESTNET BALANCE",
-            "Activity" to "RECENT FUNDB TOKEN ACTIVITY",
-            "Security" to "WALLET SECURITY"
+            Triple("◈", "Overview", "NETWORK"),
+            Triple("↓", "Receive", "WALLET READY"),
+            Triple("◉", "Balances", "READ-ONLY TESTNET BALANCE"),
+            Triple("↗", "Activity", "RECENT FUNDB TOKEN ACTIVITY"),
+            Triple("♧", "Security", "WALLET SECURITY")
         )
-        destinations.forEach { (label, heading) ->
+        destinations.forEach { (icon, label, heading) ->
             val button = TextView(this).apply {
-                text = label
+                text = "$icon  $label"
                 textSize = 12f
                 setTypeface(typeface, Typeface.BOLD)
                 setTextColor(gold)

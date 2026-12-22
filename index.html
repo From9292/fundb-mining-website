@@ -586,6 +586,36 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
 #wallet .wallet-asset-state{font-size:10px;color:#e6d29e;text-align:right}
 #wallet .wallet-safety-note{border-left:3px solid #b9954c;padding:9px 11px;background:#211e17;border-radius:0 10px 10px 0;color:#d7d0bd;font-size:11px;line-height:1.55}
 @media(max-width:390px){#wallet .wallet-grid{grid-template-columns:1fr}#wallet .wallet-action-row{gap:6px}#wallet .wallet-action-row a,#wallet .wallet-action-row button{font-size:10px}}
+
+/* FundB premium global wallet visual system — staging-only additive layer */
+#wallet .wallet-shell{position:relative;isolation:isolate}
+#wallet .wallet-hero-panel{position:relative;isolation:isolate;overflow:hidden;min-height:245px;padding:clamp(22px,5vw,34px);border:1px solid #9a793d;border-radius:28px;background:radial-gradient(ellipse at 88% 15%,#0c754b88 0,transparent 42%),radial-gradient(ellipse at 72% 100%,#b8892e66 0,transparent 45%),linear-gradient(120deg,#070b0d 0%,#10231d 48%,#111820 100%);box-shadow:0 24px 55px #0009}
+#wallet .wallet-hero-panel:before{content:"";position:absolute;z-index:-1;inset:0;background-image:radial-gradient(circle at 75% 20%,#f3d47c 0 1px,transparent 2px),radial-gradient(circle at 85% 44%,#e7b84b 0 1px,transparent 2px),linear-gradient(115deg,transparent 42%,#d6ad4a18 43%,transparent 44%),linear-gradient(25deg,transparent 60%,#4dd49a17 61%,transparent 62%);background-size:48px 48px,63px 63px,100% 100%,100% 100%;opacity:.9}
+#wallet .wallet-hero-panel:after{content:"";position:absolute;z-index:-1;width:190px;height:190px;right:-45px;bottom:-70px;border:1px solid #e6bd6255;border-radius:50%;box-shadow:0 0 0 18px #e6bd6210,0 0 0 38px #e6bd6209,0 0 42px #16a36b55}
+#wallet .wallet-hero-panel h1{max-width:620px;font-size:clamp(25px,5vw,38px);line-height:1.08;letter-spacing:-.04em;text-wrap:balance;color:#fff4d4;text-shadow:0 5px 24px #000b}
+#wallet .wallet-hero-panel>p{max-width:610px;color:#d2ded8;font-size:13px;line-height:1.7}
+#wallet .wallet-topline{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:17px}
+#wallet .wallet-topline .pill{background:#09150fbd;border-color:#8d743d;color:#ffe5a0;backdrop-filter:blur(10px)}
+#wallet .wallet-grid{gap:12px;margin:14px 0}
+#wallet .wallet-tile{position:relative;overflow:hidden;border:1px solid #52614f;border-radius:20px;background:linear-gradient(145deg,#1b2b25,#11181c 70%);box-shadow:0 14px 32px #0006}
+#wallet .wallet-tile:before{content:"";position:absolute;right:-22px;top:-30px;width:100px;height:100px;border:1px solid #d8b65b55;border-radius:50%;box-shadow:0 0 0 12px #d8b65b0c,0 0 0 25px #d8b65b08}
+#wallet .wallet-tile .eyebrow{color:#f0ce78}
+#wallet .wallet-section-heading{padding-bottom:10px;border-bottom:1px solid #75613b55}
+#wallet .wallet-section-heading h2:before{display:inline-grid;place-items:center;width:29px;height:29px;margin-right:9px;border-radius:10px;background:linear-gradient(145deg,#ffe4a0,#b17b20);color:#17140c;font-size:15px;vertical-align:middle;box-shadow:0 4px 12px #d7a64030}
+#wallet .card:nth-of-type(1) .wallet-section-heading h2:before{content:"◈"}
+#wallet .card:nth-of-type(2) .wallet-section-heading h2:before{content:"↗"}
+#wallet .card:nth-of-type(3) .wallet-section-heading h2:before{content:"◉"}
+#wallet .card:nth-of-type(4) .wallet-section-heading h2:before{content:"⌁"}
+#wallet .card:nth-of-type(5) .wallet-section-heading h2:before{content:"♧"}
+#wallet .wallet-asset-icon{width:42px;height:42px;flex-basis:42px;background:linear-gradient(145deg,#284b3c,#111b18);border-color:#c6a45a;color:#ffe6a0;box-shadow:0 5px 16px #0007}
+#wallet .wallet-asset-row{padding:15px 2px}
+#wallet .wallet-safety-note{border-left-color:#d9b45d;background:linear-gradient(100deg,#253023,#171b1a);border-radius:0 13px 13px 0}
+#wallet .wallet-action-row{max-width:620px}
+#wallet .wallet-action-row a,#wallet .wallet-action-row button{min-height:50px;border-radius:15px}
+#wallet .wallet-primary-action{box-shadow:0 9px 22px #d7a64030}
+#wallet .wallet-secondary-action{background:linear-gradient(135deg,#1b3b30,#172127);border-color:#527c63}
+@media(prefers-reduced-motion:no-preference){#wallet .wallet-tile,#wallet .wallet-hero-panel{transition:transform .22s ease,box-shadow .22s ease}#wallet .wallet-tile:active{transform:translateY(-1px)}}
+
 </style>
 <div class="wallet-shell">
  <div class="wallet-hero-panel">
