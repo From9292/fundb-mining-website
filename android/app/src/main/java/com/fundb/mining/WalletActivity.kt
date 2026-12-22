@@ -280,9 +280,29 @@ class WalletActivity : FragmentActivity() {
             addCard(content, nativeActivityCard, 14)
             refreshTbnbHistory(savedAddress, nativeActivityStatus, nativeActivityList, loadOlderNativeActivity, refreshNativeActivity)
 
+            val miningLedgerCard = makeCard()
+            miningLedgerCard.addView(makeText("MINING DASHBOARD REWARDS", 11f, gold, true))
+            miningLedgerCard.addView(makeText("Separate from your on-chain wallet balance", 16f, white, true, 8))
+            miningLedgerCard.addView(makeText(
+                "Your earned tFUNDB rewards remain in the FundB mining dashboard ledger. This wallet currently reads only tokens already held by your BSC testnet address; it does not yet retrieve or display your dashboard ledger balance, and it does not transfer mining rewards.",
+                13f, muted, false, 8
+            ))
+            addCard(content, miningLedgerCard, 14)
+
             val fundbCard = makeCard()
             fundbCard.addView(makeText("READ-ONLY FUNDB TOKEN BALANCE", 11f, gold, true))
             fundbCard.addView(makeText("Your FUNDB testnet tokens", 16f, white, true, 8))
+            fundbCard.addView(makeText("FUNDB TOKEN CONTRACT · BSC TESTNET", 11f, gold, true, 10))
+            fundbCard.addView(makeText(FundbEconomics.TOKEN_CONTRACT, 12f, white, false, 6).apply {
+                setTextIsSelectable(true)
+            })
+            fundbCard.addView(makeButton("Copy FUNDB token contract address") {
+                val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText(
+                    "FundB BSC Testnet token contract", FundbEconomics.TOKEN_CONTRACT
+                ))
+                Toast.makeText(this, "FUNDB token contract copied", Toast.LENGTH_SHORT).show()
+            }, buttonParams(4))
             val fundbValue = makeText("Not checked", 23f, white, true, 8)
             val fundbStatus = makeText(
                 "Selected FundB contract · BNB Smart Chain Testnet · 18 decimals. Testnet token only; no cash value.",
