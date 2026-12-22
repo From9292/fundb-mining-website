@@ -542,15 +542,15 @@ class WalletActivity : FragmentActivity() {
             setPadding(0, dp(2), dp(4), dp(2))
         }
         val destinations = listOf(
-            "Overview" to "NETWORK",
-            "Receive" to "WALLET READY",
-            "Balances" to "READ-ONLY TESTNET BALANCE",
-            "Activity" to "RECENT FUNDB TOKEN ACTIVITY",
-            "Security" to "WALLET SECURITY"
+            Triple("◈", "Overview", "NETWORK"),
+            Triple("↓", "Receive", "WALLET READY"),
+            Triple("◉", "Balances", "READ-ONLY TESTNET BALANCE"),
+            Triple("↗", "Activity", "RECENT FUNDB TOKEN ACTIVITY"),
+            Triple("♧", "Security", "WALLET SECURITY")
         )
-        destinations.forEach { (label, heading) ->
+        destinations.forEach { (icon, label, heading) ->
             val button = TextView(this).apply {
-                text = label
+                text = "$icon  $label"
                 textSize = 12f
                 setTypeface(typeface, Typeface.BOLD)
                 setTextColor(gold)
