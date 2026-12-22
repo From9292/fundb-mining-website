@@ -290,11 +290,11 @@ class WalletActivity : FragmentActivity() {
             )
             miningLedgerCard.addView(miningLedgerValue)
             miningLedgerCard.addView(miningLedgerStatus)
-            val refreshMiningLedger = makeButton("Refresh mining rewards balance") {}
+            val refreshMiningLedgerButton = makeButton("Refresh mining rewards balance") {}
             refreshMiningLedger.setOnClickListener {
-                refreshMiningLedger(appwriteWalletJwt, miningLedgerValue, miningLedgerStatus, refreshMiningLedger)
+                refreshMiningLedger(appwriteWalletJwt, miningLedgerValue, miningLedgerStatus, refreshMiningLedgerButton)
             }
-            miningLedgerCard.addView(refreshMiningLedger, buttonParams())
+            miningLedgerCard.addView(refreshMiningLedgerButton, buttonParams())
             miningLedgerCard.addView(makeText(
                 "This is an off-chain dashboard ledger, not a blockchain wallet balance. It cannot be sent or transferred from this screen. Only a separately verified withdrawal can move eligible rewards on-chain.",
                 12f, muted, false, 8
@@ -579,6 +579,42 @@ class WalletActivity : FragmentActivity() {
             .addOnFailureListener { error ->
                 resultView.text = "QR scanner unavailable: ${error.message ?: "Please retry."}"
             }
+    }
+
+    /**
+     * Read the authenticated user's off-chain mining ledger through the existing
+     * server-side miningStatus action. This is read-only and never accepts a user ID.
+     */
+    private fun refreshMiningLedger(
+        jwt: String?,
+        balanceView: TextView,
+        statusView: TextView,
+        button: Button
+    ) {
+        val sessionJwt = jwt?.takeIf { it.isNotBlank() }
+        if (sessionJwt == null) {
+            balanceView.text = "Sign-in required"
+            statusView.text = "Return to FundB, sign in, and reopen the wallet to read your own mining ledger."
+            button.isEnabled = false
+            return
+        }
+        button.isEnabled = false
+        statusView.text = "Reading your authenticated FundB mining ledger…"
+        rpcExecutor.execute {
+            val outcome = runCatching { FundbMiningLedgerService.read(sessionJwt) }
+            mainHandler.post {
+                if (isFinishing || isDestroyed) return@post
+                outcome.onSuccess { snapshot ->
+                    balanceView.text = "${snapshot.balance} tFUNDB"
+                    statusView.text = "Consecutive mining days: ${snapshot.consecutiveDays}\n${snapshot.sessionSummary}\nOff-chain dashboard ledger only · not an on-chain wallet balance."
+                }.onFailure { error ->
+                    balanceView.text = "Unavailable"
+                    statusView.text = (error.message ?: "The mining ledger could not be verified.") +
+                        " No balance or mining record was changed."
+                }
+                button.isEnabled = appwriteWalletJwt?.isNotBlank() == true
+            }
+        }
     }
 
     /** Sync public addresses only; the Appwrite session comes from the FundB WebView cookie jar. */
