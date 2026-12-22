@@ -96,6 +96,7 @@ class WalletActivity : FragmentActivity() {
         ))
         addDashboardHero()
         addDashboardNavigation()
+        addWalletMasterCoverageCard()
         val network = makeCard()
         network.addView(makeText("NETWORK", 11f, gold, true))
         network.addView(makeText("BNB Smart Chain Testnet", 18f, white, true, 8))
@@ -144,7 +145,7 @@ class WalletActivity : FragmentActivity() {
             "Only a short-lived FundB sign-in token is used to authenticate this check. Your recovery phrase, private key, password and public wallet address are never sent.",
             12f, muted, false, 8
         ))
-        addCard(content, serviceCard, 14)
+        // Developer service diagnostics are intentionally not shown in the user wallet.
 
         val scannerCard = makeCard()
         scannerCard.addView(makeText("QR ADDRESS SCANNER", 11f, gold, true))
@@ -434,7 +435,7 @@ class WalletActivity : FragmentActivity() {
         programmeUnlocked.addView(makeText("The verified testnet contract totalSupply() is displayed separately from the proposed 10-billion FUNDB supply cap. Community allocation, remaining allocation and outstanding reward reconciliation are not yet connected to a verified backend supply ledger. This panel cannot authorize distributions or change balances.", 13f, muted, false, 6))
         programmeUnlocked.addView(makeText("MAINNET MIGRATION & SNAPSHOT PREPARATION · TARGET DECEMBER 2028", 11f, gold, true, 8))
         programmeUnlocked.addView(makeText("FundB is preparing a transparent historical activity and eligibility review for its planned mainnet transition. Verified mining activity, account integrity and supported wallet records may be considered under the final published migration policy. Testnet tFUNDB has no current monetary value, and mainnet conversion is not guaranteed.", 13f, muted, false, 6))
-        addCard(content, programmeUnlocked, 14)
+        // Tokenomics planning is kept out of the main wallet surface.
 
         val limitations = makeCard()
         limitations.addView(makeText("SERVICES NOT YET ENABLED", 11f, gold, true))
@@ -445,6 +446,55 @@ class WalletActivity : FragmentActivity() {
         addCard(content, limitations, 14)
 
         content.addView(makeButton("Return to FundB Mining") { finish() }, buttonParams(20))
+    }
+
+    /**
+     * User-facing index of every major wallet requirement from the FundB master
+     * directive. Status labels describe actual implementation, not planned UI.
+     */
+    private fun addWalletMasterCoverageCard() {
+        val card = makeCard()
+        card.addView(makeText("FUNDB WALLET · COMPLETE FEATURE GUIDE", 11f, gold, true))
+        card.addView(makeText(
+            "Your wallet tools, security boundaries and availability. Unavailable actions stay disabled until their real transaction flow is verified.",
+            13f, muted, false, 8
+        ))
+        val rows = listOf(
+            Triple("◈", "Create, import & recover", "Native BIP-39 recovery is handled on-device. Existing encrypted wallet and recovery data must never be overwritten."),
+            Triple("▤", "Wallet selector & multiple wallets", "A true multi-wallet selector, rename and safe wallet switching remain pending."),
+            Triple("◉", "Portfolio balance & privacy", "Actual testnet quantities only; no invented fiat value. Hide/reveal portfolio control remains pending."),
+            Triple("B", "Crypto assets & token details", "tBNB and tFUNDB read-only balances are available; individual token detail pages and Manage Crypto remain pending."),
+            Triple("◇", "NFTs, Badges & Skill Passport", "Reserved for verified achievements and genuine collectibles. No fake NFT ownership is displayed."),
+            Triple("↓", "Receive", "Your actual public address, copy action and QR code are available. Confirm BSC Testnet before sending from another wallet."),
+            Triple("▦", "QR scanner", "Reads and validates a public address only; it never sends, signs or executes scanned transaction data."),
+            Triple("◷", "Transaction history", "Confirmed FUNDB and native tBNB activity is read-only and paginated. This is not a complete lifetime index."),
+            Triple("↑", "Send & local signing", "Recipient/chain/contract validation, gas estimate, confirmation, local signing and broadcast are not enabled."),
+            Triple("↔", "Swap, bridge, staking & Buy", "Unavailable until a secure provider, verified quotes and real transaction flows are implemented."),
+            Triple("♧", "Password, PIN & biometrics", "Existing password-encrypted vault is preserved; optional biometric/device unlock depends on device support. Security review continues."),
+            Triple("☁", "Website wallet connections", "Supported external wallets can link public addresses for read-only access. The website never requests a recovery phrase."),
+            Triple("⇄", "Website and APK continuity", "Native deep-link and authenticated account handoff exist; complete cross-platform address and balance parity still needs verification."),
+            Triple("⛏", "Mining rewards", "Authenticated off-chain tFUNDB is separate from on-chain assets. Native ledger integration is awaiting successful build and emulator tests."),
+            Triple("⇧", "Claims & sponsored withdrawals", "Disabled until the signer, sponsor-paid gas, funded reserve, limits, duplicate protection, receipt and settlement/refund checks pass."),
+            Triple("◎", "Network & mainnet", "BSC Testnet · chain ID 97 only. Mainnet chain 56 remains disabled pending a verified contract, audit and launch authorization.")
+        )
+        rows.forEach { (icon, title, description) ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, dp(9), 0, dp(9))
+            }
+            row.addView(makeText(icon, 19f, gold, true), LinearLayout.LayoutParams(dp(34), -2))
+            val copy = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            copy.addView(makeText(title, 13f, white, true))
+            copy.addView(makeText(description, 11f, muted, false, 3))
+            row.addView(copy, LinearLayout.LayoutParams(0, -2, 1f))
+            card.addView(row)
+        }
+        card.addView(makeText(
+            "BSC Testnet assets have no cash value. Mining rewards are not on-chain tokens. FundB must never receive your recovery phrase, private key, wallet password or decryption key.",
+            12f, muted, false, 8
+        ))
+        addCard(content, card, 14)
     }
 
     /**
