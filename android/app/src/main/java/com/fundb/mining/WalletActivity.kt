@@ -97,6 +97,7 @@ class WalletActivity : FragmentActivity() {
         addDashboardHero()
         addDashboardNavigation()
         addWalletQuickActions()
+        addWalletAssetShortcuts()
         addWalletMasterCoverageCard()
         val network = makeCard()
         network.addView(makeText("NETWORK", 11f, gold, true))
@@ -480,6 +481,31 @@ class WalletActivity : FragmentActivity() {
         card.addView(row)
         card.addView(makeText(
             "Receive and History open existing verified read-only wallet sections. Send and Swap remain disabled; no transaction is simulated.",
+            11f, muted, false, 8
+        ))
+        addCard(content, card, 12)
+    }
+
+    /** Token rows link to the existing live read-only balance cards. */
+    private fun addWalletAssetShortcuts() {
+        val card = makeCard()
+        card.addView(makeText("YOUR CRYPTO ASSETS", 11f, gold, true))
+        card.addView(makeText("Supported BNB Smart Chain Testnet assets", 15f, white, true, 6))
+        val tbnb = makeButton("B  tBNB · Testnet gas") {
+            scrollToDashboardSection("READ-ONLY TESTNET BALANCE")
+        }
+        tbnb.isEnabled = unlockedAddress != null
+        card.addView(tbnb, buttonParams(6))
+        val tfundb = makeButton("F  tFUNDB · Testnet token") {
+            scrollToDashboardSection("READ-ONLY FUNDB TOKEN BALANCE")
+        }
+        tfundb.isEnabled = unlockedAddress != null
+        card.addView(tfundb, buttonParams(6))
+        val manage = makeButton("Manage Crypto · coming soon") {}
+        manage.isEnabled = false
+        card.addView(manage, buttonParams(6))
+        card.addView(makeText(
+            "Asset shortcuts open verified read-only balance sections. Manage Crypto will not remove wallet keys or underlying blockchain assets.",
             11f, muted, false, 8
         ))
         addCard(content, card, 12)
