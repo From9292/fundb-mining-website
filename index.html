@@ -655,7 +655,7 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
   <button class="secondary full" id="fundbRefreshNativeHistory" type="button">Refresh native tBNB activity</button>
   <button class="secondary full" id="fundbLoadOlderNativeHistory" type="button" disabled>Load older tBNB activity</button>
  </div>
- <div class="card" id="fundbTokenomicsSnapshot">
+ <div class="card" id="fundbTokenomicsSnapshot" hidden>
   <div class="wallet-section-heading"><div><span class="eyebrow">PROPOSED TOKENOMICS</span><h2>tFUNDB supply & distribution</h2></div><span class="pill">PLANNING CONFIGURATION</span></div>
   <div class="grid">
    <div class="stat"><span class="eyebrow">PROPOSED TOTAL SUPPLY CAP</span><strong>10,000,000,000 FUNDB</strong><small>Proposed tokenomics parameter · not a testnet or mainnet deployment claim</small></div>
@@ -680,7 +680,7 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
   <div id="walletMiningStreakDays" class="grid" aria-label="Seven-day qualifying mining progress"></div>
   <button class="secondary full" id="walletMiningLedgerRefresh" type="button">Refresh mining rewards</button>
  </div>
- <div class="card" id="fundbWithdrawalPreviewCard">
+ <div class="card" id="fundbWithdrawalPreviewCard" hidden>
   <div class="wallet-section-heading"><h2>Withdrawal eligibility & calculator</h2><span class="pill">BACKEND PREVIEW</span></div>
   <p class="muted">This calculator reads your authenticated FundB ledger and withdrawal records. It cannot change balances or submit a payout.</p>
   <div class="grid">
@@ -718,35 +718,45 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
   <p class="muted">Open the FundB native wallet installed on this device. Available security controls and wallet features depend on the APK version. The updated native integration adds password protection, local recovery safeguards and public-address account sync; do not uninstall the app or clear its data to troubleshoot.</p>
   <a class="secondary full" href="fundb-wallet://open" style="display:block;text-align:center;text-decoration:none">Open native wallet in FundB Android app</a>
  </div>
- <div class="card" id="fundbTurnkeyReadOnlyCard">
+ <div class="card" id="fundbTurnkeyReadOnlyCard" hidden>
   <div class="wallet-section-heading"><h2>Secure service connection</h2><span class="pill">READ-ONLY</span></div>
   <p class="muted">Check the FundB staging signing-service credentials without opening your recovery phrase, accessing private keys or signing a transaction. This confirms the service connection only; it does not verify your personal wallet or enable transfers.</p>
   <button class="secondary full" id="fundbTurnkeyVerifyButton" type="button">Verify secure service connection</button>
   <p class="muted" id="fundbTurnkeyVerifyStatus" role="status" aria-live="polite">Not checked. No wallet or account data has been sent.</p>
  </div>
- <div class="card">
-  <div class="wallet-section-heading"><h2>Wallet capabilities</h2><span class="pill">HONEST STATUS</span></div>
+ <div class="card" id="fundbWalletFeatureCoverage">
+  <div class="wallet-section-heading"><h2>Wallet features & availability</h2><span class="pill">LIVE CAPABILITY STATUS</span></div>
+  <p class="muted">This is the FundB wallet feature guide. Available means the described function exists in the stated environment; limited means coverage is partial; pending or disabled means it is not yet safe to use. A visible item is not a promise that an unfinished transaction can execute.</p>
   <div class="feature-list">
-   <div class="feature-row"><span class="feature-icon">↓</span><span><b>Receive</b><small>Public address and QR in compatible native Android wallet</small></span><span class="pill">AVAILABLE</span></div>
-   <div class="feature-row"><span class="feature-icon">▦</span><span><b>Scan address QR</b><small>Available in the updated native integration; older APK versions may not include scanning</small></span><span class="pill">AVAILABLE</span></div>
-   <div class="feature-row"><span class="feature-icon">◷</span><span><b>FUNDB activity</b><small>Confirmed FUNDB token transfers only; history coverage depends on APK version</small></span><span class="pill">LIMITED</span></div>
-   <div class="feature-row"><span class="feature-icon">↑</span><span><b>Send and sign</b><small>Transaction construction, gas estimation and signing are not implemented</small></span><span class="pill">DISABLED</span></div>
-   <div class="feature-row"><span class="feature-icon">↔</span><span><b>Swap, bridge and staking</b><small>No verified provider or secure transaction flow is connected</small></span><span class="pill">DISABLED</span></div>
-   <div class="feature-row"><span class="feature-icon">◇</span><span><b>Biometric app lock</b><small>Biometric policy and recovery-safe fallback are not implemented</small></span><span class="pill">PENDING</span></div>
+   <div class="feature-row"><span class="feature-icon">◈</span><span><b>Wallet creation, import & recovery</b><small>Native Android creates or restores the existing BIP-39 wallet locally. Backup confirmation and recovery remain on-device.</small></span><span class="pill">NATIVE</span></div>
+   <div class="feature-row"><span class="feature-icon">▤</span><span><b>Wallet selector & multiple wallets</b><small>Wallet switching must use real locally stored identities. Multi-wallet management and rename flows are not yet available.</small></span><span class="pill">PENDING</span></div>
+   <div class="feature-row"><span class="feature-icon">◉</span><span><b>Portfolio balance & privacy</b><small>Actual testnet quantities only. No invented fiat valuation; hide/reveal portfolio control remains to be completed.</small></span><span class="pill">LIMITED</span></div>
+   <div class="feature-row"><span class="feature-icon">B</span><span><b>Crypto assets & token details</b><small>tBNB and tFUNDB are read from BSC Testnet. Individual detail pages and asset-management controls remain pending.</small></span><span class="pill">LIMITED</span></div>
+   <div class="feature-row"><span class="feature-icon">◇</span><span><b>NFTs, Badges & Skill Passport</b><small>Reserved for verified Guardian achievements and real collectibles. No NFT ownership is fabricated.</small></span><span class="pill">COMING SOON</span></div>
+   <div class="feature-row"><span class="feature-icon">↓</span><span><b>Receive & copy address</b><small>Native wallet displays its actual public address and QR code, with a testnet network warning.</small></span><span class="pill">AVAILABLE</span></div>
+   <div class="feature-row"><span class="feature-icon">▦</span><span><b>QR address scanner</b><small>Reads and validates a public address only. Scanning never submits or signs a transaction.</small></span><span class="pill">AVAILABLE</span></div>
+   <div class="feature-row"><span class="feature-icon">◷</span><span><b>Transaction history</b><small>Confirmed tFUNDB transfers and native tBNB receipts are shown in bounded, paginated public RPC scans—not a complete lifetime index.</small></span><span class="pill">LIMITED</span></div>
+   <div class="feature-row"><span class="feature-icon">↑</span><span><b>Send & local transaction signing</b><small>Recipient, chain, contract, decimals, gas, confirmation, signing and broadcast flow are not complete.</small></span><span class="pill">DISABLED</span></div>
+   <div class="feature-row"><span class="feature-icon">↔</span><span><b>Swap, bridge, staking & Buy</b><small>No verified swap, bridge, staking or fiat on-ramp is connected. No fake quotes or purchase providers.</small></span><span class="pill">DISABLED</span></div>
+   <div class="feature-row"><span class="feature-icon">♧</span><span><b>Password, device lock & biometrics</b><small>Existing encrypted wallet/password protection is preserved; optional device biometric/PIN support depends on Android capability. Full security settings review remains pending.</small></span><span class="pill">PARTIAL</span></div>
+   <div class="feature-row"><span class="feature-icon">☁</span><span><b>Website wallet connections</b><small>MetaMask, supported Trust Wallet and WalletConnect connect public addresses for read-only access; no seed phrase or private key is requested.</small></span><span class="pill">AVAILABLE</span></div>
+   <div class="feature-row"><span class="feature-icon">⇄</span><span><b>Website ↔ Android wallet continuity</b><small>Native deep link and authenticated public-address handoff are present; full cross-device wallet selection and balance parity still require verification.</small></span><span class="pill">LIMITED</span></div>
+   <div class="feature-row"><span class="feature-icon">⛏</span><span><b>Mining rewards ledger</b><small>Authenticated off-chain tFUNDB remains separate from on-chain tokens. Website read-only view exists; native integration awaits successful Android build and tests.</small></span><span class="pill">IN VALIDATION</span></div>
+   <div class="feature-row"><span class="feature-icon">⇧</span><span><b>Claim & sponsored withdrawals</b><small>Withdrawals remain disabled until the dedicated signer, sponsor-paid gas, funded reserves, eligibility checks, duplicate protection, receipts and settlement/refund reconciliation pass.</small></span><span class="pill">DISABLED</span></div>
+   <div class="feature-row"><span class="feature-icon">◎</span><span><b>Network & mainnet protection</b><small>BSC Testnet · chain ID 97 only. Mainnet chain 56 remains disabled until its contract, audit and launch authorization are complete; December 2028 is a target, not a guarantee.</small></span><span class="pill">TESTNET ONLY</span></div>
   </div>
+  <p class="wallet-safety-note">FundB must never receive recovery phrases, private keys, wallet passwords or decryption keys. Appwrite is limited to authenticated public wallet metadata and authorized ledger operations. Existing mining records and wallet storage must remain intact.</p>
  </div>
  <div class="card">
-  <div class="wallet-section-heading"><h2>Security and privacy</h2><span class="pill">SELF-CUSTODY</span></div>
-  <p class="muted">Recovery phrase and private key material must remain on your device. FundB account sync stores public wallet addresses only. Never share your password, recovery phrase, private key or one-time code with anyone, including support.</p>
+  <div class="wallet-section-heading"><h2>Security & privacy</h2><span class="pill">SELF-CUSTODY</span></div>
+  <p class="muted">Recovery phrases and private keys stay on the user's device. Website connectors use the external wallet's own approval flow. FundB account sync may store public addresses and public transaction references only. Never share your password, recovery phrase, private key or one-time code with anyone, including support.</p>
   <p class="wallet-safety-note">If an existing wallet cannot be unlocked or inspected, stop and protect its app data. Do not uninstall the app, clear storage or create a replacement wallet as a troubleshooting step.</p>
  </div>
  <div class="card">
-  <div class="wallet-section-heading"><h2>Withdrawals</h2><span class="pill">DISABLED</span></div>
-  <p class="muted">Withdrawals are currently DISABLED and no payout is being submitted. When enabled after end-to-end verification, the dedicated FundB sponsor/relayer must pay BNB Smart Chain transaction gas: users and the project owner must not be charged, and gas must never be deducted from mining rewards. Eligibility rules: at least 7 consecutive qualifying mining days, a minimum withdrawal of 21 tFUNDB, a maximum of 105 FUNDB per qualifying weekly window, and at least 168 hours between confirmed withdrawals. Requests remain paused if sponsor BNB gas, FUNDB reserve, signing credentials, limits or on-chain verification are not ready. Testnet tokens have no cash value. December 2028 is the mainnet target, not a guarantee.</p>
+  <div class="wallet-section-heading"><h2>Withdrawal safety</h2><span class="pill">DISABLED</span></div>
+  <p class="muted">The existing programme rules require 7 consecutive qualifying mining days, a minimum 21 tFUNDB, a maximum 105 tFUNDB per qualifying weekly window and 168 hours between confirmed withdrawals. A dedicated FundB sponsor/relayer must pay network gas; users and the project owner must not be charged, and gas must never be deducted from rewards. Payouts stay paused until sponsor signing, funded BNB gas, FUNDB reserves, authorization, duplicate protection, on-chain receipt verification and settlement/refund reconciliation pass. Testnet tokens have no cash value.</p>
  </div>
-</div>
-
- <div class="card" id="fundbAccountTransactionHistory">
+<div class="card" id="fundbAccountTransactionHistory">
   <div class="wallet-section-heading"><h2>FundB account transaction history</h2><span class="pill">AUTHENTICATED</span></div>
   <p class="muted">This is your FundB account transaction record, separate from public on-chain wallet activity and separate from your mining ledger. Refresh uses your signed-in Appwrite session and does not create or change transactions.</p>
   <p id="transactionHistoryStatus" class="muted">Transaction history has not been refreshed yet.</p>
