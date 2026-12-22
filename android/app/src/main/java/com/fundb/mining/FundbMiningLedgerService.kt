@@ -3,6 +3,7 @@ package com.fundb.mining
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.math.BigDecimal
+import java.math.RoundingMode
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -106,8 +107,8 @@ internal object FundbMiningLedgerService {
                 }
                 val rawBalance = data.opt("balance")
                 val balance = when (rawBalance) {
-                    is Number -> BigDecimal(rawBalance.toString()).setScale(2).toPlainString()
-                    is String -> BigDecimal(rawBalance).setScale(2).toPlainString()
+                    is Number -> BigDecimal(rawBalance.toString()).setScale(6, RoundingMode.DOWN).toPlainString()
+                    is String -> BigDecimal(rawBalance).setScale(6, RoundingMode.DOWN).toPlainString()
                     else -> throw IllegalStateException("FundB returned an invalid mining balance.")
                 }
                 check(balance.toBigDecimal().signum() >= 0) {
