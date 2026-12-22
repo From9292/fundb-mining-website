@@ -1,0 +1,134 @@
+package com.fundb.mining
+
+import org.json.JSONObject
+import java.io.ByteArrayOutputStream
+import java.math.BigDecimal
+import java.net.HttpURLConnection
+import java.net.URL
+
+/**
+ * Reads the signed-in user's mining status through the existing FundB Rewards
+ * Appwrite Function. The server derives the account identity from the JWT.
+ * This client never reads arbitrary user IDs and never sends a write action.
+ */
+internal object FundbMiningLedgerService {
+    private const val ENDPOINT =
+        "https://nyc.cloud.appwrite.io/v1/functions/FundBRewardsAPI/executions"
+    private const val PROJECT_ID = "6aedc1580001af2161b0"
+    private const val STAGING_ORIGIN =
+        "https://fundb-secure-mining-staging.fundb-mining-website.pages.dev"
+    private const val MAX_RESPONSE_BYTES = 16 * 1024
+
+    data class Snapshot(
+        val balance: String,
+        val consecutiveDays: Int,
+        val sessionSummary: String
+    )
+
+    fun read(appwriteJwt: String): Snapshot {
+        require(appwriteJwt.length in 20..4096) {
+            "A valid FundB sign-in session is required."
+        }
+
+        val action = JSONObject()
+            .put("action", "miningStatus")
+            .put("clientOrigin", STAGING_ORIGIN)
+        val requestBody = JSONObject()
+            .put("body", action.toString())
+            .put("async", false)
+            .put("path", "/")
+            .put("method", "POST")
+
+        val connection = (URL(ENDPOINT).openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = 12_000
+            readTimeout = 18_000
+            instanceFollowRedirects = false
+            doOutput = true
+            setRequestProperty("X-Appwrite-Project", PROJECT_ID)
+            setRequestProperty("X-Appwrite-JWT", appwriteJwt)
+            setRequestProperty("Content-Type", "application/json")
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty("Cache-Control", "no-store")
+        }
+
+        try {
+            val bytes = requestBody.toString().toByteArray(Charsets.UTF_8)
+            try {
+                connection.outputStream.use { it.write(bytes) }
+            } finally {
+                bytes.fill(0)
+            }
+
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream
+                else connection.errorStream
+            val responseBytes = stream?.use { input ->
+                val output = ByteArrayOutputStream()
+                val buffer = ByteArray(2048)
+                try {
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        if (output.size() + count > MAX_RESPONSE_BYTES) {
+                            throw IllegalStateException("FundB mining response is too large.")
+                        }
+                        output.write(buffer, 0, count)
+                    }
+                    output.toByteArray()
+                } finally {
+                    buffer.fill(0)
+                }
+            } ?: ByteArray(0)
+
+            try {
+                if (status !in 200..299) {
+                    throw IllegalStateException(
+                        if (status == 401 || status == 403)
+                            "Your FundB sign-in session is not authorized. Return to FundB, sign in, and reopen the wallet."
+                        else "FundB could not read the mining ledger (HTTP $status). No balance was changed."
+                    )
+                }
+                val execution = JSONObject(responseBytes.toString(Charsets.UTF_8))
+                val functionStatus = execution.optInt("responseStatusCode", 0)
+                if (functionStatus !in 200..299) {
+                    throw IllegalStateException(
+                        "The authenticated FundB mining service did not return a successful status. No balance was changed."
+                    )
+                }
+                val rawBody = execution.optString("responseBody")
+                require(rawBody.isNotBlank() && rawBody.length <= MAX_RESPONSE_BYTES) {
+                    "FundB returned an empty or oversized mining response."
+                }
+                val data = JSONObject(rawBody)
+                check(data.optBoolean("ok")) {
+                    "FundB could not verify the mining ledger for this signed-in account."
+                }
+                val rawBalance = data.opt("balance")
+                val balance = when (rawBalance) {
+                    is Number -> BigDecimal(rawBalance.toString()).setScale(2).toPlainString()
+                    is String -> BigDecimal(rawBalance).setScale(2).toPlainString()
+                    else -> throw IllegalStateException("FundB returned an invalid mining balance.")
+                }
+                check(balance.toBigDecimal().signum() >= 0) {
+                    "FundB returned an invalid negative mining balance."
+                }
+                val session = data.optJSONObject("session")
+                val sessionSummary = when {
+                    session == null -> "No active 24-hour mining session"
+                    session.optBoolean("claimable") -> "24-hour session complete · claim status available"
+                    else -> "24-hour mining session active"
+                }
+                Snapshot(
+                    balance = balance,
+                    consecutiveDays = data.optInt("consecutiveDays", 0).coerceAtLeast(0),
+                    sessionSummary = sessionSummary
+                )
+            } finally {
+                responseBytes.fill(0)
+            }
+        } finally {
+            connection.disconnect()
+        }
+    }
+}
