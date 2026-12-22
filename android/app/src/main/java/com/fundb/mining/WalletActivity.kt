@@ -561,7 +561,36 @@ class WalletActivity : FragmentActivity() {
             "BSC Testnet assets have no cash value. Mining rewards are not on-chain tokens. FundB must never receive your recovery phrase, private key, wallet password or decryption key.",
             12f, muted, false, 8
         ))
+        card.addView(makeButton("Read the complete FundB master directives") {
+            showFullMasterDirectives()
+        }, buttonParams(8))
         addCard(content, card, 14)
+    }
+
+    /** Opens the user's original wallet directives locally, without a network request. */
+    private fun showFullMasterDirectives() {
+        val directiveText = runCatching {
+            resources.openRawResource(R.raw.fundb_wallet_master_directives)
+                .bufferedReader(Charsets.UTF_8).use { it.readText() }
+        }.getOrElse {
+            "The complete FundB wallet master directives could not be opened on this build."
+        }
+        val body = TextView(this).apply {
+            text = directiveText
+            textSize = 12f
+            setTextColor(white)
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+            setTextIsSelectable(true)
+        }
+        val scroll = ScrollView(this).apply {
+            addView(body)
+            isFillViewport = false
+        }
+        AlertDialog.Builder(this)
+            .setTitle("FundB wallet master directives")
+            .setView(scroll)
+            .setPositiveButton("Close", null)
+            .show()
     }
 
     /**
