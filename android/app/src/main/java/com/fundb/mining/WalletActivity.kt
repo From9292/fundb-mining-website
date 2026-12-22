@@ -460,7 +460,7 @@ class WalletActivity : FragmentActivity() {
             13f, muted, false, 8
         ))
         val rows = listOf(
-            Triple("◈", "Create, import & recover", "Native BIP-39 recovery is handled on-device. Existing encrypted wallet and recovery data must never be overwritten."),
+            Triple("◈", "Create, import & recover", "Native BIP-39 recovery is handled on-device. Backup confirmation must succeed; never overwrite existing encrypted wallet or recovery data without explicit confirmation."),
             Triple("▤", "Wallet selector & multiple wallets", "A true multi-wallet selector, rename and safe wallet switching remain pending."),
             Triple("◉", "Portfolio balance & privacy", "Actual testnet quantities only; no invented fiat value. Hide/reveal portfolio control remains pending."),
             Triple("B", "Crypto assets & token details", "tBNB and tFUNDB read-only balances are available; individual token detail pages and Manage Crypto remain pending."),
@@ -470,7 +470,7 @@ class WalletActivity : FragmentActivity() {
             Triple("◷", "Transaction history", "Confirmed FUNDB and native tBNB activity is read-only and paginated. This is not a complete lifetime index."),
             Triple("↑", "Send & local signing", "Recipient/chain/contract validation, gas estimate, confirmation, local signing and broadcast are not enabled."),
             Triple("↔", "Swap, bridge, staking & Buy", "Unavailable until a secure provider, verified quotes and real transaction flows are implemented."),
-            Triple("♧", "Password, PIN & biometrics", "Existing password-encrypted vault is preserved; optional biometric/device unlock depends on device support. Security review continues."),
+            Triple("♧", "Password, PIN & biometrics", "Existing password-encrypted vault is preserved; optional biometric/device-PIN unlock depends on device support. A separate six-digit FundB PIN and complete lock-timeout settings remain pending."),
             Triple("☁", "Website wallet connections", "Supported external wallets can link public addresses for read-only access. The website never requests a recovery phrase."),
             Triple("⇄", "Website and APK continuity", "Native deep-link and authenticated account handoff exist; complete cross-platform address and balance parity still needs verification."),
             Triple("⛏", "Mining rewards", "Authenticated off-chain tFUNDB is separate from on-chain assets. Native ledger integration is awaiting successful build and emulator tests."),
