@@ -9,6 +9,7 @@ import androidx.fragment.app.FragmentActivity
 import android.graphics.Color
 import android.graphics.Bitmap
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -280,9 +281,71 @@ class WalletActivity : FragmentActivity() {
             addCard(content, nativeActivityCard, 14)
             refreshTbnbHistory(savedAddress, nativeActivityStatus, nativeActivityList, loadOlderNativeActivity, refreshNativeActivity)
 
+            val miningLedgerCard = makeCard()
+            miningLedgerCard.addView(makeText("MINING DASHBOARD REWARDS", 11f, gold, true))
+            miningLedgerCard.addView(makeText("Your authenticated FundB ledger", 16f, white, true, 8))
+            val miningLedgerBalance = makeText("Not checked", 26f, gold, true, 8)
+            val miningLedgerDays = makeText("Consecutive qualifying days: —", 12f, muted, false, 6)
+            val miningLedgerSession = makeText("Mining session: not verified", 12f, muted, false, 6)
+            val miningLedgerStatus = makeText(
+                "This is your off-chain mining ledger, separate from tokens held at your BSC address.",
+                12f, muted, false, 8
+            )
+            miningLedgerCard.addView(miningLedgerBalance)
+            miningLedgerCard.addView(miningLedgerDays)
+            miningLedgerCard.addView(miningLedgerSession)
+            miningLedgerCard.addView(miningLedgerStatus)
+            val refreshMiningLedger = makeButton("Refresh authenticated mining rewards") {}
+            refreshMiningLedger.setOnClickListener {
+                val sessionJwt = appwriteWalletJwt?.takeIf { it.isNotBlank() }
+                if (sessionJwt == null) {
+                    miningLedgerStatus.text = "Sign in to FundB inside this app, then reopen the wallet to verify your mining rewards."
+                    return@setOnClickListener
+                }
+                refreshMiningLedger.isEnabled = false
+                miningLedgerStatus.text = "Verifying your signed-in FundB account. This is a read-only check…"
+                turnkeyExecutor.execute {
+                    val result = runCatching { AppwriteMiningLedgerReader.read(sessionJwt) }
+                    mainHandler.post {
+                        if (isFinishing || isDestroyed) return@post
+                        result.onSuccess { snapshot ->
+                            miningLedgerBalance.text = "${snapshot.balance} tFUNDB"
+                            miningLedgerDays.text = "Consecutive qualifying days: ${snapshot.consecutiveDays} / 7"
+                            val seconds = snapshot.remainingMs / 1000L
+                            val hours = seconds / 3600L
+                            val minutes = (seconds % 3600L) / 60L
+                            val remainder = seconds % 60L
+                            miningLedgerSession.text = when {
+                                snapshot.sessionActive && snapshot.claimable -> "Mining session: complete · claim in the mining dashboard"
+                                snapshot.sessionActive -> "Mining session: active · %02d:%02d:%02d remaining".format(hours, minutes, remainder)
+                                else -> "Mining session: not active"
+                            }
+                            miningLedgerStatus.text = "Verified from your authenticated FundB account. Ledger rewards are not on-chain tokens and cannot be sent from this screen."
+                        }.onFailure {
+                            miningLedgerStatus.text = it.message ?: "Mining ledger could not be verified. No balance was changed."
+                        }
+                        refreshMiningLedger.isEnabled = true
+                    }
+                }
+            }
+            miningLedgerCard.addView(refreshMiningLedger, buttonParams(10))
+            addCard(content, miningLedgerCard, 14)
+            if (!appwriteWalletJwt.isNullOrBlank()) refreshMiningLedger.performClick()
+
             val fundbCard = makeCard()
             fundbCard.addView(makeText("READ-ONLY FUNDB TOKEN BALANCE", 11f, gold, true))
             fundbCard.addView(makeText("Your FUNDB testnet tokens", 16f, white, true, 8))
+            fundbCard.addView(makeText("FUNDB TOKEN CONTRACT · BSC TESTNET", 11f, gold, true, 10))
+            fundbCard.addView(makeText(FundbEconomics.TOKEN_CONTRACT, 12f, white, false, 6).apply {
+                setTextIsSelectable(true)
+            })
+            fundbCard.addView(makeButton("Copy FUNDB token contract address") {
+                val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText(
+                    "FundB BSC Testnet token contract", FundbEconomics.TOKEN_CONTRACT
+                ))
+                Toast.makeText(this, "FUNDB token contract copied", Toast.LENGTH_SHORT).show()
+            }, buttonParams(4))
             val fundbValue = makeText("Not checked", 23f, white, true, 8)
             val fundbStatus = makeText(
                 "Selected FundB contract · BNB Smart Chain Testnet · 18 decimals. Testnet token only; no cash value.",
@@ -421,24 +484,48 @@ class WalletActivity : FragmentActivity() {
     private fun addDashboardHero() {
         val hero = makeCard().apply {
             setPadding(dp(18), dp(18), dp(18), dp(18))
-            addView(makeText("SECURE WALLET OVERVIEW", 10f, gold, true))
-            addView(makeText("Your assets. Your control.", 21f, white, true, 9))
-            addView(makeText(
-                "BNB Smart Chain Testnet  ·  Chain ID: 97",
-                12f, muted, false, 5
-            ))
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(28, 48, 54), Color.rgb(18, 29, 35), Color.rgb(48, 38, 23))
+            ).apply {
+                cornerRadius = dp(24).toFloat()
+                setStroke(dp(1), Color.rgb(139, 111, 60))
+            }
+            val brandRow = LinearLayout(this@WalletActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            val emblem = ImageView(this@WalletActivity).apply {
+                setImageResource(R.drawable.fundb_wallet_mark)
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                contentDescription = "FundB wallet emblem"
+            }
+            brandRow.addView(emblem, LinearLayout.LayoutParams(dp(58), dp(58)))
+            val brandCopy = LinearLayout(this@WalletActivity).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(makeText("FUNDB WALLET", 15f, white, true))
+                addView(makeText("GLOBAL SELF-CUSTODY EXPERIENCE", 9f, gold, true, 3))
+            }
+            brandRow.addView(brandCopy, LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(13) })
+            addView(brandRow)
+            addView(makeText("Your assets. Your control.", 23f, white, true, 18))
+            addView(makeText("BNB Smart Chain Testnet  ·  Chain ID: 97", 12f, muted, false, 7))
             val status = TextView(this@WalletActivity).apply {
-                text = "PREVIEW MODE  ·  READ-ONLY"
+                text = "●  PREVIEW MODE  ·  READ-ONLY"
                 textSize = 10f
                 setTypeface(typeface, Typeface.BOLD)
                 setTextColor(Color.rgb(151, 218, 184))
-                setPadding(dp(10), dp(7), dp(10), dp(7))
-                setBackgroundColor(Color.rgb(24, 55, 45))
+                setPadding(dp(11), dp(8), dp(11), dp(8))
+                background = GradientDrawable().apply {
+                    cornerRadius = dp(20).toFloat()
+                    setColor(Color.rgb(24, 55, 45))
+                    setStroke(dp(1), Color.rgb(64, 116, 83))
+                }
             }
-            addView(status, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(12) })
+            addView(status, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(14) })
             addView(makeText(
                 "Balances and history are public testnet lookups. Sending and withdrawals are not enabled.",
-                12f, muted, false, 10
+                12f, muted, false, 11
             ))
         }
         addCard(content, hero, 14)
@@ -455,15 +542,15 @@ class WalletActivity : FragmentActivity() {
             setPadding(0, dp(2), dp(4), dp(2))
         }
         val destinations = listOf(
-            "Overview" to "NETWORK",
-            "Receive" to "WALLET READY",
-            "Balances" to "READ-ONLY TESTNET BALANCE",
-            "Activity" to "RECENT FUNDB TOKEN ACTIVITY",
-            "Security" to "WALLET SECURITY"
+            Triple("◈", "Overview", "NETWORK"),
+            Triple("↓", "Receive", "WALLET READY"),
+            Triple("◉", "Balances", "READ-ONLY TESTNET BALANCE"),
+            Triple("↗", "Activity", "RECENT FUNDB TOKEN ACTIVITY"),
+            Triple("♧", "Security", "WALLET SECURITY")
         )
-        destinations.forEach { (label, heading) ->
+        destinations.forEach { (icon, label, heading) ->
             val button = TextView(this).apply {
-                text = label
+                text = "$icon  $label"
                 textSize = 12f
                 setTypeface(typeface, Typeface.BOLD)
                 setTextColor(gold)
@@ -1489,7 +1576,21 @@ class WalletActivity : FragmentActivity() {
     private fun makeCard(): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(16), dp(16), dp(16), dp(16))
-        setBackgroundColor(panel)
+        background = GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            intArrayOf(Color.rgb(29, 39, 45), Color.rgb(17, 24, 29))
+        ).apply {
+            cornerRadius = dp(20).toFloat()
+            setStroke(dp(1), Color.rgb(54, 68, 73))
+        }
+        val sectionMark = ImageView(this@WalletActivity).apply {
+            setImageResource(R.drawable.fundb_wallet_mark)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            contentDescription = "FundB wallet section emblem"
+        }
+        addView(sectionMark, LinearLayout.LayoutParams(dp(25), dp(25)).apply {
+            bottomMargin = dp(7)
+        })
     }
 
     private fun addCard(parent: LinearLayout, child: LinearLayout, top: Int) {
