@@ -96,6 +96,7 @@ class WalletActivity : FragmentActivity() {
         ))
         addDashboardHero()
         addDashboardNavigation()
+        addWalletQuickActions()
         addWalletMasterCoverageCard()
         val network = makeCard()
         network.addView(makeText("NETWORK", 11f, gold, true))
@@ -446,6 +447,40 @@ class WalletActivity : FragmentActivity() {
         addCard(content, limitations, 14)
 
         content.addView(makeButton("Return to FundB Mining") { finish() }, buttonParams(20))
+    }
+
+    /** Four Trust-style actions; only actions backed by real flows are enabled. */
+    private fun addWalletQuickActions() {
+        val card = makeCard()
+        card.addView(makeText("QUICK ACTIONS", 11f, gold, true))
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        val send = makeButton("↑\nSend") {}
+        send.isEnabled = false
+        send.contentDescription = "Send is unavailable until secure local transaction signing is implemented."
+        val receive = makeButton("↓\nReceive") {
+            scrollToDashboardSection("WALLET READY")
+        }
+        val swap = makeButton("↔\nSwap") {}
+        swap.isEnabled = false
+        swap.contentDescription = "Swap is coming soon and is not enabled."
+        val history = makeButton("◷\nHistory") {
+            scrollToDashboardSection("RECENT FUNDB TOKEN ACTIVITY")
+        }
+        listOf(send, receive, swap, history).forEach { button ->
+            row.addView(button, LinearLayout.LayoutParams(0, dp(58), 1f).apply {
+                leftMargin = dp(3)
+                rightMargin = dp(3)
+            })
+        }
+        card.addView(row)
+        card.addView(makeText(
+            "Receive and History open existing verified read-only wallet sections. Send and Swap remain disabled; no transaction is simulated.",
+            11f, muted, false, 8
+        ))
+        addCard(content, card, 12)
     }
 
     /**
