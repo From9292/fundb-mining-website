@@ -291,7 +291,7 @@ class WalletActivity : FragmentActivity() {
             miningLedgerCard.addView(miningLedgerValue)
             miningLedgerCard.addView(miningLedgerStatus)
             val refreshMiningLedgerButton = makeButton("Refresh mining rewards balance") {}
-            refreshMiningLedger.setOnClickListener {
+            refreshMiningLedgerButton.setOnClickListener {
                 refreshMiningLedger(appwriteWalletJwt, miningLedgerValue, miningLedgerStatus, refreshMiningLedgerButton)
             }
             miningLedgerCard.addView(refreshMiningLedgerButton, buttonParams())
@@ -300,7 +300,7 @@ class WalletActivity : FragmentActivity() {
                 12f, muted, false, 8
             ))
             addCard(content, miningLedgerCard, 14)
-            refreshMiningLedger(appwriteWalletJwt, miningLedgerValue, miningLedgerStatus, refreshMiningLedger)
+            refreshMiningLedger(appwriteWalletJwt, miningLedgerValue, miningLedgerStatus, refreshMiningLedgerButton)
 
             val fundbCard = makeCard()
             fundbCard.addView(makeText("READ-ONLY FUNDB TOKEN BALANCE", 11f, gold, true))
