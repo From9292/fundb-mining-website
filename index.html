@@ -1700,6 +1700,8 @@ const showSignedIn = async (user, referralCode = '') => {
   byId('appShell').querySelector('.bottom-nav')?.removeAttribute('hidden');
   showTab('home'); // Always open the full dashboard after sign-in; Guardian remains available inside Tasks.
   Promise.resolve().then(() => fundBMiningUI.refresh());
+  // Populate the wallet's separate authenticated off-chain ledger card after sign-in.
+  Promise.resolve().then(() => refreshWalletMiningLedger());
   byId('authForm').hidden=true; byId('signedInPanel').hidden=false;
   byId('authStatus').textContent='Your existing FundB account is signed in.';
   byId('accountDetails').textContent=`Signed in as ${user.name || 'FundB member'} · ${user.email}`;
