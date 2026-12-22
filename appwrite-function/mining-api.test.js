@@ -82,6 +82,16 @@ test('status never invents an active session', async () => {
   assert.equal(result.balance, 0);
 });
 
+test('mining status preserves six-decimal ledger precision for wallet display', async () => {
+  const store = mockStore({
+    ledgers: [{ $id:'ledger-precision', userId:'user-1', testnetBalance:1.234567, consecutiveDays:3 }]
+  });
+  const result = await handleMiningAction({ action:'miningStatus', userId:'user-1', request:store.request,
+    databaseId:'fundB_database', headers:{}, tableIds:{sessions:'mining_sessions',ledger:'fundBusers_ledger',audit:'mining_audit_log'} });
+  assert.equal(result.balance, 1.234567);
+  assert.equal(result.consecutiveDays, 3);
+});
+
 test('repeated miningStart returns the same verified session instead of failing or creating another row', async () => {
   const crypto = require('node:crypto');
   const DAY = 24 * 60 * 60 * 1000;
