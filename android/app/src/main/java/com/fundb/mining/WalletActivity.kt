@@ -475,7 +475,11 @@ class WalletActivity : FragmentActivity() {
             Triple("⇄", "Website and APK continuity", "Native deep-link and authenticated account handoff exist; complete cross-platform address and balance parity still needs verification."),
             Triple("⛏", "Mining rewards", "Authenticated off-chain tFUNDB is separate from on-chain assets. Native ledger integration is awaiting successful build and emulator tests."),
             Triple("⇧", "Claims & sponsored withdrawals", "Disabled until the signer, sponsor-paid gas, funded reserve, limits, duplicate protection, receipt and settlement/refund checks pass."),
-            Triple("◎", "Network & mainnet", "BSC Testnet · chain ID 97 only. Mainnet chain 56 remains disabled pending a verified contract, audit and launch authorization.")
+            Triple("◎", "Network & mainnet", "BSC Testnet · chain ID 97 only. Mainnet chain 56 remains disabled pending a verified contract, audit and launch authorization."),
+            Triple("⌁", "Transaction safety checks", "Before any future send: verify chain, recipient, token contract, decimals, gas, full transaction summary and explicit user approval."),
+            Triple("☁", "Appwrite account ownership", "Only authenticated public wallet metadata may be synchronized. The server must enforce ownership; no seed phrase or private key is stored."),
+            Triple("▣", "Safe APK updates", "Preserve the existing package, signing identity, encrypted wallet data and recovery continuity. Never uninstall or clear app data as an update step."),
+            Triple("✦", "Accessibility & global use", "Plain language, readable type, large touch targets, clear errors and low-end Android performance remain required acceptance criteria.")
         )
         rows.forEach { (icon, title, description) ->
             val row = LinearLayout(this).apply {
@@ -511,6 +515,17 @@ class WalletActivity : FragmentActivity() {
                 cornerRadius = dp(24).toFloat()
                 setStroke(dp(1), Color.rgb(157, 126, 61))
             }
+            addView(ImageView(this@WalletActivity).apply {
+                setImageResource(R.drawable.ic_launcher_foreground)
+                contentDescription = "FundB official shield brand mark"
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                setPadding(dp(6), dp(6), dp(6), dp(6))
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(Color.rgb(18, 31, 26))
+                    cornerRadius = dp(18).toFloat()
+                    setStroke(dp(1), gold)
+                }
+            }, LinearLayout.LayoutParams(dp(62), dp(62)).apply { bottomMargin = dp(12) })
             addView(makeText("◈  FUNDB  /  GLOBAL SELF-CUSTODY", 11f, gold, true))
             addView(makeText("Your assets. Your control.", 25f, white, true, 11))
             addView(makeText(
