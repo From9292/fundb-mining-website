@@ -469,6 +469,8 @@ class WalletActivity : FragmentActivity() {
         val history = makeButton("◷\nHistory") {
             scrollToDashboardSection("RECENT FUNDB TOKEN ACTIVITY")
         }
+        receive.isEnabled = unlockedAddress != null
+        history.isEnabled = unlockedAddress != null
         listOf(send, receive, swap, history).forEach { button ->
             row.addView(button, LinearLayout.LayoutParams(0, dp(58), 1f).apply {
                 leftMargin = dp(3)
