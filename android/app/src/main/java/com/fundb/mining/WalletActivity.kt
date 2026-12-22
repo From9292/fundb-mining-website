@@ -282,12 +282,25 @@ class WalletActivity : FragmentActivity() {
 
             val miningLedgerCard = makeCard()
             miningLedgerCard.addView(makeText("MINING DASHBOARD REWARDS", 11f, gold, true))
-            miningLedgerCard.addView(makeText("Separate from your on-chain wallet balance", 16f, white, true, 8))
+            miningLedgerCard.addView(makeText("Authenticated off-chain tFUNDB ledger", 16f, white, true, 8))
+            val miningLedgerValue = makeText("Not checked", 24f, white, true, 8)
+            val miningLedgerStatus = makeText(
+                "Reads the signed-in FundB account through the existing authenticated mining API. This balance is separate from tokens held on-chain.",
+                12f, muted, false, 6
+            )
+            miningLedgerCard.addView(miningLedgerValue)
+            miningLedgerCard.addView(miningLedgerStatus)
+            val refreshMiningLedger = makeButton("Refresh mining rewards balance") {}
+            refreshMiningLedger.setOnClickListener {
+                refreshMiningLedger(appwriteWalletJwt, miningLedgerValue, miningLedgerStatus, refreshMiningLedger)
+            }
+            miningLedgerCard.addView(refreshMiningLedger, buttonParams())
             miningLedgerCard.addView(makeText(
-                "Your earned tFUNDB rewards remain in the FundB mining dashboard ledger. This wallet currently reads only tokens already held by your BSC testnet address; it does not yet retrieve or display your dashboard ledger balance, and it does not transfer mining rewards.",
-                13f, muted, false, 8
+                "This is an off-chain dashboard ledger, not a blockchain wallet balance. It cannot be sent or transferred from this screen. Only a separately verified withdrawal can move eligible rewards on-chain.",
+                12f, muted, false, 8
             ))
             addCard(content, miningLedgerCard, 14)
+            refreshMiningLedger(appwriteWalletJwt, miningLedgerValue, miningLedgerStatus, refreshMiningLedger)
 
             val fundbCard = makeCard()
             fundbCard.addView(makeText("READ-ONLY FUNDB TOKEN BALANCE", 11f, gold, true))
