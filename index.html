@@ -670,6 +670,14 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
   <p class="muted" id="fundbWebBalanceSync" role="status" aria-live="polite">No public wallet balance has been checked yet.</p>
   <button class="secondary full" id="fundbRefreshPublicBalances" type="button">Refresh public balances</button>
  </div>
+ <div class="card" id="fundbWalletMiningLedgerCard">
+  <div class="wallet-section-heading"><h2>FundB mining rewards</h2><span class="pill">AUTHENTICATED LEDGER</span></div>
+  <p class="muted">Your signed-in FundB dashboard tFUNDB balance. This off-chain reward ledger is separate from tFUNDB tokens held at your public BSC Testnet address.</p>
+  <strong id="fundbWalletMiningLedgerValue" aria-live="polite">Not checked</strong>
+  <p class="muted" id="fundbWalletMiningLedgerStatus" role="status" aria-live="polite">Sign in to FundB to read your own mining rewards.</p>
+  <button class="secondary full" id="fundbRefreshMiningLedger" type="button">Refresh mining rewards</button>
+  <p class="wallet-safety-note">Read-only request. It does not start or claim a mining session, change a balance, or move tokens on-chain.</p>
+ </div>
  <div class="card" id="fundbWebHistoryCard">
   <div class="wallet-section-heading"><h2>On-chain activity</h2><span class="pill">READ ONLY</span></div>
   <p class="muted">Recent confirmed tFUNDB transfers for your linked public address on BNB Smart Chain Testnet. This view does not include native tBNB transfers or FundB's separate mining ledger.</p>
@@ -1269,6 +1277,54 @@ const syncCloudProfile = async (referralCodeOverride = '') => {
     cloudStatus.textContent = `Cloud profile could not load: ${err?.message || 'Please try again.'}`;
   }
 }
+let walletMiningLedgerLoading = false;
+const refreshWalletMiningLedger = async () => {
+  const valueEl = byId('fundbWalletMiningLedgerValue');
+  const statusEl = byId('fundbWalletMiningLedgerStatus');
+  const button = byId('fundbRefreshMiningLedger');
+  if (!valueEl || !statusEl || !button || walletMiningLedgerLoading) return;
+  walletMiningLedgerLoading = true;
+  button.disabled = true;
+  valueEl.textContent = 'Checking…';
+  statusEl.textContent = 'Verifying your signed-in FundB account and reading its mining ledger…';
+  try {
+    await account.get();
+    const execution = await functions.createExecution(
+      FUNDB_FUNCTION_ID,
+      JSON.stringify({ action: 'miningStatus', clientOrigin: location.origin }),
+      false,
+      '/',
+      'POST'
+    );
+    let result = {};
+    try { result = execution.responseBody ? JSON.parse(execution.responseBody) : {}; }
+    catch (_) { throw new Error('FundB returned an unreadable mining-ledger response.'); }
+    if (execution.responseStatusCode < 200 || execution.responseStatusCode >= 300 || !result.ok) {
+      throw new Error(result.message || ('Mining-ledger request failed (' + (execution.responseStatusCode || 'no response') + ').'));
+    }
+    const balance = Number(result.balance);
+    if (!Number.isFinite(balance) || balance < 0) {
+      throw new Error('FundB returned an invalid mining-ledger balance.');
+    }
+    const days = Number(result.consecutiveDays);
+    valueEl.textContent = balance.toFixed(6) + ' tFUNDB';
+    const session = result.session;
+    const sessionText = session
+      ? (session.claimable ? '24-hour session complete; claim status is available.' : '24-hour mining session active.')
+      : 'No active 24-hour mining session.';
+    statusEl.textContent = 'Consecutive mining days: ' + (Number.isFinite(days) ? Math.max(0, Math.trunc(days)) : 0) +
+      '. ' + sessionText + ' Off-chain dashboard ledger only; not an on-chain wallet balance.';
+  } catch (error) {
+    valueEl.textContent = 'Unavailable';
+    statusEl.textContent = (error?.message || 'Your authenticated mining balance could not be verified.') +
+      ' No mining balance or record was changed.';
+  } finally {
+    walletMiningLedgerLoading = false;
+    button.disabled = false;
+  }
+};
+byId('fundbRefreshMiningLedger')?.addEventListener('click', refreshWalletMiningLedger);
+
 let transactionHistoryLoading = false;
 const loadTransactionHistory = async () => {
   const statusEl = byId('transactionHistoryStatus');
