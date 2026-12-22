@@ -646,7 +646,22 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
   <div class="wallet-tile"><span class="eyebrow">SELF-CUSTODY</span><h3>On-device keys</h3><p>Recovery material is encrypted locally in Android. This browser cannot read or export it.</p></div>
   <div class="wallet-tile"><span class="eyebrow">NETWORK</span><h3>BNB Testnet · 97</h3><p>Test assets only. No mainnet access, market price or cash value is represented here.</p></div>
  </div>
- <div class="card">
+ <div class="card" id="fundbWalletContentSwitcher">
+  <div class="wallet-section-heading"><h2>Wallet content</h2><span class="pill">CRYPTO / NFTS</span></div>
+  <div role="tablist" aria-label="Wallet asset type" class="wallet-action-row">
+   <button type="button" id="fundbCryptoTab" class="wallet-primary-action" role="tab" aria-selected="true" aria-controls="fundbWalletAssetCard">Crypto</button>
+   <button type="button" id="fundbNftTab" class="wallet-secondary-action" role="tab" aria-selected="false" aria-controls="fundbWalletNftPanel">NFTs / Badges</button>
+  </div>
+  <div id="fundbWalletNftPanel" hidden>
+   <div class="wallet-tile" style="margin-top:12px">
+    <span class="eyebrow">FUTURE-COMPATIBLE COLLECTIBLES</span>
+    <h3>FundB Skill Passport & Guardian achievements</h3>
+    <p>Verified badges and genuine on-chain collectibles will appear here when ownership data is available. No NFT or achievement is fabricated.</p>
+    <span class="pill">NO VERIFIED NFT DATA YET</span>
+   </div>
+  </div>
+ </div>
+ <div class="card" id="fundbWalletAssetCard">
   <div class="wallet-section-heading"><h2>Assets</h2><span class="pill">READ-ONLY</span></div>
   <div class="wallet-asset-row"><span class="wallet-asset-icon">B</span><div class="wallet-asset-copy"><b>tBNB · Testnet gas</b><small>Native BNB Smart Chain test asset</small><small id="fundbWebTbnbBalance" aria-live="polite">Connect a public wallet to read balance</small></div><span class="wallet-asset-state">READ ONLY</span></div>
   <div class="wallet-asset-row"><span class="wallet-asset-icon">F</span><div class="wallet-asset-copy"><b>tFUNDB · Testnet token</b><small>Contract: 0x6903A593920F9aA15D0673048A4D4eb40c5eE827 · 18 decimals</small><small id="fundbWebFundbBalance" aria-live="polite">Connect a public wallet to read balance</small></div><span class="wallet-asset-state">READ ONLY</span></div>
@@ -781,6 +796,27 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
   <div id="transactionHistoryList" class="muted"></div>
   <button class="secondary full" id="viewTransactionsBtn" type="button">Refresh transaction history</button>
  </div>
+<script>
+(() => {
+ const cryptoTab = document.getElementById('fundbCryptoTab');
+ const nftTab = document.getElementById('fundbNftTab');
+ const assets = document.getElementById('fundbWalletAssetCard');
+ const nftPanel = document.getElementById('fundbWalletNftPanel');
+ if (!cryptoTab || !nftTab || !assets || !nftPanel || cryptoTab.dataset.bound === 'true') return;
+ const select = showCrypto => {
+  assets.hidden = !showCrypto;
+  nftPanel.hidden = showCrypto;
+  cryptoTab.setAttribute('aria-selected', String(showCrypto));
+  nftTab.setAttribute('aria-selected', String(!showCrypto));
+  cryptoTab.className = showCrypto ? 'wallet-primary-action' : 'wallet-secondary-action';
+  nftTab.className = showCrypto ? 'wallet-secondary-action' : 'wallet-primary-action';
+ };
+ cryptoTab.dataset.bound = 'true';
+ cryptoTab.addEventListener('click', () => select(true));
+ nftTab.addEventListener('click', () => select(false));
+ select(true);
+})();
+</script>
 </section>
 
 <section id="tasks" hidden>
