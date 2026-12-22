@@ -612,6 +612,8 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
 #wallet .wallet-asset-row{padding:15px 2px}
 #wallet .wallet-safety-note{border-left-color:#d9b45d;background:linear-gradient(100deg,#253023,#171b1a);border-radius:0 13px 13px 0}
 #wallet .wallet-action-row{max-width:620px}
+#wallet .wallet-four-actions{grid-template-columns:repeat(4,minmax(0,1fr));max-width:none}
+@media(max-width:520px){#wallet .wallet-four-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #wallet .wallet-action-row a,#wallet .wallet-action-row button{min-height:50px;border-radius:15px}
 #wallet .wallet-primary-action{box-shadow:0 9px 22px #d7a64030}
 #wallet .wallet-secondary-action{background:linear-gradient(135deg,#1b3b30,#172127);border-color:#527c63}
@@ -629,6 +631,16 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
    <a class="wallet-secondary-action" href="#fundbExternalWalletCard">＋ Connect wallet</a>
    <button class="wallet-disabled-action" type="button" disabled aria-disabled="true">↑ Send · unavailable</button>
   </div>
+ </div>
+ <div class="card" id="fundbWalletQuickActions">
+  <div class="wallet-section-heading"><h2>Quick actions</h2><span class="pill">SAFE STATUS</span></div>
+  <div class="wallet-action-row wallet-four-actions">
+   <button class="wallet-disabled-action" type="button" disabled aria-disabled="true">↑ Send · unavailable</button>
+   <a class="wallet-secondary-action" href="#fundbExternalWalletCard">↓ Receive address</a>
+   <button class="wallet-disabled-action" type="button" disabled aria-disabled="true">↔ Swap · coming soon</button>
+   <a class="wallet-secondary-action" href="#fundbWebHistoryCard">◷ History</a>
+  </div>
+  <p class="muted">Send and Swap remain disabled until secure signing and verified transaction providers are available. Receive opens the connected public-address area; History opens confirmed read-only on-chain activity. No transaction is simulated.</p>
  </div>
  <div class="wallet-grid" aria-label="Wallet overview">
   <div class="wallet-tile"><span class="eyebrow">SELF-CUSTODY</span><h3>On-device keys</h3><p>Recovery material is encrypted locally in Android. This browser cannot read or export it.</p></div>
