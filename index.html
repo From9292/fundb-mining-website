@@ -1155,6 +1155,25 @@ const APPWRITE_PROJECT_ID = '6aedc1580001af2161b0';
 const client = new Client().setEndpoint(APPWRITE_ENDPOINT).setProject(APPWRITE_PROJECT_ID);
 const account = new Account(client);
 const functions = new Functions(client);
+// One-use bridge for the native Android wallet. Create a short-lived JWT from
+// the already-authenticated Appwrite account; never accept a token from input,
+// local storage, URL parameters or the wallet's recovery material.
+window.__fundbPrepareNativeWalletOpen = async () => {
+  window.__fundbWalletLinkJwt = null;
+  try {
+    await account.get();
+    const sessionJwt = await account.createJWT();
+    if (typeof sessionJwt?.jwt !== 'string' || sessionJwt.jwt.length < 20) {
+      throw new Error('FundB could not create a valid short-lived wallet session.');
+    }
+    window.__fundbWalletLinkJwt = sessionJwt.jwt;
+    window.location.href = 'fundb-wallet://open';
+  } catch (error) {
+    window.__fundbWalletLinkJwt = null;
+    status('Sign in to your FundB account before opening the secure wallet.', true);
+    showTab('account');
+  }
+};
 const FUNDB_FUNCTION_ID = 'FundBRewardsAPI';
 // The Client SDK forwards the currently signed-in session automatically.
 // Appwrite injects x-appwrite-user-jwt into the function execution; never
