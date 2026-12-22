@@ -453,19 +453,9 @@ class WalletActivity : FragmentActivity() {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
             }
-            val emblem = TextView(this@WalletActivity).apply {
-                text = "F"
-                textSize = 30f
-                setTypeface(typeface, Typeface.BOLD)
-                setTextColor(Color.rgb(255, 226, 157))
-                gravity = Gravity.CENTER
-                background = GradientDrawable(
-                    GradientDrawable.Orientation.TL_BR,
-                    intArrayOf(Color.rgb(92, 69, 30), Color.rgb(28, 44, 47))
-                ).apply {
-                    cornerRadius = dp(19).toFloat()
-                    setStroke(dp(1), Color.rgb(211, 174, 94))
-                }
+            val emblem = ImageView(this@WalletActivity).apply {
+                setImageResource(R.drawable.fundb_wallet_mark)
+                scaleType = ImageView.ScaleType.FIT_CENTER
                 contentDescription = "FundB wallet emblem"
             }
             brandRow.addView(emblem, LinearLayout.LayoutParams(dp(58), dp(58)))
@@ -1551,6 +1541,14 @@ class WalletActivity : FragmentActivity() {
             cornerRadius = dp(20).toFloat()
             setStroke(dp(1), Color.rgb(54, 68, 73))
         }
+        val sectionMark = ImageView(this@WalletActivity).apply {
+            setImageResource(R.drawable.fundb_wallet_mark)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            contentDescription = "FundB wallet section emblem"
+        }
+        addView(sectionMark, LinearLayout.LayoutParams(dp(25), dp(25)).apply {
+            bottomMargin = dp(7)
+        })
     }
 
     private fun addCard(parent: LinearLayout, child: LinearLayout, top: Int) {
