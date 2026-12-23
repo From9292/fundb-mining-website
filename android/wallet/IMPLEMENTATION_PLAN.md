@@ -40,7 +40,7 @@ Implemented on staging:
 - Read FUNDB token balance only after checking the selected contract deployment and 18-decimal metadata.
 
 Still required before calling the testnet wallet lifecycle complete:
-- Deposit detection, confirmation tracking, reorg handling, and transaction history.
+- Continuous deposit monitoring/crediting, complete lifetime indexing, persistent native tBNB history, durable confirmation/reorg tracking, and reconciliation remain required. Bounded read-only FUNDB and native tBNB history pages are already implemented on staging; they are not an automatic deposit monitor.
 - Native tBNB testnet signing foundation and read-only fee/nonce/balance preview are implemented on staging. End-user Send remains disabled; no transaction broadcast or receipt tracking is implemented. A FundB gas sponsor/relayer must be implemented and verified before Send can be enabled, because direct EOA broadcast would charge gas to the user and conflicts with the master directive. FUNDB ERC-20 transfer signing and other contract interactions remain disabled.
 - Re-check chain ID, destination, asset, amount, and fee immediately before signing.
 - Add cancellation, timeout, duplicate-submit, pending/failed/confirmed state handling.
@@ -94,8 +94,8 @@ Exit gate: written approval from product, legal/compliance, and independent secu
 - Encrypted local vault: implemented; emulator verification is in progress.
 - Public receive address and QR: implemented.
 - Read-only tBNB and FUNDB testnet balances: implemented in source; not a deposit-monitoring service.
-- Deposit monitoring and transaction history: not implemented.
-- Native tBNB testnet signing foundation and read-only fee/nonce/balance preview: implemented in staging. End-user Send remains disabled; no broadcast or receipt tracking is implemented. A FundB gas sponsor/relayer must be implemented and verified before Send can be enabled, because direct EOA broadcast would charge gas to the user and conflicts with the master directive. FUNDB ERC-20 transfer signing, swap, bridge, staking, Buy and withdrawals: not implemented.
+- Bounded paginated read-only FUNDB and native tBNB transaction history: implemented in source; FUNDB pages can be restored from a local per-address snapshot. Continuous deposit monitoring, automatic crediting, full lifetime indexing and persistent reorg/confirmation tracking: not implemented.
+- Native tBNB testnet signing foundation and read-only fee/nonce/balance preview: implemented in staging. End-user Send remains disabled; no broadcast or receipt tracking is implemented. The preferred sponsorship investigation is Turnkey's EIP-7702 Gas Station SDK, which documents support for external user wallets signing EIP-712 intents with a Turnkey-managed paymaster. This is only a candidate architecture: delegate, Android intent signing, BSC Testnet behavior, sponsor wallet, policies and recovery must be verified before any activation. FUNDB ERC-20 transfer signing, swap, bridge, staking, Buy and withdrawals: not implemented.
 - Biometric unlock and configurable foreground inactivity lock: implemented on staging; physical-device verification remains in progress.
 - Mainnet support: not enabled.
 - Independent wallet audit: not completed.
