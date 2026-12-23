@@ -105,7 +105,7 @@ internal object MegaFuelPaymasterRpc {
         if (response.has("error") && !response.isNull("error")) return false
         val result = response.opt("result")
         if (result is JSONObject) {
-            return result.optBoolean("is_sponsorable", result.optBoolean("isSponsorable", false))
+            return result.optBoolean("Sponsorable", result.optBoolean("is_sponsorable", result.optBoolean("isSponsorable", false)))
         }
         return result == true
     }
@@ -129,7 +129,9 @@ internal object MegaFuelPaymasterRpc {
             "MegaFuel has not approved sponsorship for this transaction. No transaction was sent and no user gas fallback was attempted."
         }
         val result = response.optJSONObject("result")
-        return result?.optString("sponsorName")?.takeIf { it.isNotBlank() } ?: "MegaFuel testnet sponsor"
+        return result?.optString("SponsorName")?.takeIf { it.isNotBlank() }
+            ?: result?.optString("sponsorName")?.takeIf { it.isNotBlank() }
+            ?: "MegaFuel testnet sponsor"
     }
 
     private fun verifyPaymasterChain() {
