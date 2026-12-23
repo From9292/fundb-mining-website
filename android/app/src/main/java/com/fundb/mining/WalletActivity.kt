@@ -401,9 +401,9 @@ class WalletActivity : FragmentActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
         }
-        val send = makeButton("↑\nSend") { showSendUnavailable() }
-        send.isEnabled = false
-        send.contentDescription = "Send is unavailable until secure local transaction signing is implemented and verified."
+        val send = makeButton("↑\\nSend") { showSendDialog() }
+        send.isEnabled = unlockedAddress != null
+        send.contentDescription = "Send native tBNB on BNB Smart Chain Testnet after transaction review and wallet password confirmation."
         val receive = makeButton("↓\nReceive") {
             unlockedAddress?.let { showReceiveSheet(it) }
                 ?: Toast.makeText(this, "Unlock your wallet to receive assets.", Toast.LENGTH_SHORT).show()
