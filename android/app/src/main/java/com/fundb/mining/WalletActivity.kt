@@ -770,6 +770,15 @@ class WalletActivity : FragmentActivity() {
                     return@post
                 }
                 refreshed.onSuccess { latest ->
+                    if (!latest.sponsorName.equals(prepared.sponsorName, ignoreCase = true)) {
+                        password.fill(0.toChar())
+                        sponsoredSendInFlight.set(false)
+                        AlertDialog.Builder(this)
+                            .setTitle("Sponsor identity changed")
+                            .setMessage("The sponsor identity changed after your review. Reopen Send and check the sponsor again. Nothing was signed or sent.")
+                            .setPositiveButton("Close", null).show()
+                        return@onSuccess
+                    }
                     walletCryptoExecutor.execute {
                         val signed = runCatching {
                             NativeWalletCore.signSponsoredBscTestnetTransfer(
