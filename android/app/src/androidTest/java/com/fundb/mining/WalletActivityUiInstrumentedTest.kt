@@ -123,23 +123,13 @@ class WalletActivityUiInstrumentedTest {
     }
 
     @Test
-    fun sendQuickActionOffersOnlySupportedTestnetAssets() {
-        val phrase = "ripple scissors kick mammal hire column oak again sun offer wealth tomorrow wagon turn fatal"
-        val password = "test-only-wallet-passphrase-2026"
-        val expectedAddress = NativeWalletCore.validateAndDeriveAddress(phrase)
+    fun sendQuickActionRemainsDisabledUntilSponsorSafeguardsAreVerified() {
         scenario = ActivityScenario.launch(WalletActivity::class.java)
-        restoreSyntheticWallet(phrase, password, expectedAddress)
-
         onView(withText("↑\nSend")).perform(scrollTo()).check(matches(isDisplayed()))
-        onView(withText("↑\nSend")).perform(click())
-        onView(withText("Choose asset to send")).inRoot(isDialog()).check(matches(isDisplayed()))
-        onView(withText("tFUNDB · FundB token")).inRoot(isDialog()).check(matches(isDisplayed()))
-        onView(withText("tBNB · Testnet gas asset")).inRoot(isDialog()).check(matches(isDisplayed()))
-        onView(withText("tFUNDB · FundB token")).inRoot(isDialog()).perform(click())
-        onView(withText("Send tFUNDB · Sponsored")).check(matches(isDisplayed()))
-        onView(withHint("Recipient BNB Smart Chain address")).check(matches(isDisplayed()))
-        onView(withHint("Amount in tFUNDB")).check(matches(isDisplayed()))
-        onView(withHint("Wallet password (12+ characters)")).check(matches(isDisplayed()))
+        onView(withText("↑\nSend")).check(matches(org.hamcrest.Matchers.not(androidx.test.espresso.matcher.ViewMatchers.isEnabled())))
+        onView(withText("Send remains disabled until FundB-sponsored gas and relayer safeguards are verified. No transaction has been created."))
+            .perform(scrollTo())
+            .check(matches(isDisplayed()))
     }
 
     @Test
