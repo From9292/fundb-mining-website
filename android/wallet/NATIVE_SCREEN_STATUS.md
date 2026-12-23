@@ -27,7 +27,7 @@ FundB's planned mainnet/token launch target remains **December 2028**. This is a
 - Static wallet security smoke checks: passed.
 - GitHub code checks: passed on staging commit `f79babb77f8f01878df1da85c4bb4a754fcf141b`.
 - Android emulator instrumentation: prior wallet suite passed; new sponsored-send UI and zero-gas RLP signing tests are queued for the latest source commit.
-- Live NodeReal policy eligibility: **not verified**. Earlier CI logs showed NodeReal API key and policy UUID were absent, so that diagnostic was skipped. A passing emulator suite cannot prove a live sponsor policy is active or funded.
+- Live NodeReal policy eligibility: **not yet verified for a real FundB wallet**. CI now checks the public BSC Testnet MegaFuel endpoint with a synthetic sender and representative FUNDB transfer; this is read-only and does not prove eligibility for a particular user address or prove the FundB policy is funded.
 - Physical-device testing and independent wallet security review: not completed.
 
 Passing emulator tests confirms the covered test cases only. It does not establish that the wallet is production-ready or audited.
