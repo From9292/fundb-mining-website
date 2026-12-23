@@ -800,6 +800,18 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
   <button class="secondary full" id="fundbTurnkeyVerifyButton" type="button">Verify secure service connection</button>
   <p class="muted" id="fundbTurnkeyVerifyStatus" role="status" aria-live="polite">Not checked. No wallet or account data has been sent.</p>
  </div>
+ <details class="card" id="fundbWalletHowItWorks">
+  <summary>How FundB Wallet Works & Tokenomics</summary>
+  <p class="muted">FundB is a self-custody wallet. Recovery phrases, private keys, wallet passwords and decryption keys stay on the user's device. Appwrite is limited to authenticated public account metadata and authorized mining-ledger operations.</p>
+  <h3>Testnet assets</h3>
+  <p class="muted">The current wallet uses BNB Smart Chain Testnet (chain ID 97). tBNB is testnet gas. tFUNDB is the FundB test token at the configured testnet contract, with 18 decimals. Testnet tokens have no cash value. Mainnet chain ID 56 is not enabled.</p>
+  <h3>Mining rewards and eligibility</h3>
+  <p class="muted">The programme design is 3.000000 tFUNDB per completed eligible 24-hour mining session. Withdrawal rules require seven consecutive qualifying days, at least 21 tFUNDB, a maximum of 105 tFUNDB per qualifying weekly window and 168 hours between confirmed withdrawals. The existing backend remains authoritative; the wallet does not calculate or alter eligibility.</p>
+  <h3>Withdrawals and transaction safety</h3>
+  <p class="muted">Mining rewards are off-chain ledger entries, not tokens already deposited in this wallet. Claims and sponsored payouts remain unavailable until the authorized signer, sponsor-funded gas, funded reserve, duplicate protection, on-chain receipt and settlement checks are verified. Send, swap, bridge, staking and Buy remain disabled until their real transaction flows pass security testing.</p>
+  <h3>Mainnet preparation</h3>
+  <p class="muted">December 2028 is a planning target, not a launch guarantee or a promise that testnet rewards will convert. Proposed supply and allocation figures are planning information only, not a user's balance or proof of deployed mainnet tokenomics.</p>
+ </details>
  <div class="card" id="fundbWalletFeatureCoverage">
   <div class="wallet-section-heading"><h2>Wallet features & availability</h2><span class="pill">LIVE CAPABILITY STATUS</span></div>
   <p class="muted">This is the FundB wallet feature guide. Available means the described function exists in the stated environment; limited means coverage is partial; pending or disabled means it is not yet safe to use. A visible item is not a promise that an unfinished transaction can execute.</p>
