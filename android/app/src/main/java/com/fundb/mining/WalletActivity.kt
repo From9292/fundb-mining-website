@@ -807,7 +807,10 @@ class WalletActivity : FragmentActivity() {
                                         onSuccess = { hash ->
                                             val receiptCheck = runCatching {
                                                 var found: org.json.JSONObject? = null
-                                                repeat(12) {
+                                                // MegaFuel submission is not finality. Poll until the
+                                                // receipt has 12 BSC testnet confirmations or the
+                                                // two-minute observation window expires.
+                                                repeat(60) {
                                                     if (found == null) {
                                                         found = MegaFuelPaymasterRpc.transactionReceipt(hash)
                                                         if (found == null) Thread.sleep(2_000)
