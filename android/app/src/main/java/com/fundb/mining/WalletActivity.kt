@@ -51,6 +51,14 @@ class WalletActivity : FragmentActivity() {
     private val walletCryptoExecutor = Executors.newSingleThreadExecutor()
     private val turnkeyExecutor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val inactivityLock = Runnable {
+        if (!isFinishing && !isDestroyed && unlockedAddress != null) {
+            unlockedAddress = null
+            passwordGateShown = false
+            render()
+            Toast.makeText(this, "Wallet locked after inactivity.", Toast.LENGTH_SHORT).show()
+        }
+    }
     private val walletUiPrefs by lazy { getSharedPreferences("fundb_wallet_ui_preferences_v1", MODE_PRIVATE) }
     private var balancesHidden = false
     private var hiddenAssets: Set<String> = emptySet()
@@ -99,6 +107,7 @@ class WalletActivity : FragmentActivity() {
 
     private fun render() {
         content.removeAllViews()
+        refreshInactivityLock()
         val existingWalletState = runCatching { NativeWalletCore.hasWallet(this) }
         content.addView(makeText("FUNDB  /  SECURE WALLET", 11f, gold, true))
         content.addView(makeText(
@@ -696,7 +705,8 @@ class WalletActivity : FragmentActivity() {
             if (balancesHidden) "Reveal portfolio balances" else "Hide portfolio balances",
             "Security and wallet protection",
             "Network information",
-            "Manage visible assets"
+            "Manage visible assets",
+            "Automatic lock timeout"
         )
         AlertDialog.Builder(this)
             .setTitle("FundB wallet settings")
@@ -706,10 +716,40 @@ class WalletActivity : FragmentActivity() {
                     1 -> scrollToDashboardSection("WALLET SECURITY")
                     2 -> scrollToDashboardSection("NETWORK")
                     3 -> showManageCrypto()
+                    4 -> showInactivityTimeoutSettings()
                 }
             }
             .setNegativeButton("Close", null)
             .show()
+    }
+
+    private fun showInactivityTimeoutSettings() {
+        val minutes = intArrayOf(1, 5, 10, 15)
+        val labels = arrayOf("1 minute", "5 minutes", "10 minutes", "15 minutes")
+        val selected = walletUiPrefs.getInt("inactivity_lock_minutes", 5)
+        val selectedIndex = minutes.indexOf(selected).let { if (it < 0) 1 else it }
+        AlertDialog.Builder(this)
+            .setTitle("Automatic wallet lock")
+            .setSingleChoiceItems(labels, selectedIndex) { dialog, which ->
+                walletUiPrefs.edit().putInt("inactivity_lock_minutes", minutes[which]).apply()
+                refreshInactivityLock()
+                Toast.makeText(this, "Automatic lock set to ${labels[which]}. Leaving the app still locks it immediately.", Toast.LENGTH_LONG).show()
+                dialog.dismiss()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun refreshInactivityLock() {
+        mainHandler.removeCallbacks(inactivityLock)
+        if (unlockedAddress == null || isFinishing || isDestroyed) return
+        val minutes = walletUiPrefs.getInt("inactivity_lock_minutes", 5).coerceIn(1, 15)
+        mainHandler.postDelayed(inactivityLock, minutes * 60_000L)
+    }
+
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        refreshInactivityLock()
     }
 
     /**
@@ -2047,6 +2087,7 @@ class WalletActivity : FragmentActivity() {
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     override fun onStop() {
+        mainHandler.removeCallbacks(inactivityLock)
         // Drop the unlocked address from memory whenever the app leaves the foreground.
         unlockedAddress = null
         passwordGateShown = false
@@ -2062,6 +2103,7 @@ class WalletActivity : FragmentActivity() {
     }
 
     override fun onDestroy() {
+        mainHandler.removeCallbacks(inactivityLock)
         unlockedAddress = null
         appwriteWalletJwt = null
         rpcExecutor.shutdownNow()
