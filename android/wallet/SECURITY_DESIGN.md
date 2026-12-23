@@ -61,3 +61,21 @@ Do not send real assets to a staging wallet. The balances shown are testnet-only
 ## Release gate
 
 No mainnet or real-value transaction feature may be enabled until every gate above is approved and tested. Passing CI or building an APK is not an audit. The PWA wallet page must not imply browser-based signing, deposits, or transfers are available.
+
+## Gas sponsorship compatibility gate
+
+The current native wallet derives and retains a self-custody EOA key locally. The deployed `fundbturnkeystaging` Worker currently exposes health and read-only Turnkey identity-verification routes only; it does not expose transaction signing, broadcast, or payout routes. Its Turnkey request is a `whoami` query, not a wallet transaction.
+
+Turnkey's EVM Transaction Management can sponsor BNB Chain Testnet transactions, but its `ethSendTransaction` flow signs from a Turnkey wallet account. It must not be treated as a drop-in gas payer for an unrelated EOA whose private key remains exclusively in FundB's local Android vault. Enabling `sponsor: true` without confirming the actual signer/account, organization plan, Gas Sponsorship dashboard setting, and narrow transaction policies is not an acceptable implementation.
+
+For the existing locally controlled EOA, a gasless send requires a separately reviewed architecture that preserves user authorization, such as a compatible smart-account/paymaster or a supported delegation/forwarder flow. The current FUNDB token contract must not be replaced or redeployed to work around this. A plain ERC-20 transfer from a normal EOA requires that EOA to pay gas unless a compatible authorization/relayer mechanism exists. A treasury payout is not equivalent to a user-authorized transfer from the user's own balance.
+
+Before enabling any sponsored Send:
+- Prove that the signer controls only the explicitly designated staging account and is not the Rabby total-supply wallet or an end-user wallet.
+- Verify Turnkey's BNB Chain Testnet sponsorship entitlement and dashboard activation, and set enforceable policy limits for chain 97, the exact FUNDB contract, permitted function selectors, recipient constraints, per-transaction caps, aggregate daily/weekly caps, and required approvals.
+- Authenticate every request against the existing FundB user session; bind the signed intent to the authenticated wallet address, exact recipient, asset, amount, chain, nonce, expiry, and unique idempotency key.
+- Simulate and validate the exact call before authorization; persist the transaction intent and idempotency state before any broadcast; reconcile the returned transaction hash and on-chain receipt with the exact expected Transfer event and confirmation depth.
+- Keep the endpoint disabled by default and fail closed on missing configuration, policy denial, rate limit, sponsor depletion, RPC disagreement, timeout, or duplicate submission.
+- Do not import or upload a user's recovery phrase/private key into Turnkey, Appwrite, Cloudflare, or another server as a shortcut. Any change to the custody model requires a separate explicit product and security decision.
+
+Turnkey documentation confirms that sponsored EVM sends require an eligible plan and Gas Sponsorship enabled in the dashboard, and that the sender wallet account is the signing account. This documentation gate does not mean FundB sponsorship is configured or enabled.
