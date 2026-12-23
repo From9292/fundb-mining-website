@@ -6,6 +6,7 @@ on:
     branches:
       - fundb-secure-mining-staging
       - fundb-wallet-directive-integration
+      - fundb-native-ledger-readonly-staging
     paths:
       - "android/**"
       - ".github/workflows/wallet-device-tests.yml"
