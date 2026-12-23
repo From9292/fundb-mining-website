@@ -1,6 +1,6 @@
 # FundB Android wallet security boundary
 
-Status: **native BNB Smart Chain testnet wallet with password-gated plain tBNB send, receive, read-only balances and bounded activity. Testnet-only; not independently audited or approved for real funds.** This document records implementation boundaries, not an independent audit or approval for real funds.
+Status: **native BNB Smart Chain testnet wallet with password-gated self-custody, receive, read-only balances and bounded recent activity. A local tBNB signing foundation and fee preview exist, but user-facing Send remains disabled; no transaction broadcast is implemented. Testnet-only; not independently audited or approved for real funds.** This document records implementation boundaries, not an independent audit or approval for real funds.
 
 ## Current staging implementation
 
@@ -16,21 +16,23 @@ Implemented in the current staging source:
 - Recovery-based password reset that verifies the supplied recovery phrase derives the exact public address saved for this wallet before replacing the password-encrypted envelope. The address metadata contains only the public address, not a secret.
 - Private phrase display during creation with screenshot/recents protection and explicit backup acknowledgement; phrase input/display widgets are cleared when dialogs close. Immutable JVM strings cannot be reliably zeroed.
 - Public receive address display and manual copy, plus a QR code for the public address only.
-- Native-only BSC testnet signing foundation: the encrypted vault can be re-unlocked, the stored wallet identity is checked against the reviewed sender, and Trust Wallet Core can sign a plain native tBNB transfer in isolated code. A read-only transaction preview can obtain nonce, gas price, estimated gas and balance. No transaction broadcast or receipt tracking is implemented. The end-user Send control remains disabled because FundB's required gas sponsor/relayer is not implemented or verified; a direct EOA transfer would charge gas to the user.\n- Native read-only Turnkey service verification, authenticated by the existing short-lived Appwrite session JWT; no wallet address, recovery phrase, private key or password is sent.
+- Native-only BSC testnet signing foundation: the encrypted vault can be re-unlocked, the stored wallet identity is checked against the reviewed sender, and Trust Wallet Core can sign a plain native tBNB transfer in isolated code. A read-only transaction preview can obtain nonce, gas price, estimated gas and balance. No transaction broadcast or receipt tracking is implemented. The end-user Send control remains disabled because FundB's required gas sponsor/relayer is not implemented or verified; a direct EOA broadcast would charge gas to the user.
+- Native read-only Turnkey service verification, authenticated by the existing short-lived Appwrite session JWT; no wallet address, recovery phrase, private key or password is sent.
 - Read-only tBNB balance lookup on BNB Smart Chain Testnet (chain ID 97).
 - Read-only FUNDB balance lookup for contract `0x6903a593920f9aa15d0673048a4d4eb40c5eE827`, requiring deployed bytecode and 18 decimals before displaying the result.
-- Bounded recent FUNDB ERC-20 Transfer event lookup on BNB Smart Chain Testnet, verifying chain ID, contract bytecode and 18 decimals; only logs with at least 12 confirmations are displayed, within the latest 2,000 blocks and up to 20 results.
+- Bounded, paginated recent FUNDB ERC-20 Transfer event lookup on BNB Smart Chain Testnet, verifying chain ID, contract bytecode and 18 decimals; only logs with at least 12 confirmations are displayed, in 2,000-block pages. Previously loaded FUNDB pages can be restored from a local per-address history snapshot. This is not a continuous deposit monitor or a guaranteed complete lifetime index.
+- Bounded, paginated native tBNB transaction history on BNB Smart Chain Testnet, scanning 32-block pages, checking transaction receipts and requiring 12 confirmations. This history is not a continuous deposit monitor or a complete lifetime index.
 - Fail-closed handling when an existing encrypted wallet cannot be unlocked: the app does not treat unreadable storage as an empty wallet or offer to overwrite it.
 
 The selected FUNDB contract was checked against the BNB testnet RPC by a separate read-only verification script; the reported metadata was FundB / FUNDB / 18 decimals. This is not a token audit or proof of ownership.
 
 ## Explicitly not implemented
 
-- Complete deposit monitoring, native tBNB transaction history, full historical indexing, persistent confirmation tracking, or reorg handling. The recent FUNDB event view is not a complete wallet history or an automatic deposit monitor.
+- Continuous deposit monitoring, complete lifetime indexing, persistent native tBNB history snapshots, persistent confirmation/reorg tracking, or automatic deposit crediting. The displayed native tBNB and FUNDB history is bounded read-only history, not an automatic deposit monitor.
 - Sponsored native tBNB broadcast, FUNDB ERC-20 transfers, swap, bridge, staking, Buy, and mining withdrawals.
 - Multi-wallet identity storage/switching, a separate FundB PIN, swap, bridge, staking, Buy, and wallet/mining withdrawal.
 - Server-side custody or synchronization of wallet secrets. Appwrite synchronization is limited to public wallet-link metadata.
-- Biometric unlock on Android 10 and older; those devices continue to use the wallet password. A configurable inactivity timeout (the current automatic lock occurs when the Activity leaves the foreground).
+- Biometric unlock on Android 10 and older; those devices continue to use the wallet password. A separate FundB six-digit PIN remains unimplemented; the current inactivity timer applies while the wallet Activity is foregrounded, and leaving the Activity locks immediately.
 - Mainnet support or real-value custody.
 
 Do not send real assets to a staging wallet. The balances shown are testnet-only and have no cash value. The local signing foundation is testnet-only and is not exposed as an active Send action. Displaying a public receive address does not mean deposits are continuously monitored or recoverable through FundB. Never send real assets to a staging wallet.
@@ -66,9 +68,9 @@ No mainnet or real-value transaction feature may be enabled until every gate abo
 
 The current native wallet derives and retains a self-custody EOA key locally. The deployed `fundbturnkeystaging` Worker currently exposes health and read-only Turnkey identity-verification routes only; it does not expose transaction signing, broadcast, or payout routes. Its Turnkey request is a `whoami` query, not a wallet transaction.
 
-Turnkey's EVM Transaction Management can sponsor BNB Chain Testnet transactions, but its `ethSendTransaction` flow signs from a Turnkey wallet account. It must not be treated as a drop-in gas payer for an unrelated EOA whose private key remains exclusively in FundB's local Android vault. Enabling `sponsor: true` without confirming the actual signer/account, organization plan, Gas Sponsorship dashboard setting, and narrow transaction policies is not an acceptable implementation.
+Turnkey's current documentation lists BNB Chain Testnet among supported networks for Transaction Management gas sponsorship. Its Gas Station SDK also explicitly supports EIP-7702 delegation and EIP-712 signed intents from external user wallets, while the paymaster wallet is managed by Turnkey. This is a potential compatibility path for FundB's existing locally controlled EOA, but it is not yet integrated or proven against the exact BSC Testnet, Android signing flow, delegate contract, and Turnkey organization configuration. EIP-7702 delegation changes the EOA's on-chain code behavior and must be treated as a security-sensitive authorization, not a routine toggle.
 
-For the existing locally controlled EOA, a gasless send requires a separately reviewed architecture that preserves user authorization, such as a compatible smart-account/paymaster or a supported delegation/forwarder flow. The current FUNDB token contract must not be replaced or redeployed to work around this. A plain ERC-20 transfer from a normal EOA requires that EOA to pay gas unless a compatible authorization/relayer mechanism exists. A treasury payout is not equivalent to a user-authorized transfer from the user's own balance.
+The current FUNDB token contract must not be replaced or redeployed to work around this. No user wallet may be migrated to Turnkey custody as a shortcut. Before adopting EIP-7702, independently review the exact delegate contract, chain scoping, authorization expiry/revocation, replay protections, policy visibility, EIP-712 intent binding, and failure/recovery behavior. Confirm Turnkey plan entitlement, dashboard sponsorship activation, paymaster wallet controls, and spend limits. Until these checks and end-to-end tests pass, user-facing Send and withdrawals remain disabled. A treasury payout is not equivalent to a user-authorized transfer from the user's own balance.
 
 Before enabling any sponsored Send:
 - Prove that the signer controls only the explicitly designated staging account and is not the Rabby total-supply wallet or an end-user wallet.
@@ -78,4 +80,4 @@ Before enabling any sponsored Send:
 - Keep the endpoint disabled by default and fail closed on missing configuration, policy denial, rate limit, sponsor depletion, RPC disagreement, timeout, or duplicate submission.
 - Do not import or upload a user's recovery phrase/private key into Turnkey, Appwrite, Cloudflare, or another server as a shortcut. Any change to the custody model requires a separate explicit product and security decision.
 
-Turnkey documentation confirms that sponsored EVM sends require an eligible plan and Gas Sponsorship enabled in the dashboard, and that the sender wallet account is the signing account. This documentation gate does not mean FundB sponsorship is configured or enabled.
+Turnkey documentation lists BNB Chain Testnet and explains EIP-7702 and external-wallet EIP-712 intent support in its Gas Station SDK. This is architectural evidence only; it does not mean FundB's Worker, paymaster wallet, delegate authorization, policies, or sponsorship are configured or enabled.
