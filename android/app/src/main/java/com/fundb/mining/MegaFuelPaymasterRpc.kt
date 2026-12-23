@@ -147,7 +147,9 @@ internal object MegaFuelPaymasterRpc {
     }
 
     private fun requireAddress(address: String) {
-        require(address.matches(Regex("^0x[0-9a-fA-F]{40}$"))) { "Wallet address is invalid" }
+        require(address.matches(Regex("^0x[0-9a-fA-F]{40}$")) && !address.equals("0x0000000000000000000000000000000000000000", true)) {
+            "Wallet address is invalid or is the zero address"
+        }
     }
 
     private fun quantity(response: JSONObject): BigInteger {
