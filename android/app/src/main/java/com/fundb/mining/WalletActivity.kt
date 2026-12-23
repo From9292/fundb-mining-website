@@ -58,6 +58,8 @@ class WalletActivity : FragmentActivity() {
     private var currentTbnbBalance = "Not checked"
     private var currentFundbBalance = "Not checked"
     private var currentMiningBalance = "Not checked"
+    private var heroOnchainBalanceView: TextView? = null
+    private var heroMiningBalanceView: TextView? = null
 
     // Read-only FUNDB history pagination state; contains no secret wallet material.
     private var historyAddress: String? = null
@@ -606,6 +608,13 @@ class WalletActivity : FragmentActivity() {
             .show()
     }
 
+    private fun updateHeroBalanceSummary() {
+        heroOnchainBalanceView?.text =
+            "On-chain tBNB: ${if (balancesHidden) "••••••" else currentTbnbBalance}   ·   On-chain tFUNDB: ${if (balancesHidden) "••••••" else currentFundbBalance}"
+        heroMiningBalanceView?.text =
+            "Off-chain mining rewards: ${if (balancesHidden) "••••••" else currentMiningBalance} (not spendable on-chain)"
+    }
+
     private fun toggleBalancePrivacy() {
         balancesHidden = !balancesHidden
         walletUiPrefs.edit().putBoolean("hide_balances", balancesHidden).apply()
@@ -751,7 +760,7 @@ class WalletActivity : FragmentActivity() {
             }
             identity.addView(makeText(
                 if (unlockedAddress == null) "Main Wallet 1 · Secure wallet"
-                else "Main Wallet 1 · \${unlockedAddress!!.take(8)}…\${unlockedAddress!!.takeLast(6)}",
+                else "Main Wallet 1 · ${unlockedAddress!!.take(8)}…${unlockedAddress!!.takeLast(6)}",
                 12f, white, true
             ))
             identity.addView(makeText(
@@ -789,14 +798,16 @@ class WalletActivity : FragmentActivity() {
                 toggleBalancePrivacy()
             }
             addView(balancePrivacy, buttonParams(10))
-            addView(makeText(
-                "On-chain tBNB: \${if (balancesHidden) "••••••" else currentTbnbBalance}   ·   On-chain tFUNDB: \${if (balancesHidden) "••••••" else currentFundbBalance}",
+            heroOnchainBalanceView = makeText(
+                "On-chain tBNB: ${if (balancesHidden) "••••••" else currentTbnbBalance}   ·   On-chain tFUNDB: ${if (balancesHidden) "••••••" else currentFundbBalance}",
                 12f, white, true, 8
-            ))
-            addView(makeText(
-                "Off-chain mining rewards: \${if (balancesHidden) "••••••" else currentMiningBalance} (not spendable on-chain)",
+            )
+            addView(heroOnchainBalanceView)
+            heroMiningBalanceView = makeText(
+                "Off-chain mining rewards: ${if (balancesHidden) "••••••" else currentMiningBalance} (not spendable on-chain)",
                 11f, muted, false, 5
-            ))
+            )
+            addView(heroMiningBalanceView)
             val status = TextView(this@WalletActivity).apply {
                 text = "PREVIEW MODE  ·  READ-ONLY"
                 textSize = 10f
@@ -940,6 +951,7 @@ class WalletActivity : FragmentActivity() {
                     statusView.text = (error.message ?: "The mining ledger could not be verified.") +
                         " No balance or mining record was changed."
                 }
+                updateHeroBalanceSummary()
                 button.isEnabled = appwriteWalletJwt?.isNotBlank() == true
             }
         }
@@ -1604,10 +1616,12 @@ class WalletActivity : FragmentActivity() {
                     currentTbnbBalance = "$amount tBNB"
                     balanceView.text = if (balancesHidden) "••••••" else currentTbnbBalance
                     statusView.text = "Verified from BNB Smart Chain Testnet (chain ID 97). Testnet tokens have no cash value."
+                    updateHeroBalanceSummary()
                 }.onFailure {
                     currentTbnbBalance = "Unavailable"
                     balanceView.text = if (balancesHidden) "••••••" else currentTbnbBalance
                     statusView.text = "Could not verify the testnet balance. Check your connection and try again; no balance has been assumed."
+                    updateHeroBalanceSummary()
                 }
                 button.isEnabled = true
             }
@@ -1630,10 +1644,12 @@ class WalletActivity : FragmentActivity() {
                     currentFundbBalance = "$amount tFUNDB"
                     balanceView.text = if (balancesHidden) "••••••" else currentFundbBalance
                     statusView.text = "Contract verified on BNB Smart Chain Testnet (chain ID 97), 18 decimals. Testnet tokens have no cash value."
+                    updateHeroBalanceSummary()
                 }.onFailure {
                     currentFundbBalance = "Unavailable"
                     balanceView.text = if (balancesHidden) "••••••" else currentFundbBalance
                     statusView.text = "Could not verify the FUNDB token balance. Check your connection and retry; no balance has been assumed."
+                    updateHeroBalanceSummary()
                 }
                 button.isEnabled = true
             }
