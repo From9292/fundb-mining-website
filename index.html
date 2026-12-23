@@ -687,7 +687,8 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
   <strong id="fundbWalletMiningLedgerValue" aria-live="polite">Not checked</strong>
   <p class="muted" id="fundbWalletMiningLedgerStatus" role="status" aria-live="polite">Sign in to FundB to read your own mining rewards.</p>
   <button class="secondary full" id="fundbRefreshMiningLedger" type="button">Refresh mining rewards</button>
-  <p class="wallet-safety-note">Read-only request. It does not start or claim a mining session, change a balance, or move tokens on-chain.</p>
+  <button class="wallet-disabled-action full" type="button" disabled aria-disabled="true" title="Payout infrastructure is not verified">Claim Mining Rewards · unavailable</button>
+  <p class="wallet-safety-note">Mining-session claims and wallet withdrawals are separate operations. Withdrawals remain paused until the dedicated sponsor, funded reserve, eligibility, duplicate protection and on-chain settlement are verified. This read-only card never changes a reward balance or submits a payout.</p>
  </div>
  <div class="card" id="fundbWebHistoryCard">
   <div class="wallet-section-heading"><h2>On-chain activity</h2><span class="pill">READ ONLY</span></div>
