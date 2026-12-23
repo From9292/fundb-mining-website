@@ -95,7 +95,7 @@ Exit gate: written approval from product, legal/compliance, and independent secu
 - Public receive address and QR: implemented.
 - Read-only tBNB and FUNDB testnet balances: implemented in source; not a deposit-monitoring service.
 - Deposit monitoring and transaction history: not implemented.
-- Native tBNB testnet send: implemented in staging with explicit review, password-gated local Wallet Core signing, chain/nonce/fee/balance rechecks, broadcast and receipt/confirmation lookup. FUNDB token send, swap, bridge, staking, Buy and withdrawals: not implemented.
+- Native tBNB testnet signing foundation and read-only fee/nonce/balance preview: implemented in staging. End-user Send remains disabled; no broadcast or receipt tracking is implemented. A FundB gas sponsor/relayer must be implemented and verified before Send can be enabled, because direct EOA broadcast would charge gas to the user and conflicts with the master directive. FUNDB ERC-20 transfer signing, swap, bridge, staking, Buy and withdrawals: not implemented.
 - Biometric unlock and configurable foreground inactivity lock: implemented on staging; physical-device verification remains in progress.
 - Mainnet support: not enabled.
 - Independent wallet audit: not completed.
