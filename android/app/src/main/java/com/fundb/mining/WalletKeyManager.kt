@@ -184,7 +184,12 @@ internal class WalletKeyManager(private val context: Context) {
         amountRaw: java.math.BigInteger,
         fundbToken: Boolean
     ): ByteArray {
-        val secret = loadOrMigrate(password)
+        val secret = try {
+            loadOrMigrate(password)
+        } catch (error: Exception) {
+            password.fill(0.toChar())
+            throw error
+        }
         try {
             val phrase = secret.toString(Charsets.UTF_8)
             val derivedAddress = HDWallet(phrase, "").getAddressForCoin(CoinType.ETHEREUM)
