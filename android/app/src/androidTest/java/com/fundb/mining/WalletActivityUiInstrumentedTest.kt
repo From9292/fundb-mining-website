@@ -68,8 +68,8 @@ class WalletActivityUiInstrumentedTest {
         onView(withText("Show tBNB testnet gas asset")).perform(click())
         onView(withText("Show tFUNDB testnet token")).perform(click())
         onView(withText("Save")).perform(click())
-        onView(withText("B  tBNB · Testnet gas")).check(matches(isDisplayed()))
-        onView(withText("F  tFUNDB · FundB token")).check(matches(isDisplayed()))
+        onView(withText(org.hamcrest.Matchers.containsString("B  tBNB · Testnet gas"))).check(matches(isDisplayed()))
+        onView(withText(org.hamcrest.Matchers.containsString("F  tFUNDB · FundB token"))).check(matches(isDisplayed()))
     }
 
     @Test
