@@ -94,6 +94,8 @@ def main() -> int:
     wallet = wallet_path.read_text(encoding="utf-8")
     require("Off-chain mining rewards" not in wallet and "currentMiningBalance" not in wallet,
             "Off-chain mining ledger balances must remain on the Mine dashboard, not the wallet UI")
+    require('.setNeutralButton("Receive") { _, _ ->' in wallet and "showReceiveSheet(it)" in wallet,
+            "Asset detail Receive action must open the actual local-address receive sheet")
     core = core_path.read_text(encoding="utf-8")
     turnkey_path = ROOT / "app/src/main/java/com/fundb/mining/TurnkeyReadOnlyService.kt"
     require(turnkey_path.is_file(), "Native read-only Turnkey client must exist")
