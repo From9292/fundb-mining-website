@@ -712,7 +712,7 @@ class WalletActivity : FragmentActivity() {
                     var signed: ByteArray? = null
                     val result = runCatching {
                         signed = NativeWalletCore.signBscTestnetNativeTransfer(
-                            this, chars, prepared.chainId, prepared.recipient, prepared.nonce,
+                            this, chars, prepared.chainId, prepared.sender, prepared.recipient, prepared.nonce,
                             prepared.gasPriceWei, prepared.gasLimit, prepared.amountWei
                         )
                         BscTestnetTransactionRpc.broadcastConfirmed(prepared, signed!!)
