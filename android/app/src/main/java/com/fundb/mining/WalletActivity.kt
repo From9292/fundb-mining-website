@@ -452,13 +452,7 @@ class WalletActivity : FragmentActivity() {
         programmeUnlocked.addView(makeText("FundB is preparing a transparent historical activity and eligibility review for its planned mainnet transition. Verified mining activity, account integrity and supported wallet records may be considered under the final published migration policy. Testnet tFUNDB has no current monetary value, and mainnet conversion is not guaranteed.", 13f, muted, false, 6))
         // Tokenomics planning is kept out of the main wallet surface.
 
-        val limitations = makeCard()
-        limitations.addView(makeText("SERVICES NOT YET ENABLED", 11f, gold, true))
-        limitations.addView(makeText(
-            "Balances are read-only BNB Smart Chain Testnet (chain ID 97) lookups for the configured FUNDB test token. The FUNDB token activity list loads confirmed token transfers in separate 2,000-block pages. A separate native tBNB activity view scans 32-block pages, verifies transaction receipts and requires 12 confirmations. Neither view is a continuous deposit monitor or a complete lifetime index. Sending, local transaction signing, gas estimation and withdrawals are not enabled in this build. Optional biometric or secure device-PIN unlock is available on supported Android 11+ devices; the wallet password remains the fallback. Withdrawal programme rules are 7 consecutive qualifying mining days, minimum 21 tFUNDB, maximum 105 tFUNDB per qualifying weekly window and a 168-hour interval between confirmed withdrawals. When withdrawals are enabled, a dedicated FundB sponsor/relayer must pay network gas; users and the project owner must never be charged, and gas must not be deducted from rewards. Payouts remain paused until sponsor signing, BNB gas, FUNDB reserves, limits and on-chain receipt verification pass. Testnet tokens have no cash value; December 2028 is the mainnet target, not a guarantee. Do not transfer assets to this preview wallet until the full wallet flow has been independently tested.",
-            13f, muted, false, 8
-        ))
-        addCard(content, limitations, 14)
+        // Technical limitations and programme disclosures live in the dedicated education panel.
 
         content.addView(makeButton("Return to FundB Mining") { finish() }, buttonParams(20))
     }
@@ -790,6 +784,10 @@ class WalletActivity : FragmentActivity() {
                 "The programme design is 3.000000 tFUNDB for each completed eligible 24-hour mining session. Withdrawal rules require seven consecutive qualifying days, at least 21 tFUNDB, a maximum of 105 tFUNDB per qualifying weekly window and 168 hours between confirmed withdrawals. The existing backend remains authoritative; this wallet does not calculate or change eligibility.\n\n" +
                 "WITHDRAWALS & TRANSACTIONS\n" +
                 "Mining rewards are off-chain ledger entries, not tokens already held in this wallet. Claims and sponsored payouts remain unavailable until the authorized signer, sponsor-funded gas, reserve, duplicate protection, on-chain receipt and settlement checks are verified. Send, swap, bridge, staking and Buy remain disabled until their real transaction flows pass security testing.\n\n" +
+                "HISTORY & DEVICE SECURITY\n" +
+                "FUNDB token history reads confirmed transfers in bounded 2,000-block pages. Native tBNB history scans 32-block pages, verifies receipts and requires 12 confirmations. Neither is a complete lifetime index or continuous deposit monitor. Optional biometric or Android device-credential unlock is available only on supported Android 11+ devices; the existing wallet password remains the fallback. A separate FundB six-digit PIN has not been implemented.\n\n" +
+                "PAYOUT SAFETY\n" +
+                "Users and the project owner must not be charged network gas, and gas must not be deducted from mining rewards. Payouts remain paused until sponsor signing, gas funding, FUNDB reserves, limits, duplicate protection and on-chain settlement are verified. Do not transfer assets to this preview wallet until the complete wallet flow has been independently tested.\n\n" +
                 "MAINNET PREPARATION\n" +
                 "BNB Smart Chain Mainnet (chain ID 56) is not enabled. December 2028 is a planning target, not a launch guarantee or promise that testnet rewards will convert. Proposed supply and allocation figures are planning information only, not a user's balance or proof of deployed mainnet tokenomics."
             )
