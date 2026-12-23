@@ -244,6 +244,7 @@ class WalletKeyManagerInstrumentedTest {
         )
         assertTrue(MegaFuelPaymasterRpc.isSponsorable(org.json.JSONObject("""{"jsonrpc":"2.0","id":1,"result":true}""")))
         assertTrue(MegaFuelPaymasterRpc.isSponsorable(org.json.JSONObject("""{"jsonrpc":"2.0","id":1,"result":{"is_sponsorable":true}}""")))
+        assertTrue(MegaFuelPaymasterRpc.isSponsorable(org.json.JSONObject("""{"jsonrpc":"2.0","id":1,"result":{"Sponsorable":true,"SponsorName":"FundB Testnet"}}""")))
         assertFalse(MegaFuelPaymasterRpc.isSponsorable(org.json.JSONObject("""{"jsonrpc":"2.0","id":1,"result":false}""")))
         assertFalse(MegaFuelPaymasterRpc.isSponsorable(org.json.JSONObject("""{"jsonrpc":"2.0","id":1,"error":{"code":-1}}""")))
     }
