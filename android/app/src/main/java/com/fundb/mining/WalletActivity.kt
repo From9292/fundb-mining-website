@@ -713,7 +713,7 @@ class WalletActivity : FragmentActivity() {
             Triple("↓", "Receive", "Your actual public address, copy action and QR code are available. Confirm BSC Testnet before sending from another wallet."),
             Triple("▦", "QR scanner", "Reads and validates a public address only; it never sends, signs or executes scanned transaction data."),
             Triple("◷", "Transaction history", "Confirmed FUNDB and native tBNB activity is read-only and paginated. This is not a complete lifetime index."),
-            Triple("↑", "Send & local signing", "Recipient/chain/contract validation, gas estimate, confirmation, local signing and broadcast are not enabled."),
+            Triple("↑", "Send & local signing", "A plain tBNB local-signing foundation and read-only nonce/fee/balance preview exist in staging. The user-facing Send flow, sponsor authorization, broadcast, and outgoing receipt tracking remain disabled pending security review and end-to-end tests."),
             Triple("↔", "Swap, bridge, staking & Buy", "Unavailable until a secure provider, verified quotes and real transaction flows are implemented."),
             Triple("♧", "Password, PIN & biometrics", "Existing password-encrypted vault, optional biometric/device-credential fallback and configurable 1/5/10/15-minute foreground inactivity lock are available. Leaving the app still locks immediately. A separate six-digit FundB PIN remains pending."),
             Triple("☁", "Website wallet connections", "Supported external wallets can link public addresses for read-only access. The website never requests a recovery phrase."),
