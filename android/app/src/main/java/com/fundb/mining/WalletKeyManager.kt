@@ -172,6 +172,44 @@ internal class WalletKeyManager(private val context: Context) {
         } finally { secret.fill(0); password.fill(0.toChar()) }
     }
 
+    /** Signs a paymaster-sponsored testnet native or FUNDB transfer after password re-verification. */
+    @Synchronized
+    fun signSponsoredBscTestnetTransfer(
+        password: CharArray,
+        chainId: Long,
+        expectedSender: String,
+        recipient: String,
+        nonce: java.math.BigInteger,
+        gasLimit: Long,
+        amountRaw: java.math.BigInteger,
+        fundbToken: Boolean
+    ): ByteArray {
+        val secret = loadOrMigrate(password)
+        try {
+            val phrase = secret.toString(Charsets.UTF_8)
+            val derivedAddress = HDWallet(phrase, "").getAddressForCoin(CoinType.ETHEREUM)
+            check(isBscAddress(derivedAddress)) { "Stored wallet did not derive a valid BNB address" }
+            val recordedAddress = addressStore.read()
+                ?: throw IllegalStateException("Wallet identity metadata is unavailable")
+            check(recordedAddress.equals(derivedAddress, ignoreCase = true)) {
+                "Wallet address metadata does not match the decrypted recovery phrase"
+            }
+            check(expectedSender.matches(Regex("^0x[0-9a-fA-F]{40}$")) &&
+                expectedSender.equals(derivedAddress, ignoreCase = true)) {
+                "The reviewed sender address does not match the unlocked wallet"
+            }
+            return if (fundbToken) {
+                BscTestnetTransactionSigner.signSponsoredFundbTransfer(
+                    phrase, chainId, recipient, nonce, gasLimit, amountRaw
+                )
+            } else {
+                BscTestnetTransactionSigner.signSponsoredNativeTransfer(
+                    phrase, chainId, recipient, nonce, gasLimit, amountRaw
+                )
+            }
+        } finally { secret.fill(0); password.fill(0.toChar()) }
+    }
+
     @Synchronized
     fun hasBiometricUnlock(): Boolean = biometricVault.exists()
 
