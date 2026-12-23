@@ -51,6 +51,13 @@ class WalletActivity : FragmentActivity() {
     private val walletCryptoExecutor = Executors.newSingleThreadExecutor()
     private val turnkeyExecutor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val walletUiPrefs by lazy { getSharedPreferences("fundb_wallet_ui_preferences_v1", MODE_PRIVATE) }
+    private var balancesHidden = false
+    private var hiddenAssets: Set<String> = emptySet()
+    private var selectedAssetTab = "crypto"
+    private var currentTbnbBalance = "Not checked"
+    private var currentFundbBalance = "Not checked"
+    private var currentMiningBalance = "Not checked"
 
     // Read-only FUNDB history pagination state; contains no secret wallet material.
     private var historyAddress: String? = null
@@ -68,6 +75,8 @@ class WalletActivity : FragmentActivity() {
         setTheme(android.R.style.Theme_Material_NoActionBar)
         super.onCreate(savedInstanceState)
         appwriteWalletJwt = AppwriteWalletJwtHandoff.consume()
+        balancesHidden = walletUiPrefs.getBoolean("hide_balances", false)
+        hiddenAssets = walletUiPrefs.getStringSet("hidden_assets", emptySet())?.toSet() ?: emptySet()
         window.statusBarColor = screenBackground
         window.navigationBarColor = screenBackground
         window.setFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE, android.view.WindowManager.LayoutParams.FLAG_SECURE)
@@ -178,16 +187,6 @@ class WalletActivity : FragmentActivity() {
                 passwordGateShown = true
                 showWalletPasswordGate()
             }
-            val programme = makeCard()
-        programme.addView(makeText("PROPOSED TOKENOMICS & DISTRIBUTION", 11f, gold, true))
-        programme.addView(makeText("Proposed total supply cap: 10,000,000,000 FUNDB", 14f, white, true, 8))
-        programme.addView(makeText("Proposed community mining allocation: 35%–40% (3.5B–4B FUNDB). Remaining ecosystem allocation: 60%–65%. These are planning parameters, not proof of deployed supply or guaranteed allocation.", 13f, muted, false, 6))
-        programme.addView(makeText("Base mining reward: 3.000000 tFUNDB per completed 24-hour session. Seven-day base yield: 21.000000 tFUNDB. Weekly withdrawal range: 21.000000–105.000000 tFUNDB, subject to backend eligibility. Cooldown: 168 hours between confirmed withdrawals.", 13f, muted, false, 6))
-        programme.addView(makeText("The verified testnet contract totalSupply() is displayed separately from the proposed 10-billion FUNDB supply cap. Community allocation, remaining allocation and outstanding reward reconciliation are not yet connected to a verified backend supply ledger. This panel cannot authorize distributions or change balances.", 13f, muted, false, 6))
-        programme.addView(makeText("MAINNET MIGRATION & SNAPSHOT PREPARATION · TARGET DECEMBER 2028", 11f, gold, true, 8))
-        programme.addView(makeText("FundB is preparing a transparent historical activity and eligibility review for its planned mainnet transition. Verified mining activity, account integrity and supported wallet records may be considered under the final published migration policy. Testnet tFUNDB has no current monetary value, and mainnet conversion is not guaranteed.", 13f, muted, false, 6))
-        addCard(content, programme, 14)
-
         content.addView(makeButton("Return to FundB Mining") { finish() }, buttonParams(20))
             return
         }
@@ -450,7 +449,7 @@ class WalletActivity : FragmentActivity() {
         content.addView(makeButton("Return to FundB Mining") { finish() }, buttonParams(20))
     }
 
-    /** Four Trust-style actions; only actions backed by real flows are enabled. */
+    /** Four quick actions; only verified read-only flows are active. */
     private fun addWalletQuickActions() {
         val card = makeCard()
         card.addView(makeText("QUICK ACTIONS", 11f, gold, true))
@@ -458,13 +457,15 @@ class WalletActivity : FragmentActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
         }
-        val send = makeButton("↑\nSend") {}
+        val send = makeButton("↑\nSend") { showSendUnavailable() }
         send.isEnabled = false
-        send.contentDescription = "Send is unavailable until secure local transaction signing is implemented."
+        send.contentDescription = "Send is unavailable until secure local transaction signing is implemented and verified."
         val receive = makeButton("↓\nReceive") {
             scrollToDashboardSection("WALLET READY")
         }
-        val swap = makeButton("↔\nSwap") {}
+        val swap = makeButton("↔\nSwap") {
+            Toast.makeText(this, "Swap is coming soon. No quote or transaction has been created.", Toast.LENGTH_LONG).show()
+        }
         swap.isEnabled = false
         swap.contentDescription = "Swap is coming soon and is not enabled."
         val history = makeButton("◷\nHistory") {
@@ -473,42 +474,136 @@ class WalletActivity : FragmentActivity() {
         receive.isEnabled = unlockedAddress != null
         history.isEnabled = unlockedAddress != null
         listOf(send, receive, swap, history).forEach { button ->
-            row.addView(button, LinearLayout.LayoutParams(0, dp(58), 1f).apply {
+            row.addView(button, LinearLayout.LayoutParams(0, dp(62), 1f).apply {
                 leftMargin = dp(3)
                 rightMargin = dp(3)
             })
         }
         card.addView(row)
         card.addView(makeText(
-            "Receive and History open existing verified read-only wallet sections. Send and Swap remain disabled; no transaction is simulated.",
+            "Receive and History open verified wallet sections. Send and Swap stay unavailable until real transaction flows pass security testing.",
             11f, muted, false, 8
         ))
         addCard(content, card, 12)
     }
 
-    /** Token rows link to the existing live read-only balance cards. */
+    /** Crypto/NFT switcher and non-destructive local asset visibility controls. */
     private fun addWalletAssetShortcuts() {
         val card = makeCard()
-        card.addView(makeText("YOUR CRYPTO ASSETS", 11f, gold, true))
-        card.addView(makeText("Supported BNB Smart Chain Testnet assets", 15f, white, true, 6))
-        val tbnb = makeButton("B  tBNB · Testnet gas") {
-            scrollToDashboardSection("READ-ONLY TESTNET BALANCE")
+        card.addView(makeText("YOUR ASSETS", 11f, gold, true))
+        card.addView(makeText("BNB Smart Chain Testnet · chain ID 97", 12f, muted, false, 5))
+        val tabs = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
         }
-        tbnb.isEnabled = unlockedAddress != null
-        card.addView(tbnb, buttonParams(6))
-        val tfundb = makeButton("F  tFUNDB · Testnet token") {
-            scrollToDashboardSection("READ-ONLY FUNDB TOKEN BALANCE")
+        val crypto = makeButton("◈  Crypto") { selectedAssetTab = "crypto"; render() }
+        val nfts = makeButton("◇  NFTs") { selectedAssetTab = "nfts"; render() }
+        crypto.isEnabled = selectedAssetTab != "crypto"
+        nfts.isEnabled = selectedAssetTab != "nfts"
+        tabs.addView(crypto, LinearLayout.LayoutParams(0, dp(46), 1f).apply { rightMargin = dp(5) })
+        tabs.addView(nfts, LinearLayout.LayoutParams(0, dp(46), 1f).apply { leftMargin = dp(5) })
+        card.addView(tabs)
+        if (selectedAssetTab == "crypto") {
+            if ("tbnb" !in hiddenAssets) {
+                card.addView(makeButton("B  tBNB · Testnet gas  ·  ${if (balancesHidden) "••••••" else currentTbnbBalance}") {
+                    showAssetDetails("tBNB", "BNB Smart Chain Testnet", "Native testnet gas asset", currentTbnbBalance, null)
+                }, buttonParams(8))
+            }
+            if ("tfundb" !in hiddenAssets) {
+                card.addView(makeButton("F  tFUNDB · FundB token  ·  ${if (balancesHidden) "••••••" else currentFundbBalance}") {
+                    showAssetDetails("tFUNDB", "BNB Smart Chain Testnet", "FundB test token · 18 decimals", currentFundbBalance, FundbEconomics.TOKEN_CONTRACT)
+                }, buttonParams(6))
+            }
+            if ("tbnb" in hiddenAssets && "tfundb" in hiddenAssets) {
+                card.addView(makeText("Both supported assets are hidden. Use Manage Crypto to restore them.", 12f, muted, false, 8))
+            }
+        } else {
+            card.addView(makeText("NFTs · Guardian Badges · Skill Passport", 15f, white, true, 12))
+            card.addView(makeText(
+                "Verified Guardian achievements and Skill Passport credentials will appear here when an authenticated ownership source is available. No NFT collection or ownership is fabricated.",
+                12f, muted, false, 6
+            ))
+            card.addView(makeText("No verified NFTs are currently connected.", 12f, muted, false, 8))
         }
-        tfundb.isEnabled = unlockedAddress != null
-        card.addView(tfundb, buttonParams(6))
-        val manage = makeButton("Manage Crypto · coming soon") {}
-        manage.isEnabled = false
-        card.addView(manage, buttonParams(6))
+        val manage = makeButton("Manage Crypto") { showManageCrypto() }
+        card.addView(manage, buttonParams(10))
         card.addView(makeText(
-            "Asset shortcuts open verified read-only balance sections. Manage Crypto will not remove wallet keys or underlying blockchain assets.",
+            "Asset visibility is stored locally and never deletes tokens, wallet keys or recovery data. Hidden assets can always be restored.",
             11f, muted, false, 8
         ))
         addCard(content, card, 12)
+    }
+
+    private fun showManageCrypto() {
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(8), dp(8), dp(8), dp(4))
+        }
+        val bnb = CheckBox(this).apply {
+            text = "Show tBNB testnet gas asset"
+            setTextColor(white)
+            isChecked = "tbnb" !in hiddenAssets
+        }
+        val fundb = CheckBox(this).apply {
+            text = "Show tFUNDB testnet token"
+            setTextColor(white)
+            isChecked = "tfundb" !in hiddenAssets
+        }
+        body.addView(bnb)
+        body.addView(fundb, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+        body.addView(makeText(
+            "This changes only which asset rows appear in the wallet. It cannot delete a token, alter an on-chain balance or erase wallet keys.",
+            12f, muted, false, 10
+        ))
+        AlertDialog.Builder(this)
+            .setTitle("Manage visible assets")
+            .setView(body)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Save") { _, _ ->
+                hiddenAssets = buildSet {
+                    if (!bnb.isChecked) add("tbnb")
+                    if (!fundb.isChecked) add("tfundb")
+                }
+                walletUiPrefs.edit().putStringSet("hidden_assets", hiddenAssets).apply()
+                render()
+            }
+            .show()
+    }
+
+    private fun showAssetDetails(
+        symbol: String,
+        network: String,
+        purpose: String,
+        balance: String,
+        contract: String?
+    ) {
+        val details = buildString {
+            append("Asset: $symbol\nNetwork: $network\nPurpose: $purpose\nActual balance: ")
+            append(if (balancesHidden) "Hidden" else balance)
+            if (contract != null) append("\nContract: $contract\nDecimals: 18")
+            append("\n\nTestnet assets have no cash value. This detail view is read-only.")
+        }
+        AlertDialog.Builder(this)
+            .setTitle("$symbol details")
+            .setMessage(details)
+            .setNegativeButton("Close", null)
+            .setNeutralButton("Receive") { _, _ -> scrollToDashboardSection("WALLET READY") }
+            .setPositiveButton("History") { _, _ -> scrollToDashboardSection(if (symbol == "tBNB") "RECENT NATIVE tBNB ACTIVITY" else "RECENT FUNDB TOKEN ACTIVITY") }
+            .show()
+    }
+
+    private fun showSendUnavailable() {
+        AlertDialog.Builder(this)
+            .setTitle("Send is not enabled yet")
+            .setMessage("FundB has not enabled transaction signing or broadcast in this preview. No transaction has been created and no funds can be sent from this screen. Your wallet and balances are unchanged.")
+            .setPositiveButton("Close", null)
+            .show()
+    }
+
+    private fun toggleBalancePrivacy() {
+        balancesHidden = !balancesHidden
+        walletUiPrefs.edit().putBoolean("hide_balances", balancesHidden).apply()
+        render()
     }
 
     /**
@@ -762,10 +857,12 @@ class WalletActivity : FragmentActivity() {
             mainHandler.post {
                 if (isFinishing || isDestroyed) return@post
                 outcome.onSuccess { snapshot ->
-                    balanceView.text = "${snapshot.balance} tFUNDB"
+                    currentMiningBalance = "${snapshot.balance} tFUNDB"
+                    balanceView.text = if (balancesHidden) "••••••" else currentMiningBalance
                     statusView.text = "Consecutive mining days: ${snapshot.consecutiveDays}\n${snapshot.sessionSummary}\nOff-chain dashboard ledger only · not an on-chain wallet balance."
                 }.onFailure { error ->
-                    balanceView.text = "Unavailable"
+                    currentMiningBalance = "Unavailable"
+                    balanceView.text = if (balancesHidden) "••••••" else currentMiningBalance
                     statusView.text = (error.message ?: "The mining ledger could not be verified.") +
                         " No balance or mining record was changed."
                 }
@@ -1430,10 +1527,12 @@ class WalletActivity : FragmentActivity() {
             mainHandler.post {
                 if (isFinishing || isDestroyed) return@post
                 outcome.onSuccess { amount ->
-                    balanceView.text = "$amount tBNB"
+                    currentTbnbBalance = "$amount tBNB"
+                    balanceView.text = if (balancesHidden) "••••••" else currentTbnbBalance
                     statusView.text = "Verified from BNB Smart Chain Testnet (chain ID 97). Testnet tokens have no cash value."
                 }.onFailure {
-                    balanceView.text = "Unavailable"
+                    currentTbnbBalance = "Unavailable"
+                    balanceView.text = if (balancesHidden) "••••••" else currentTbnbBalance
                     statusView.text = "Could not verify the testnet balance. Check your connection and try again; no balance has been assumed."
                 }
                 button.isEnabled = true
@@ -1454,10 +1553,12 @@ class WalletActivity : FragmentActivity() {
             mainHandler.post {
                 if (isFinishing || isDestroyed) return@post
                 outcome.onSuccess { amount ->
-                    balanceView.text = "$amount tFUNDB"
+                    currentFundbBalance = "$amount tFUNDB"
+                    balanceView.text = if (balancesHidden) "••••••" else currentFundbBalance
                     statusView.text = "Contract verified on BNB Smart Chain Testnet (chain ID 97), 18 decimals. Testnet tokens have no cash value."
                 }.onFailure {
-                    balanceView.text = "Unavailable"
+                    currentFundbBalance = "Unavailable"
+                    balanceView.text = if (balancesHidden) "••••••" else currentFundbBalance
                     statusView.text = "Could not verify the FUNDB token balance. Check your connection and retry; no balance has been assumed."
                 }
                 button.isEnabled = true
