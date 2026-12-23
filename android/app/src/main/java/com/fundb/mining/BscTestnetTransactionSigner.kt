@@ -12,6 +12,9 @@ import wallet.core.jni.proto.Ethereum
  * It does not access RPC, broadcast, persist, or log signed transaction bytes.
  */
 internal object BscTestnetTransactionSigner {
+    // Wallet Core JNI is normally loaded by NativeWalletCore during wallet unlock.
+    // Load it here as well so this signer remains safe when invoked independently.
+    init { System.loadLibrary("TrustWalletCore") }
     private const val CHAIN_ID = 97L
     private const val NATIVE_TRANSFER_GAS_LIMIT = 21_000L
     private val MAX_GAS_PRICE_WEI = BigInteger("1000000000000")
