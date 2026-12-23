@@ -95,8 +95,8 @@ Exit gate: written approval from product, legal/compliance, and independent secu
 - Public receive address and QR: implemented.
 - Read-only tBNB and FUNDB testnet balances: implemented in source; not a deposit-monitoring service.
 - Deposit monitoring and transaction history: not implemented.
-- Transaction signing, broadcast, send, swap, bridge, staking, and withdrawal: not implemented.
-- Biometric/app-lock policy: not implemented.
+- Native tBNB testnet send: implemented in staging with explicit review, password-gated local Wallet Core signing, chain/nonce/fee/balance rechecks, broadcast and receipt/confirmation lookup. FUNDB token send, swap, bridge, staking, Buy and withdrawals: not implemented.
+- Biometric unlock and configurable foreground inactivity lock: implemented on staging; physical-device verification remains in progress.
 - Mainnet support: not enabled.
 - Independent wallet audit: not completed.
 
