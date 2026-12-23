@@ -92,6 +92,10 @@ class WalletActivityUiInstrumentedTest {
         onView(withText("Restore")).perform(closeSoftKeyboard(), click())
 
         waitForWalletReady(expectedAddress)
+        onView(withText("↓\nReceive")).perform(scrollTo(), click())
+        onView(withText("Receive on BNB Smart Chain")).check(matches(isDisplayed()))
+        onView(withText(expectedAddress)).check(matches(isDisplayed()))
+        onView(withText("Close")).perform(click())
         onView(withText("Lock wallet now")).perform(scrollTo(), click())
 
         onView(withText("Unlock secure wallet")).check(matches(isDisplayed()))
