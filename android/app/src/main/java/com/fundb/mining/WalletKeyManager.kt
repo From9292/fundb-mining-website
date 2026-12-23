@@ -244,6 +244,7 @@ internal object NativeWalletCore {
         context: Context,
         password: CharArray,
         chainId: Long,
+        expectedSender: String,
         recipient: String,
         nonce: java.math.BigInteger,
         gasPriceWei: java.math.BigInteger,
