@@ -71,6 +71,15 @@ jobs:
       - name: Verify wallet security source checks
         working-directory: android
         run: python3 scripts/security_smoke_test.py
+      - name: Verify MegaFuel BNB testnet sponsorship endpoint
+        if: matrix.api-level == 29
+        run: |
+          set -euo pipefail
+          ENDPOINT="https://bsc-megafuel-testnet.nodereal.io/"
+          CHAIN="$(curl --fail --silent --show-error --max-time 20 -H 'Content-Type: application/json' --data '{"jsonrpc":"2.0","id":1,"method":"eth_chainId","params":[]}' "$ENDPOINT")"
+          echo "$CHAIN" | jq -e '.result == "0x61"'
+          ELIGIBILITY="$(curl --fail --silent --show-error --max-time 20 -H 'Content-Type: application/json' --data '{"jsonrpc":"2.0","id":1,"method":"pm_isSponsorable","params":[{"from":"0x0000000000000000000000000000000000000001","to":"0x0000000000000000000000000000000000000002","value":"0x0","data":"0x","gas":"0x5208"}]}' "$ENDPOINT")"
+          echo "$ELIGIBILITY" | jq -e 'has("result") and (has("error") | not)'
       - name: Verify Trust Wallet package credential
         if: github.event_name != 'pull_request'
         env:
