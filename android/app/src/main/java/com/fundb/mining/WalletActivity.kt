@@ -399,9 +399,9 @@ class WalletActivity : FragmentActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
         }
-        val send = makeButton("↑\nSend") { showSponsoredSendAssetChooser() }
-        send.isEnabled = unlockedAddress != null
-        send.contentDescription = "Send tBNB or tFUNDB using verified BNB testnet gas sponsorship."
+        val send = makeButton("↑\nSend") { showSendUnavailable() }
+        send.isEnabled = false
+        send.contentDescription = "Send is disabled until FundB-sponsored gas and relayer safeguards are independently verified."
         val receive = makeButton("↓\nReceive") {
             unlockedAddress?.let { showReceiveSheet(it) }
                 ?: Toast.makeText(this, "Unlock your wallet to receive assets.", Toast.LENGTH_SHORT).show()
@@ -425,10 +425,18 @@ class WalletActivity : FragmentActivity() {
         }
         card.addView(row)
         card.addView(makeText(
-            "Receive shows your public address. Send checks MegaFuel sponsorship before signing; if sponsorship is unavailable, FundB sends nothing and never falls back to charging your wallet for gas. Swap remains disabled.",
+            "Receive shows your public address. Send remains disabled until FundB-sponsored gas and relayer safeguards are verified. No transaction has been created. Swap remains disabled.",
             11f, muted, false, 8
         ))
         addCard(content, card, 12)
+    }
+
+    private fun showSendUnavailable() {
+        AlertDialog.Builder(this)
+            .setTitle("Send unavailable")
+            .setMessage("FundB-sponsored gas and relayer safeguards are not yet connected and verified. No transaction has been created.")
+            .setPositiveButton("Close", null)
+            .show()
     }
 
     private fun showWalletHistoryChooser() {
