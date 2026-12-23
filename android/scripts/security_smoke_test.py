@@ -117,6 +117,7 @@ def main() -> int:
                      "isSponsorable(response)", "gas", "User-Agent",
                      "No transaction was sent and no user-paid gas fallback was attempted",
                      "Receipt RPC is not BNB Smart Chain Testnet (chain ID 97)", "receiptMatchesHash",
+                     "REQUIRED_CONFIRMATIONS = 12L", "hasRequiredConfirmations",
                      "fundbSponsorName(response)", "No transaction was signed or sent."):
         require(required in sponsor_rpc, f"MegaFuel EOA sponsor safeguard missing: {required}")
     for required in ("signSponsoredNativeTransfer", "signSponsoredFundbTransfer",
