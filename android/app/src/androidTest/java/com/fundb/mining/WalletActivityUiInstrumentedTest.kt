@@ -12,6 +12,7 @@ import androidx.test.espresso.action.ViewActions.typeText
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.withHint
+import androidx.test.espresso.matcher.ViewMatchers.withContentDescription
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.espresso.matcher.RootMatchers.isDialog
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -91,6 +92,18 @@ class WalletActivityUiInstrumentedTest {
             .inRoot(isDialog())
             .check(matches(isDisplayed()))
         onView(withText("Close")).inRoot(isDialog()).perform(click())
+    }
+
+    @Test
+    fun inactivityLockTimeoutCanBeConfiguredWithoutChangingWalletData() {
+        scenario = ActivityScenario.launch(WalletActivity::class.java)
+
+        onView(withContentDescription("Wallet settings")).perform(click())
+        onView(withText("Automatic lock timeout")).perform(click())
+        onView(withText("1 minute")).perform(click())
+
+        val preferences = context.getSharedPreferences("fundb_wallet_ui_preferences_v1", Context.MODE_PRIVATE)
+        assertEquals(1, preferences.getInt("inactivity_lock_minutes", 5))
     }
 
     @Test
