@@ -85,7 +85,8 @@ jobs:
           RESULT="$(curl --fail --silent --show-error --max-time 20 -H 'Content-Type: application/json' --data "$TOKEN_CALL" "$ENDPOINT")"
           SPONSORABLE="$(echo "$RESULT" | jq -r '(.result.Sponsorable == true or .result.sponsorable == true or .result.is_sponsorable == true or .result.isSponsorable == true or .result == true) and (has("error") | not)')"
           SPONSOR_NAME="$(echo "$RESULT" | jq -r '.result.SponsorName // .result.sponsorName // .result.sponsor_name // "unknown"')"
-          echo "Public MegaFuel eligibility for a representative FUNDB transfer: $SPONSORABLE"
+          if [ "$SPONSOR_NAME" != "FundB" ]; then SPONSORABLE="false"; fi
+          echo "Public MegaFuel eligibility for a representative FUNDB transfer under the FundB sponsor: $SPONSORABLE"
           echo "Matching sponsor name: $SPONSOR_NAME"
           if [ "$SPONSORABLE" != "true" ]; then
             echo "::warning::No active matching public policy approved this representative FUNDB transfer. Verify BSC Testnet policy activation, remaining balance, FUNDB To account whitelist, 0xa9059cbb method selector, and any token receiver restrictions."
