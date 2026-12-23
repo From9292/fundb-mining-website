@@ -399,7 +399,7 @@ class WalletActivity : FragmentActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
         }
-        val send = makeButton("↑\\nSend") { showSendUnavailable() }
+        val send = makeButton("↑\nSend") { showSendUnavailable() }
         send.isEnabled = false
         send.contentDescription = "Send is disabled until FundB's gas-sponsored transaction service is implemented and verified."
         val receive = makeButton("↓\nReceive") {
@@ -610,7 +610,7 @@ class WalletActivity : FragmentActivity() {
     private fun showSendUnavailable() {
         AlertDialog.Builder(this)
             .setTitle("FundB-sponsored Send is not enabled")
-            .setMessage("Your wallet's current account is a normal self-custody address. A direct blockchain transfer would charge gas to the wallet owner. FundB's required sponsored transaction service and relayer are not yet connected and verified. To protect your funds and follow FundB's gas policy, this screen will not sign or broadcast a transfer. No transaction has been created.")
+            .setMessage("Your wallet's current account is a normal self-custody address. A direct blockchain transfer would charge gas to the wallet owner. FundB's gas-sponsored transaction service and relayer are not yet connected and verified. To protect your funds and follow FundB's gas policy, this screen will not sign or broadcast a transfer. No transaction has been created.")
             .setPositiveButton("Close", null)
             .show()
     }
