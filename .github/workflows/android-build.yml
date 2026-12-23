@@ -19,6 +19,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: fundb-android-build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   debug-build:
     # Intel macOS provides Hypervisor.Framework for hardware-accelerated x86_64 Android emulation.
