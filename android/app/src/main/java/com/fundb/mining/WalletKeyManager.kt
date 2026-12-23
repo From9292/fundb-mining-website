@@ -292,6 +292,20 @@ internal object NativeWalletCore {
         password, chainId, expectedSender, recipient, nonce, gasPriceWei, gasLimit, amountWei
     )
 
+    fun signSponsoredBscTestnetTransfer(
+        context: Context,
+        password: CharArray,
+        chainId: Long,
+        expectedSender: String,
+        recipient: String,
+        nonce: java.math.BigInteger,
+        gasLimit: Long,
+        amountRaw: java.math.BigInteger,
+        fundbToken: Boolean
+    ): ByteArray = WalletKeyManager(context).signSponsoredBscTestnetTransfer(
+        password, chainId, expectedSender, recipient, nonce, gasLimit, amountRaw, fundbToken
+    )
+
     fun hasBiometricUnlock(context: Context): Boolean =
         WalletKeyManager(context).hasBiometricUnlock()
 
