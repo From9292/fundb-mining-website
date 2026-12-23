@@ -22,6 +22,16 @@ class MegaFuelPaymasterRpcInstrumentedTest {
     }
 
     @Test
+    fun acceptsOnlyTheFundBNamedSponsorPolicy() {
+        val fundb = JSONObject("""{"result":{"Sponsorable":true,"SponsorName":"FundB"}}""")
+        val other = JSONObject("""{"result":{"Sponsorable":true,"SponsorName":"Other Sponsor"}}""")
+        val unnamed = JSONObject("""{"result":{"Sponsorable":true}}""")
+        assertEquals("FundB", MegaFuelPaymasterRpc.fundbSponsorName(fundb))
+        assertEquals(null, MegaFuelPaymasterRpc.fundbSponsorName(other))
+        assertEquals(null, MegaFuelPaymasterRpc.fundbSponsorName(unnamed))
+    }
+
+    @Test
     fun failsClosedForNegativeMissingOrErroredEligibility() {
         assertFalse(MegaFuelPaymasterRpc.isSponsorable(JSONObject("""{"result":{"Sponsorable":false}}""")))
         assertFalse(MegaFuelPaymasterRpc.isSponsorable(JSONObject("""{"result":{}}""")))
