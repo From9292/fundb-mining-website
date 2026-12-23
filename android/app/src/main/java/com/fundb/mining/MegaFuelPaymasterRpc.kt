@@ -52,6 +52,11 @@ internal object MegaFuelPaymasterRpc {
         requireAddress(sender); requireAddress(recipient)
         require(amountRaw.signum() > 0 && amountRaw.bitLength() <= 256) { "Enter a valid positive FUNDB amount" }
         verifyPaymasterChain()
+        val code = rpc(BSC_RPC_URL, "eth_getCode",
+            "[${JSONObject.quote(FUNDB_CONTRACT)}, \"latest\"]").optString("result")
+        check(code.matches(Regex("^0x[0-9a-fA-F]+$")) && code != "0x0" && code != "0x") {
+            "The configured FUNDB testnet contract has no deployed bytecode"
+        }
         val decimals = quantity(rpc(BSC_RPC_URL, "eth_call",
             """[{"to":${JSONObject.quote(FUNDB_CONTRACT)},"data":"0x313ce567"}, "latest"]"""))
         check(decimals == BigInteger.valueOf(18)) { "The verified FUNDB testnet contract did not return 18 decimals" }
