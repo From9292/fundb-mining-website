@@ -135,7 +135,8 @@ button,.btn{border-radius:14px;min-height:44px;font-size:13px;font-weight:850}
 .feature-link,.feature-row{width:100%;display:flex;align-items:center;gap:12px;text-align:left;padding:12px;background:#141b21;border:1px solid #2e3943;border-radius:15px;color:#f5f6f7;min-height:62px}
 .feature-link>span:nth-child(2),.feature-row>span:nth-child(2){display:flex;flex:1;flex-direction:column;gap:3px}
 .feature-link b,.feature-row b{font-size:13px}.feature-link small,.feature-row small{font-size:10px;color:#aeb8c1;line-height:1.4}
-.fundb-master-directives summary{cursor:pointer;color:#f0c66f;font-weight:700;padding:4px;line-height:1.5}.fundb-master-directives pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:70vh;overflow:auto;margin:14px 0 0;padding:14px;border-radius:12px;background:#0c1216;color:#d6dedf;font:11px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace}
+.fundb-master-directives summary{cursor:pointer;color:#f0c66f;font-weight:700;padding:4px;line-height:1.5}
+.wallet-asset-detail{margin:8px 0;padding:12px;border:1px solid rgba(210,177,105,.22);border-radius:12px;background:#11191b}.wallet-asset-detail summary{cursor:pointer;color:#f0c66f;font-weight:700}.wallet-asset-detail label{display:flex;align-items:center;gap:10px;margin:10px 0;color:#e7eceb}.wallet-asset-detail input{accent-color:#d8b56a}.fundb-master-directives pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:70vh;overflow:auto;margin:14px 0 0;padding:14px;border-radius:12px;background:#0c1216;color:#d6dedf;font:11px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace}
 .feature-icon{flex:0 0 36px;width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:#3b321f;color:#ffdf8b;font-size:18px;font-weight:900}
 .arrow{font-size:23px;color:#d5b76d}
 .compact-card{padding:15px 17px}
@@ -665,10 +666,19 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
  </div>
  <div class="card" id="fundbWalletAssetCard">
   <div class="wallet-section-heading"><h2>Assets</h2><span class="pill">READ-ONLY</span></div>
-  <div class="wallet-asset-row"><span class="wallet-asset-icon">B</span><div class="wallet-asset-copy"><b>tBNB · Testnet gas</b><small>Native BNB Smart Chain test asset</small><small id="fundbWebTbnbBalance" aria-live="polite">Connect a public wallet to read balance</small></div><span class="wallet-asset-state">READ ONLY</span></div>
-  <div class="wallet-asset-row"><span class="wallet-asset-icon">F</span><div class="wallet-asset-copy"><b>tFUNDB · Testnet token</b><small>Contract: 0x6903A593920F9aA15D0673048A4D4eb40c5eE827 · 18 decimals</small><small id="fundbWebFundbBalance" aria-live="polite">Connect a public wallet to read balance</small></div><span class="wallet-asset-state">READ ONLY</span></div>
+  <div class="wallet-asset-row" id="fundbWebTbnbAsset"><span class="wallet-asset-icon">B</span><div class="wallet-asset-copy"><b>tBNB · Testnet gas</b><small>Native BNB Smart Chain test asset</small><small id="fundbWebTbnbBalance" aria-live="polite">Connect a public wallet to read balance</small></div><span class="wallet-asset-state">READ ONLY</span></div>
+  <details class="wallet-asset-detail"><summary>tBNB asset details</summary><p class="muted">Native BNB Smart Chain Testnet gas asset · Chain ID 97 · balance read directly from the selected public address. Testnet tBNB has no cash value.</p></details>
+  <div class="wallet-asset-row" id="fundbWebFundbAsset"><span class="wallet-asset-icon">F</span><div class="wallet-asset-copy"><b>tFUNDB · Testnet token</b><small>Contract: 0x6903A593920F9aA15D0673048A4D4eb40c5eE827 · 18 decimals</small><small id="fundbWebFundbBalance" aria-live="polite">Connect a public wallet to read balance</small></div><span class="wallet-asset-state">READ ONLY</span></div>
+  <details class="wallet-asset-detail"><summary>tFUNDB token details</summary><p class="muted">FundB testnet token · BNB Smart Chain Testnet · Chain ID 97 · 18 decimals.</p><p class="muted">Contract: <code>0x6903A593920F9aA15D0673048A4D4eb40c5eE827</code></p><a href="https://testnet.bscscan.com/token/0x6903A593920F9aA15D0673048A4D4eb40c5eE827" target="_blank" rel="noopener noreferrer">Open verified testnet token explorer</a></details>
   <div class="wallet-safety-note">Live balances are public read-only blockchain data for the linked address on BNB Smart Chain Testnet. The authenticated FundB mining ledger remains separate. Testnet assets have no established monetary value.</div>
   <p class="muted" id="fundbWebBalanceSync" role="status" aria-live="polite">No public wallet balance has been checked yet.</p>
+  <button class="secondary full" id="fundbToggleBalancePrivacy" type="button" aria-pressed="false">Hide balances</button>
+  <details class="wallet-asset-detail" id="fundbManageCryptoPanel">
+   <summary>Manage Crypto</summary>
+   <p class="muted">Hide or restore asset rows in this browser. This only changes display preferences; it never removes a token, wallet or private key.</p>
+   <label><input type="checkbox" id="fundbShowTbnb" checked> Show tBNB</label>
+   <label><input type="checkbox" id="fundbShowFundb" checked> Show tFUNDB</label>
+  </details>
   <button class="secondary full" id="fundbRefreshPublicBalances" type="button">Refresh public balances</button>
  </div>
  <div class="card" id="fundbWalletMiningLedgerCard">
