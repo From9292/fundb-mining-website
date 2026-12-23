@@ -1993,7 +1993,20 @@ class WalletActivity : FragmentActivity() {
     private fun makeCard(): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(16), dp(16), dp(16), dp(16))
-        setBackgroundColor(panel)
+        // Premium native obsidian/emerald/gold surface. This is decorative only:
+        // it does not change wallet state, storage, signing or network behavior.
+        background = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+            intArrayOf(
+                Color.rgb(31, 43, 39),
+                Color.rgb(22, 32, 34),
+                Color.rgb(16, 23, 29)
+            )
+        ).apply {
+            cornerRadius = dp(22).toFloat()
+            setStroke(dp(1), Color.rgb(83, 105, 82))
+        }
+        elevation = dp(3).toFloat()
     }
 
     private fun addCard(parent: LinearLayout, child: LinearLayout, top: Int) {
