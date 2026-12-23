@@ -29,6 +29,16 @@ class MegaFuelPaymasterRpcInstrumentedTest {
     }
 
     @Test
+    fun rejectsReceiptsThatDoNotMatchTheSubmittedHash() {
+        val hash = "0x" + "a".repeat(64)
+        val matching = JSONObject("""{"transactionHash":"$hash","status":"0x1"}""")
+        val mismatching = JSONObject("""{"transactionHash":"0x${"b".repeat(64)}","status":"0x1"}""")
+        assertTrue(MegaFuelPaymasterRpc.receiptMatchesHash(hash, matching))
+        assertFalse(MegaFuelPaymasterRpc.receiptMatchesHash(hash, mismatching))
+        assertFalse(MegaFuelPaymasterRpc.receiptMatchesHash("invalid", matching))
+    }
+
+    @Test
     fun encodesOnlyStandardErc20TransferSelectorRecipientAndAmount() {
         val recipient = "0x1234567890abcdef1234567890abcdef12345678"
         val amount = BigInteger("1000000000000000000")
