@@ -120,6 +120,16 @@ internal object MegaFuelPaymasterRpc {
         return result == true
     }
 
+    internal fun fundbSponsorName(response: JSONObject): String? {
+        if (!isSponsorable(response)) return null
+        val result = response.optJSONObject("result") ?: return null
+        val name = result.optString("SponsorName")
+            .ifBlank { result.optString("sponsorName") }
+            .ifBlank { result.optString("sponsor_name") }
+            .trim()
+        return name.takeIf { it.equals("FundB", ignoreCase = true) }
+    }
+
     private fun checkSponsorable(
         sender: String,
         to: String,
@@ -138,10 +148,11 @@ internal object MegaFuelPaymasterRpc {
         check(isSponsorable(response)) {
             "MegaFuel has not approved sponsorship for this transaction. No transaction was sent and no user-paid gas fallback was attempted."
         }
-        val result = response.optJSONObject("result")
-        return result?.optString("SponsorName")?.takeIf { it.isNotBlank() }
-            ?: result?.optString("sponsorName")?.takeIf { it.isNotBlank() }
-            ?: "MegaFuel testnet sponsor"
+        val sponsor = fundbSponsorName(response)
+        check(sponsor != null) {
+            "MegaFuel matched a sponsor other than FundB or did not identify the sponsor. No transaction was signed or sent."
+        }
+        return sponsor
     }
 
     private fun verifyPaymasterChain() {
