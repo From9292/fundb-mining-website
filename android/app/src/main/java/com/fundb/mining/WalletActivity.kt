@@ -681,7 +681,7 @@ class WalletActivity : FragmentActivity() {
      */
     private fun addWalletMasterCoverageCard() {
         val card = makeCard()
-        card.addView(makeText("FUNDB WALLET · COMPLETE FEATURE GUIDE", 11f, gold, true))
+        card.addView(makeText("FUNDB WALLET · FEATURE GUIDE & AVAILABILITY", 11f, gold, true))
         card.addView(makeText(
             "Your wallet tools, security boundaries and availability. Unavailable actions stay disabled until their real transaction flow is verified.",
             13f, muted, false, 8
