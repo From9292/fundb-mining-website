@@ -49,7 +49,6 @@ class WalletActivity : FragmentActivity() {
     private var appwriteWalletJwt: String? = null
     private val rpcExecutor = Executors.newSingleThreadExecutor()
     private val walletCryptoExecutor = Executors.newSingleThreadExecutor()
-    private val turnkeyExecutor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
     private val inactivityLock = Runnable {
         if (!isFinishing && !isDestroyed && unlockedAddress != null) {
@@ -130,50 +129,6 @@ class WalletActivity : FragmentActivity() {
         network.addView(makeText("BNB Smart Chain Testnet", 18f, white, true, 8))
         network.addView(makeText("FUNDB testnet token · no market price or cash value", 13f, muted, false, 6))
         addCard(content, network, 20)
-
-        // Turnkey authentication is a separate read-only service check. It receives
-        // only the short-lived Appwrite session JWT; no wallet address or key material.
-        val serviceCard = makeCard()
-        serviceCard.addView(makeText("SECURE SERVICE CONNECTION", 11f, gold, true))
-        serviceCard.addView(makeText("Turnkey · authenticated read-only service", 16f, white, true, 8))
-        val serviceStatus = makeText(
-            if (appwriteWalletJwt.isNullOrBlank())
-                "Sign in to FundB in this app, then reopen the wallet to verify the service."
-            else
-                "Not yet verified on this device. This check does not enable signing or transfers.",
-            12f, muted, false, 8
-        )
-        serviceCard.addView(serviceStatus)
-        val verifyService = makeButton("Verify secure service connection") {}
-        verifyService.isEnabled = !appwriteWalletJwt.isNullOrBlank()
-        verifyService.setOnClickListener {
-            val sessionJwt = appwriteWalletJwt?.takeIf { it.isNotBlank() }
-            if (sessionJwt == null) {
-                serviceStatus.text = "FundB sign-in is required. Return to FundB, sign in, and reopen the wallet."
-                verifyService.isEnabled = false
-                return@setOnClickListener
-            }
-            verifyService.isEnabled = false
-            serviceStatus.text = "Verifying your FundB session and Turnkey read-only authentication…"
-            turnkeyExecutor.execute {
-                val outcome = runCatching { TurnkeyReadOnlyService.verify(sessionJwt) }
-                mainHandler.post {
-                    if (isFinishing || isDestroyed) return@post
-                    serviceStatus.text = if (outcome.isSuccess) {
-                        "Verified: FundB session and Turnkey credentials are authenticated. Read-only check only; no wallet data was shared, and signing, transfers and payouts remain disabled."
-                    } else {
-                        "Verification could not be completed. Check your FundB sign-in session and internet connection, then retry. No wallet data or keys were sent."
-                    }
-                    verifyService.isEnabled = !appwriteWalletJwt.isNullOrBlank()
-                }
-            }
-        }
-        serviceCard.addView(verifyService, buttonParams())
-        serviceCard.addView(makeText(
-            "Only a short-lived FundB sign-in token is used to authenticate this check. Your recovery phrase, private key, password and public wallet address are never sent.",
-            12f, muted, false, 8
-        ))
-        // Developer service diagnostics are intentionally not shown in the user wallet.
 
         val scannerCard = makeCard()
         scannerCard.addView(makeText("QR ADDRESS SCANNER", 11f, gold, true))
@@ -298,34 +253,6 @@ class WalletActivity : FragmentActivity() {
             ))
             addCard(content, nativeActivityCard, 14)
             refreshTbnbHistory(savedAddress, nativeActivityStatus, nativeActivityList, loadOlderNativeActivity, refreshNativeActivity)
-
-            val miningLedgerCard = makeCard()
-            miningLedgerCard.addView(makeText("MINING DASHBOARD REWARDS", 11f, gold, true))
-            miningLedgerCard.addView(makeText("Authenticated off-chain tFUNDB ledger", 16f, white, true, 8))
-            val miningLedgerValue = makeText("Not checked", 24f, white, true, 8)
-            val miningLedgerStatus = makeText(
-                "Reads the signed-in FundB account through the existing authenticated mining API. This balance is separate from tokens held on-chain.",
-                12f, muted, false, 6
-            )
-            miningLedgerCard.addView(miningLedgerValue)
-            miningLedgerCard.addView(miningLedgerStatus)
-            val refreshMiningLedgerButton = makeButton("Refresh mining rewards balance") {}
-            refreshMiningLedgerButton.setOnClickListener {
-                refreshMiningLedger(appwriteWalletJwt, miningLedgerValue, miningLedgerStatus, refreshMiningLedgerButton)
-            }
-            miningLedgerCard.addView(refreshMiningLedgerButton, buttonParams())
-            val claimRewardsButton = makeButton("Claim Mining Rewards · unavailable") {
-                Toast.makeText(this, "Reward withdrawal is paused. No claim or payout was submitted.", Toast.LENGTH_LONG).show()
-            }
-            claimRewardsButton.isEnabled = false
-            claimRewardsButton.contentDescription = "Unavailable until the dedicated sponsored payout signer, funded reserve, eligibility checks and on-chain settlement are verified."
-            miningLedgerCard.addView(claimRewardsButton, buttonParams(8))
-            miningLedgerCard.addView(makeText(
-                "This is an off-chain dashboard ledger, not a blockchain wallet balance. The existing mining session claim is not a wallet withdrawal. Reward withdrawals remain paused until the dedicated sponsor, funded reserve, eligibility, duplicate protection and on-chain settlement are verified. No reward or claim is changed from this screen.",
-                12f, muted, false, 8
-            ))
-            addCard(content, miningLedgerCard, 14)
-            refreshMiningLedger(appwriteWalletJwt, miningLedgerValue, miningLedgerStatus, refreshMiningLedgerButton)
 
             val fundbCard = makeCard()
             fundbCard.addView(makeText("READ-ONLY FUNDB TOKEN BALANCE", 11f, gold, true))
@@ -777,7 +704,7 @@ class WalletActivity : FragmentActivity() {
             Triple("♧", "Password, PIN & biometrics", "Existing password-encrypted vault, optional biometric/device-credential fallback and configurable 1/5/10/15-minute foreground inactivity lock are available. Leaving the app still locks immediately. A separate six-digit FundB PIN remains pending."),
             Triple("☁", "Website wallet connections", "Supported external wallets can link public addresses for read-only access. The website never requests a recovery phrase."),
             Triple("⇄", "Website and APK continuity", "The website uses a restricted native deep-link and one-use authenticated Appwrite JWT handoff. MainActivity intentionally exposes no JavaScript wallet bridge; no recovery phrase, private key or signing method is exposed to the WebView. This is a deliberate security boundary, not a missing bridge method to invent. Cross-platform address and balance parity still needs verification."),
-            Triple("⛏", "Mining rewards", "Authenticated off-chain tFUNDB is separate from on-chain assets. Native read-only integration is implemented and automated Android checks pass; live signed-in physical-device verification remains."),
+            Triple("⛏", "Mining rewards", "Mining balances, session calculations, claims and withdrawal eligibility belong on the Mine dashboard. They are not wallet assets and are not displayed as spendable on-chain funds here."),
             Triple("⇧", "Claims & sponsored withdrawals", "Disabled until the signer, sponsor-paid gas, funded reserve, limits, duplicate protection, receipt and settlement/refund checks pass."),
             Triple("◎", "Network & mainnet", "BSC Testnet · chain ID 97 only. Mainnet chain 56 remains disabled pending a verified contract, audit and launch authorization."),
             Triple("⌁", "Transaction safety checks", "Before any future send: verify chain, recipient, token contract, decimals, gas, full transaction summary and explicit user approval."),
@@ -1053,45 +980,6 @@ class WalletActivity : FragmentActivity() {
             .addOnFailureListener { error ->
                 resultView.text = "QR scanner unavailable: ${error.message ?: "Please retry."}"
             }
-    }
-
-    /**
-     * Read the authenticated user's off-chain mining ledger through the existing
-     * server-side miningStatus action. This is read-only and never accepts a user ID.
-     */
-    private fun refreshMiningLedger(
-        jwt: String?,
-        balanceView: TextView,
-        statusView: TextView,
-        button: Button
-    ) {
-        val sessionJwt = jwt?.takeIf { it.isNotBlank() }
-        if (sessionJwt == null) {
-            balanceView.text = "Sign-in required"
-            statusView.text = "Return to FundB, sign in, and reopen the wallet to read your own mining ledger."
-            button.isEnabled = false
-            return
-        }
-        button.isEnabled = false
-        statusView.text = "Reading your authenticated FundB mining ledger…"
-        rpcExecutor.execute {
-            val outcome = runCatching { FundbMiningLedgerService.read(sessionJwt) }
-            mainHandler.post {
-                if (isFinishing || isDestroyed) return@post
-                outcome.onSuccess { snapshot ->
-                    currentMiningBalance = "${snapshot.balance} tFUNDB"
-                    balanceView.text = if (balancesHidden) "••••••" else currentMiningBalance
-                    statusView.text = "Consecutive mining days: ${snapshot.consecutiveDays}\n${snapshot.sessionSummary}\nOff-chain dashboard ledger only · not an on-chain wallet balance."
-                }.onFailure { error ->
-                    currentMiningBalance = "Unavailable"
-                    balanceView.text = if (balancesHidden) "••••••" else currentMiningBalance
-                    statusView.text = (error.message ?: "The mining ledger could not be verified.") +
-                        " No balance or mining record was changed."
-                }
-                updateHeroBalanceSummary()
-                button.isEnabled = appwriteWalletJwt?.isNotBlank() == true
-            }
-        }
     }
 
     /** Sync public addresses only; the Appwrite session comes from the FundB WebView cookie jar. */
@@ -2108,7 +1996,6 @@ class WalletActivity : FragmentActivity() {
         appwriteWalletJwt = null
         rpcExecutor.shutdownNow()
         walletCryptoExecutor.shutdownNow()
-        turnkeyExecutor.shutdownNow()
         super.onDestroy()
     }
 }
