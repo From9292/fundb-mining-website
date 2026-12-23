@@ -164,7 +164,7 @@ internal class WalletKeyManager(private val context: Context) {
             return BscTestnetTransactionSigner.signNativeTransfer(
                 phrase, chainId, recipient, nonce, gasPriceWei, gasLimit, amountWei
             )
-        } finally { secret.fill(0); password.fill('\\u0000') }
+        } finally { secret.fill(0); password.fill(0.toChar()) }
     }
 
     @Synchronized
