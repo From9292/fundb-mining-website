@@ -112,6 +112,23 @@ def main() -> int:
             and "minutes * 60_000L" in wallet
             and "override fun onUserInteraction()" in wallet,
             "Configurable foreground inactivity lock must reset on interaction")
+    signer_path = ROOT / "app/src/main/java/com/fundb/mining/BscTestnetTransactionSigner.kt"
+    signer_tests_path = ROOT / "app/src/androidTest/java/com/fundb/mining/WalletKeyManagerInstrumentedTest.kt"
+    require(signer_path.is_file(), "Isolated BSC testnet native transaction signer must exist")
+    signer = signer_path.read_text(encoding="utf-8")
+    for required in ("CHAIN_ID = 97L", "chainId == CHAIN_ID", "NATIVE_TRANSFER_GAS_LIMIT = 21_000L",
+                     "MAX_GAS_PRICE_WEI", "AnySigner.sign", "privateKeyBytes.fill(0)",
+                     "gasLimit == NATIVE_TRANSFER_GAS_LIMIT", "amountWei.signum() > 0"):
+        require(required in signer, f"Testnet transaction signer safety check missing: {required}")
+    for forbidden in ("eth_sendRawTransaction", "HttpURLConnection", "URL(", "Log.d(", "Log.i(", "Log.e("):
+        require(forbidden not in signer, f"Local signer must not broadcast, access network, or log: {forbidden}")
+    require("signBscTestnetNativeTransfer" in core,
+            "Encrypted wallet core must expose the re-unlock-gated testnet signing operation")
+    signer_tests = signer_tests_path.read_text(encoding="utf-8")
+    for required in ("localSignerCreatesOnlyAValidBscTestnetNativeTransfer",
+                     "localSignerRejectsMainnetAndMalformedOrUnsafeNativeTransfers"):
+        require(required in signer_tests, f"Testnet signer instrumentation test missing: {required}")
+
     core = core_path.read_text(encoding="utf-8")
     turnkey_path = ROOT / "app/src/main/java/com/fundb/mining/TurnkeyReadOnlyService.kt"
     require(turnkey_path.is_file(), "Native read-only Turnkey client must exist")
