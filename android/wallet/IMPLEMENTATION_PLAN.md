@@ -41,7 +41,7 @@ Implemented on staging:
 
 Still required before calling the testnet wallet lifecycle complete:
 - Deposit detection, confirmation tracking, reorg handling, and transaction history.
-- Testnet transaction construction, fee estimation, explicit transaction preview, user confirmation, native signing, broadcast, and receipt tracking.
+- Native tBNB testnet transaction construction, fee estimation, explicit transaction preview, wallet-password confirmation, local signing, guarded broadcast, and receipt/12-confirmation lookup are implemented on staging. FUNDB ERC-20 transfer signing and other contract interactions remain disabled.
 - Re-check chain ID, destination, asset, amount, and fee immediately before signing.
 - Add cancellation, timeout, duplicate-submit, pending/failed/confirmed state handling.
 - Test on supported physical Android devices and review failure/recovery behavior.
