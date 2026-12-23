@@ -13,6 +13,7 @@ import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.withHint
 import androidx.test.espresso.matcher.ViewMatchers.withText
+import androidx.test.espresso.matcher.RootMatchers.isDialog
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -94,8 +95,8 @@ class WalletActivityUiInstrumentedTest {
         waitForWalletReady(expectedAddress)
         onView(withText("↓\nReceive")).perform(scrollTo(), click())
         onView(withText("Receive on BNB Smart Chain")).check(matches(isDisplayed()))
-        onView(withText(expectedAddress)).check(matches(isDisplayed()))
-        onView(withText("Close")).perform(click())
+        onView(withText(expectedAddress)).inRoot(isDialog()).check(matches(isDisplayed()))
+        onView(withText("Close")).inRoot(isDialog()).perform(click())
         onView(withText("Lock wallet now")).perform(scrollTo(), click())
 
         onView(withText("Unlock secure wallet")).check(matches(isDisplayed()))
