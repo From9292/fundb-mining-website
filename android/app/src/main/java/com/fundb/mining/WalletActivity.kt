@@ -97,10 +97,16 @@ class WalletActivity : FragmentActivity() {
 
     private fun render() {
         content.removeAllViews()
+        val existingWalletState = runCatching { NativeWalletCore.hasWallet(this) }
         content.addView(makeText("FUNDB  /  SECURE WALLET", 11f, gold, true))
-        content.addView(makeText("Your wallet space", 27f, white, true, 8))
         content.addView(makeText(
-            "A clear view of your wallet, network and on-chain activity.",
+            if (existingWalletState.getOrNull() == false) "Private and secure" else "Your wallet space",
+            27f, white, true, 8
+        ))
+        content.addView(makeText(
+            if (existingWalletState.getOrNull() == false)
+                "Your private keys stay on this device. Create a wallet or restore an existing one securely."
+            else "A clear view of your wallet, network and verified on-chain activity.",
             13f, muted, false, 4
         ))
         addDashboardHero()
@@ -173,7 +179,7 @@ class WalletActivity : FragmentActivity() {
 
         // Distinguish an empty wallet from a decryption/Keystore failure. Never
         // offer a fresh wallet over unreadable existing wallet data.
-        val walletExists = runCatching { NativeWalletCore.hasWallet(this) }
+        val walletExists = existingWalletState
         if (walletExists.isFailure) {
             val recoveryWarning = makeCard()
             recoveryWarning.addView(makeText("WALLET STORAGE NEEDS ATTENTION", 11f, gold, true))
@@ -606,6 +612,27 @@ class WalletActivity : FragmentActivity() {
         render()
     }
 
+    private fun showWalletSettings() {
+        val choices = arrayOf(
+            if (balancesHidden) "Reveal portfolio balances" else "Hide portfolio balances",
+            "Security and wallet protection",
+            "Network information",
+            "Manage visible assets"
+        )
+        AlertDialog.Builder(this)
+            .setTitle("FundB wallet settings")
+            .setItems(choices) { _, which ->
+                when (which) {
+                    0 -> toggleBalancePrivacy()
+                    1 -> scrollToDashboardSection("WALLET SECURITY")
+                    2 -> scrollToDashboardSection("NETWORK")
+                    3 -> showManageCrypto()
+                }
+            }
+            .setNegativeButton("Close", null)
+            .show()
+    }
+
     /**
      * User-facing index of every major wallet requirement from the FundB master
      * directive. Status labels describe actual implementation, not planned UI.
@@ -715,13 +742,60 @@ class WalletActivity : FragmentActivity() {
             }, LinearLayout.LayoutParams(dp(62), dp(62)).apply { bottomMargin = dp(12) })
             addView(makeText("◈  FUNDB  /  GLOBAL SELF-CUSTODY", 11f, gold, true))
             addView(makeText("Your assets. Your control.", 25f, white, true, 11))
+            val headerActions = LinearLayout(this@WalletActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            val identity = LinearLayout(this@WalletActivity).apply {
+                orientation = LinearLayout.VERTICAL
+            }
+            identity.addView(makeText(
+                if (unlockedAddress == null) "Main Wallet 1 · Secure wallet"
+                else "Main Wallet 1 · \${unlockedAddress!!.take(8)}…\${unlockedAddress!!.takeLast(6)}",
+                12f, white, true
+            ))
+            identity.addView(makeText(
+                if (unlockedAddress == null) "Single local wallet · unlock to view address"
+                else "Your locally stored wallet identity",
+                10f, muted, false, 3
+            ))
+            headerActions.addView(identity, LinearLayout.LayoutParams(0, -2, 1f))
+            val copyAddress = makeButton("Copy") {
+                val address = unlockedAddress ?: return@makeButton
+                val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("FundB public wallet address", address))
+                Toast.makeText(this@WalletActivity, "Public address copied", Toast.LENGTH_SHORT).show()
+            }
+            copyAddress.isEnabled = unlockedAddress != null
+            headerActions.addView(copyAddress, LinearLayout.LayoutParams(dp(76), dp(44)))
+            val scan = makeButton("QR") {
+                val scanStatus = TextView(this@WalletActivity)
+                scanPublicAddress(scanStatus)
+            }
+            headerActions.addView(scan, LinearLayout.LayoutParams(dp(64), dp(44)).apply { leftMargin = dp(5) })
+            val settings = makeButton("⚙") { showWalletSettings() }
+            settings.contentDescription = "Wallet settings"
+            headerActions.addView(settings, LinearLayout.LayoutParams(dp(54), dp(44)).apply { leftMargin = dp(5) })
+            addView(headerActions, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) })
             addView(makeText(
                 "A secure wallet experience with clear asset separation and transparent network information.",
-                13f, muted, false, 8
+                13f, muted, false, 10
             ))
             addView(makeText(
                 "BNB Smart Chain Testnet  ·  Chain ID: 97",
                 12f, gold, true, 7
+            ))
+            val balancePrivacy = makeButton(if (balancesHidden) "◉  Reveal balances" else "◉  Hide balances") {
+                toggleBalancePrivacy()
+            }
+            addView(balancePrivacy, buttonParams(10))
+            addView(makeText(
+                "On-chain tBNB: \${if (balancesHidden) "••••••" else currentTbnbBalance}   ·   On-chain tFUNDB: \${if (balancesHidden) "••••••" else currentFundbBalance}",
+                12f, white, true, 8
+            ))
+            addView(makeText(
+                "Off-chain mining rewards: \${if (balancesHidden) "••••••" else currentMiningBalance} (not spendable on-chain)",
+                11f, muted, false, 5
             ))
             val status = TextView(this@WalletActivity).apply {
                 text = "PREVIEW MODE  ·  READ-ONLY"
