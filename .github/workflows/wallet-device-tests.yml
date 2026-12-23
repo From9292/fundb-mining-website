@@ -74,25 +74,38 @@ jobs:
         run: python3 scripts/security_smoke_test.py
       - name: Diagnose live MegaFuel sponsorship policy for FundB allocation wallet (read-only)
         if: matrix.api-level == 29
+        env:
+          NODEREAL_API_KEY: ${{ secrets.NODEREAL_API_KEY }}
+          NODEREAL_MEGAFUEL_POLICY_UUID: ${{ secrets.NODEREAL_MEGAFUEL_POLICY_UUID }}
         run: |
           set -euo pipefail
-          ENDPOINT="https://bsc-megafuel-testnet.nodereal.io/"
           FROM="0xD4B30732782754F64E52deF847586cffDfB7F115"
           RECIPIENT="0x1234567890abcdef1234567890abcdef12345678"
           TOKEN="0x6903A593920F9aA15D0673048A4D4eb40c5eE827"
-          CHAIN="$(curl --fail --silent --show-error --max-time 20 -H 'Content-Type: application/json' --data '{"jsonrpc":"2.0","id":1,"method":"eth_chainId","params":[]}' "$ENDPOINT")"
-          echo "$CHAIN" | jq -e '.result == "0x61"'
+          if [ -z "$NODEREAL_API_KEY" ] || [ -z "$NODEREAL_MEGAFUEL_POLICY_UUID" ]; then
+            echo "::notice::Live MegaFuel policy check skipped: configure NODEREAL_API_KEY and NODEREAL_MEGAFUEL_POLICY_UUID as repository Actions secrets. No credentials are printed."
+            exit 0
+          fi
+          if ! [[ "$NODEREAL_API_KEY" =~ ^[A-Za-z0-9]{32}$ ]]; then
+            echo "::error::NODEREAL_API_KEY has an unexpected format; check the secret without printing it."
+            exit 1
+          fi
+          if ! [[ "$NODEREAL_MEGAFUEL_POLICY_UUID" =~ ^[0-9a-fA-F-]{36}$ ]]; then
+            echo "::error::NODEREAL_MEGAFUEL_POLICY_UUID has an unexpected format; check the secret without printing it."
+            exit 1
+          fi
+          ENDPOINT="https://open-platform-ap.nodereal.io/$NODEREAL_API_KEY/megafuel-testnet97"
           NATIVE="$(jq -cn --arg from "$FROM" --arg to "$RECIPIENT" '{jsonrpc:"2.0",id:1,method:"pm_isSponsorable",params:[{from:$from,to:$to,value:"0x1",data:"0x",gas:"0x5208"}]}')"
-          NATIVE_RESULT="$(curl --fail --silent --show-error --max-time 20 -H 'Content-Type: application/json' --data "$NATIVE" "$ENDPOINT")"
+          NATIVE_RESULT="$(curl --fail --silent --show-error --max-time 20 -H 'Content-Type: application/json' -H "X-MegaFuel-Policy-Uuid: $NODEREAL_MEGAFUEL_POLICY_UUID" --data "$NATIVE" "$ENDPOINT")"
           TOKEN_DATA="0xa9059cbb0000000000000000000000001234567890abcdef1234567890abcdef123456780000000000000000000000000000000000000000000000000000000000000001"
           TOKEN_CALL="$(jq -cn --arg from "$FROM" --arg to "$TOKEN" --arg data "$TOKEN_DATA" '{jsonrpc:"2.0",id:1,method:"pm_isSponsorable",params:[{from:$from,to:$to,value:"0x0",data:$data,gas:"0x124f8"}]}')"
-          TOKEN_RESULT="$(curl --fail --silent --show-error --max-time 20 -H 'Content-Type: application/json' --data "$TOKEN_CALL" "$ENDPOINT")"
-          NATIVE_OK="$(echo "$NATIVE_RESULT" | jq -r '(.result.Sponsorable == true or .result == true) and (has("error") | not)')"
-          TOKEN_OK="$(echo "$TOKEN_RESULT" | jq -r '(.result.Sponsorable == true or .result == true) and (has("error") | not)')"
+          TOKEN_RESULT="$(curl --fail --silent --show-error --max-time 20 -H 'Content-Type: application/json' -H "X-MegaFuel-Policy-Uuid: $NODEREAL_MEGAFUEL_POLICY_UUID" --data "$TOKEN_CALL" "$ENDPOINT")"
+          NATIVE_OK="$(echo "$NATIVE_RESULT" | jq -r '(.result.Sponsorable == true or .result.sponsorable == true or .result == true) and (has("error") | not)')"
+          TOKEN_OK="$(echo "$TOKEN_RESULT" | jq -r '(.result.Sponsorable == true or .result.sponsorable == true or .result == true) and (has("error") | not)')"
           echo "Native tBNB sponsorship approved: $NATIVE_OK"
           echo "FUNDB ERC-20 sponsorship approved: $TOKEN_OK"
-          if [ "$NATIVE_OK" != "true" ]; then echo "::warning::MegaFuel did not approve the native tBNB test transaction for the configured test sender."; fi
-          if [ "$TOKEN_OK" != "true" ]; then echo "::warning::MegaFuel did not approve FUNDB ERC-20 transfer sponsorship. Update the active BSC Testnet policy to allow the FUNDB contract and transfer selector 0xa9059cbb, then rerun this read-only check."; fi
+          if [ "$NATIVE_OK" != "true" ]; then echo "::warning::MegaFuel did not approve native tBNB sponsorship for the allocation wallet. Review the active testnet policy and funding."; fi
+          if [ "$TOKEN_OK" != "true" ]; then echo "::warning::MegaFuel did not approve FUNDB sponsorship. Verify sender, token contract, transfer selector 0xa9059cbb, recipient whitelist and policy funding."; fi
           echo "Diagnostic only: no transaction was signed or broadcast."
       - name: Verify Trust Wallet package credential
         if: github.event_name != 'pull_request'
