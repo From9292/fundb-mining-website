@@ -16,6 +16,7 @@ internal object MegaFuelPaymasterRpc {
     private const val EXPECTED_CHAIN_ID = "0x61"
     private const val FUNDB_CONTRACT = "0x6903A593920F9aA15D0673048A4D4eb40c5eE827"
     private const val TIMEOUT_MS = 12_000
+    private const val REQUIRED_CONFIRMATIONS = 12L
     private val MAX_TOKEN_GAS = BigInteger.valueOf(150_000L)
 
     data class Prepared(
@@ -98,12 +99,19 @@ internal object MegaFuelPaymasterRpc {
         val receipt = result as? JSONObject
             ?: throw IllegalStateException("RPC returned an invalid transaction receipt")
         check(receiptMatchesHash(txHash, receipt)) { "RPC receipt hash does not match the submitted transaction" }
+        val receiptBlock = quantity(JSONObject().put("result", receipt.optString("blockNumber")))
+        val latestBlock = quantity(rpc(BSC_RPC_URL, "eth_blockNumber", "[]"))
+        if (!hasRequiredConfirmations(receiptBlock, latestBlock)) return null
         return receipt
     }
 
     internal fun receiptMatchesHash(txHash: String, receipt: JSONObject): Boolean =
         txHash.matches(Regex("^0x[0-9a-fA-F]{64}$")) &&
             receipt.optString("transactionHash").equals(txHash, ignoreCase = true)
+
+    internal fun hasRequiredConfirmations(receiptBlock: BigInteger, latestBlock: BigInteger): Boolean =
+        latestBlock >= receiptBlock &&
+            latestBlock.subtract(receiptBlock).add(BigInteger.ONE) >= BigInteger.valueOf(REQUIRED_CONFIRMATIONS)
 
     internal fun encodeTransfer(recipient: String, amountRaw: BigInteger): String {
         requireAddress(recipient)
