@@ -79,6 +79,21 @@ class WalletActivityUiInstrumentedTest {
     }
 
     @Test
+    fun walletEducationShowsAccurateFeatureAndSecurityDisclosures() {
+        scenario = ActivityScenario.launch(WalletActivity::class.java)
+
+        onView(withText("How FundB Wallet Works & Tokenomics")).perform(scrollTo(), click())
+        onView(withText("How FundB Wallet Works")).inRoot(isDialog()).check(matches(isDisplayed()))
+        onView(withText(org.hamcrest.Matchers.containsString("A separate FundB six-digit PIN has not been implemented.")))
+            .inRoot(isDialog())
+            .check(matches(isDisplayed()))
+        onView(withText(org.hamcrest.Matchers.containsString("BNB Smart Chain Mainnet (chain ID 56) is not enabled.")))
+            .inRoot(isDialog())
+            .check(matches(isDisplayed()))
+        onView(withText("Close")).inRoot(isDialog()).perform(click())
+    }
+
+    @Test
     fun restoreWalletThroughScreenThenLockAndUnlockWithPassword() {
         val phrase = "ripple scissors kick mammal hire column oak again sun offer wealth tomorrow wagon turn fatal"
         val password = "test-only-wallet-passphrase-2026"
