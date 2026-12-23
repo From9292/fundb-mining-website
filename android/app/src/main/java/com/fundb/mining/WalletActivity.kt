@@ -424,7 +424,7 @@ class WalletActivity : FragmentActivity() {
         }
         card.addView(row)
         card.addView(makeText(
-            "Send and Receive support native tBNB testnet transfers and public-address receipt. Swap remains unavailable until a verified provider exists.",
+            "Receive displays your public wallet address and QR code. Send and Swap remain disabled until FundB-sponsored transaction services and verified providers are ready.",
             11f, muted, false, 8
         ))
         addCard(content, card, 12)
