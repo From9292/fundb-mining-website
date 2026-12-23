@@ -187,6 +187,68 @@ class WalletKeyManagerInstrumentedTest {
     }
 
     @Test
+    fun sponsoredNativeAndFundbTransactionsCanBeSignedWithZeroGasPrice() {
+        val fixture = "ripple scissors kick mammal hire column oak again sun offer wealth tomorrow wagon turn fatal"
+        val sender = NativeWalletCore.validateAndDeriveAddress(fixture)
+        NativeWalletCore.save(context, fixture, TEST_PASSWORD.toCharArray())
+        val nativeSigned = NativeWalletCore.signSponsoredBscTestnetTransfer(
+            context, TEST_PASSWORD.toCharArray(), 97L, sender,
+            "0x1234567890abcdef1234567890abcdef12345678",
+            java.math.BigInteger.ZERO, 21_000L,
+            java.math.BigInteger("1000000000000000"), false
+        )
+        assertTrue("Sponsored native transfer must be signed locally", nativeSigned.isNotEmpty())
+        nativeSigned.fill(0)
+
+        val tokenSigned = NativeWalletCore.signSponsoredBscTestnetTransfer(
+            context, TEST_PASSWORD.toCharArray(), 97L, sender,
+            "0x1234567890abcdef1234567890abcdef12345678",
+            java.math.BigInteger.ONE, 75_000L,
+            java.math.BigInteger("3000000000000000000"), true
+        )
+        assertTrue("Sponsored FUNDB ERC-20 transfer must be signed locally", tokenSigned.isNotEmpty())
+        tokenSigned.fill(0)
+    }
+
+    @Test
+    fun sponsoredSignerRejectsMainnetAndUnsafeGasBounds() {
+        val fixture = "ripple scissors kick mammal hire column oak again sun offer wealth tomorrow wagon turn fatal"
+        val sender = NativeWalletCore.validateAndDeriveAddress(fixture)
+        NativeWalletCore.save(context, fixture, TEST_PASSWORD.toCharArray())
+        assertThrows(IllegalArgumentException::class.java) {
+            NativeWalletCore.signSponsoredBscTestnetTransfer(
+                context, TEST_PASSWORD.toCharArray(), 56L, sender,
+                "0x1234567890abcdef1234567890abcdef12345678",
+                java.math.BigInteger.ZERO, 21_000L,
+                java.math.BigInteger("1000000000000000"), false
+            )
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            NativeWalletCore.signSponsoredBscTestnetTransfer(
+                context, TEST_PASSWORD.toCharArray(), 97L, sender,
+                "0x1234567890abcdef1234567890abcdef12345678",
+                java.math.BigInteger.ZERO, 150_001L,
+                java.math.BigInteger("1000000000000000"), true
+            )
+        }
+    }
+
+    @Test
+    fun megaFuelTransferCalldataAndEligibilityParsingFailClosed() {
+        val recipient = "0x1234567890abcdef1234567890abcdef12345678"
+        val amount = java.math.BigInteger("3")
+        val data = MegaFuelPaymasterRpc.encodeTransfer(recipient, amount)
+        assertEquals(
+            "0xa9059cbb" + recipient.removePrefix("0x") + "0".repeat(63) + "3",
+            data
+        )
+        assertTrue(MegaFuelPaymasterRpc.isSponsorable(org.json.JSONObject("""{"jsonrpc":"2.0","id":1,"result":true}""")))
+        assertTrue(MegaFuelPaymasterRpc.isSponsorable(org.json.JSONObject("""{"jsonrpc":"2.0","id":1,"result":{"is_sponsorable":true}}""")))
+        assertFalse(MegaFuelPaymasterRpc.isSponsorable(org.json.JSONObject("""{"jsonrpc":"2.0","id":1,"result":false}""")))
+        assertFalse(MegaFuelPaymasterRpc.isSponsorable(org.json.JSONObject("""{"jsonrpc":"2.0","id":1,"error":{"code":-1}}""")))
+    }
+
+    @Test
     fun nativeTbnbAmountConversionPreservesEighteenDecimals() {
         assertEquals(java.math.BigInteger("125000000000000000"), BscTestnetTransactionRpc.parseAmountToWei("0.125"))
         assertEquals("0.125", BscTestnetTransactionRpc.formatWei(java.math.BigInteger("125000000000000000")))
