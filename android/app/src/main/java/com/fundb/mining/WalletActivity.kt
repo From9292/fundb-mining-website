@@ -305,8 +305,14 @@ class WalletActivity : FragmentActivity() {
                 refreshMiningLedger(appwriteWalletJwt, miningLedgerValue, miningLedgerStatus, refreshMiningLedgerButton)
             }
             miningLedgerCard.addView(refreshMiningLedgerButton, buttonParams())
+            val claimRewardsButton = makeButton("Claim Mining Rewards · unavailable") {
+                Toast.makeText(this, "Reward withdrawal is paused. No claim or payout was submitted.", Toast.LENGTH_LONG).show()
+            }
+            claimRewardsButton.isEnabled = false
+            claimRewardsButton.contentDescription = "Unavailable until the dedicated sponsored payout signer, funded reserve, eligibility checks and on-chain settlement are verified."
+            miningLedgerCard.addView(claimRewardsButton, buttonParams(8))
             miningLedgerCard.addView(makeText(
-                "This is an off-chain dashboard ledger, not a blockchain wallet balance. It cannot be sent or transferred from this screen. Only a separately verified withdrawal can move eligible rewards on-chain.",
+                "This is an off-chain dashboard ledger, not a blockchain wallet balance. The existing mining session claim is not a wallet withdrawal. Reward withdrawals remain paused until the dedicated sponsor, funded reserve, eligibility, duplicate protection and on-chain settlement are verified. No reward or claim is changed from this screen.",
                 12f, muted, false, 8
             ))
             addCard(content, miningLedgerCard, 14)
