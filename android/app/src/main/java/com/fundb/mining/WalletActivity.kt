@@ -34,6 +34,7 @@ import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
 import java.math.BigInteger
 import java.security.SecureRandom
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 
 /** Native, self-custody wallet onboarding and BSC testnet receive-address screen. */
 class WalletActivity : FragmentActivity() {
@@ -49,6 +50,7 @@ class WalletActivity : FragmentActivity() {
     private var appwriteWalletJwt: String? = null
     private val rpcExecutor = Executors.newSingleThreadExecutor()
     private val walletCryptoExecutor = Executors.newSingleThreadExecutor()
+    private val sponsoredSendInFlight = AtomicBoolean(false)
     private val mainHandler = Handler(Looper.getMainLooper())
     private val inactivityLock = Runnable {
         if (!isFinishing && !isDestroyed && unlockedAddress != null) {
@@ -399,9 +401,9 @@ class WalletActivity : FragmentActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
         }
-        val send = makeButton("↑\nSend") { showSendUnavailable() }
-        send.isEnabled = false
-        send.contentDescription = "Send is disabled until FundB-sponsored gas and relayer safeguards are independently verified."
+        val send = makeButton("↑\nSend") { showSponsoredSendAssetChooser() }
+        send.isEnabled = unlockedAddress != null
+        send.contentDescription = "Check NodeReal MegaFuel sponsorship for a BNB Smart Chain Testnet transfer. The wallet signs locally only after explicit confirmation; no user-paid gas fallback."
         val receive = makeButton("↓\nReceive") {
             unlockedAddress?.let { showReceiveSheet(it) }
                 ?: Toast.makeText(this, "Unlock your wallet to receive assets.", Toast.LENGTH_SHORT).show()
@@ -425,7 +427,7 @@ class WalletActivity : FragmentActivity() {
         }
         card.addView(row)
         card.addView(makeText(
-            "Receive shows your public address. Send remains disabled until FundB-sponsored gas and relayer safeguards are verified. No transaction has been created. Swap remains disabled.",
+            "Receive displays your public address. Send checks live MegaFuel eligibility for tBNB or tFUNDB on BNB Smart Chain Testnet only. A transfer is signed locally only after your confirmation; if sponsorship is unavailable, nothing is sent and your tBNB is never used for gas. Swap remains disabled.",
             11f, muted, false, 8
         ))
         addCard(content, card, 12)
@@ -753,6 +755,11 @@ class WalletActivity : FragmentActivity() {
         prepared: MegaFuelPaymasterRpc.Prepared,
         password: CharArray
     ) {
+        if (!sponsoredSendInFlight.compareAndSet(false, true)) {
+            password.fill(0.toChar())
+            Toast.makeText(this, "A sponsored transfer is already being processed.", Toast.LENGTH_LONG).show()
+            return
+        }
         Toast.makeText(this, "Rechecking sponsor approval, then signing locally…", Toast.LENGTH_LONG).show()
         // Recheck the live sponsor policy and obtain a fresh paymaster nonce immediately
         // before signing. A stale approval is never treated as a guarantee of sponsorship.
@@ -767,6 +774,7 @@ class WalletActivity : FragmentActivity() {
             mainHandler.post {
                 if (isFinishing || isDestroyed) {
                     password.fill(0.toChar())
+                    sponsoredSendInFlight.set(false)
                     return@post
                 }
                 refreshed.onSuccess { latest ->
@@ -810,8 +818,12 @@ class WalletActivity : FragmentActivity() {
                                         onFailure = { error -> Triple(null, null, error) }
                                     )
                                     mainHandler.post {
-                                        if (isFinishing || isDestroyed) return@post
+                                        if (isFinishing || isDestroyed) {
+                                            sponsoredSendInFlight.set(false)
+                                            return@post
+                                        }
                                         val (hash, result, receiptError) = outcome
+                                        sponsoredSendInFlight.set(false)
                                         if (hash == null) {
                                             AlertDialog.Builder(this)
                                                 .setTitle("Sponsored submission failed")
@@ -845,12 +857,14 @@ class WalletActivity : FragmentActivity() {
                                     }
                                 }
                             }.onFailure { error ->
+                                sponsoredSendInFlight.set(false)
                                 Toast.makeText(this, error.message ?: "Wallet signing failed. No transaction was sent.", Toast.LENGTH_LONG).show()
                             }
                         }
                     }
                 }.onFailure { error ->
                     password.fill(0.toChar())
+                    sponsoredSendInFlight.set(false)
                     AlertDialog.Builder(this)
                         .setTitle("Sponsor approval changed")
                         .setMessage((error.message ?: "MegaFuel no longer approves this transaction.") + "\n\nNothing was signed or sent.")
