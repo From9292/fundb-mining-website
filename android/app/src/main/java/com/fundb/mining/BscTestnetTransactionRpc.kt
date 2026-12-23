@@ -25,7 +25,7 @@ internal object BscTestnetTransactionRpc {
         val senderBalanceWei: BigInteger
     )
 
-    data class Receipt(val transactionHash: String, val status: String, val blockNumber: BigInteger)
+    data class Receipt(val transactionHash: String, val status: String, val blockNumber: BigInteger, val confirmations: Long)
 
     fun prepareNativeTransfer(sender: String, recipient: String, amountWei: BigInteger): PreparedTransfer {
         requireAddress(sender)
@@ -79,7 +79,9 @@ internal object BscTestnetTransactionRpc {
         require(hash.equals(transactionHash, ignoreCase = true) && status in setOf("0x1", "0x0")) {
             "RPC receipt did not match the submitted transaction"
         }
-        return Receipt(hash, if (status == "0x1") "CONFIRMED" else "FAILED", block)
+        val currentBlock = quantity(rpc("eth_blockNumber", "[]"))
+        val confirmations = if (currentBlock >= block) currentBlock.subtract(block).add(BigInteger.ONE).coerceAtMost(BigInteger.valueOf(Long.MAX_VALUE)).toLong() else 0L
+        return Receipt(hash, if (status == "0x1") "CONFIRMED" else "FAILED", block, confirmations)
     }
 
     internal fun parseAmountToWei(amount: String): BigInteger {
