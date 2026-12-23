@@ -126,7 +126,7 @@ internal object MegaFuelPaymasterRpc {
         }
         val response = rpc(PAYMASTER_URL, "pm_isSponsorable", "[${params}]")
         check(isSponsorable(response)) {
-            "MegaFuel has not approved sponsorship for this transaction. No transaction was sent and no user gas fallback was attempted."
+            "MegaFuel has not approved sponsorship for this transaction. No transaction was sent and no user-paid gas fallback was attempted."
         }
         val result = response.optJSONObject("result")
         return result?.optString("SponsorName")?.takeIf { it.isNotBlank() }
