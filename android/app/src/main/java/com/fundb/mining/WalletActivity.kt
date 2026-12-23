@@ -469,7 +469,8 @@ class WalletActivity : FragmentActivity() {
         send.isEnabled = false
         send.contentDescription = "Send is unavailable until secure local transaction signing is implemented and verified."
         val receive = makeButton("↓\nReceive") {
-            scrollToDashboardSection("WALLET READY")
+            unlockedAddress?.let { showReceiveSheet(it) }
+                ?: Toast.makeText(this, "Unlock your wallet to receive assets.", Toast.LENGTH_SHORT).show()
         }
         val swap = makeButton("↔\nSwap") {
             Toast.makeText(this, "Swap is coming soon. No quote or transaction has been created.", Toast.LENGTH_LONG).show()
@@ -598,6 +599,75 @@ class WalletActivity : FragmentActivity() {
             .setNeutralButton("Receive") { _, _ -> scrollToDashboardSection("WALLET READY") }
             .setPositiveButton("History") { _, _ -> scrollToDashboardSection(if (symbol == "tBNB") "RECENT NATIVE tBNB ACTIVITY" else "RECENT FUNDB TOKEN ACTIVITY") }
             .show()
+    }
+
+    /** Real receive sheet: QR and address are derived from the unlocked local wallet only. */
+    private fun showReceiveSheet(address: String) {
+        if (!address.matches(Regex("^0x[0-9a-fA-F]{40}$"))) {
+            Toast.makeText(this, "The saved public wallet address is invalid. No receive QR was created.", Toast.LENGTH_LONG).show()
+            return
+        }
+        val sheet = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(22), dp(22), dp(22), dp(24))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.rgb(18, 25, 28))
+                cornerRadii = floatArrayOf(dp(24).toFloat(), dp(24).toFloat(), dp(24).toFloat(), dp(24).toFloat(), 0f, 0f, 0f, 0f)
+                setStroke(dp(1), Color.rgb(157, 126, 61))
+            }
+        }
+        sheet.addView(makeText("FUNDB · RECEIVE", 11f, gold, true))
+        sheet.addView(makeText("Receive on BNB Smart Chain", 22f, white, true, 8))
+        sheet.addView(makeText("Only send assets on BNB Smart Chain Testnet (chain ID 97) to this address. Do not send mainnet assets.", 12f, muted, false, 6))
+        val qr = runCatching {
+            val matrix = QRCodeWriter().encode(address, BarcodeFormat.QR_CODE, 640, 640)
+            Bitmap.createBitmap(640, 640, Bitmap.Config.ARGB_8888).also { bitmap ->
+                for (y in 0 until 640) for (x in 0 until 640) {
+                    bitmap.setPixel(x, y, if (matrix[x, y]) Color.BLACK else Color.WHITE)
+                }
+            }
+        }.getOrNull()
+        if (qr != null) {
+            sheet.addView(ImageView(this).apply {
+                setImageBitmap(qr)
+                contentDescription = "Receive QR code for the selected wallet public address"
+                setBackgroundColor(Color.WHITE)
+                setPadding(dp(10), dp(10), dp(10), dp(10))
+                scaleType = ImageView.ScaleType.FIT_CENTER
+            }, LinearLayout.LayoutParams(dp(224), dp(224)).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                topMargin = dp(14)
+                bottomMargin = dp(12)
+            })
+        } else {
+            sheet.addView(makeText("QR generation is unavailable. You can still copy the public address.", 12f, muted, false, 12))
+        }
+        sheet.addView(makeText(address, 13f, white, true, 8).apply { setTextIsSelectable(true) })
+        val actions = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+        }
+        val copy = makeButton("Copy address") {
+            val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("FundB public receive address", address))
+            Toast.makeText(this, "Public receive address copied", Toast.LENGTH_SHORT).show()
+        }
+        val close = makeButton("Close") { }
+        actions.addView(copy, LinearLayout.LayoutParams(0, dp(50), 1f).apply { rightMargin = dp(6) })
+        actions.addView(close, LinearLayout.LayoutParams(0, dp(50), 1f).apply { leftMargin = dp(6) })
+        sheet.addView(actions, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) })
+        val dialog = android.app.Dialog(this)
+        dialog.setContentView(sheet)
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        dialog.window?.setGravity(Gravity.BOTTOM)
+        dialog.window?.setLayout(-1, -2)
+        dialog.setOnShowListener {
+            dialog.window?.setLayout(-1, -2)
+            dialog.window?.setGravity(Gravity.BOTTOM)
+        }
+        close.setOnClickListener { dialog.dismiss() }
+        dialog.show()
+        dialog.window?.setLayout(-1, -2)
+        dialog.window?.setGravity(Gravity.BOTTOM)
     }
 
     private fun showSendUnavailable() {
