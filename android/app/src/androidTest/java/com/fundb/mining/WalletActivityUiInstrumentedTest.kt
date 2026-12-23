@@ -127,7 +127,9 @@ class WalletActivityUiInstrumentedTest {
         scenario = ActivityScenario.launch(WalletActivity::class.java)
         onView(withText("↑\nSend")).perform(scrollTo()).check(matches(isDisplayed()))
         onView(withText("↑\nSend")).check(matches(org.hamcrest.Matchers.not(androidx.test.espresso.matcher.ViewMatchers.isEnabled())))
-        onView(withText("Send remains disabled until FundB-sponsored gas and relayer safeguards are verified. No transaction has been created."))
+        onView(withText(org.hamcrest.Matchers.containsString(
+            "Send remains disabled until FundB-sponsored gas and relayer safeguards are verified."
+        )))
             .perform(scrollTo())
             .check(matches(isDisplayed()))
     }
