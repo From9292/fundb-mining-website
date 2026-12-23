@@ -1,6 +1,6 @@
 # Native wallet screen status
 
-Status: **staging testnet wallet onboarding and read-only wallet views are implemented; Android emulator verification passed. This is not a production wallet.**
+Status: **staging native wallet, read-only views, and a fail-closed NodeReal MegaFuel EOA sponsored-send path are implemented in source. Live FundB policy eligibility and physical-device verification are not yet confirmed. This is not a production wallet.**
 
 ## Mainnet target
 
@@ -18,13 +18,16 @@ FundB's planned mainnet/token launch target remains **December 2028**. This is a
 - Read-only tBNB and FUNDB balance lookups on BNB Smart Chain Testnet (chain ID 97).
 - Bounded recent FUNDB Transfer event lookup with chain/contract metadata checks and confirmation threshold.
 - Fail-closed behavior when an existing encrypted wallet cannot be unlocked; no silent replacement wallet.
+- NodeReal MegaFuel EOA sponsorship flow for BNB Smart Chain Testnet (chain ID 97): check `pm_isSponsorable`, fetch the pending nonce from MegaFuel, locally sign a zero-gas-price legacy transaction with the existing wallet, and submit only the signed transaction to MegaFuel. Supports native tBNB and the fixed FUNDB testnet ERC-20 contract. Requires explicit on-device confirmation and never falls back to user-paid gas.
+- Send entry is available only while the wallet is unlocked; if no active matching sponsor policy approves the transaction, the flow stops before signing or submission. A duplicate in-flight send guard prevents concurrent submissions.
 
 ## Verification status
 
-- Android preview APK build and upload: passed on staging (the available APK was built before the latest workflow-only KVM change; app source was unchanged by that workflow change).
+- Android preview APK build and upload: passed on staging (the available APK predates the latest sponsored-send UI wiring and must be rebuilt before installing).
 - Static wallet security smoke checks: passed.
 - GitHub code checks: passed on staging commit `f79babb77f8f01878df1da85c4bb4a754fcf141b`.
-- Android emulator instrumentation: **15 tests passed, 0 failures, 0 errors, 0 skipped** in workflow run [49779869850](https://github.com/From9292/fundb-mining-website/actions/runs/49779869850).
+- Android emulator instrumentation: prior wallet suite passed; new sponsored-send UI and zero-gas RLP signing tests are queued for the latest source commit.
+- Live NodeReal policy eligibility: **not verified**. Earlier CI logs showed NodeReal API key and policy UUID were absent, so that diagnostic was skipped. A passing emulator suite cannot prove a live sponsor policy is active or funded.
 - Physical-device testing and independent wallet security review: not completed.
 
 Passing emulator tests confirms the covered test cases only. It does not establish that the wallet is production-ready or audited.
@@ -32,8 +35,8 @@ Passing emulator tests confirms the covered test cases only. It does not establi
 ## Not implemented — do not represent these as available
 
 - Complete deposit monitoring, native tBNB transaction history, full historical indexing, persistent confirmation tracking, or reorg handling.
-- Transaction construction, fee estimation, on-device signing, broadcast, or receipt tracking.
-- Send, swap, bridge, staking, or wallet withdrawal.
+- Durable transaction history, long-lived pending-state tracking, retry/replacement handling, and chain reorganization handling. The current sponsored-send flow performs only a bounded receipt poll.
+- Swap, bridge, staking, and mining withdrawal.
 - Automated Appwrite wallet synchronization or server-side custody.
 - Biometric/app-lock authentication policy.
 - Mainnet support or real-value custody.
@@ -42,6 +45,6 @@ The displayed balances and token activity are testnet-only and have no cash valu
 
 ## Release gates
 
-Before enabling transactions or real funds: complete supported physical-device tests; review Trust Wallet Core provenance, version pinning, licensing and ABI coverage; complete a threat-model and recovery UX review; implement and test deposit monitoring, confirmations, reorg handling and transaction lifecycle; obtain an independent wallet/cryptography security review; and approve legal, compliance, incident-response and release procedures.
+Before enabling broader use or any real funds: verify and fund an approved BSC Testnet MegaFuel policy; test the full sponsored EOA flow on a physical device with a disposable test wallet; implement durable transaction lifecycle, deposit monitoring, confirmations and reorg handling; review Trust Wallet Core provenance, version pinning, licensing and ABI coverage; complete threat-model and recovery UX review; obtain an independent wallet/cryptography security review; and approve legal, compliance, incident-response and release procedures.
 
 No mainnet or real-value transaction feature may be enabled until all release gates are approved. The December 2028 target does not override these gates. A successful APK build or CI check is not an audit.
