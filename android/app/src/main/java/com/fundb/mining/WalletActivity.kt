@@ -745,71 +745,96 @@ class WalletActivity : FragmentActivity() {
         prepared: MegaFuelPaymasterRpc.Prepared,
         password: CharArray
     ) {
-        Toast.makeText(this, "Signing locally and submitting through the gas sponsor…", Toast.LENGTH_LONG).show()
-        walletCryptoExecutor.execute {
-            val signed = runCatching {
-                NativeWalletCore.signSponsoredBscTestnetTransfer(
-                    this,
-                    password,
-                    prepared.chainId,
-                    sender,
-                    recipient,
-                    prepared.nonce,
-                    prepared.gasLimit,
-                    prepared.amountRaw,
-                    prepared.fundbToken
-                )
+        Toast.makeText(this, "Rechecking sponsor approval, then signing locally…", Toast.LENGTH_LONG).show()
+        // Recheck the live sponsor policy and obtain a fresh paymaster nonce immediately
+        // before signing. A stale approval is never treated as a guarantee of sponsorship.
+        rpcExecutor.execute {
+            val refreshed = runCatching {
+                if (prepared.fundbToken) {
+                    MegaFuelPaymasterRpc.prepareFundb(sender, recipient, prepared.amountRaw)
+                } else {
+                    MegaFuelPaymasterRpc.prepareNative(sender, recipient, prepared.amountRaw)
+                }
             }
             mainHandler.post {
                 if (isFinishing || isDestroyed) {
-                    signed.getOrNull()?.fill(0)
+                    password.fill(0.toChar())
                     return@post
                 }
-                signed.onSuccess { raw ->
-                    rpcExecutor.execute {
-                        val submitted = runCatching { MegaFuelPaymasterRpc.submitSignedTransaction(raw) }
-                        raw.fill(0)
-                        val receipt = submitted.mapCatching { hash ->
-                            var found: org.json.JSONObject? = null
-                            repeat(12) {
-                                if (found == null) {
-                                    found = MegaFuelPaymasterRpc.transactionReceipt(hash)
-                                    if (found == null) Thread.sleep(2_000)
-                                }
-                            }
-                            hash to found
+                refreshed.onSuccess { latest ->
+                    walletCryptoExecutor.execute {
+                        val signed = runCatching {
+                            NativeWalletCore.signSponsoredBscTestnetTransfer(
+                                this,
+                                password,
+                                latest.chainId,
+                                sender,
+                                recipient,
+                                latest.nonce,
+                                latest.gasLimit,
+                                latest.amountRaw,
+                                latest.fundbToken
+                            )
                         }
                         mainHandler.post {
-                            if (isFinishing || isDestroyed) return@post
-                            receipt.onSuccess { (hash, result) ->
-                                val status = result?.optString("status")?.lowercase()
-                                when (status) {
-                                    "0x1" -> {
-                                        refreshTbnbAndFundbAfterSend(sender)
-                                        AlertDialog.Builder(this)
-                                            .setTitle("Sponsored transaction confirmed")
-                                            .setMessage("Transaction confirmed on BNB Smart Chain Testnet.\n\nHash: $hash\n\nNo tBNB gas fallback was used.")
-                                            .setPositiveButton("Done", null).show()
+                            if (isFinishing || isDestroyed) {
+                                signed.getOrNull()?.fill(0)
+                                return@post
+                            }
+                            signed.onSuccess { raw ->
+                                rpcExecutor.execute {
+                                    val submitted = runCatching { MegaFuelPaymasterRpc.submitSignedTransaction(raw) }
+                                    raw.fill(0)
+                                    val receipt = submitted.mapCatching { hash ->
+                                        var found: org.json.JSONObject? = null
+                                        repeat(12) {
+                                            if (found == null) {
+                                                found = MegaFuelPaymasterRpc.transactionReceipt(hash)
+                                                if (found == null) Thread.sleep(2_000)
+                                            }
+                                        }
+                                        hash to found
                                     }
-                                    "0x0" -> AlertDialog.Builder(this)
-                                        .setTitle("Transaction reverted")
-                                        .setMessage("The network included the transaction but execution reverted.\n\nHash: $hash")
-                                        .setPositiveButton("Close", null).show()
-                                    else -> AlertDialog.Builder(this)
-                                        .setTitle("Sponsored transaction submitted")
-                                        .setMessage("MegaFuel accepted the signed transaction. Confirmation is still pending.\n\nHash: $hash")
-                                        .setPositiveButton("Done", null).show()
+                                    mainHandler.post {
+                                        if (isFinishing || isDestroyed) return@post
+                                        receipt.onSuccess { (hash, result) ->
+                                            val status = result?.optString("status")?.lowercase()
+                                            when (status) {
+                                                "0x1" -> {
+                                                    refreshTbnbAndFundbAfterSend(sender)
+                                                    AlertDialog.Builder(this)
+                                                        .setTitle("Sponsored transaction confirmed")
+                                                        .setMessage("Transaction confirmed on BNB Smart Chain Testnet.\n\nHash: $hash\n\nNo tBNB gas fallback was used.")
+                                                        .setPositiveButton("Done", null).show()
+                                                }
+                                                "0x0" -> AlertDialog.Builder(this)
+                                                    .setTitle("Transaction reverted")
+                                                    .setMessage("The network included the transaction but execution reverted.\n\nHash: $hash")
+                                                    .setPositiveButton("Close", null).show()
+                                                else -> AlertDialog.Builder(this)
+                                                    .setTitle("Sponsored transaction submitted")
+                                                    .setMessage("MegaFuel accepted the signed transaction. Confirmation is still pending.\n\nHash: $hash")
+                                                    .setPositiveButton("Done", null).show()
+                                            }
+                                        }.onFailure { error ->
+                                            AlertDialog.Builder(this)
+                                                .setTitle("Sponsored submission failed")
+                                                .setMessage((error.message ?: "MegaFuel rejected the signed transaction.") + "\n\nNo normal-gas fallback was attempted.")
+                                                .setPositiveButton("Close", null).show()
+                                        }
+                                    }
                                 }
                             }.onFailure { error ->
-                                AlertDialog.Builder(this)
-                                    .setTitle("Sponsored submission failed")
-                                    .setMessage((error.message ?: "MegaFuel rejected the signed transaction.") + "\n\nNo normal-gas fallback was attempted.")
-                                    .setPositiveButton("Close", null).show()
+                                Toast.makeText(this, error.message ?: "Wallet signing failed. No transaction was sent.", Toast.LENGTH_LONG).show()
                             }
                         }
                     }
                 }.onFailure { error ->
-                    Toast.makeText(this, error.message ?: "Wallet signing failed. No transaction was sent.", Toast.LENGTH_LONG).show()
+                    password.fill(0.toChar())
+                    AlertDialog.Builder(this)
+                        .setTitle("Sponsor approval changed")
+                        .setMessage((error.message ?: "MegaFuel no longer approves this transaction.") + "\n\nNothing was signed or sent.")
+                        .setPositiveButton("Close", null).show()
                 }
             }
         }
