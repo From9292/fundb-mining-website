@@ -785,19 +785,36 @@ class WalletActivity : FragmentActivity() {
                                 rpcExecutor.execute {
                                     val submitted = runCatching { MegaFuelPaymasterRpc.submitSignedTransaction(raw) }
                                     raw.fill(0)
-                                    val receipt = submitted.mapCatching { hash ->
-                                        var found: org.json.JSONObject? = null
-                                        repeat(12) {
-                                            if (found == null) {
-                                                found = MegaFuelPaymasterRpc.transactionReceipt(hash)
-                                                if (found == null) Thread.sleep(2_000)
+                                    val outcome = submitted.fold(
+                                        onSuccess = { hash ->
+                                            val receiptCheck = runCatching {
+                                                var found: org.json.JSONObject? = null
+                                                repeat(12) {
+                                                    if (found == null) {
+                                                        found = MegaFuelPaymasterRpc.transactionReceipt(hash)
+                                                        if (found == null) Thread.sleep(2_000)
+                                                    }
+                                                }
+                                                found
                                             }
-                                        }
-                                        hash to found
-                                    }
+                                            Triple(hash, receiptCheck.getOrNull(), receiptCheck.exceptionOrNull())
+                                        },
+                                        onFailure = { error -> Triple(null, null, error) }
+                                    )
                                     mainHandler.post {
                                         if (isFinishing || isDestroyed) return@post
-                                        receipt.onSuccess { (hash, result) ->
+                                        val (hash, result, receiptError) = outcome
+                                        if (hash == null) {
+                                            AlertDialog.Builder(this)
+                                                .setTitle("Sponsored submission failed")
+                                                .setMessage((receiptError?.message ?: "MegaFuel rejected the signed transaction.") + "\n\nNo normal-gas fallback was attempted.")
+                                                .setPositiveButton("Close", null).show()
+                                        } else if (receiptError != null) {
+                                            AlertDialog.Builder(this)
+                                                .setTitle("Sponsored transaction submitted")
+                                                .setMessage("MegaFuel accepted the transaction, but confirmation could not be checked yet.\n\nHash: $hash\n\nCheck the transaction again later. No normal-gas fallback was attempted.")
+                                                .setPositiveButton("Done", null).show()
+                                        } else {
                                             val status = result?.optString("status")?.lowercase()
                                             when (status) {
                                                 "0x1" -> {
@@ -816,11 +833,6 @@ class WalletActivity : FragmentActivity() {
                                                     .setMessage("MegaFuel accepted the signed transaction. Confirmation is still pending.\n\nHash: $hash")
                                                     .setPositiveButton("Done", null).show()
                                             }
-                                        }.onFailure { error ->
-                                            AlertDialog.Builder(this)
-                                                .setTitle("Sponsored submission failed")
-                                                .setMessage((error.message ?: "MegaFuel rejected the signed transaction.") + "\n\nNo normal-gas fallback was attempted.")
-                                                .setPositiveButton("Close", null).show()
                                         }
                                     }
                                 }
