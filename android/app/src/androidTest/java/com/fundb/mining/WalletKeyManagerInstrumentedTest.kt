@@ -178,7 +178,7 @@ class WalletKeyManagerInstrumentedTest {
         }
         assertThrows(IllegalArgumentException::class.java) {
             NativeWalletCore.signBscTestnetNativeTransfer(
-                context, TEST_PASSWORD.toCharArray(), 97L,
+                context, TEST_PASSWORD.toCharArray(), 97L, sender,
                 "0x1234567890abcdef1234567890abcdef12345678",
                 java.math.BigInteger.ZERO, java.math.BigInteger("1000000000"),
                 21_001L, java.math.BigInteger("1000000000000000")
