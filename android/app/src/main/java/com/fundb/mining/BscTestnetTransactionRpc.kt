@@ -25,8 +25,6 @@ internal object BscTestnetTransactionRpc {
         val senderBalanceWei: BigInteger
     )
 
-    data class Receipt(val transactionHash: String, val status: String, val blockNumber: BigInteger, val confirmations: Long)
-
     fun prepareNativeTransfer(sender: String, recipient: String, amountWei: BigInteger): PreparedTransfer {
         requireAddress(sender)
         requireAddress(recipient)
@@ -46,42 +44,6 @@ internal object BscTestnetTransactionRpc {
         val balance = quantity(rpc("eth_getBalance", "[${JSONObject.quote(sender)}, \"pending\"]"))
         require(balance >= amountWei.add(fee)) { "Insufficient tBNB for the transfer amount and estimated network fee" }
         return PreparedTransfer(97L, sender, recipient, nonce, gasPrice, GAS_LIMIT, amountWei, fee, balance)
-    }
-
-    /** Revalidates chain, nonce, gas price and balance immediately before broadcasting a user-confirmed signed tx. */
-    fun broadcastConfirmed(prepared: PreparedTransfer, signedRawTransaction: ByteArray): String {
-        require(prepared.chainId == 97L) { "Only BNB Smart Chain Testnet is supported" }
-        require(signedRawTransaction.isNotEmpty()) { "Signed transaction is empty" }
-        verifyChain()
-        val nonceNow = quantity(rpc("eth_getTransactionCount", "[${JSONObject.quote(prepared.sender)}, \"pending\"]"))
-        check(nonceNow == prepared.nonce) { "Wallet nonce changed. Review the transfer again before signing." }
-        val gasPriceNow = quantity(rpc("eth_gasPrice", "[]"))
-        check(gasPriceNow == prepared.gasPriceWei) { "Network fee changed. Review the transfer again before signing." }
-        val balanceNow = quantity(rpc("eth_getBalance", "[${JSONObject.quote(prepared.sender)}, \"pending\"]"))
-        check(balanceNow >= prepared.amountWei.add(prepared.feeWei)) {
-            "Wallet balance changed. The transfer was not broadcast."
-        }
-        val hash = rpc("eth_sendRawTransaction", "[${JSONObject.quote("0x" + signedRawTransaction.joinToString("") { "%02x".format(it.toInt() and 0xff) })}]")
-            .optString("result")
-        require(hash.matches(Regex("^0x[0-9a-fA-F]{64}$"))) { "RPC did not return a valid transaction hash" }
-        return hash
-    }
-
-    fun getReceipt(transactionHash: String): Receipt? {
-        require(transactionHash.matches(Regex("^0x[0-9a-fA-F]{64}$"))) { "Transaction hash is invalid" }
-        verifyChain()
-        val result = rpc("eth_getTransactionReceipt", "[${JSONObject.quote(transactionHash)}]")
-        if (result.isNull("result")) return null
-        val receipt = result.getJSONObject("result")
-        val hash = receipt.optString("transactionHash")
-        val status = receipt.optString("status").lowercase()
-        val block = quantity(JSONObject().put("result", receipt.optString("blockNumber")))
-        require(hash.equals(transactionHash, ignoreCase = true) && status in setOf("0x1", "0x0")) {
-            "RPC receipt did not match the submitted transaction"
-        }
-        val currentBlock = quantity(rpc("eth_blockNumber", "[]"))
-        val confirmations = if (currentBlock >= block) currentBlock.subtract(block).add(BigInteger.ONE).coerceAtMost(BigInteger.valueOf(Long.MAX_VALUE)).toLong() else 0L
-        return Receipt(hash, if (status == "0x1") "CONFIRMED" else "FAILED", block, confirmations)
     }
 
     internal fun parseAmountToWei(amount: String): BigInteger {
