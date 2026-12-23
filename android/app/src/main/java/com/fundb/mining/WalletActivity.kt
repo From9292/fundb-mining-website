@@ -64,9 +64,7 @@ class WalletActivity : FragmentActivity() {
     private var selectedAssetTab = "crypto"
     private var currentTbnbBalance = "Not checked"
     private var currentFundbBalance = "Not checked"
-    private var currentMiningBalance = "Not checked"
     private var heroOnchainBalanceView: TextView? = null
-    private var heroMiningBalanceView: TextView? = null
 
     // Read-only FUNDB history pagination state; contains no secret wallet material.
     private var historyAddress: String? = null
@@ -617,8 +615,6 @@ class WalletActivity : FragmentActivity() {
     private fun updateHeroBalanceSummary() {
         heroOnchainBalanceView?.text =
             "On-chain tBNB: ${if (balancesHidden) "••••••" else currentTbnbBalance}   ·   On-chain tFUNDB: ${if (balancesHidden) "••••••" else currentFundbBalance}"
-        heroMiningBalanceView?.text =
-            "Off-chain mining rewards: ${if (balancesHidden) "••••••" else currentMiningBalance} (not spendable on-chain)"
     }
 
     private fun toggleBalancePrivacy() {
@@ -867,11 +863,6 @@ class WalletActivity : FragmentActivity() {
                 12f, white, true, 8
             )
             addView(heroOnchainBalanceView)
-            heroMiningBalanceView = makeText(
-                "Off-chain mining rewards: ${if (balancesHidden) "••••••" else currentMiningBalance} (not spendable on-chain)",
-                11f, muted, false, 5
-            )
-            addView(heroMiningBalanceView)
             val status = TextView(this@WalletActivity).apply {
                 text = "PREVIEW MODE  ·  READ-ONLY"
                 textSize = 10f
