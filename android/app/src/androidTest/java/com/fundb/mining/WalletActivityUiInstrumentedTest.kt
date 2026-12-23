@@ -100,9 +100,13 @@ class WalletActivityUiInstrumentedTest {
 
         onView(withContentDescription("Wallet settings")).perform(click())
         onView(withText("Automatic lock timeout")).perform(click())
-        onView(withText("1 minute")).perform(click())
+        onView(withText("1 minute")).inRoot(isDialog()).perform(click())
 
         val preferences = context.getSharedPreferences("fundb_wallet_ui_preferences_v1", Context.MODE_PRIVATE)
+        val deadline = SystemClock.uptimeMillis() + 5_000
+        while (preferences.getInt("inactivity_lock_minutes", 5) != 1 && SystemClock.uptimeMillis() < deadline) {
+            SystemClock.sleep(50)
+        }
         assertEquals(1, preferences.getInt("inactivity_lock_minutes", 5))
     }
 
