@@ -12,6 +12,7 @@ on:
       - fundb-production-hardening
       - fundb-secure-mining-staging
       - fundb-wallet-directive-integration
+      - fundb-wallet-completion-staging
     paths:
       - "android/**"
       - ".github/workflows/android-build.yml"
