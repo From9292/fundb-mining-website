@@ -115,7 +115,7 @@ class WalletActivityUiInstrumentedTest {
         scenario = ActivityScenario.launch(WalletActivity::class.java)
         restoreSyntheticWallet(phrase, password, expectedAddress)
 
-        onView(withText("History")).perform(scrollTo(), click())
+        onView(withContentDescription("Wallet history")).perform(scrollTo(), click())
         onView(withText("Wallet transaction history")).inRoot(isDialog()).check(matches(isDisplayed()))
         onView(withText("FUNDB token activity")).inRoot(isDialog()).check(matches(isDisplayed()))
         onView(withText("Native tBNB activity")).inRoot(isDialog()).perform(click())
