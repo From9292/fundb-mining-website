@@ -239,7 +239,7 @@ class WalletKeyManagerInstrumentedTest {
         val amount = java.math.BigInteger("3")
         val data = MegaFuelPaymasterRpc.encodeTransfer(recipient, amount)
         assertEquals(
-            "0xa9059cbb" + recipient.removePrefix("0x") + "0".repeat(63) + "3",
+            "0xa9059cbb" + "0".repeat(24) + recipient.removePrefix("0x") + "0".repeat(63) + "3",
             data
         )
         assertTrue(MegaFuelPaymasterRpc.isSponsorable(org.json.JSONObject("""{"jsonrpc":"2.0","id":1,"result":true}""")))
