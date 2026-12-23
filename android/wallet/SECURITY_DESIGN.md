@@ -1,6 +1,6 @@
 # FundB Android wallet security boundary
 
-Status: **native BNB Smart Chain testnet wallet with password-gated self-custody, receive, read-only balances and bounded recent activity. A local tBNB signing foundation and fee preview exist, but user-facing Send remains disabled; no transaction broadcast is implemented. Testnet-only; not independently audited or approved for real funds.** This document records implementation boundaries, not an independent audit or approval for real funds.
+Status: **native BNB Smart Chain testnet wallet with password-gated self-custody, receive, read-only balances and bounded recent activity. A NodeReal MegaFuel EOA sponsored-send flow is implemented in staging source; it remains conditional on a matching active/funded sponsor policy and physical-device verification. Testnet-only; not independently audited or approved for real funds.** This document records implementation boundaries, not an independent audit or approval for real funds.
 
 ## Current staging implementation
 
@@ -16,7 +16,7 @@ Implemented in the current staging source:
 - Recovery-based password reset that verifies the supplied recovery phrase derives the exact public address saved for this wallet before replacing the password-encrypted envelope. The address metadata contains only the public address, not a secret.
 - Private phrase display during creation with screenshot/recents protection and explicit backup acknowledgement; phrase input/display widgets are cleared when dialogs close. Immutable JVM strings cannot be reliably zeroed.
 - Public receive address display and manual copy, plus a QR code for the public address only.
-- Native-only BSC testnet signing foundation: the encrypted vault can be re-unlocked, the stored wallet identity is checked against the reviewed sender, and Trust Wallet Core can sign a plain native tBNB transfer in isolated code. A read-only transaction preview can obtain nonce, gas price, estimated gas and balance. No transaction broadcast or receipt tracking is implemented. The end-user Send control remains disabled because FundB's required gas sponsor/relayer is not implemented or verified; a direct EOA broadcast would charge gas to the user.
+- Native-only BSC testnet sponsored EOA transfer flow: `MegaFuelPaymasterRpc` checks the BSC Testnet endpoint and live `pm_isSponsorable` result, obtains the pending nonce from MegaFuel, checks the amount/token balance and bounded gas estimate, then `WalletKeyManager` re-unlocks the existing password vault and verifies the derived sender identity before Trust Wallet Core signs a zero-gas-price EIP-155 legacy transaction locally. The signed bytes are sent only to NodeReal MegaFuel using the documented wallet User-Agent. The Send action is available only while unlocked, and signing requires a fresh eligibility check plus explicit on-device confirmation. If sponsorship is denied or unavailable, nothing is signed/submitted and there is no user-paid gas fallback. Native tBNB and the existing FUNDB testnet ERC-20 transfer are supported in source. A matching active/funded FundB policy and physical-device test are still unverified; the receipt check is bounded, not durable.
 - Native read-only Turnkey service verification, authenticated by the existing short-lived Appwrite session JWT; no wallet address, recovery phrase, private key or password is sent.
 - Read-only tBNB balance lookup on BNB Smart Chain Testnet (chain ID 97).
 - Read-only FUNDB balance lookup for contract `0x6903a593920f9aa15d0673048a4d4eb40c5eE827`, requiring deployed bytecode and 18 decimals before displaying the result.
@@ -29,13 +29,13 @@ The selected FUNDB contract was checked against the BNB testnet RPC by a separat
 ## Explicitly not implemented
 
 - Continuous deposit monitoring, complete lifetime indexing, persistent native tBNB history snapshots, persistent confirmation/reorg tracking, or automatic deposit crediting. The displayed native tBNB and FUNDB history is bounded read-only history, not an automatic deposit monitor.
-- Sponsored native tBNB broadcast, FUNDB ERC-20 transfers, swap, bridge, staking, Buy, and mining withdrawals.
+- Verified live FundB sponsor-policy approval/funding, physical-device sponsored-send validation, durable transaction lifecycle/history and reorg handling, swap, bridge, staking, Buy, and mining withdrawals.
 - Multi-wallet identity storage/switching, a separate FundB PIN, swap, bridge, staking, Buy, and wallet/mining withdrawal.
 - Server-side custody or synchronization of wallet secrets. Appwrite synchronization is limited to public wallet-link metadata.
 - Biometric unlock on Android 10 and older; those devices continue to use the wallet password. A separate FundB six-digit PIN remains unimplemented; the current inactivity timer applies while the wallet Activity is foregrounded, and leaving the Activity locks immediately.
 - Mainnet support or real-value custody.
 
-Do not send real assets to a staging wallet. The balances shown are testnet-only and have no cash value. The local signing foundation is testnet-only and is not exposed as an active Send action. Displaying a public receive address does not mean deposits are continuously monitored or recoverable through FundB. Never send real assets to a staging wallet.
+Do not send real assets to a staging wallet. The balances shown are testnet-only and have no cash value. Send can proceed only when the live MegaFuel policy approves the exact transaction and the user confirms it locally; the policy has not yet been independently verified as active or funded. Displaying a public receive address does not mean deposits are continuously monitored or recoverable through FundB. Never send real assets to a staging wallet.
 
 ## Secret-handling requirements
 
@@ -55,8 +55,8 @@ Do not send real assets to a staging wallet. The balances shown are testnet-only
 3. Independently review the Android 11+ biometric/device-credential Keystore integration, verify hardware-backed Keystore availability, and test lockout, key invalidation, device-credential fallback and unsupported-device behavior on physical devices.
 4. Independently verify production RPC providers, chain IDs, and token contract configuration.
 5. Implement deposit monitoring, confirmations, transaction history, and reorg handling.
-6. Implement recipient validation, transaction simulation, gas/fee estimation and disclosure, chain re-check, native on-device signing, broadcast, and receipt verification.
-7. Test transaction mutation, replay, duplicate submission, cancellation, timeout, and network failure.
+6. Verify the exact FundB MegaFuel Testnet policy is active, correctly whitelisted, funded and approved for the intended public EOA flow; test eligibility denial and sponsor depletion before any signing.
+7. Complete physical-device sponsored-send tests, durable transaction status/history, cancellation, timeout, duplicate-submit, nonce-race and network-failure handling; add persistent confirmation and reorg tracking.
 8. Keep mining withdrawals separate and server-authoritative; preserve the existing Appwrite ledger and seven-day eligibility rules.
 9. Obtain an independent review by a wallet/cryptography specialist and resolve critical/high findings. Complete physical-device testing, reproducible release builds, incident response, and recovery UX review.
 
@@ -66,18 +66,24 @@ No mainnet or real-value transaction feature may be enabled until every gate abo
 
 ## Gas sponsorship compatibility gate
 
-The current native wallet derives and retains a self-custody EOA key locally. The deployed `fundbturnkeystaging` Worker currently exposes health and read-only Turnkey identity-verification routes only; it does not expose transaction signing, broadcast, or payout routes. Its Turnkey request is a `whoami` query, not a wallet transaction.
+FundB's native wallet is a self-custody EOA. NodeReal MegaFuel documents a BNB Chain paymaster flow specifically for EOA wallets; ERC-4337 smart accounts and EIP-7702 delegation are not required for this integration. The staging code uses the BSC Testnet public MegaFuel endpoint, checks `pm_isSponsorable`, obtains the pending nonce from MegaFuel, signs a zero-gas-price legacy EIP-155 transaction locally, and submits the signed transaction through `eth_sendRawTransaction` to MegaFuel. The app never sends a recovery phrase, private key, or raw signing secret to NodeReal, Turnkey, Appwrite, Cloudflare or the website.
 
-Turnkey's current documentation lists BNB Chain Testnet among supported networks for Transaction Management gas sponsorship. Its Gas Station SDK also explicitly supports EIP-7702 delegation and EIP-712 signed intents from external user wallets, while the paymaster wallet is managed by Turnkey. This is a potential compatibility path for FundB's existing locally controlled EOA, but it is not yet integrated or proven against the exact BSC Testnet, Android signing flow, delegate contract, and Turnkey organization configuration. EIP-7702 delegation changes the EOA's on-chain code behavior and must be treated as a security-sensitive authorization, not a routine toggle.
+The MegaFuel endpoint can only sponsor transactions matched by an active policy with sufficient remaining funds and matching chain, sender/recipient, contract-method and spending rules. The FundB policy has not yet been verified live or funded. A green CI result for source tests is not evidence that a real policy is active or that a particular wallet is eligible.
 
-The current FUNDB token contract must not be replaced or redeployed to work around this. No user wallet may be migrated to Turnkey custody as a shortcut. Before adopting EIP-7702, independently review the exact delegate contract, chain scoping, authorization expiry/revocation, replay protections, policy visibility, EIP-712 intent binding, and failure/recovery behavior. Confirm Turnkey plan entitlement, dashboard sponsorship activation, paymaster wallet controls, and spend limits. Until these checks and end-to-end tests pass, user-facing Send and withdrawals remain disabled. A treasury payout is not equivalent to a user-authorized transfer from the user's own balance.
+For the public policy intended to sponsor FundB token transfers:
+- Use BNB Smart Chain Testnet (chain ID 97) only.
+- Use the existing FUNDB testnet contract `0x6903A593920F9aA15D0673048A4D4eb40c5eE827` as the **To account** whitelist entry.
+- Use contract method selector `0xa9059cbb` for the ERC-20 transfer method.
+- Do not whitelist the SafePal allocation wallet as the only **Sender** unless that wallet is actually the transaction sender. That would exclude ordinary user EOAs.
+- Leave the token receiver whitelist empty only if the policy owner deliberately permits any recipient; otherwise restrict recipients and ensure the application tests use an allowed recipient.
+- A public policy needs a matching whitelist and must have a positive remaining balance. Native tBNB transfers to arbitrary destinations may not match a public policy unless the sender or destination is whitelisted; FundB must not claim they are sponsorable unless the live check returns true.
+- Never fund the policy or move BNB/FUNDB without the owner's explicit approval.
 
-Before enabling any sponsored Send:
-- Prove that the signer controls only the explicitly designated staging account and is not the Rabby total-supply wallet or an end-user wallet.
-- Verify Turnkey's BNB Chain Testnet sponsorship entitlement and dashboard activation, and set enforceable policy limits for chain 97, the exact FUNDB contract, permitted function selectors, recipient constraints, per-transaction caps, aggregate daily/weekly caps, and required approvals.
-- Authenticate every request against the existing FundB user session; bind the signed intent to the authenticated wallet address, exact recipient, asset, amount, chain, nonce, expiry, and unique idempotency key.
-- Simulate and validate the exact call before authorization; persist the transaction intent and idempotency state before any broadcast; reconcile the returned transaction hash and on-chain receipt with the exact expected Transfer event and confirmation depth.
-- Keep the endpoint disabled by default and fail closed on missing configuration, policy denial, rate limit, sponsor depletion, RPC disagreement, timeout, or duplicate submission.
-- Do not import or upload a user's recovery phrase/private key into Turnkey, Appwrite, Cloudflare, or another server as a shortcut. Any change to the custody model requires a separate explicit product and security decision.
+Before broad activation:
+- Confirm the dashboard policy is public and matches the app's public MegaFuel endpoint; private policies require the private-policy endpoint/header and are not interchangeable.
+- Verify exact policy network, start/end dates, allowed sender/to-account/receiver/method lists, per-account and aggregate spending limits, activation state and remaining balance.
+- Test with a disposable testnet wallet and small testnet amounts only after the owner explicitly approves the test. Do not use the Rabby supply wallet or treat the allocation wallet as an end-user wallet.
+- Keep the app fail-closed on policy denial, missing balance, nonce mismatch, endpoint errors, timeouts, chain mismatch or duplicate submission. No user-paid gas fallback is permitted.
+- Track accepted transactions through a durable pending/confirmed/failed lifecycle with receipt and reorg handling before broad use.
 
-Turnkey documentation lists BNB Chain Testnet and explains EIP-7702 and external-wallet EIP-712 intent support in its Gas Station SDK. This is architectural evidence only; it does not mean FundB's Worker, paymaster wallet, delegate authorization, policies, or sponsorship are configured or enabled.
+The existing Turnkey staging Worker remains read-only identity verification; it is not part of this EOA gas-sponsorship path. Do not add a Turnkey custody migration, EIP-7702 delegation, ERC-4337 account, Appwrite function, or new database as a workaround.
