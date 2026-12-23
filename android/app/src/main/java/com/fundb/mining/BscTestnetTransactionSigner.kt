@@ -38,7 +38,7 @@ internal object BscTestnetTransactionSigner {
         val privateKeyBytes = wallet.getKeyForCoin(CoinType.ETHEREUM).data()
         try {
             val input = Ethereum.SigningInput.newBuilder().apply {
-                this.chainId = CHAIN_ID
+                this.chainId = nonceBytes(BigInteger.valueOf(CHAIN_ID))
                 this.nonce = nonceBytes(nonce)
                 gasPrice = nonceBytes(gasPriceWei)
                 this.gasLimit = nonceBytes(BigInteger.valueOf(gasLimit))
