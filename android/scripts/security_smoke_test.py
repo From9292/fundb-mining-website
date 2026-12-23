@@ -96,13 +96,11 @@ def main() -> int:
             "Off-chain mining ledger balances must remain on the Mine dashboard, not the wallet UI")
     require('.setNeutralButton("Receive") { _, _ ->' in wallet and "showReceiveSheet(it)" in wallet,
             "Asset detail Receive action must open the actual local-address receive sheet")
-    require('val send = makeButton("↑\\nSend") { showSendDialog() }' in wallet
-            and "send.isEnabled = unlockedAddress != null" in wallet
-            and 'setPositiveButton("Confirm & send", null)' in wallet
-            and "NativeWalletCore.signBscTestnetNativeTransfer" in wallet
-            and "BscTestnetTransactionRpc.broadcastConfirmed" in wallet
-            and "signed?.fill(0)" in wallet,
-            "Send must require an unlocked wallet, explicit review/password confirmation, local signing and signed-byte clearing")
+    require('val send = makeButton("↑\\nSend") { showSendUnavailable() }' in wallet
+            and "send.isEnabled = false" in wallet
+            and "FundB's gas-sponsored transaction service and relayer are not yet connected and verified" in wallet
+            and "No transaction has been created" in wallet,
+            "Send must remain fail-closed until FundB-sponsored gas and relayer safeguards are verified")
     require('val swap = makeButton("↔\\nSwap")' in wallet and "swap.isEnabled = false" in wallet,
             "Swap must remain disabled until a verified provider and transaction flow exist")
     require('Triple("↓", "Receive", "WALLET READY")' in wallet
@@ -120,17 +118,13 @@ def main() -> int:
     require(transaction_rpc_path.is_file(), "BSC testnet transaction RPC must exist")
     transaction_rpc = transaction_rpc_path.read_text(encoding="utf-8")
     for required in ("EXPECTED_CHAIN_ID = \"0x61\"", "eth_getTransactionCount", "eth_gasPrice",
-                     "eth_estimateGas", "eth_getBalance", "eth_sendRawTransaction",
-                     "eth_getTransactionReceipt", "gasPriceNow == prepared.gasPriceWei",
-                     "nonceNow == prepared.nonce", "confirmations", "MAX_GAS_PRICE_WEI"):
+                     "eth_estimateGas", "eth_getBalance", "MAX_GAS_PRICE_WEI",
+                     "gasPrice.signum() > 0", "estimatedGas <= BigInteger.valueOf(GAS_LIMIT)"):
         require(required in transaction_rpc, f"Testnet transaction RPC safety check missing: {required}")
-    require("balance >= amountWei.add(fee)" in transaction_rpc
-            and "balanceNow >= prepared.amountWei.add(prepared.feeWei)" in transaction_rpc,
-            "Testnet transfer must check amount plus fee before review and immediately before broadcast")
-    for required in ("showSendDialog()", "showSendConfirmation(", "showSendSubmitted(",
-                     "BscTestnetTransactionRpc.prepareNativeTransfer", "BscTestnetTransactionRpc.getReceipt",
-                     "confirmations >= 12", "testnet.bscscan.com/tx/"):
-        require(required in wallet, f"Native testnet send UI/receipt verification missing: {required}")
+    require("balance >= amountWei.add(fee)" in transaction_rpc,
+            "Testnet transaction preview must check amount plus fee before it can be considered")
+    require("eth_sendRawTransaction" not in transaction_rpc and "eth_getTransactionReceipt" not in transaction_rpc,
+            "Do not broadcast user-paid transfers while the required FundB sponsor/relayer is absent")
 
     signer_path = ROOT / "app/src/main/java/com/fundb/mining/BscTestnetTransactionSigner.kt"
     signer_tests_path = ROOT / "app/src/androidTest/java/com/fundb/mining/WalletKeyManagerInstrumentedTest.kt"
