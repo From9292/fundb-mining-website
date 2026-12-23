@@ -395,7 +395,7 @@ def main() -> int:
 
     require(wallet_policy_path.is_file(), "Wallet security design must be documented")
     policy = wallet_policy_path.read_text(encoding="utf-8")
-    for required in ("limited native BNB Smart Chain testnet wallet onboarding", "Android Keystore",
+    for required in ("Native-only BSC testnet signing foundation", "Android Keystore",
                      "Never transmit it", "independent review by a wallet/cryptography specialist", "Explicitly not implemented"):
         require(required in policy, f"Wallet security policy missing: {required}")
 
