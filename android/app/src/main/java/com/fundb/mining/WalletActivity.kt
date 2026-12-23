@@ -412,7 +412,7 @@ class WalletActivity : FragmentActivity() {
         swap.isEnabled = false
         swap.contentDescription = "Swap is coming soon and is not enabled."
         val history = makeButton("◷\nHistory") {
-            scrollToDashboardSection("RECENT FUNDB TOKEN ACTIVITY")
+            showWalletHistoryChooser()
         }
         receive.isEnabled = unlockedAddress != null
         history.isEnabled = unlockedAddress != null
@@ -428,6 +428,21 @@ class WalletActivity : FragmentActivity() {
             11f, muted, false, 8
         ))
         addCard(content, card, 12)
+    }
+
+    private fun showWalletHistoryChooser() {
+        AlertDialog.Builder(this)
+            .setTitle("Wallet transaction history")
+            .setItems(arrayOf("FUNDB token activity", "Native tBNB activity")) { _, which ->
+                val section = if (which == 0) {
+                    "RECENT FUNDB TOKEN ACTIVITY"
+                } else {
+                    "RECENT NATIVE tBNB ACTIVITY"
+                }
+                scrollToDashboardSection(section)
+            }
+            .setNegativeButton("Close", null)
+            .show()
     }
 
     /** Crypto/NFT switcher and non-destructive local asset visibility controls. */
