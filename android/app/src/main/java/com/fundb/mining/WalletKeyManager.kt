@@ -140,6 +140,33 @@ internal class WalletKeyManager(private val context: Context) {
         } finally { legacy.fill(0) }
     }
 
+    /** Signs a plain native tBNB transfer locally after re-unlocking the existing password vault. */
+    @Synchronized
+    fun signBscTestnetNativeTransfer(
+        password: CharArray,
+        chainId: Long,
+        recipient: String,
+        nonce: java.math.BigInteger,
+        gasPriceWei: java.math.BigInteger,
+        gasLimit: Long,
+        amountWei: java.math.BigInteger
+    ): ByteArray {
+        val secret = loadOrMigrate(password)
+        try {
+            val phrase = secret.toString(Charsets.UTF_8)
+            val derivedAddress = HDWallet(phrase, "").getAddressForCoin(CoinType.ETHEREUM)
+            check(isBscAddress(derivedAddress)) { "Stored wallet did not derive a valid BNB address" }
+            val recordedAddress = addressStore.read()
+                ?: throw IllegalStateException("Wallet identity metadata is unavailable")
+            check(recordedAddress.equals(derivedAddress, ignoreCase = true)) {
+                "Wallet address metadata does not match the decrypted recovery phrase"
+            }
+            return BscTestnetTransactionSigner.signNativeTransfer(
+                phrase, chainId, recipient, nonce, gasPriceWei, gasLimit, amountWei
+            )
+        } finally { secret.fill(0); password.fill('\\u0000') }
+    }
+
     @Synchronized
     fun hasBiometricUnlock(): Boolean = biometricVault.exists()
 
@@ -207,6 +234,19 @@ internal object NativeWalletCore {
 
     fun resetPassword(context: Context, phrase: String, newPassword: CharArray): String =
         WalletKeyManager(context).resetPasswordFromRecoveryPhrase(phrase, newPassword)
+
+    fun signBscTestnetNativeTransfer(
+        context: Context,
+        password: CharArray,
+        chainId: Long,
+        recipient: String,
+        nonce: java.math.BigInteger,
+        gasPriceWei: java.math.BigInteger,
+        gasLimit: Long,
+        amountWei: java.math.BigInteger
+    ): ByteArray = WalletKeyManager(context).signBscTestnetNativeTransfer(
+        password, chainId, recipient, nonce, gasPriceWei, gasLimit, amountWei
+    )
 
     fun hasBiometricUnlock(context: Context): Boolean =
         WalletKeyManager(context).hasBiometricUnlock()
