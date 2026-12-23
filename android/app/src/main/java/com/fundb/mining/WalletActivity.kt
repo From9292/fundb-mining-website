@@ -742,7 +742,7 @@ class WalletActivity : FragmentActivity() {
             Triple("↔", "Swap, bridge, staking & Buy", "Unavailable until a secure provider, verified quotes and real transaction flows are implemented."),
             Triple("♧", "Password, PIN & biometrics", "Existing password-encrypted vault and background auto-lock are preserved; optional biometric/device-credential fallback depends on device support. A separate six-digit FundB PIN and configurable inactivity timeout remain pending."),
             Triple("☁", "Website wallet connections", "Supported external wallets can link public addresses for read-only access. The website never requests a recovery phrase."),
-            Triple("⇄", "Website and APK continuity", "Native deep-link and authenticated account handoff exist; complete cross-platform address and balance parity still needs verification."),
+            Triple("⇄", "Website and APK continuity", "The website uses a restricted native deep-link and one-use authenticated Appwrite JWT handoff. MainActivity intentionally exposes no JavaScript wallet bridge; no recovery phrase, private key or signing method is exposed to the WebView. Cross-platform address and balance parity still needs verification."),
             Triple("⛏", "Mining rewards", "Authenticated off-chain tFUNDB is separate from on-chain assets. Native read-only integration is implemented and automated Android checks pass; live signed-in physical-device verification remains."),
             Triple("⇧", "Claims & sponsored withdrawals", "Disabled until the signer, sponsor-paid gas, funded reserve, limits, duplicate protection, receipt and settlement/refund checks pass."),
             Triple("◎", "Network & mainnet", "BSC Testnet · chain ID 97 only. Mainnet chain 56 remains disabled pending a verified contract, audit and launch authorization."),
@@ -768,10 +768,33 @@ class WalletActivity : FragmentActivity() {
             "BSC Testnet assets have no cash value. Mining rewards are not on-chain tokens. FundB must never receive your recovery phrase, private key, wallet password or decryption key.",
             12f, muted, false, 8
         ))
+        card.addView(makeButton("How FundB Wallet Works & Tokenomics") {
+            showWalletEducation()
+        }, buttonParams(8))
         card.addView(makeButton("Read the complete FundB master directives") {
             showFullMasterDirectives()
         }, buttonParams(8))
         addCard(content, card, 14)
+    }
+
+    /** Educational summary only; no ledger values, balances or eligibility are calculated here. */
+    private fun showWalletEducation() {
+        AlertDialog.Builder(this)
+            .setTitle("How FundB Wallet Works")
+            .setMessage(
+                "SELF-CUSTODY\n" +
+                "Your recovery phrase is handled locally. FundB does not receive your seed phrase, private key, wallet password or decryption key. Appwrite is used only for authenticated account and eligible mining-ledger operations.\n\n" +
+                "TESTNET ASSETS\n" +
+                "The current wallet connects to BNB Smart Chain Testnet (chain ID 97). tBNB is testnet gas; tFUNDB is the FundB test token at the configured testnet contract. Testnet tokens have no cash value. No mainnet asset or price is implied.\n\n" +
+                "MINING REWARDS\n" +
+                "The programme design is 3.000000 tFUNDB for each completed eligible 24-hour mining session. Withdrawal rules require seven consecutive qualifying days, at least 21 tFUNDB, a maximum of 105 tFUNDB per qualifying weekly window and 168 hours between confirmed withdrawals. The existing backend remains authoritative; this wallet does not calculate or change eligibility.\n\n" +
+                "WITHDRAWALS & TRANSACTIONS\n" +
+                "Mining rewards are off-chain ledger entries, not tokens already held in this wallet. Claims and sponsored payouts remain unavailable until the authorized signer, sponsor-funded gas, reserve, duplicate protection, on-chain receipt and settlement checks are verified. Send, swap, bridge, staking and Buy remain disabled until their real transaction flows pass security testing.\n\n" +
+                "MAINNET PREPARATION\n" +
+                "BNB Smart Chain Mainnet (chain ID 56) is not enabled. December 2028 is a planning target, not a launch guarantee or promise that testnet rewards will convert. Proposed supply and allocation figures are planning information only, not a user's balance or proof of deployed mainnet tokenomics."
+            )
+            .setPositiveButton("Close", null)
+            .show()
     }
 
     /** Opens the user's original wallet directives locally, without a network request. */
