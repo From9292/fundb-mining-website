@@ -2130,6 +2130,73 @@ Go ahead and make sure all my instructions are well provided the FundB wallet se
  nftTab.addEventListener('click', () => select(false));
  select(true);
 })();
+(() => {
+ const nativeMode = new URLSearchParams(window.location.search).get('fundb_native_wallet') === '1';
+ if (nativeMode) {
+  document.getElementById('fundbExternalWalletCard')?.setAttribute('hidden', '');
+  document.querySelectorAll('a[href="#fundbExternalWalletCard"]').forEach(link => link.setAttribute('hidden', ''));
+  document.getElementById('fundbTurnkeyReadOnlyCard')?.setAttribute('hidden', '');
+ }
+ const tbnbRow = document.getElementById('fundbWebTbnbAsset');
+ const fundbRow = document.getElementById('fundbWebFundbAsset');
+ const showTbnb = document.getElementById('fundbShowTbnb');
+ const showFundb = document.getElementById('fundbShowFundb');
+ const applyAssetVisibility = () => {
+  let hiddenAssets = [];
+  try { hiddenAssets = JSON.parse(localStorage.getItem('fundb_wallet_hidden_assets') || '[]'); } catch (_) {}
+  if (tbnbRow) tbnbRow.hidden = hiddenAssets.includes('tbnb');
+  if (fundbRow) fundbRow.hidden = hiddenAssets.includes('tfundb');
+  if (showTbnb) showTbnb.checked = !hiddenAssets.includes('tbnb');
+  if (showFundb) showFundb.checked = !hiddenAssets.includes('tfundb');
+ };
+ const saveAssetVisibility = () => {
+  const hiddenAssets = [];
+  if (showTbnb && !showTbnb.checked) hiddenAssets.push('tbnb');
+  if (showFundb && !showFundb.checked) hiddenAssets.push('tfundb');
+  try { localStorage.setItem('fundb_wallet_hidden_assets', JSON.stringify(hiddenAssets)); } catch (_) {}
+  applyAssetVisibility();
+ };
+ showTbnb?.addEventListener('change', saveAssetVisibility);
+ showFundb?.addEventListener('change', saveAssetVisibility);
+ applyAssetVisibility();
+
+ const balanceIds = ['fundbWebTbnbBalance','fundbWebFundbBalance','fundbWalletMiningLedgerValue','walletMiningLedgerBalance'];
+ const balanceNodes = balanceIds.map(id => document.getElementById(id)).filter(Boolean);
+ let hidden = false;
+ try { hidden = localStorage.getItem('fundb_wallet_hide_balances') === '1'; } catch (_) {}
+ const maskNode = node => {
+  if (!node) return;
+  if (hidden) {
+   if (!node.hasAttribute('data-fundb-balance-original')) node.setAttribute('data-fundb-balance-original', node.textContent || '');
+   node.textContent = '••••••';
+  } else if (node.hasAttribute('data-fundb-balance-original')) {
+   node.textContent = node.getAttribute('data-fundb-balance-original') || '';
+   node.removeAttribute('data-fundb-balance-original');
+  }
+ };
+ const privacyButton = document.getElementById('fundbToggleBalancePrivacy');
+ const applyPrivacy = () => {
+  balanceNodes.forEach(maskNode);
+  if (privacyButton) {
+   privacyButton.textContent = hidden ? '◉ Reveal balances' : '◉ Hide balances';
+   privacyButton.setAttribute('aria-pressed', String(hidden));
+  }
+ };
+ privacyButton?.addEventListener('click', () => {
+  hidden = !hidden;
+  try { localStorage.setItem('fundb_wallet_hide_balances', hidden ? '1' : '0'); } catch (_) {}
+  applyPrivacy();
+ });
+ balanceNodes.forEach(node => {
+  new MutationObserver(() => {
+   if (hidden && node.textContent !== '••••••') {
+    node.setAttribute('data-fundb-balance-original', node.textContent || '');
+    node.textContent = '••••••';
+   }
+  }).observe(node, {childList:true,characterData:true,subtree:true});
+ });
+ applyPrivacy();
+})();
 </script>
 </section>
 
