@@ -414,6 +414,7 @@ class WalletActivity : FragmentActivity() {
         val history = makeButton("◷\nHistory") {
             showWalletHistoryChooser()
         }
+        history.contentDescription = "Wallet history"
         receive.isEnabled = unlockedAddress != null
         history.isEnabled = unlockedAddress != null
         listOf(send, receive, swap, history).forEach { button ->
