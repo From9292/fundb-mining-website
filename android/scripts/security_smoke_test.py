@@ -104,9 +104,12 @@ def main() -> int:
     for forbidden in ("unlockedAddress", "recoveryPhrase", "privateKey", "seedPhrase",
                       "eth_sendRawTransaction", "eth_sendTransaction", "personal_sign"):
         require(forbidden not in turnkey, f"Turnkey service client must not transmit wallet data or sign: {forbidden}")
-    for required in ("TurnkeyReadOnlyService.verify(sessionJwt)", "SECURE SERVICE CONNECTION",
-                     "signing, transfers and payouts remain disabled", "turnkeyExecutor.shutdownNow()"):
-        require(required in wallet, f"Native read-only Turnkey UI integration missing: {required}")
+    require("TurnkeyReadOnlyService.verify(sessionJwt)" not in wallet and
+            "SECURE SERVICE CONNECTION" not in wallet and
+            "turnkeyExecutor" not in wallet,
+            "Read-only Turnkey developer diagnostics must not appear in the end-user wallet UI")
+    require("TurnkeyReadOnlyService" not in wallet,
+            "The wallet UI must not expose a standalone service diagnostic panel")
 
     for required in ("BNB Smart Chain Testnet", "Chain ID: 97", "Create new wallet",
                      "Import recovery phrase", "Copy receive address", "QRCodeWriter", "BarcodeFormat.QR_CODE", "FLAG_SECURE",
