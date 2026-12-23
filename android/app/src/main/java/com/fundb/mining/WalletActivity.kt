@@ -399,9 +399,9 @@ class WalletActivity : FragmentActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
         }
-        val send = makeButton("↑\nSend") { showSendUnavailable() }
-        send.isEnabled = false
-        send.contentDescription = "Send is disabled until FundB's gas-sponsored transaction service is implemented and verified."
+        val send = makeButton("↑\nSend") { showSponsoredSendAssetChooser() }
+        send.isEnabled = unlockedAddress != null
+        send.contentDescription = "Send tBNB or tFUNDB using verified BNB testnet gas sponsorship."
         val receive = makeButton("↓\nReceive") {
             unlockedAddress?.let { showReceiveSheet(it) }
                 ?: Toast.makeText(this, "Unlock your wallet to receive assets.", Toast.LENGTH_SHORT).show()
@@ -425,7 +425,7 @@ class WalletActivity : FragmentActivity() {
         }
         card.addView(row)
         card.addView(makeText(
-            "Receive displays your public wallet address and QR code. Send and Swap remain disabled until FundB-sponsored transaction services and verified providers are ready.",
+            "Receive shows your public address. Send checks MegaFuel sponsorship before signing; if sponsorship is unavailable, FundB sends nothing and never falls back to charging your wallet for gas. Swap remains disabled.",
             11f, muted, false, 8
         ))
         addCard(content, card, 12)
@@ -623,12 +623,210 @@ class WalletActivity : FragmentActivity() {
         dialog.window?.setGravity(Gravity.BOTTOM)
     }
 
-    private fun showSendUnavailable() {
+    private fun showSponsoredSendAssetChooser() {
+        if (unlockedAddress == null) {
+            Toast.makeText(this, "Unlock your wallet before sending.", Toast.LENGTH_LONG).show()
+            return
+        }
         AlertDialog.Builder(this)
-            .setTitle("FundB-sponsored Send is not enabled")
-            .setMessage("Your wallet's current account is a normal self-custody address. A direct blockchain transfer would charge gas to the wallet owner. FundB's gas-sponsored transaction service and relayer are not yet connected and verified. To protect your funds and follow FundB's gas policy, this screen will not sign or broadcast a transfer. No transaction has been created.")
-            .setPositiveButton("Close", null)
+            .setTitle("Choose asset to send")
+            .setItems(arrayOf("tFUNDB · FundB token", "tBNB · Testnet gas asset")) { _, which ->
+                showSponsoredSendForm(fundbToken = which == 0)
+            }
+            .setNegativeButton("Cancel", null)
             .show()
+    }
+
+    private fun showSponsoredSendForm(fundbToken: Boolean) {
+        val sender = unlockedAddress ?: return
+        val asset = if (fundbToken) "tFUNDB" else "tBNB"
+        val recipient = EditText(this).apply {
+            hint = "Recipient BNB Smart Chain address"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+            setTextColor(white); setHintTextColor(muted)
+        }
+        val amount = EditText(this).apply {
+            hint = if (fundbToken) "Amount in tFUNDB" else "Amount in tBNB"
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+            setTextColor(white); setHintTextColor(muted)
+        }
+        val password = makePasswordInput("Wallet password (12+ characters)")
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(makeText(
+                "BNB Smart Chain Testnet only · chain ID 97. MegaFuel must approve the transaction before FundB signs it. If the sponsor declines or is unavailable, nothing is broadcast and there is no user-paid gas fallback.",
+                12f, muted, false
+            ))
+            addView(recipient, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(12) })
+            addView(amount, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(8) })
+            addView(password, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(8) })
+            addView(makePasswordVisibilityToggle(password))
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Send $asset · Sponsored")
+            .setView(body)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Check sponsor", null)
+            .create()
+        dialog.setOnDismissListener {
+            recipient.setText("")
+            amount.setText("")
+            password.setText("")
+        }
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val to = recipient.text.toString().trim()
+                val amountText = amount.text.toString().trim()
+                val passText = password.text.toString()
+                if (!to.matches(Regex("^0x[0-9a-fA-F]{40}$"))) {
+                    recipient.error = "Enter a valid BNB address"
+                    return@setOnClickListener
+                }
+                if (passText.length < 12) {
+                    password.error = "Enter your wallet password"
+                    return@setOnClickListener
+                }
+                val amountRaw = runCatching {
+                    if (fundbToken) {
+                        val value = java.math.BigDecimal(amountText)
+                        require(value.signum() > 0 && value.scale() <= 18) { "Enter a positive amount with up to 18 decimals" }
+                        value.movePointRight(18).toBigIntegerExact()
+                    } else BscTestnetTransactionRpc.parseAmountToWei(amountText)
+                }.getOrElse {
+                    amount.error = it.message ?: "Enter a valid amount"
+                    return@setOnClickListener
+                }
+                val passChars = passText.toCharArray()
+                password.setText("")
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
+                dialog.getButton(AlertDialog.BUTTON_NEGATIVE).isEnabled = false
+                rpcExecutor.execute {
+                    val prepared = runCatching {
+                        if (fundbToken) MegaFuelPaymasterRpc.prepareFundb(sender, to, amountRaw)
+                        else MegaFuelPaymasterRpc.prepareNative(sender, to, amountRaw)
+                    }
+                    mainHandler.post {
+                        if (isFinishing || isDestroyed) {
+                            passChars.fill(0.toChar())
+                            return@post
+                        }
+                        prepared.onSuccess { tx ->
+                            dialog.dismiss()
+                            val amountDisplay = if (fundbToken) {
+                                java.math.BigDecimal(amountRaw).movePointLeft(18).stripTrailingZeros().toPlainString()
+                            } else BscTestnetTransactionRpc.formatWei(amountRaw)
+                            AlertDialog.Builder(this)
+                                .setTitle("Confirm sponsored $asset transfer")
+                                .setMessage(
+                                    "Asset: $asset (testnet)\nAmount: $amountDisplay\nTo: $to\nSponsor: ${tx.sponsorName}\nNetwork: BNB Smart Chain Testnet (97)\n\nYour wallet will sign locally. The transaction is submitted only to MegaFuel, which must pay the gas. If sponsorship fails, FundB will not send it using your tBNB."
+                                )
+                                .setNegativeButton("Cancel") { _, _ -> passChars.fill(0.toChar()) }
+                                .setPositiveButton("Sign and send") { _, _ ->
+                                    submitSponsoredTransfer(sender, to, tx, passChars)
+                                }
+                                .setOnCancelListener { passChars.fill(0.toChar()) }
+                                .show()
+                        }.onFailure { error ->
+                            passChars.fill(0.toChar())
+                            dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = true
+                            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).isEnabled = true
+                            Toast.makeText(this, error.message ?: "MegaFuel sponsorship check failed. Nothing was sent.", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }
+            }
+        }
+        dialog.show()
+    }
+
+    private fun submitSponsoredTransfer(
+        sender: String,
+        recipient: String,
+        prepared: MegaFuelPaymasterRpc.Prepared,
+        password: CharArray
+    ) {
+        Toast.makeText(this, "Signing locally and submitting through the gas sponsor…", Toast.LENGTH_LONG).show()
+        walletCryptoExecutor.execute {
+            val signed = runCatching {
+                NativeWalletCore.signSponsoredBscTestnetTransfer(
+                    this,
+                    password,
+                    prepared.chainId,
+                    sender,
+                    recipient,
+                    prepared.nonce,
+                    prepared.gasLimit,
+                    prepared.amountRaw,
+                    prepared.fundbToken
+                )
+            }
+            mainHandler.post {
+                if (isFinishing || isDestroyed) {
+                    signed.getOrNull()?.fill(0)
+                    return@post
+                }
+                signed.onSuccess { raw ->
+                    rpcExecutor.execute {
+                        val submitted = runCatching { MegaFuelPaymasterRpc.submitSignedTransaction(raw) }
+                        raw.fill(0)
+                        val receipt = submitted.mapCatching { hash ->
+                            var found: org.json.JSONObject? = null
+                            repeat(12) {
+                                if (found == null) {
+                                    found = MegaFuelPaymasterRpc.transactionReceipt(hash)
+                                    if (found == null) Thread.sleep(2_000)
+                                }
+                            }
+                            hash to found
+                        }
+                        mainHandler.post {
+                            if (isFinishing || isDestroyed) return@post
+                            receipt.onSuccess { (hash, result) ->
+                                val status = result?.optString("status")?.lowercase()
+                                when (status) {
+                                    "0x1" -> {
+                                        refreshTbnbAndFundbAfterSend(sender)
+                                        AlertDialog.Builder(this)
+                                            .setTitle("Sponsored transaction confirmed")
+                                            .setMessage("Transaction confirmed on BNB Smart Chain Testnet.\n\nHash: $hash\n\nNo tBNB gas fallback was used.")
+                                            .setPositiveButton("Done", null).show()
+                                    }
+                                    "0x0" -> AlertDialog.Builder(this)
+                                        .setTitle("Transaction reverted")
+                                        .setMessage("The network included the transaction but execution reverted.\n\nHash: $hash")
+                                        .setPositiveButton("Close", null).show()
+                                    else -> AlertDialog.Builder(this)
+                                        .setTitle("Sponsored transaction submitted")
+                                        .setMessage("MegaFuel accepted the signed transaction. Confirmation is still pending.\n\nHash: $hash")
+                                        .setPositiveButton("Done", null).show()
+                                }
+                            }.onFailure { error ->
+                                AlertDialog.Builder(this)
+                                    .setTitle("Sponsored submission failed")
+                                    .setMessage((error.message ?: "MegaFuel rejected the signed transaction.") + "\n\nNo normal-gas fallback was attempted.")
+                                    .setPositiveButton("Close", null).show()
+                            }
+                        }
+                    }
+                }.onFailure { error ->
+                    Toast.makeText(this, error.message ?: "Wallet signing failed. No transaction was sent.", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
+    private fun refreshTbnbAndFundbAfterSend(address: String) {
+        rpcExecutor.execute {
+            val tbnb = runCatching { BscTestnetReadOnlyRpc.getTbnbBalance(address) }.getOrNull()
+            val fundb = runCatching { BscTestnetReadOnlyRpc.getFundbBalance(address) }.getOrNull()
+            mainHandler.post {
+                if (isFinishing || isDestroyed) return@post
+                tbnb?.let { currentTbnbBalance = "$it tBNB" }
+                fundb?.let { currentFundbBalance = "$it tFUNDB" }
+                updateHeroBalanceSummary()
+                render()
+            }
+        }
     }
 
     private fun updateHeroBalanceSummary() {
