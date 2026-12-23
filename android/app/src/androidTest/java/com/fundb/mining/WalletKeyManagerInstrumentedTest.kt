@@ -128,6 +128,62 @@ class WalletKeyManagerInstrumentedTest {
     }
 
     @Test
+    fun localSignerCreatesOnlyAValidBscTestnetNativeTransfer() {
+        val fixture = "ripple scissors kick mammal hire column oak again sun offer wealth tomorrow wagon turn fatal"
+        NativeWalletCore.save(context, fixture, TEST_PASSWORD.toCharArray())
+        val signed = NativeWalletCore.signBscTestnetNativeTransfer(
+            context,
+            TEST_PASSWORD.toCharArray(),
+            97L,
+            "0x1234567890abcdef1234567890abcdef12345678",
+            java.math.BigInteger.ZERO,
+            java.math.BigInteger("1000000000"),
+            21_000L,
+            java.math.BigInteger("1000000000000000")
+        )
+        assertTrue("Wallet Core must return a signed raw transaction", signed.isNotEmpty())
+        signed.fill(0)
+    }
+
+    @Test
+    fun localSignerRejectsMainnetAndMalformedOrUnsafeNativeTransfers() {
+        val fixture = "ripple scissors kick mammal hire column oak again sun offer wealth tomorrow wagon turn fatal"
+        NativeWalletCore.save(context, fixture, TEST_PASSWORD.toCharArray())
+        assertThrows(IllegalArgumentException::class.java) {
+            NativeWalletCore.signBscTestnetNativeTransfer(
+                context, TEST_PASSWORD.toCharArray(), 56L,
+                "0x1234567890abcdef1234567890abcdef12345678",
+                java.math.BigInteger.ZERO, java.math.BigInteger("1000000000"),
+                21_000L, java.math.BigInteger("1000000000000000")
+            )
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            NativeWalletCore.signBscTestnetNativeTransfer(
+                context, TEST_PASSWORD.toCharArray(), 97L,
+                "not-an-address", java.math.BigInteger.ZERO,
+                java.math.BigInteger("1000000000"), 21_000L,
+                java.math.BigInteger("1000000000000000")
+            )
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            NativeWalletCore.signBscTestnetNativeTransfer(
+                context, TEST_PASSWORD.toCharArray(), 97L,
+                "0x1234567890abcdef1234567890abcdef12345678",
+                java.math.BigInteger.ZERO, java.math.BigInteger("1000000000001"),
+                21_000L, java.math.BigInteger("1000000000000000")
+            )
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            NativeWalletCore.signBscTestnetNativeTransfer(
+                context, TEST_PASSWORD.toCharArray(), 97L,
+                "0x1234567890abcdef1234567890abcdef12345678",
+                java.math.BigInteger.ZERO, java.math.BigInteger("1000000000"),
+                21_001L, java.math.BigInteger("1000000000000000")
+            )
+        }
+    }
+
+    @Test
     fun receiveQrRoundTripsOnlyThePublicBscAddress() {
         val address = "0x1234567890abcdef1234567890abcdef12345678"
         val size = 400
