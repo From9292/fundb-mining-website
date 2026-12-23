@@ -145,6 +145,7 @@ internal class WalletKeyManager(private val context: Context) {
     fun signBscTestnetNativeTransfer(
         password: CharArray,
         chainId: Long,
+        expectedSender: String,
         recipient: String,
         nonce: java.math.BigInteger,
         gasPriceWei: java.math.BigInteger,
@@ -160,6 +161,10 @@ internal class WalletKeyManager(private val context: Context) {
                 ?: throw IllegalStateException("Wallet identity metadata is unavailable")
             check(recordedAddress.equals(derivedAddress, ignoreCase = true)) {
                 "Wallet address metadata does not match the decrypted recovery phrase"
+            }
+            check(expectedSender.matches(Regex("^0x[0-9a-fA-F]{40}$")) &&
+                expectedSender.equals(derivedAddress, ignoreCase = true)) {
+                "The reviewed sender address does not match the unlocked wallet"
             }
             return BscTestnetTransactionSigner.signNativeTransfer(
                 phrase, chainId, recipient, nonce, gasPriceWei, gasLimit, amountWei
@@ -245,7 +250,7 @@ internal object NativeWalletCore {
         gasLimit: Long,
         amountWei: java.math.BigInteger
     ): ByteArray = WalletKeyManager(context).signBscTestnetNativeTransfer(
-        password, chainId, recipient, nonce, gasPriceWei, gasLimit, amountWei
+        password, chainId, expectedSender, recipient, nonce, gasPriceWei, gasLimit, amountWei
     )
 
     fun hasBiometricUnlock(context: Context): Boolean =
