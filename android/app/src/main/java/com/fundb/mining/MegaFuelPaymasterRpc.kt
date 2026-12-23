@@ -38,6 +38,9 @@ internal object MegaFuelPaymasterRpc {
         require(estimate <= BigInteger.valueOf(21_000L)) {
             "This recipient requires contract execution; only standard native transfers are supported"
         }
+        val senderBalance = quantity(rpc(BSC_RPC_URL, "eth_getBalance",
+            "[${JSONObject.quote(sender)}, \"pending\"]"))
+        require(senderBalance >= amountWei) { "Insufficient tBNB balance for the transfer amount" }
         val gas = 21_000L
         val eligibility = checkSponsorable(sender, recipient, amountWei, "0x", gas)
         val nonce = quantity(rpc(PAYMASTER_URL, "eth_getTransactionCount",
