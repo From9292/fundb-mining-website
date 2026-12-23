@@ -49,6 +49,13 @@ class MegaFuelPaymasterRpcInstrumentedTest {
     }
 
     @Test
+    fun doesNotReportSuccessBeforeTwelveBlockConfirmations() {
+        assertFalse(MegaFuelPaymasterRpc.hasRequiredConfirmations(BigInteger.valueOf(100), BigInteger.valueOf(110)))
+        assertTrue(MegaFuelPaymasterRpc.hasRequiredConfirmations(BigInteger.valueOf(100), BigInteger.valueOf(111)))
+        assertFalse(MegaFuelPaymasterRpc.hasRequiredConfirmations(BigInteger.valueOf(100), BigInteger.valueOf(99)))
+    }
+
+    @Test
     fun encodesOnlyStandardErc20TransferSelectorRecipientAndAmount() {
         val recipient = "0x1234567890abcdef1234567890abcdef12345678"
         val amount = BigInteger("1000000000000000000")
