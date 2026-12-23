@@ -439,6 +439,32 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
 @media(max-width:360px){#home .orbit-link{min-height:104px;padding:9px!important;gap:8px}#home .orbit-art{width:48px;height:48px;flex-basis:48px}#home .orbit-art svg{width:43px;height:43px}#home .orbit-copy b{font-size:12px}#home .orbit-copy small{font-size:9px}}
 
 #adCount2{display:none!important}
+
+/* FundB wallet visual completion layer — photographic page identities with readable overlays */
+#wallet .wallet-hero-panel{background-image:linear-gradient(100deg,#07100ff0 0%,#10231ddc 54%,#111820b8 100%),url('https://images.unsplash.com/photo-1563013544-824ae1b704d3?auto=format&fit=crop&w=1800&q=85'),radial-gradient(ellipse at 88% 15%,#0c754b88 0,transparent 42%);background-position:center;background-size:cover;background-repeat:no-repeat}
+#wallet #fundbWalletQuickActions,
+#wallet #fundbWalletContentSwitcher,
+#wallet #fundbWalletAssetCard,
+#wallet #fundbWalletMiningLedgerCard,
+#wallet #fundbWebHistoryCard,
+#wallet #fundbWebNativeHistoryCard,
+#wallet #fundbExternalWalletCard,
+#wallet #walletMiningLedgerCard{position:relative;isolation:isolate;overflow:hidden;background-size:cover;background-position:center;background-repeat:no-repeat;border-color:#675637}
+#wallet #fundbWalletQuickActions{background-image:linear-gradient(105deg,#111820f2,#111820d9),url('https://images.unsplash.com/photo-1639762681485-074b7f938ba0?auto=format&fit=crop&w=1400&q=80')}
+#wallet #fundbWalletContentSwitcher{background-image:linear-gradient(105deg,#10191bf2,#10191bdc),url('https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=1400&q=80')}
+#wallet #fundbWalletAssetCard{background-image:linear-gradient(105deg,#101a18f2,#101a18dc),url('https://images.unsplash.com/photo-1639762681057-408e52192e55?auto=format&fit=crop&w=1400&q=80')}
+#wallet #fundbWalletMiningLedgerCard,#wallet #walletMiningLedgerCard{background-image:linear-gradient(105deg,#111b19f2,#111b19dc),url('https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1400&q=80')}
+#wallet #fundbWebHistoryCard,#wallet #fundbWebNativeHistoryCard{background-image:linear-gradient(105deg,#111820f2,#111820dc),url('https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1400&q=80')}
+#wallet #fundbExternalWalletCard{background-image:linear-gradient(105deg,#101a1bf2,#101a1bdc),url('https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?auto=format&fit=crop&w=1400&q=80')}
+#wallet .wallet-tile{background-image:linear-gradient(120deg,#14221feF,#111820e8),url('https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1000&q=75');background-size:cover;background-position:center}
+#wallet .wallet-section-heading h2:before{content:"✦";font-family:system-ui;font-size:15px}
+#wallet .wallet-asset-icon{font-size:0}
+#wallet #fundbWebTbnbAsset .wallet-asset-icon:before{content:"B";font-size:17px}
+#wallet #fundbWebFundbAsset .wallet-asset-icon:before{content:"F";font-size:17px}
+#wallet .wallet-safety-note{background:linear-gradient(100deg,#1b2a22ed,#171b1ae8),url('https://images.unsplash.com/photo-1563013544-824ae1b704d3?auto=format&fit=crop&w=900&q=70') center/cover}
+@media(prefers-reduced-motion:no-preference){#wallet .wallet-tile,#wallet .card{transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}#wallet .wallet-tile:hover{transform:translateY(-2px);border-color:#c29a54;box-shadow:0 16px 34px #0008}}
+@media(max-width:520px){#wallet .wallet-hero-panel{min-height:220px;background-position:center,right 38% center}}
+
 </style></head>
 <body>
 <section id="fundbIntro" aria-label="FundB loading screen">
