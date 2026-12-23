@@ -9,6 +9,7 @@ on:
       - fundb-native-ledger-readonly-staging
     paths:
       - "android/**"
+      - "appwrite-function/**"
       - ".github/workflows/wallet-device-tests.yml"
   push:
     branches:
@@ -105,3 +106,22 @@ jobs:
             android/app/build/outputs/androidTest-results/connected/
           if-no-files-found: warn
           retention-days: 14
+
+  payout-sponsor-unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v5
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: appwrite-function/package-lock.json
+      - name: Install API dependencies
+        working-directory: appwrite-function
+        run: npm ci
+      - name: Run payout sponsor and withdrawal safety tests
+        working-directory: appwrite-function
+        run: npm test
