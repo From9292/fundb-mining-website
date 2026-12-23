@@ -278,7 +278,7 @@ def main() -> int:
                      "passwordVault.load(password)", "legacyVault.load()", "legacyVault.delete()",
                      "resetPasswordFromRecoveryPhrase", "addressStore.read()", "addressStore.write(address)",
                      "bytes.fill(0)", "verified.contentEquals(legacy)",
-                     "verified.contentEquals(bytes)", "verified.fill(0)"):
+                     "verified.contentEquals(bytes)", "verified.fill(0)", "expectedSender.equals(derivedAddress"):
         require(required in core, f"Native wallet core missing expected safeguard or operation: {required}")
     migration_verify = core.find("verified.contentEquals(legacy)")
     migration_delete = core.find("legacyVault.delete()", core.find("private fun loadOrMigrate"))
