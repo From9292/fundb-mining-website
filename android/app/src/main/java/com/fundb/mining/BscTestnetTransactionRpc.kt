@@ -61,7 +61,7 @@ internal object BscTestnetTransactionRpc {
         check(balanceNow >= prepared.amountWei.add(prepared.feeWei)) {
             "Wallet balance changed. The transfer was not broadcast."
         }
-        val hash = rpc("eth_sendRawTransaction", "[${JSONObject.quote("0x" + signedRawTransaction.joinToString("") { "%02x".format(it) })}]")
+        val hash = rpc("eth_sendRawTransaction", "[${JSONObject.quote("0x" + signedRawTransaction.joinToString("") { "%02x".format(it.toInt() and 0xff) })}]")
             .optString("result")
         require(hash.matches(Regex("^0x[0-9a-fA-F]{64}$"))) { "RPC did not return a valid transaction hash" }
         return hash
