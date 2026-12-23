@@ -96,6 +96,22 @@ def main() -> int:
             "Off-chain mining ledger balances must remain on the Mine dashboard, not the wallet UI")
     require('.setNeutralButton("Receive") { _, _ ->' in wallet and "showReceiveSheet(it)" in wallet,
             "Asset detail Receive action must open the actual local-address receive sheet")
+    require('val send = makeButton("↑\\nSend") { showSendUnavailable() }' in wallet
+            and "send.isEnabled = false" in wallet,
+            "Send must remain visibly disabled until secure local signing and broadcast are implemented")
+    require('val swap = makeButton("↔\\nSwap")' in wallet and "swap.isEnabled = false" in wallet,
+            "Swap must remain disabled until a verified provider and transaction flow exist")
+    require('Triple("↓", "Receive", "WALLET READY")' in wallet
+            and "scrollToDashboardSection(heading)" in wallet,
+            "Wallet quick navigation must retain its real Receive destination")
+    require("private fun showManageCrypto()" in wallet
+            and '"hidden_assets"' in wallet
+            and "walletUiPrefs.edit().putStringSet" in wallet,
+            "Manage Crypto must persist reversible local asset visibility without deleting assets")
+    require('"inactivity_lock_minutes"' in wallet
+            and "minutes * 60_000L" in wallet
+            and "override fun onUserInteraction()" in wallet,
+            "Configurable foreground inactivity lock must reset on interaction")
     core = core_path.read_text(encoding="utf-8")
     turnkey_path = ROOT / "app/src/main/java/com/fundb/mining/TurnkeyReadOnlyService.kt"
     require(turnkey_path.is_file(), "Native read-only Turnkey client must exist")
