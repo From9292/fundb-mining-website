@@ -1,6 +1,8 @@
 package com.fundb.mining
 
 import android.app.AlertDialog
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
@@ -424,7 +426,7 @@ class WalletActivity : FragmentActivity() {
         }
         card.addView(row)
         card.addView(makeText(
-            "Receive and History open verified wallet sections. Send and Swap stay unavailable until real transaction flows pass security testing.",
+            "Send and Receive support native tBNB testnet transfers and public-address receipt. Swap remains unavailable until a verified provider exists.",
             11f, muted, false, 8
         ))
         addCard(content, card, 12)
@@ -607,12 +609,173 @@ class WalletActivity : FragmentActivity() {
         dialog.window?.setGravity(Gravity.BOTTOM)
     }
 
-    private fun showSendUnavailable() {
-        AlertDialog.Builder(this)
-            .setTitle("Send is not enabled yet")
-            .setMessage("FundB has not enabled transaction signing or broadcast in this preview. No transaction has been created and no funds can be sent from this screen. Your wallet and balances are unchanged.")
-            .setPositiveButton("Close", null)
-            .show()
+    private fun showSendDialog() {
+        val sender = unlockedAddress ?: run {
+            Toast.makeText(this, "Unlock your wallet before sending.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val recipient = EditText(this).apply {
+            hint = "Recipient BNB Smart Chain address"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+            setSingleLine(true)
+            setTextColor(white)
+            setHintTextColor(muted)
+        }
+        val amount = EditText(this).apply {
+            hint = "Amount in tBNB"
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+            setSingleLine(true)
+            setTextColor(white)
+            setHintTextColor(muted)
+        }
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), dp(8))
+            addView(makeText("BNB SMART CHAIN TESTNET · CHAIN ID 97", 11f, gold, true))
+            addView(makeText("Only plain native tBNB transfers are supported. Testnet tokens have no cash value. Check the recipient carefully; blockchain transfers cannot be reversed.", 13f, muted, false, 8))
+            addView(recipient, LinearLayout.LayoutParams(-1, dp(54)))
+            addView(amount, LinearLayout.LayoutParams(-1, dp(54)))
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Send tBNB")
+            .setView(body)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Review transfer", null)
+            .create()
+        dialog.setOnDismissListener { recipient.setText(""); amount.setText("") }
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val to = recipient.text.toString().trim()
+                if (!to.matches(Regex("^0x[0-9a-fA-F]{40}$"))) {
+                    recipient.error = "Enter a valid 0x BNB Smart Chain address"
+                    return@setOnClickListener
+                }
+                val amountWei = runCatching { BscTestnetTransactionRpc.parseAmountToWei(amount.text.toString()) }
+                    .getOrElse {
+                        amount.error = it.message ?: "Enter a valid tBNB amount"
+                        return@setOnClickListener
+                    }
+                val reviewButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                reviewButton.isEnabled = false
+                rpcExecutor.execute {
+                    val prepared = runCatching { BscTestnetTransactionRpc.prepareNativeTransfer(sender, to, amountWei) }
+                    mainHandler.post {
+                        if (isFinishing || isDestroyed) return@post
+                        reviewButton.isEnabled = true
+                        prepared.onSuccess {
+                            dialog.dismiss()
+                            showSendConfirmation(it)
+                        }.onFailure {
+                            Toast.makeText(this, it.message ?: "Could not prepare the testnet transfer.", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }
+            }
+        }
+        dialog.show()
+    }
+
+    private fun showSendConfirmation(prepared: BscTestnetTransactionRpc.PreparedTransfer) {
+        val password = makePasswordInput("Re-enter wallet password to authorize signing")
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), dp(8))
+            addView(makeText("FINAL TRANSACTION REVIEW", 11f, gold, true))
+            addView(makeText("Network: BNB Smart Chain Testnet (97)", 13f, muted, false, 6))
+            addView(makeText("From: ${prepared.sender}", 12f, white, false, 4))
+            addView(makeText("To: ${prepared.recipient}", 12f, white, false, 4))
+            addView(makeText("Amount: ${BscTestnetTransactionRpc.formatWei(prepared.amountWei)} tBNB", 14f, white, true, 8))
+            addView(makeText("Estimated network fee: ${BscTestnetTransactionRpc.formatWei(prepared.feeWei)} tBNB", 13f, muted, false, 4))
+            addView(makeText("Maximum gas: 21,000 · Nonce: ${prepared.nonce}", 12f, muted, false, 4))
+            addView(makeText("No FUNDB tokens, mining rewards or mainnet assets are included.", 12f, gold, false, 8))
+            addView(password, LinearLayout.LayoutParams(-1, dp(54)))
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Confirm tBNB transfer")
+            .setView(body)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Confirm & send", null)
+            .create()
+        dialog.setOnDismissListener { password.setText("") }
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val chars = password.text.toString().toCharArray()
+                if (chars.size < 12) {
+                    chars.fill(0.toChar())
+                    password.error = "Enter your wallet password"
+                    return@setOnClickListener
+                }
+                password.setText("")
+                val confirmButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                confirmButton.isEnabled = false
+                walletCryptoExecutor.execute {
+                    var signed: ByteArray? = null
+                    val result = runCatching {
+                        signed = NativeWalletCore.signBscTestnetNativeTransfer(
+                            this, chars, prepared.chainId, prepared.recipient, prepared.nonce,
+                            prepared.gasPriceWei, prepared.gasLimit, prepared.amountWei
+                        )
+                        BscTestnetTransactionRpc.broadcastConfirmed(prepared, signed!!)
+                    }
+                    signed?.fill(0)
+                    chars.fill(0.toChar())
+                    mainHandler.post {
+                        if (isFinishing || isDestroyed) return@post
+                        result.onSuccess { hash ->
+                            dialog.dismiss()
+                            showSendSubmitted(hash)
+                        }.onFailure {
+                            confirmButton.isEnabled = true
+                            Toast.makeText(this, it.message ?: "Transfer was not submitted.", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }
+            }
+        }
+        dialog.show()
+    }
+
+    private fun showSendSubmitted(transactionHash: String) {
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Testnet transaction submitted")
+            .setMessage("Transaction hash:\n$transactionHash\n\nThe network has accepted the signed transaction. Check its receipt and confirmations before treating it as complete.")
+            .setNegativeButton("Close", null)
+            .setPositiveButton("Check receipt", null)
+            .setNeutralButton("Open BscScan", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://testnet.bscscan.com/tx/$transactionHash")))
+            }
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val button = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                button.isEnabled = false
+                rpcExecutor.execute {
+                    val receipt = runCatching { BscTestnetTransactionRpc.getReceipt(transactionHash) }
+                    mainHandler.post {
+                        if (isFinishing || isDestroyed) return@post
+                        button.isEnabled = true
+                        val message = receipt.fold(
+                            onSuccess = { value ->
+                                when {
+                                    value == null -> "The transaction is still pending. Check again shortly."
+                                    value.status == "FAILED" -> "The transaction was included but failed. The network fee may still have been charged."
+                                    value.confirmations >= 12 -> "Transaction confirmed with ${value.confirmations} confirmations."
+                                    else -> "Transaction included. Confirmations: ${value.confirmations}/12."
+                                }
+                            },
+                            onFailure = { it.message ?: "Receipt could not be verified." }
+                        )
+                        AlertDialog.Builder(this)
+                            .setTitle("Transaction status")
+                            .setMessage(message)
+                            .setPositiveButton("Close", null)
+                            .show()
+                    }
+                }
+            }
+        }
+        dialog.show()
     }
 
     private fun updateHeroBalanceSummary() {
