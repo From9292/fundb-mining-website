@@ -96,12 +96,30 @@ def main() -> int:
             "Off-chain mining ledger balances must remain on the Mine dashboard, not the wallet UI")
     require('.setNeutralButton("Receive") { _, _ ->' in wallet and "showReceiveSheet(it)" in wallet,
             "Asset detail Receive action must open the actual local-address receive sheet")
-    require('val send = makeButton("↑\\nSend") { showSendUnavailable() }' in wallet
-            and "send.isEnabled = false" in wallet
-            and "private fun showSendUnavailable()" in wallet
-            and "FundB-sponsored gas and relayer safeguards are not yet connected and verified" in wallet
-            and "No transaction has been created" in wallet,
-            "Send must remain fail-closed until FundB-sponsored gas and relayer safeguards are verified")
+    require('val send = makeButton("↑\\nSend") { showSponsoredSendAssetChooser() }' in wallet
+            and "send.isEnabled = unlockedAddress != null" in wallet
+            and "private fun showSponsoredSendAssetChooser()" in wallet
+            and "private fun submitSponsoredTransfer(" in wallet
+            and "signSponsoredBscTestnetTransfer" in wallet
+            and "sponsoredSendInFlight.compareAndSet(false, true)" in wallet
+            and "No normal-gas fallback was attempted." in wallet,
+            "Send must use the locally signed, sponsor-eligibility-gated EOA flow with duplicate-submit protection")
+    sponsor_rpc_path = ROOT / "app/src/main/java/com/fundb/mining/MegaFuelPaymasterRpc.kt"
+    sponsor_signer_path = ROOT / "app/src/main/java/com/fundb/mining/BscTestnetTransactionSigner.kt"
+    require(sponsor_rpc_path.is_file() and sponsor_signer_path.is_file(),
+            "NodeReal MegaFuel EOA client and local sponsored signer must exist")
+    sponsor_rpc = sponsor_rpc_path.read_text(encoding="utf-8")
+    sponsor_signer = sponsor_signer_path.read_text(encoding="utf-8")
+    for required in ("https://bsc-megafuel-testnet.nodereal.io/", '"pm_isSponsorable"',
+                     '"eth_getTransactionCount"', '"eth_sendRawTransaction"',
+                     "isSponsorable(response)", "gas", "User-Agent",
+                     "No transaction was sent and no user-paid gas fallback was attempted"):
+        require(required in sponsor_rpc, f"MegaFuel EOA sponsor safeguard missing: {required}")
+    for required in ("signSponsoredNativeTransfer", "signSponsoredFundbTransfer",
+                     "gasPrice = ByteString.EMPTY", "chainId == CHAIN_ID",
+                     'tokenContract = "0x6903A593920F9aA15D0673048A4D4eb40c5eE827"',
+                     "privateKeyBytes.fill(0)"):
+        require(required in sponsor_signer, f"Zero-gas local sponsored signer safeguard missing: {required}")
     require('val swap = makeButton("↔\\nSwap")' in wallet and "swap.isEnabled = false" in wallet,
             "Swap must remain disabled until a verified provider and transaction flow exist")
     require('Triple("↓", "Receive", "WALLET READY")' in wallet
