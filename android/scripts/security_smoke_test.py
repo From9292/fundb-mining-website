@@ -136,6 +136,7 @@ def main() -> int:
         require(required in signer, f"Testnet transaction signer safety check missing: {required}")
     for forbidden in ("eth_sendRawTransaction", "HttpURLConnection", "URL(", "Log.d(", "Log.i(", "Log.e("):
         require(forbidden not in signer, f"Local signer must not broadcast, access network, or log: {forbidden}")
+    core = core_path.read_text(encoding="utf-8")
     require("signBscTestnetNativeTransfer" in core,
             "Encrypted wallet core must expose the re-unlock-gated testnet signing operation")
     signer_tests = signer_tests_path.read_text(encoding="utf-8")
@@ -177,8 +178,7 @@ def main() -> int:
         require(forbidden not in wallet, f"Wallet UI must not handle secrets, networking, or signing: {forbidden}")
 
     rpc_path = ROOT / "app/src/main/java/com/fundb/mining/BscTestnetReadOnlyRpc.kt"
-    require(rpc_path.is_file(), "Read-only BSC testnet balance client must exist")
-    rpc = rpc_path.read_text(encoding="utf-8")
+    require(rpc_path.is_file(), "Read-only BSC testnet balance client must exist")    rpc = rpc_path.read_text(encoding="utf-8")
     economics_path = ROOT / "app/src/main/java/com/fundb/mining/FundbEconomics.kt"
     require(economics_path.is_file(), "Centralized FundB Android economics configuration must exist")
     economics = economics_path.read_text(encoding="utf-8")
@@ -357,8 +357,7 @@ def main() -> int:
     ad_unit_ids = set(re.findall(r"ca-app-pub-[0-9]+/[0-9]+", source))
     require(ad_unit_ids == {test_ad_unit}, f"Unexpected Android ad units: {sorted(ad_unit_ids)}")
     app_id_meta = app.find("meta-data[@android:name='com.google.android.gms.ads.APPLICATION_ID']",
-                           {"android": "http://schemas.android.com/apk/res/android"})
-    require(app_id_meta is not None and re.fullmatch(r"ca-app-pub-[0-9]+~[0-9]+",
+                           {"android": "http://schemas.android.com/apk/res/android"})    require(app_id_meta is not None and re.fullmatch(r"ca-app-pub-[0-9]+~[0-9]+",
             app_id_meta.attrib.get(ANDROID_NS + "value", "")) is not None,
             "Google Mobile Ads application ID must be declared")
 
