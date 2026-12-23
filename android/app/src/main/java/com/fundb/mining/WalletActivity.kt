@@ -530,7 +530,10 @@ class WalletActivity : FragmentActivity() {
             .setTitle("$symbol details")
             .setMessage(details)
             .setNegativeButton("Close", null)
-            .setNeutralButton("Receive") { _, _ -> scrollToDashboardSection("WALLET READY") }
+            .setNeutralButton("Receive") { _, _ ->
+                unlockedAddress?.let { showReceiveSheet(it) }
+                    ?: Toast.makeText(this, "Unlock your wallet to receive assets.", Toast.LENGTH_SHORT).show()
+            }
             .setPositiveButton("History") { _, _ -> scrollToDashboardSection(if (symbol == "tBNB") "RECENT NATIVE tBNB ACTIVITY" else "RECENT FUNDB TOKEN ACTIVITY") }
             .show()
     }
