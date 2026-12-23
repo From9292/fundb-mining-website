@@ -184,6 +184,21 @@ class WalletKeyManagerInstrumentedTest {
     }
 
     @Test
+    fun nativeTbnbAmountConversionPreservesEighteenDecimals() {
+        assertEquals(java.math.BigInteger("125000000000000000"), BscTestnetTransactionRpc.parseAmountToWei("0.125"))
+        assertEquals("0.125", BscTestnetTransactionRpc.formatWei(java.math.BigInteger("125000000000000000")))
+        assertThrows(IllegalArgumentException::class.java) {
+            BscTestnetTransactionRpc.parseAmountToWei("0.0000000000000000001")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            BscTestnetTransactionRpc.parseAmountToWei("-1")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            BscTestnetTransactionRpc.parseAmountToWei("0")
+        }
+    }
+
+    @Test
     fun receiveQrRoundTripsOnlyThePublicBscAddress() {
         val address = "0x1234567890abcdef1234567890abcdef12345678"
         val size = 400
