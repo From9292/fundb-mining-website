@@ -178,7 +178,8 @@ def main() -> int:
         require(forbidden not in wallet, f"Wallet UI must not handle secrets, networking, or signing: {forbidden}")
 
     rpc_path = ROOT / "app/src/main/java/com/fundb/mining/BscTestnetReadOnlyRpc.kt"
-    require(rpc_path.is_file(), "Read-only BSC testnet balance client must exist")
+    if not rpc_path.is_file():
+        raise AssertionError("Read-only BSC testnet balance client must exist")
     rpc = rpc_path.read_text(encoding="utf-8")
     economics_path = ROOT / "app/src/main/java/com/fundb/mining/FundbEconomics.kt"
     require(economics_path.is_file(), "Centralized FundB Android economics configuration must exist")
