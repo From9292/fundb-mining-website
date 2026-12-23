@@ -107,6 +107,22 @@ class WalletActivityUiInstrumentedTest {
     }
 
     @Test
+    fun historyQuickActionOffersBothSupportedAssetHistories() {
+        val phrase = "ripple scissors kick mammal hire column oak again sun offer wealth tomorrow wagon turn fatal"
+        val password = "test-only-wallet-passphrase-2026"
+        val expectedAddress = NativeWalletCore.validateAndDeriveAddress(phrase)
+
+        scenario = ActivityScenario.launch(WalletActivity::class.java)
+        restoreSyntheticWallet(phrase, password, expectedAddress)
+
+        onView(withText("◷\\nHistory")).perform(scrollTo(), click())
+        onView(withText("Wallet transaction history")).inRoot(isDialog()).check(matches(isDisplayed()))
+        onView(withText("FUNDB token activity")).inRoot(isDialog()).check(matches(isDisplayed()))
+        onView(withText("Native tBNB activity")).inRoot(isDialog()).perform(click())
+        onView(withText("RECENT NATIVE tBNB ACTIVITY")).perform(scrollTo()).check(matches(isDisplayed()))
+    }
+
+    @Test
     fun restoreWalletThroughScreenThenLockAndUnlockWithPassword() {
         val phrase = "ripple scissors kick mammal hire column oak again sun offer wealth tomorrow wagon turn fatal"
         val password = "test-only-wallet-passphrase-2026"
