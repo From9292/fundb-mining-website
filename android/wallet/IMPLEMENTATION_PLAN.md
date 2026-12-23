@@ -41,7 +41,7 @@ Implemented on staging:
 
 Still required before calling the testnet wallet lifecycle complete:
 - Deposit detection, confirmation tracking, reorg handling, and transaction history.
-- Native tBNB testnet local-signing foundation and read-only fee/nonce/balance preview are implemented on staging. End-user Send remains disabled until a FundB gas sponsor/relayer is implemented and verified; direct EOA broadcast would charge gas to the user and conflicts with the master directive. FUNDB ERC-20 transfer signing and other contract interactions remain disabled.
+- Native tBNB testnet signing foundation and read-only fee/nonce/balance preview are implemented on staging. End-user Send remains disabled; no transaction broadcast or receipt tracking is implemented. A FundB gas sponsor/relayer must be implemented and verified before Send can be enabled, because direct EOA broadcast would charge gas to the user and conflicts with the master directive. FUNDB ERC-20 transfer signing and other contract interactions remain disabled.
 - Re-check chain ID, destination, asset, amount, and fee immediately before signing.
 - Add cancellation, timeout, duplicate-submit, pending/failed/confirmed state handling.
 - Test on supported physical Android devices and review failure/recovery behavior.
