@@ -90,10 +90,20 @@ internal object MegaFuelPaymasterRpc {
 
     fun transactionReceipt(txHash: String): JSONObject? {
         require(txHash.matches(Regex("^0x[0-9a-fA-F]{64}$"))) { "Transaction hash is invalid" }
+        val chain = rpc(BSC_RPC_URL, "eth_chainId", "[]").optString("result").lowercase()
+        check(chain == EXPECTED_CHAIN_ID) { "Receipt RPC is not BNB Smart Chain Testnet (chain ID 97)" }
         val result = rpc(BSC_RPC_URL, "eth_getTransactionReceipt", "[${JSONObject.quote(txHash)}]")
             .opt("result")
-        return if (result == null || result == JSONObject.NULL) null else result as? JSONObject
+        if (result == null || result == JSONObject.NULL) return null
+        val receipt = result as? JSONObject
+            ?: throw IllegalStateException("RPC returned an invalid transaction receipt")
+        check(receiptMatchesHash(txHash, receipt)) { "RPC receipt hash does not match the submitted transaction" }
+        return receipt
     }
+
+    internal fun receiptMatchesHash(txHash: String, receipt: JSONObject): Boolean =
+        txHash.matches(Regex("^0x[0-9a-fA-F]{64}$")) &&
+            receipt.optString("transactionHash").equals(txHash, ignoreCase = true)
 
     internal fun encodeTransfer(recipient: String, amountRaw: BigInteger): String {
         requireAddress(recipient)
