@@ -35,6 +35,7 @@ class WalletActivityUiInstrumentedTest {
         PasswordProtectedSeedVault(context).delete()
         EncryptedSeedVault(context).delete()
         WalletAddressStore(context).delete()
+        context.getSharedPreferences("fundb_wallet_ui_preferences_v1", Context.MODE_PRIVATE).edit().clear().commit()
     }
 
     @After
@@ -44,6 +45,31 @@ class WalletActivityUiInstrumentedTest {
         PasswordProtectedSeedVault(context).delete()
         EncryptedSeedVault(context).delete()
         WalletAddressStore(context).delete()
+        context.getSharedPreferences("fundb_wallet_ui_preferences_v1", Context.MODE_PRIVATE).edit().clear().commit()
+    }
+
+    @Test
+    fun walletBalancePrivacyAndManageCryptoAreLocalAndNonDestructive() {
+        scenario = ActivityScenario.launch(WalletActivity::class.java)
+
+        onView(withText("Hide balances")).perform(scrollTo(), click())
+        onView(withText("Reveal balances")).check(matches(isDisplayed()))
+
+        onView(withText("Manage Crypto")).perform(scrollTo(), click())
+        onView(withText("Show tBNB testnet gas asset")).perform(click())
+        onView(withText("Show tFUNDB testnet token")).perform(click())
+        onView(withText("Save")).perform(click())
+
+        onView(withText("Both supported assets are hidden. Use Manage Crypto to restore them."))
+            .perform(scrollTo())
+            .check(matches(isDisplayed()))
+
+        onView(withText("Manage Crypto")).perform(scrollTo(), click())
+        onView(withText("Show tBNB testnet gas asset")).perform(click())
+        onView(withText("Show tFUNDB testnet token")).perform(click())
+        onView(withText("Save")).perform(click())
+        onView(withText("B  tBNB · Testnet gas")).check(matches(isDisplayed()))
+        onView(withText("F  tFUNDB · FundB token")).check(matches(isDisplayed()))
     }
 
     @Test
