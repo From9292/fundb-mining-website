@@ -17,6 +17,7 @@ on:
       - fundb-production-hardening
       - fundb-secure-mining-staging
       - fundb-wallet-password-security-staging
+      - fundb-wallet-completion-staging
     paths:
       - "android/**"
       - "index.html"
