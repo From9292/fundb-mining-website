@@ -117,11 +117,9 @@ jobs:
         uses: actions/setup-node@v5
         with:
           node-version: "22"
-          cache: npm
-          cache-dependency-path: appwrite-function/package-lock.json
       - name: Install API dependencies
         working-directory: appwrite-function
-        run: npm ci
+        run: npm install --no-package-lock --no-audit --no-fund
       - name: Run payout sponsor and withdrawal safety tests
         working-directory: appwrite-function
         run: npm test
