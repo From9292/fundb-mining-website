@@ -393,7 +393,7 @@ class WalletActivity : FragmentActivity() {
         content.addView(makeButton("Return to FundB Mining") { finish() }, buttonParams(20))
     }
 
-    /** Four quick actions; only verified read-only flows are active. */
+    /** Four wallet quick actions; Send is gated by live sponsorship and explicit local confirmation. */
     private fun addWalletQuickActions() {
         val card = makeCard()
         card.addView(makeText("QUICK ACTIONS", 11f, gold, true))
@@ -431,14 +431,6 @@ class WalletActivity : FragmentActivity() {
             11f, muted, false, 8
         ))
         addCard(content, card, 12)
-    }
-
-    private fun showSendUnavailable() {
-        AlertDialog.Builder(this)
-            .setTitle("Send unavailable")
-            .setMessage("FundB-sponsored gas and relayer safeguards are not yet connected and verified. No transaction has been created.")
-            .setPositiveButton("Close", null)
-            .show()
     }
 
     private fun showWalletHistoryChooser() {
@@ -795,6 +787,7 @@ class WalletActivity : FragmentActivity() {
                         mainHandler.post {
                             if (isFinishing || isDestroyed) {
                                 signed.getOrNull()?.fill(0)
+                                sponsoredSendInFlight.set(false)
                                 return@post
                             }
                             signed.onSuccess { raw ->
