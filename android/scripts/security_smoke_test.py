@@ -103,7 +103,8 @@ def main() -> int:
             and "signSponsoredBscTestnetTransfer" in wallet
             and "sponsoredSendInFlight.compareAndSet(false, true)" in wallet
             and "No normal-gas fallback was attempted." in wallet
-            and "latest.sponsorName.equals(prepared.sponsorName" in wallet,
+            and "latest.sponsorName.equals(prepared.sponsorName" in wallet
+            and "Sponsor identity changed" in wallet,
             "Send must use the locally signed, sponsor-eligibility-gated EOA flow with duplicate-submit protection")
     sponsor_rpc_path = ROOT / "app/src/main/java/com/fundb/mining/MegaFuelPaymasterRpc.kt"
     sponsor_signer_path = ROOT / "app/src/main/java/com/fundb/mining/BscTestnetTransactionSigner.kt"
@@ -115,7 +116,8 @@ def main() -> int:
                      '"eth_getTransactionCount"', '"eth_sendRawTransaction"',
                      "isSponsorable(response)", "gas", "User-Agent",
                      "No transaction was sent and no user-paid gas fallback was attempted",
-                     "Receipt RPC is not BNB Smart Chain Testnet (chain ID 97)", "receiptMatchesHash"):
+                     "Receipt RPC is not BNB Smart Chain Testnet (chain ID 97)", "receiptMatchesHash",
+                     "fundbSponsorName(response)", "No transaction was signed or sent."):
         require(required in sponsor_rpc, f"MegaFuel EOA sponsor safeguard missing: {required}")
     for required in ("signSponsoredNativeTransfer", "signSponsoredFundbTransfer",
                      "gasPrice = ByteString.EMPTY", "chainId == CHAIN_ID",
