@@ -110,7 +110,7 @@ def main() -> int:
 
     for required in ("BNB Smart Chain Testnet", "Chain ID: 97", "Create new wallet",
                      "Import recovery phrase", "Copy receive address", "QRCodeWriter", "BarcodeFormat.QR_CODE", "FLAG_SECURE",
-                     "Wallet password", "Lock wallet now", "Show password", "Forgot password? Restore with recovery phrase", "SERVICES NOT YET ENABLED"):
+                     "Wallet password", "Lock wallet now", "Show password", "Forgot password? Restore with recovery phrase", "How FundB Wallet Works & Tokenomics"):
         require(required in wallet, f"Wallet UI missing expected native testnet control: {required}")
     for required in ("showRecoveryPhraseVerification", "SecureRandom()", "Verify your recovery backup",
                      "words[positions[0]]", "words[positions[1]]"):

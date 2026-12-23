@@ -13,6 +13,7 @@ import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.withHint
 import androidx.test.espresso.matcher.ViewMatchers.withText
+import androidx.test.espresso.matcher.RootMatchers.isDialog
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -35,6 +36,7 @@ class WalletActivityUiInstrumentedTest {
         PasswordProtectedSeedVault(context).delete()
         EncryptedSeedVault(context).delete()
         WalletAddressStore(context).delete()
+        context.getSharedPreferences("fundb_wallet_ui_preferences_v1", Context.MODE_PRIVATE).edit().clear().commit()
     }
 
     @After
@@ -44,6 +46,51 @@ class WalletActivityUiInstrumentedTest {
         PasswordProtectedSeedVault(context).delete()
         EncryptedSeedVault(context).delete()
         WalletAddressStore(context).delete()
+        context.getSharedPreferences("fundb_wallet_ui_preferences_v1", Context.MODE_PRIVATE).edit().clear().commit()
+    }
+
+    @Test
+    fun walletBalancePrivacyAndManageCryptoAreLocalAndNonDestructive() {
+        val phrase = "ripple scissors kick mammal hire column oak again sun offer wealth tomorrow wagon turn fatal"
+        val password = "test-only-wallet-passphrase-2026"
+        val expectedAddress = NativeWalletCore.validateAndDeriveAddress(phrase)
+
+        scenario = ActivityScenario.launch(WalletActivity::class.java)
+        restoreSyntheticWallet(phrase, password, expectedAddress)
+
+        onView(withText("◉  Hide balances")).perform(scrollTo(), click())
+        onView(withText("◉  Reveal balances")).perform(scrollTo()).check(matches(isDisplayed()))
+
+        onView(withText("Manage Crypto")).perform(scrollTo(), click())
+        onView(withText("Show tBNB testnet gas asset")).perform(click())
+        onView(withText("Show tFUNDB testnet token")).perform(click())
+        onView(withText("Save")).perform(click())
+
+        onView(withText("Both supported assets are hidden. Use Manage Crypto to restore them."))
+            .perform(scrollTo())
+            .check(matches(isDisplayed()))
+
+        onView(withText("Manage Crypto")).perform(scrollTo(), click())
+        onView(withText("Show tBNB testnet gas asset")).perform(click())
+        onView(withText("Show tFUNDB testnet token")).perform(click())
+        onView(withText("Save")).perform(click())
+        onView(withText(org.hamcrest.Matchers.containsString("B  tBNB · Testnet gas"))).perform(scrollTo()).check(matches(isDisplayed()))
+        onView(withText(org.hamcrest.Matchers.containsString("F  tFUNDB · FundB token"))).perform(scrollTo()).check(matches(isDisplayed()))
+    }
+
+    @Test
+    fun walletEducationShowsAccurateFeatureAndSecurityDisclosures() {
+        scenario = ActivityScenario.launch(WalletActivity::class.java)
+
+        onView(withText("How FundB Wallet Works & Tokenomics")).perform(scrollTo(), click())
+        onView(withText("How FundB Wallet Works")).inRoot(isDialog()).check(matches(isDisplayed()))
+        onView(withText(org.hamcrest.Matchers.containsString("A separate FundB six-digit PIN has not been implemented.")))
+            .inRoot(isDialog())
+            .check(matches(isDisplayed()))
+        onView(withText(org.hamcrest.Matchers.containsString("BNB Smart Chain Mainnet (chain ID 56) is not enabled.")))
+            .inRoot(isDialog())
+            .check(matches(isDisplayed()))
+        onView(withText("Close")).inRoot(isDialog()).perform(click())
     }
 
     @Test
@@ -53,19 +100,13 @@ class WalletActivityUiInstrumentedTest {
         val expectedAddress = NativeWalletCore.validateAndDeriveAddress(phrase)
 
         scenario = ActivityScenario.launch(WalletActivity::class.java)
+        onView(withText("Private and secure")).check(matches(isDisplayed()))
+        restoreSyntheticWallet(phrase, password, expectedAddress)
 
-        onView(withText("Your wallet space")).check(matches(isDisplayed()))
-        onView(withText("Import recovery phrase")).perform(scrollTo(), click())
-
-        onView(withHint("Enter your 12, 15, 18, 21 or 24 recovery words"))
-            .perform(typeText(phrase))
-        onView(withHint("Create wallet password (12+ characters)"))
-            .perform(typeText(password))
-        onView(withHint("Confirm wallet password"))
-            .perform(typeText(password))
-        onView(withText("Restore")).perform(closeSoftKeyboard(), click())
-
-        waitForWalletReady(expectedAddress)
+        onView(withText("↓\nReceive")).perform(scrollTo(), click())
+        onView(withText("Receive on BNB Smart Chain")).check(matches(isDisplayed()))
+        onView(withText(expectedAddress)).inRoot(isDialog()).check(matches(isDisplayed()))
+        onView(withText("Close")).inRoot(isDialog()).perform(click())
         onView(withText("Lock wallet now")).perform(scrollTo(), click())
 
         onView(withText("Unlock secure wallet")).check(matches(isDisplayed()))
@@ -75,6 +116,18 @@ class WalletActivityUiInstrumentedTest {
         waitForWalletReady(expectedAddress)
         onView(withText(expectedAddress)).check(matches(isDisplayed()))
         assertEquals(expectedAddress.lowercase(), NativeWalletCore.unlock(context, password.toCharArray()).lowercase())
+    }
+
+    private fun restoreSyntheticWallet(phrase: String, password: String, expectedAddress: String) {
+        onView(withText("Import recovery phrase")).perform(scrollTo(), click())
+        onView(withHint("Enter your 12, 15, 18, 21 or 24 recovery words"))
+            .perform(typeText(phrase))
+        onView(withHint("Create wallet password (12+ characters)"))
+            .perform(typeText(password))
+        onView(withHint("Confirm wallet password"))
+            .perform(typeText(password))
+        onView(withText("Restore")).perform(closeSoftKeyboard(), click())
+        waitForWalletReady(expectedAddress)
     }
 
     private fun waitForWalletReady(address: String) {

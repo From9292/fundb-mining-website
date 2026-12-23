@@ -135,6 +135,8 @@ button,.btn{border-radius:14px;min-height:44px;font-size:13px;font-weight:850}
 .feature-link,.feature-row{width:100%;display:flex;align-items:center;gap:12px;text-align:left;padding:12px;background:#141b21;border:1px solid #2e3943;border-radius:15px;color:#f5f6f7;min-height:62px}
 .feature-link>span:nth-child(2),.feature-row>span:nth-child(2){display:flex;flex:1;flex-direction:column;gap:3px}
 .feature-link b,.feature-row b{font-size:13px}.feature-link small,.feature-row small{font-size:10px;color:#aeb8c1;line-height:1.4}
+.fundb-master-directives summary{cursor:pointer;color:#f0c66f;font-weight:700;padding:4px;line-height:1.5}
+.wallet-asset-detail{margin:8px 0;padding:12px;border:1px solid rgba(210,177,105,.22);border-radius:12px;background:#11191b}.wallet-asset-detail summary{cursor:pointer;color:#f0c66f;font-weight:700}.wallet-asset-detail label{display:flex;align-items:center;gap:10px;margin:10px 0;color:#e7eceb}.wallet-asset-detail input{accent-color:#d8b56a}.fundb-master-directives pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:70vh;overflow:auto;margin:14px 0 0;padding:14px;border-radius:12px;background:#0c1216;color:#d6dedf;font:11px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace}
 .feature-icon{flex:0 0 36px;width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:#3b321f;color:#ffdf8b;font-size:18px;font-weight:900}
 .arrow{font-size:23px;color:#d5b76d}
 .compact-card{padding:15px 17px}
@@ -437,6 +439,32 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
 @media(max-width:360px){#home .orbit-link{min-height:104px;padding:9px!important;gap:8px}#home .orbit-art{width:48px;height:48px;flex-basis:48px}#home .orbit-art svg{width:43px;height:43px}#home .orbit-copy b{font-size:12px}#home .orbit-copy small{font-size:9px}}
 
 #adCount2{display:none!important}
+
+/* FundB wallet visual completion layer — photographic page identities with readable overlays */
+#wallet .wallet-hero-panel{background-image:linear-gradient(100deg,#07100ff0 0%,#10231ddc 54%,#111820b8 100%),url('https://images.unsplash.com/photo-1563013544-824ae1b704d3?auto=format&fit=crop&w=1800&q=85'),radial-gradient(ellipse at 88% 15%,#0c754b88 0,transparent 42%);background-position:center;background-size:cover;background-repeat:no-repeat}
+#wallet #fundbWalletQuickActions,
+#wallet #fundbWalletContentSwitcher,
+#wallet #fundbWalletAssetCard,
+#wallet #fundbWalletMiningLedgerCard,
+#wallet #fundbWebHistoryCard,
+#wallet #fundbWebNativeHistoryCard,
+#wallet #fundbExternalWalletCard,
+#wallet #walletMiningLedgerCard{position:relative;isolation:isolate;overflow:hidden;background-size:cover;background-position:center;background-repeat:no-repeat;border-color:#675637}
+#wallet #fundbWalletQuickActions{background-image:linear-gradient(105deg,#111820f2,#111820d9),url('https://images.unsplash.com/photo-1639762681485-074b7f938ba0?auto=format&fit=crop&w=1400&q=80')}
+#wallet #fundbWalletContentSwitcher{background-image:linear-gradient(105deg,#10191bf2,#10191bdc),url('https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=1400&q=80')}
+#wallet #fundbWalletAssetCard{background-image:linear-gradient(105deg,#101a18f2,#101a18dc),url('https://images.unsplash.com/photo-1639762681057-408e52192e55?auto=format&fit=crop&w=1400&q=80')}
+#wallet #fundbWalletMiningLedgerCard,#wallet #walletMiningLedgerCard{background-image:linear-gradient(105deg,#111b19f2,#111b19dc),url('https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1400&q=80')}
+#wallet #fundbWebHistoryCard,#wallet #fundbWebNativeHistoryCard{background-image:linear-gradient(105deg,#111820f2,#111820dc),url('https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1400&q=80')}
+#wallet #fundbExternalWalletCard{background-image:linear-gradient(105deg,#101a1bf2,#101a1bdc),url('https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?auto=format&fit=crop&w=1400&q=80')}
+#wallet .wallet-tile{background-image:linear-gradient(120deg,#14221feF,#111820e8),url('https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1000&q=75');background-size:cover;background-position:center}
+#wallet .wallet-section-heading h2:before{content:"✦";font-family:system-ui;font-size:15px}
+#wallet .wallet-asset-icon{font-size:0}
+#wallet #fundbWebTbnbAsset .wallet-asset-icon:before{content:"B";font-size:17px}
+#wallet #fundbWebFundbAsset .wallet-asset-icon:before{content:"F";font-size:17px}
+#wallet .wallet-safety-note{background:linear-gradient(100deg,#1b2a22ed,#171b1ae8),url('https://images.unsplash.com/photo-1563013544-824ae1b704d3?auto=format&fit=crop&w=900&q=70') center/cover}
+@media(prefers-reduced-motion:no-preference){#wallet .wallet-tile,#wallet .card{transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}#wallet .wallet-tile:hover{transform:translateY(-2px);border-color:#c29a54;box-shadow:0 16px 34px #0008}}
+@media(max-width:520px){#wallet .wallet-hero-panel{min-height:220px;background-position:center,right 38% center}}
+
 </style></head>
 <body>
 <section id="fundbIntro" aria-label="FundB loading screen">
@@ -590,9 +618,10 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
 /* FundB premium global wallet visual system — staging-only additive layer */
 #wallet .wallet-shell{position:relative;isolation:isolate}
 #wallet .wallet-hero-panel{position:relative;isolation:isolate;overflow:hidden;min-height:245px;padding:clamp(22px,5vw,34px);border:1px solid #9a793d;border-radius:28px;background:radial-gradient(ellipse at 88% 15%,#0c754b88 0,transparent 42%),radial-gradient(ellipse at 72% 100%,#b8892e66 0,transparent 45%),linear-gradient(120deg,#070b0d 0%,#10231d 48%,#111820 100%);box-shadow:0 24px 55px #0009}
+#wallet .wallet-hero-panel{background-image:radial-gradient(ellipse at 88% 15%,#0c754b88 0,transparent 42%),radial-gradient(ellipse at 72% 100%,#b8892e66 0,transparent 45%),linear-gradient(120deg,#070b0d 0%,#10231d 48%,#111820 100%),url('assets/fundb-logo.png');background-position:center,center,center,right 24px center;background-size:auto,auto,cover,190px auto;background-repeat:no-repeat}
 #wallet .wallet-hero-panel:before{content:"";position:absolute;z-index:-1;inset:0;background-image:radial-gradient(circle at 75% 20%,#f3d47c 0 1px,transparent 2px),radial-gradient(circle at 85% 44%,#e7b84b 0 1px,transparent 2px),linear-gradient(115deg,transparent 42%,#d6ad4a18 43%,transparent 44%),linear-gradient(25deg,transparent 60%,#4dd49a17 61%,transparent 62%);background-size:48px 48px,63px 63px,100% 100%,100% 100%;opacity:.9}
 #wallet .wallet-hero-panel:after{content:"";position:absolute;z-index:-1;width:190px;height:190px;right:-45px;bottom:-70px;border:1px solid #e6bd6255;border-radius:50%;box-shadow:0 0 0 18px #e6bd6210,0 0 0 38px #e6bd6209,0 0 42px #16a36b55}
-#wallet .wallet-hero-panel h1{max-width:620px;font-size:clamp(25px,5vw,38px);line-height:1.08;letter-spacing:-.04em;text-wrap:balance;color:#fff4d4;text-shadow:0 5px 24px #000b}
+#wallet .wallet-brand-mark{width:58px;height:58px;object-fit:contain;display:block;margin:0 0 12px;padding:7px;border-radius:18px;border:1px solid #b99650;background:linear-gradient(145deg,#17231d,#090e12);box-shadow:0 8px 25px #0008}\n#wallet .wallet-hero-panel h1{max-width:620px;font-size:clamp(25px,5vw,38px);line-height:1.08;letter-spacing:-.04em;text-wrap:balance;color:#fff4d4;text-shadow:0 5px 24px #000b}
 #wallet .wallet-hero-panel>p{max-width:610px;color:#d2ded8;font-size:13px;line-height:1.7}
 #wallet .wallet-topline{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:17px}
 #wallet .wallet-topline .pill{background:#09150fbd;border-color:#8d743d;color:#ffe5a0;backdrop-filter:blur(10px)}
@@ -611,6 +640,9 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
 #wallet .wallet-asset-row{padding:15px 2px}
 #wallet .wallet-safety-note{border-left-color:#d9b45d;background:linear-gradient(100deg,#253023,#171b1a);border-radius:0 13px 13px 0}
 #wallet .wallet-action-row{max-width:620px}
+#wallet .wallet-four-actions{grid-template-columns:repeat(4,minmax(0,1fr));max-width:none}
+#wallet #fundbWalletContentSwitcher .wallet-action-row{grid-template-columns:repeat(2,minmax(0,1fr));max-width:none}
+@media(max-width:520px){#wallet .wallet-four-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #wallet .wallet-action-row a,#wallet .wallet-action-row button{min-height:50px;border-radius:15px}
 #wallet .wallet-primary-action{box-shadow:0 9px 22px #d7a64030}
 #wallet .wallet-secondary-action{background:linear-gradient(135deg,#1b3b30,#172127);border-color:#527c63}
@@ -619,6 +651,7 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
 </style>
 <div class="wallet-shell">
  <div class="wallet-hero-panel">
+  <img class="wallet-brand-mark" src="assets/fundb-logo.png" alt="FundB official logo" width="58" height="58">
   <div class="wallet-topline"><span class="pill">FUNDB WALLET</span><span class="pill">BNB SMART CHAIN TESTNET</span><span class="pill">CHAIN ID 97</span></div>
   <h1>Your wallet. Your keys. Your control.</h1>
   <p>A self-custody wallet experience with clear asset separation, transparent network information and security-first controls. Your private wallet remains in the native Android app—not in this browser page.</p>
@@ -628,17 +661,60 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
    <button class="wallet-disabled-action" type="button" disabled aria-disabled="true">↑ Send · unavailable</button>
   </div>
  </div>
+ <div class="card" id="fundbWalletQuickActions">
+  <div class="wallet-section-heading"><h2>Quick actions</h2><span class="pill">SAFE STATUS</span></div>
+  <div class="wallet-action-row wallet-four-actions">
+   <button class="wallet-disabled-action" type="button" disabled aria-disabled="true">↑ Send · unavailable</button>
+   <a class="wallet-secondary-action" href="#fundbExternalWalletCard">↓ Receive address</a>
+   <button class="wallet-disabled-action" type="button" disabled aria-disabled="true">↔ Swap · coming soon</button>
+   <a class="wallet-secondary-action" href="#fundbWebHistoryCard">◷ History</a>
+  </div>
+  <p class="muted">Send and Swap remain disabled until secure signing and verified transaction providers are available. Receive opens the connected public-address area; History opens confirmed read-only on-chain activity. No transaction is simulated.</p>
+ </div>
  <div class="wallet-grid" aria-label="Wallet overview">
   <div class="wallet-tile"><span class="eyebrow">SELF-CUSTODY</span><h3>On-device keys</h3><p>Recovery material is encrypted locally in Android. This browser cannot read or export it.</p></div>
   <div class="wallet-tile"><span class="eyebrow">NETWORK</span><h3>BNB Testnet · 97</h3><p>Test assets only. No mainnet access, market price or cash value is represented here.</p></div>
  </div>
- <div class="card">
+ <div class="card" id="fundbWalletContentSwitcher">
+  <div class="wallet-section-heading"><h2>Wallet content</h2><span class="pill">CRYPTO / NFTS</span></div>
+  <div role="tablist" aria-label="Wallet asset type" class="wallet-action-row">
+   <button type="button" id="fundbCryptoTab" class="wallet-primary-action" role="tab" aria-selected="true" aria-controls="fundbWalletAssetCard">Crypto</button>
+   <button type="button" id="fundbNftTab" class="wallet-secondary-action" role="tab" aria-selected="false" aria-controls="fundbWalletNftPanel">NFTs / Badges</button>
+  </div>
+  <div id="fundbWalletNftPanel" hidden>
+   <div class="wallet-tile" style="margin-top:12px">
+    <span class="eyebrow">FUTURE-COMPATIBLE COLLECTIBLES</span>
+    <h3>FundB Skill Passport & Guardian achievements</h3>
+    <p>Verified badges and genuine on-chain collectibles will appear here when ownership data is available. No NFT or achievement is fabricated.</p>
+    <span class="pill">NO VERIFIED NFT DATA YET</span>
+   </div>
+  </div>
+ </div>
+ <div class="card" id="fundbWalletAssetCard">
   <div class="wallet-section-heading"><h2>Assets</h2><span class="pill">READ-ONLY</span></div>
-  <div class="wallet-asset-row"><span class="wallet-asset-icon">B</span><div class="wallet-asset-copy"><b>tBNB · Testnet gas</b><small>Native BNB Smart Chain test asset</small><small id="fundbWebTbnbBalance" aria-live="polite">Connect a public wallet to read balance</small></div><span class="wallet-asset-state">READ ONLY</span></div>
-  <div class="wallet-asset-row"><span class="wallet-asset-icon">F</span><div class="wallet-asset-copy"><b>tFUNDB · Testnet token</b><small>Contract: 0x6903A593920F9aA15D0673048A4D4eb40c5eE827 · 18 decimals</small><small id="fundbWebFundbBalance" aria-live="polite">Connect a public wallet to read balance</small></div><span class="wallet-asset-state">READ ONLY</span></div>
+  <div class="wallet-asset-row" id="fundbWebTbnbAsset"><span class="wallet-asset-icon">B</span><div class="wallet-asset-copy"><b>tBNB · Testnet gas</b><small>Native BNB Smart Chain test asset</small><small id="fundbWebTbnbBalance" aria-live="polite">Connect a public wallet to read balance</small></div><span class="wallet-asset-state">READ ONLY</span></div>
+  <details class="wallet-asset-detail"><summary>tBNB asset details</summary><p class="muted">Native BNB Smart Chain Testnet gas asset · Chain ID 97 · balance read directly from the selected public address. Testnet tBNB has no cash value.</p></details>
+  <div class="wallet-asset-row" id="fundbWebFundbAsset"><span class="wallet-asset-icon">F</span><div class="wallet-asset-copy"><b>tFUNDB · Testnet token</b><small>Contract: 0x6903A593920F9aA15D0673048A4D4eb40c5eE827 · 18 decimals</small><small id="fundbWebFundbBalance" aria-live="polite">Connect a public wallet to read balance</small></div><span class="wallet-asset-state">READ ONLY</span></div>
+  <details class="wallet-asset-detail"><summary>tFUNDB token details</summary><p class="muted">FundB testnet token · BNB Smart Chain Testnet · Chain ID 97 · 18 decimals.</p><p class="muted">Contract: <code>0x6903A593920F9aA15D0673048A4D4eb40c5eE827</code></p><a href="https://testnet.bscscan.com/token/0x6903A593920F9aA15D0673048A4D4eb40c5eE827" target="_blank" rel="noopener noreferrer">Open verified testnet token explorer</a></details>
   <div class="wallet-safety-note">Live balances are public read-only blockchain data for the linked address on BNB Smart Chain Testnet. The authenticated FundB mining ledger remains separate. Testnet assets have no established monetary value.</div>
   <p class="muted" id="fundbWebBalanceSync" role="status" aria-live="polite">No public wallet balance has been checked yet.</p>
+  <button class="secondary full" id="fundbToggleBalancePrivacy" type="button" aria-pressed="false">Hide balances</button>
+  <details class="wallet-asset-detail" id="fundbManageCryptoPanel">
+   <summary>Manage Crypto</summary>
+   <p class="muted">Hide or restore asset rows in this browser. This only changes display preferences; it never removes a token, wallet or private key.</p>
+   <label><input type="checkbox" id="fundbShowTbnb" checked> Show tBNB</label>
+   <label><input type="checkbox" id="fundbShowFundb" checked> Show tFUNDB</label>
+  </details>
   <button class="secondary full" id="fundbRefreshPublicBalances" type="button">Refresh public balances</button>
+ </div>
+ <div class="card" id="fundbWalletMiningLedgerCard">
+  <div class="wallet-section-heading"><h2>FundB mining rewards</h2><span class="pill">AUTHENTICATED LEDGER</span></div>
+  <p class="muted">Your signed-in FundB dashboard tFUNDB balance. This off-chain reward ledger is separate from tFUNDB tokens held at your public BSC Testnet address.</p>
+  <strong id="fundbWalletMiningLedgerValue" aria-live="polite">Not checked</strong>
+  <p class="muted" id="fundbWalletMiningLedgerStatus" role="status" aria-live="polite">Sign in to FundB to read your own mining rewards.</p>
+  <button class="secondary full" id="fundbRefreshMiningLedger" type="button">Refresh mining rewards</button>
+  <button class="wallet-disabled-action full" type="button" disabled aria-disabled="true" title="Payout infrastructure is not verified">Claim Mining Rewards · unavailable</button>
+  <p class="wallet-safety-note">Mining-session claims and wallet withdrawals are separate operations. Withdrawals remain paused until the dedicated sponsor, funded reserve, eligibility, duplicate protection and on-chain settlement are verified. This read-only card never changes a reward balance or submits a payout.</p>
  </div>
  <div class="card" id="fundbWebHistoryCard">
   <div class="wallet-section-heading"><h2>On-chain activity</h2><span class="pill">READ ONLY</span></div>
@@ -655,7 +731,7 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
   <button class="secondary full" id="fundbRefreshNativeHistory" type="button">Refresh native tBNB activity</button>
   <button class="secondary full" id="fundbLoadOlderNativeHistory" type="button" disabled>Load older tBNB activity</button>
  </div>
- <div class="card" id="fundbTokenomicsSnapshot">
+ <div class="card" id="fundbTokenomicsSnapshot" hidden>
   <div class="wallet-section-heading"><div><span class="eyebrow">PROPOSED TOKENOMICS</span><h2>tFUNDB supply & distribution</h2></div><span class="pill">PLANNING CONFIGURATION</span></div>
   <div class="grid">
    <div class="stat"><span class="eyebrow">PROPOSED TOTAL SUPPLY CAP</span><strong>10,000,000,000 FUNDB</strong><small>Proposed tokenomics parameter · not a testnet or mainnet deployment claim</small></div>
@@ -680,7 +756,7 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
   <div id="walletMiningStreakDays" class="grid" aria-label="Seven-day qualifying mining progress"></div>
   <button class="secondary full" id="walletMiningLedgerRefresh" type="button">Refresh mining rewards</button>
  </div>
- <div class="card" id="fundbWithdrawalPreviewCard">
+ <div class="card" id="fundbWithdrawalPreviewCard" hidden>
   <div class="wallet-section-heading"><h2>Withdrawal eligibility & calculator</h2><span class="pill">BACKEND PREVIEW</span></div>
   <p class="muted">This calculator reads your authenticated FundB ledger and withdrawal records. It cannot change balances or submit a payout.</p>
   <div class="grid">
@@ -718,41 +794,1459 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
   <p class="muted">Open the FundB native wallet installed on this device. Available security controls and wallet features depend on the APK version. The updated native integration adds password protection, local recovery safeguards and public-address account sync; do not uninstall the app or clear its data to troubleshoot.</p>
   <a class="secondary full" href="fundb-wallet://open" style="display:block;text-align:center;text-decoration:none">Open native wallet in FundB Android app</a>
  </div>
- <div class="card" id="fundbTurnkeyReadOnlyCard">
+ <div class="card" id="fundbTurnkeyReadOnlyCard" hidden>
   <div class="wallet-section-heading"><h2>Secure service connection</h2><span class="pill">READ-ONLY</span></div>
   <p class="muted">Check the FundB staging signing-service credentials without opening your recovery phrase, accessing private keys or signing a transaction. This confirms the service connection only; it does not verify your personal wallet or enable transfers.</p>
   <button class="secondary full" id="fundbTurnkeyVerifyButton" type="button">Verify secure service connection</button>
   <p class="muted" id="fundbTurnkeyVerifyStatus" role="status" aria-live="polite">Not checked. No wallet or account data has been sent.</p>
  </div>
- <div class="card">
-  <div class="wallet-section-heading"><h2>Wallet capabilities</h2><span class="pill">HONEST STATUS</span></div>
+ <details class="card" id="fundbWalletHowItWorks">
+  <summary>How FundB Wallet Works & Tokenomics</summary>
+  <p class="muted">FundB is a self-custody wallet. Recovery phrases, private keys, wallet passwords and decryption keys stay on the user's device. Appwrite is limited to authenticated public account metadata and authorized mining-ledger operations.</p>
+  <h3>Testnet assets</h3>
+  <p class="muted">The current wallet uses BNB Smart Chain Testnet (chain ID 97). tBNB is testnet gas. tFUNDB is the FundB test token at the configured testnet contract, with 18 decimals. Testnet tokens have no cash value. Mainnet chain ID 56 is not enabled.</p>
+  <h3>Mining rewards and eligibility</h3>
+  <p class="muted">The programme design is 3.000000 tFUNDB per completed eligible 24-hour mining session. Withdrawal rules require seven consecutive qualifying days, at least 21 tFUNDB, a maximum of 105 tFUNDB per qualifying weekly window and 168 hours between confirmed withdrawals. The existing backend remains authoritative; the wallet does not calculate or alter eligibility.</p>
+  <h3>Withdrawals and transaction safety</h3>
+  <p class="muted">Mining rewards are off-chain ledger entries, not tokens already deposited in this wallet. Claims and sponsored payouts remain unavailable until the authorized signer, sponsor-funded gas, funded reserve, duplicate protection, on-chain receipt and settlement checks are verified. Send, swap, bridge, staking and Buy remain disabled until their real transaction flows pass security testing.</p>
+  <h3>Mainnet preparation</h3>
+  <p class="muted">December 2028 is a planning target, not a launch guarantee or a promise that testnet rewards will convert. Proposed supply and allocation figures are planning information only, not a user's balance or proof of deployed mainnet tokenomics.</p>
+ </details>
+ <div class="card" id="fundbWalletFeatureCoverage">
+  <div class="wallet-section-heading"><h2>Wallet features & availability</h2><span class="pill">LIVE CAPABILITY STATUS</span></div>
+  <p class="muted">This is the FundB wallet feature guide. Available means the described function exists in the stated environment; limited means coverage is partial; pending or disabled means it is not yet safe to use. A visible item is not a promise that an unfinished transaction can execute.</p>
   <div class="feature-list">
-   <div class="feature-row"><span class="feature-icon">↓</span><span><b>Receive</b><small>Public address and QR in compatible native Android wallet</small></span><span class="pill">AVAILABLE</span></div>
-   <div class="feature-row"><span class="feature-icon">▦</span><span><b>Scan address QR</b><small>Available in the updated native integration; older APK versions may not include scanning</small></span><span class="pill">AVAILABLE</span></div>
-   <div class="feature-row"><span class="feature-icon">◷</span><span><b>FUNDB activity</b><small>Confirmed FUNDB token transfers only; history coverage depends on APK version</small></span><span class="pill">LIMITED</span></div>
-   <div class="feature-row"><span class="feature-icon">↑</span><span><b>Send and sign</b><small>Transaction construction, gas estimation and signing are not implemented</small></span><span class="pill">DISABLED</span></div>
-   <div class="feature-row"><span class="feature-icon">↔</span><span><b>Swap, bridge and staking</b><small>No verified provider or secure transaction flow is connected</small></span><span class="pill">DISABLED</span></div>
-   <div class="feature-row"><span class="feature-icon">◇</span><span><b>Biometric app lock</b><small>Biometric policy and recovery-safe fallback are not implemented</small></span><span class="pill">PENDING</span></div>
+   <div class="feature-row"><span class="feature-icon">◈</span><span><b>Wallet creation, import & recovery</b><small>Native Android creates or restores the existing BIP-39 wallet locally. Selected-word backup confirmation must succeed before backup is marked complete; never overwrite an existing wallet without explicit confirmation.</small></span><span class="pill">NATIVE</span></div>
+   <div class="feature-row"><span class="feature-icon">▤</span><span><b>Wallet selector & multiple wallets</b><small>Wallet switching must use real locally stored identities. Multi-wallet management and rename flows are not yet available.</small></span><span class="pill">PENDING</span></div>
+   <div class="feature-row"><span class="feature-icon">◉</span><span><b>Portfolio balance & privacy</b><small>Actual testnet quantities only, with local hide/reveal privacy control. No invented fiat valuation or combined spendable balance.</small></span><span class="pill">LIMITED</span></div>
+   <div class="feature-row"><span class="feature-icon">B</span><span><b>Crypto assets & token details</b><small>tBNB and tFUNDB are read from BSC Testnet. Individual detail panels and non-destructive local hide/restore controls are available; balances remain read-only.</small></span><span class="pill">AVAILABLE</span></div>
+   <div class="feature-row"><span class="feature-icon">◇</span><span><b>NFTs, Badges & Skill Passport</b><small>The NFTs / Badges tab is available as a future-compatible location for verified Guardian achievements and real collectibles. No NFT ownership is fabricated.</small></span><span class="pill">AVAILABLE</span></div>
+   <div class="feature-row"><span class="feature-icon">↓</span><span><b>Receive & copy address</b><small>Native wallet displays its actual public address and QR code, with a testnet network warning.</small></span><span class="pill">AVAILABLE</span></div>
+   <div class="feature-row"><span class="feature-icon">▦</span><span><b>QR address scanner</b><small>Reads and validates a public address only. Scanning never submits or signs a transaction.</small></span><span class="pill">AVAILABLE</span></div>
+   <div class="feature-row"><span class="feature-icon">◷</span><span><b>Transaction history</b><small>Confirmed tFUNDB transfers and native tBNB receipts are shown in bounded, paginated public RPC scans—not a complete lifetime index.</small></span><span class="pill">LIMITED</span></div>
+   <div class="feature-row"><span class="feature-icon">↑</span><span><b>Send and sign · local transaction signing</b><small>Recipient, chain, contract, decimals, gas, confirmation, signing and broadcast flow are not complete.</small></span><span class="pill">DISABLED</span></div>
+   <div class="feature-row"><span class="feature-icon">↔</span><span><b>Swap, bridge and staking · Buy</b><small>No verified swap, bridge, staking or fiat on-ramp is connected. No fake quotes or purchase providers.</small></span><span class="pill">DISABLED</span></div>
+   <div class="feature-row"><span class="feature-icon">♧</span><span><b>Biometric app lock · password and device fallback</b><small>Existing encrypted wallet/password protection, background auto-lock and optional Android biometrics/device-credential fallback are available where supported. A separate six-digit FundB PIN and configurable inactivity timeout remain pending.</small></span><span class="pill">PARTIAL</span></div>
+   <div class="feature-row"><span class="feature-icon">☁</span><span><b>Website wallet connections</b><small>MetaMask, supported Trust Wallet and WalletConnect connect public addresses for read-only access; no seed phrase or private key is requested.</small></span><span class="pill">AVAILABLE</span></div>
+   <div class="feature-row"><span class="feature-icon">⇄</span><span><b>Website ↔ Android wallet continuity</b><small>A restricted native deep link and one-use authenticated Appwrite JWT handoff are present. MainActivity exposes no JavaScript wallet-signing bridge by design; no secret or signing method is exposed to the WebView. Full cross-device wallet selection and balance parity still require verification.</small></span><span class="pill">LIMITED</span></div>
+   <div class="feature-row"><span class="feature-icon">⛏</span><span><b>Mining rewards ledger</b><small>Authenticated off-chain tFUNDB remains separate from on-chain tokens. Website and native read-only views are implemented; automated Android checks pass, while signed-in physical-device verification remains.</small></span><span class="pill">IN VALIDATION</span></div>
+   <div class="feature-row"><span class="feature-icon">⇧</span><span><b>Claim & sponsored withdrawals</b><small>Withdrawals remain disabled until the dedicated signer, sponsor-paid gas, funded reserves, eligibility checks, duplicate protection, receipts and settlement/refund reconciliation pass.</small></span><span class="pill">DISABLED</span></div>
+   <div class="feature-row"><span class="feature-icon">◎</span><span><b>Network & mainnet protection</b><small>BSC Testnet · chain ID 97 only. Mainnet chain 56 remains disabled until its contract, audit and launch authorization are complete; December 2028 is a target, not a guarantee.</small></span><span class="pill">TESTNET ONLY</span></div>
+   <div class="feature-row"><span class="feature-icon">⌁</span><span><b>Transaction safety checks</b><small>Any future send must verify chain ID, recipient, token contract, decimals, gas, full transaction summary and explicit user confirmation.</small></span><span class="pill">REQUIRED</span></div>
+   <div class="feature-row"><span class="feature-icon">☁</span><span><b>Appwrite ownership & privacy</b><small>Authenticated server-side ownership checks apply to public wallet metadata. Recovery phrases, private keys, passwords and decryption keys never belong in Appwrite.</small></span><span class="pill">REQUIRED</span></div>
+   <div class="feature-row"><span class="feature-icon">▣</span><span><b>Safe APK update continuity</b><small>Package ID, signing certificate, version compatibility and encrypted data continuity must be verified before an update. Never uninstall or clear app data to troubleshoot.</small></span><span class="pill">REQUIRED</span></div>
+   <div class="feature-row"><span class="feature-icon">✦</span><span><b>Accessibility & global readiness</b><small>Plain-language explanations, large touch targets, readable mobile text, low-end device performance, clear error recovery and multilingual-ready text remain acceptance criteria.</small></span><span class="pill">IN PROGRESS</span></div>
   </div>
+  <p class="wallet-safety-note">FundB must never receive recovery phrases, private keys, wallet passwords or decryption keys. Appwrite is limited to authenticated public wallet metadata and authorized ledger operations. Existing mining records and wallet storage must remain intact.</p>
  </div>
+ <details class="card fundb-master-directives" id="fundbCompleteWalletMasterDirectives">
+  <summary>Read the complete original FundB wallet master directives</summary>
+  <p class="muted">These are the full native-wallet and cross-platform non-custodial instructions, including the later visual-design request. They are reproduced for transparency; listing a requirement does not mean its feature is already implemented.</p>
+  <pre># FUNDB — GLOBAL WORLD-CLASS NATIVE WALLET UPGRADE
+## Production-Safe Implementation, Integration, Security and Verification Master Instructions
+
+**PROJECT:** FundB Mining &amp; Rewards Platform  
+**BACKEND:** Existing Appwrite project `fundB`  
+**DATABASE:** Existing `fundB_database`  
+**TARGET:** FundB Android Native Wallet  
+**DESIGN STANDARD:** Premium global cryptocurrency wallet experience inspired by the usability of Trust Wallet, with original FundB branding.  
+**NETWORK:** BNB Smart Chain  
+**CURRENT DEVELOPMENT NETWORK:** BNB Smart Chain Testnet (Chain ID 97)  
+**PLANNED MAINNET:** BNB Smart Chain Mainnet (Chain ID 56)  
+**MAINNET TARGET:** 2028
+
+---
+
+# 1. CRITICAL PROJECT PRESERVATION INSTRUCTIONS
+
+Before making ANY modification, inspect the complete existing project architecture and identify the current implementation.
+
+This is an existing operational project, not a new project.
+
+You MUST preserve:
+
+1. Existing production website and its deployment.
+2. Existing authentication and user accounts.
+3. Existing Appwrite project, database, collections and documents.
+4. Existing mining sessions, mining claims and rewards ledger.
+5. Existing withdrawal eligibility calculations.
+6. Existing Android Keystore implementation.
+7. Existing encrypted wallet storage and recovery functionality.
+8. Existing JavaScript-to-Android native wallet bridge.
+9. Existing wallet signing identity and signing functionality.
+10. Existing staging and production environment separation.
+
+**STRICT PROHIBITIONS**
+
+- Do not delete or recreate existing databases.
+- Do not create a second Appwrite database.
+- Do not create unnecessary Appwrite functions.
+- Do not overwrite existing user records.
+- Do not reset mining balances.
+- Do not modify or regenerate existing wallet private keys.
+- Do not replace the existing Android Keystore.
+- Do not invalidate existing recovery phrases.
+- Do not change production environment variables unnecessarily.
+- Do not deploy unverified changes to production.
+- Do not introduce fake token balances or fabricated transactions.
+- Do not expose private keys, seed phrases or signing credentials to Appwrite.
+
+First inspect, document and understand the existing implementation. Reuse existing services, functions, collections, APIs and bridge methods wherever possible.
+
+If a required feature is already implemented, preserve and reuse it rather than building a duplicate.
+
+If a requested change risks existing wallet data or production functionality, stop that change and report the issue before proceeding.
+
+# 2. FIRST OPENING EXPERIENCE — PREMIUM WALLET ONBOARDING
+
+When users tap Wallet in the FundB Android APK for the first time, display a professional onboarding experience.
+
+Never expose raw contract addresses, developer diagnostics, backend errors or unfinished service checks during onboarding.
+
+## Screen A: Welcome
+
+Design a premium dark-charcoal interface with:
+
+- FundB Shield &amp; Key emblem in FundB Gold.
+- Elegant typography.
+- Subtle gold lighting and polished transitions.
+- Headline: "Private and secure".
+- Description: "Private keys never leave your device."
+
+Display two full-width buttons:
+
+**Primary button:** Create a new wallet.
+
+**Secondary button:** I already have a wallet.
+
+The interface must be responsive and accessible across supported Android screen sizes.
+
+## Screen B: Create Wallet
+
+Connect the button to the existing native wallet creation functionality.
+
+Requirements:
+
+- Generate a secure recovery phrase using the existing trusted wallet implementation.
+- Use the existing Android Keystore and encrypted local storage.
+- Never transmit recovery words to Appwrite.
+- Never expose recovery words to analytics, logs or external APIs.
+- Prevent accidental wallet overwrites.
+- Display the recovery phrase securely.
+- Require the user to confirm selected words before completing setup.
+- Do not mark the wallet as backed up until verification succeeds.
+
+## Screen C: Import Wallet
+
+Connect the existing recovery/import functionality.
+
+Requirements:
+
+- Support the existing compatible 12-word recovery format.
+- Validate recovery phrase integrity locally.
+- Derive the wallet address using the existing wallet implementation.
+- Never overwrite an existing wallet without explicit user confirmation and a verified backup.
+- Never transmit the recovery phrase to the backend.
+
+## Screen D: Wallet Protection
+
+Support:
+
+- Device biometrics where available.
+- Secure six-digit PIN fallback.
+- Secure PIN storage using the existing security architecture.
+- Automatic wallet locking after an appropriate inactivity period.
+- Reauthentication before sensitive operations.
+
+Do not make biometrics mandatory on devices that do not support them.
+
+# 3. MAIN WALLET — PREMIUM SIX-ZONE LAYOUT
+
+After successful authentication, display the following six zones.
+
+## ZONE 1 — TOP HEADER
+
+Left side:
+
+- Wallet switcher dropdown.
+- Default label: Main Wallet 1.
+- Truncated public address.
+- Copy address icon.
+
+Right side:
+
+- QR scanner icon.
+- Settings gear icon.
+
+Wallet switching must use actual locally stored wallet identities.
+
+Do not hard-code the example address as the identity of every user.
+
+## ZONE 2 — BALANCE HERO
+
+Display:
+
+- Large, readable portfolio balance.
+- Native token balance.
+- Eye icon to hide or reveal balances.
+- Network indicator.
+
+Network badge:
+
+BNB Smart Chain · Testnet
+
+Only display a mainnet badge after an actual verified mainnet connection.
+
+Do not display a dollar valuation unless a reliable price source is available.
+
+Distinguish between:
+
+- Confirmed on-chain balances.
+- Pending transactions.
+- Off-chain mining rewards.
+
+Never combine these values as if they were all spendable wallet assets.
+
+## ZONE 3 — QUICK ACTIONS
+
+Display four equally spaced circular actions:
+
+1. Send.
+2. Receive.
+3. Swap.
+4. History.
+
+Requirements:
+
+**Send:** Connect to the existing secure transaction-signing implementation.
+
+**Receive:** Display the user's actual wallet address and QR code.
+
+**Swap:** Show "Coming Soon" until a real, tested swap integration is available.
+
+**History:** Display verified on-chain transaction history.
+
+Do not simulate successful transactions.
+
+## ZONE 4 — CONTENT SWITCHER
+
+Display two tabs:
+
+- Crypto.
+- NFTs.
+
+Crypto is the default.
+
+NFTs must provide a clean future-compatible location for Guardian badges and Skill Passport credentials.
+
+Do not fabricate NFT ownership or display fake assets.
+
+## ZONE 5 — ASSET LIST
+
+Display token rows with recognizable icons, token names, symbols and actual balances.
+
+### Asset 1: BNB
+
+- Network: BNB Smart Chain Testnet.
+- Token: tBNB.
+- Purpose: Testnet gas.
+- Display the actual available testnet balance.
+
+### Asset 2: FundB
+
+- Brand: FundB.
+- Symbol: tFUNDB.
+- Contract: `0x6903A593920F9aA15D0673048A4D4eb40c5eE827`
+- Network: BNB Smart Chain Testnet.
+- Decimals: 18.
+
+Read the balance directly from the verified contract using the existing supported blockchain integration.
+
+Do not confuse testnet tFUNDB with future mainnet FUNDB.
+
+Do not invent token prices or display the proposed total supply as a user's wallet balance.
+
+Both asset rows must open their individual token detail pages.
+
+## ZONE 6 — MANAGE CRYPTO
+
+Display a centered Manage Crypto button beneath the asset list.
+
+Allow users to:
+
+- Enable supported assets.
+- Hide assets.
+- Restore hidden assets.
+- View verified token information.
+
+Do not allow users to accidentally remove their underlying wallet or erase private keys through asset management.
+
+Keep the main app navigation intact:
+
+Mine | Tasks | Play | Squad | Wallet.
+
+# 4. RECEIVE FUNCTIONALITY
+
+Implement a professional Receive bottom sheet.
+
+When a user taps Receive:
+
+1. Retrieve the actual public address from the existing native wallet.
+2. Generate a QR code from that address.
+3. Display the address clearly.
+4. Provide one-tap Copy.
+5. Display the correct network warning.
+
+The supplied project receive-address reference is:
+
+`0x1bEAc27A547919be251AaA5F74c36F90794A2eA0`
+
+IMPORTANT:
+
+Treat this as a reference address, not a universal address for every user.
+
+Before using it, verify whether it matches the existing wallet's locally derived public address.
+
+Never silently replace a user's existing wallet address.
+
+Display:
+
+**BNB Smart Chain (BEP-20)**
+
+Only display this network label when the selected network is actually BNB Smart Chain.
+
+For testnet, clearly identify BNB Smart Chain Testnet.
+
+# 5. TOKEN DETAIL PAGES
+
+Create dedicated token detail screens.
+
+For both tBNB and tFUNDB display:
+
+- Token name.
+- Symbol.
+- Actual balance.
+- Verified contract address where applicable.
+- Correct network.
+- Send action.
+- Receive action.
+- Transaction history.
+- Appropriate blockchain explorer link.
+
+For tFUNDB use the BNB Smart Chain Testnet explorer.
+
+Do not show unconfirmed transactions as completed.
+
+Do not create fake transaction history.
+
+# 6. MINING REWARDS — SAFE APPWRITE INTEGRATION
+
+Keep mining reward calculations and withdrawal eligibility on the existing Mine dashboard.
+
+Remove backend ledger diagnostics and withdrawal calculator cards from the main Wallet screen.
+
+Preserve the existing reward rules:
+
+- 24-hour mining sessions.
+- 3.000000 tFUNDB per completed eligible session.
+- Seven consecutive days for withdrawal eligibility.
+- Minimum withdrawal: 21 tFUNDB.
+- Existing ledger and audit requirements.
+
+Add a clearly labelled:
+
+**Claim Mining Rewards**
+
+The button must:
+
+1. Authenticate the user.
+2. Read their actual eligible reward balance from the existing Appwrite backend.
+3. Verify the withdrawal threshold.
+4. Verify consecutive-day eligibility.
+5. Check for existing pending or completed claims.
+6. Request an authorized payout through the existing secure backend architecture.
+7. Use the verified wallet address belonging to the authenticated user.
+8. Record the payout in the existing ledger and audit system.
+9. Display a transaction hash after successful on-chain execution.
+
+IMPORTANT:
+
+Do not treat off-chain mining rewards as already deposited on-chain.
+
+Do not transfer funds before the mainnet payout infrastructure is deployed, funded and verified.
+
+Do not create a fake sponsor or relayer transaction.
+
+If withdrawal infrastructure is not ready, display an honest unavailable status without changing the user's reward balance.
+
+# 7. REMOVE INTERNAL DIAGNOSTICS FROM THE USER INTERFACE
+
+Move the following out of the main Wallet screen:
+
+- Proposed tokenomics.
+- Supply-cap planning tables.
+- Allocation percentages.
+- Cooldown planning information.
+- Internal backend ledger information.
+- Withdrawal calculators.
+- Secure service connection diagnostics.
+- Wallet capability test grids.
+- Staging signing-service test buttons.
+- Raw API responses.
+- Developer-only verification controls.
+
+Place appropriate educational information under How It Works or a dedicated Tokenomics page.
+
+Place technical diagnostics behind a properly authenticated developer-only interface.
+
+Do not delete the underlying backend data or operational functionality.
+
+# 8. NATIVE AND WEB WALLET SEPARATION
+
+When the native Android wallet mode is active:
+
+`?fundb_native_wallet=1`
+
+Ensure the Android application uses the existing native wallet implementation.
+
+Hide redundant MetaMask and WalletConnect web connector boxes when native mode is active.
+
+Do not remove these integrations from other supported web environments.
+
+Preserve the existing JavaScript-to-Android bridge.
+
+Reuse existing bridge methods for:
+
+- Wallet creation.
+- Wallet import.
+- Wallet unlock.
+- Wallet locking.
+- Public address retrieval.
+- Balance retrieval.
+- QR generation.
+- Transaction signing.
+- Transaction submission.
+
+First inspect the actual bridge method names and signatures. Never invent method names or assume an unavailable native capability exists.
+
+# 9. SECURITY REQUIREMENTS
+
+The wallet must follow professional cryptocurrency wallet security practices.
+
+Implement:
+
+- Local private-key protection.
+- Android Keystore-backed encryption.
+- Recovery phrase isolation.
+- Secure PIN verification.
+- Biometric authentication.
+- Transaction signing locally.
+- Address validation.
+- Chain ID validation.
+- Network mismatch protection.
+- Transaction confirmation screens.
+- Replay and duplicate-transaction protection.
+- Secure error handling.
+- Sensitive information redaction in logs.
+
+Never send a seed phrase or private key to Appwrite.
+
+Appwrite may store public wallet metadata and authenticated account associations, but must never become a repository for wallet secrets.
+
+# 10. MAINNET READINESS AND GAS SPONSORSHIP
+
+Keep testnet and mainnet configurations separate.
+
+Testnet:
+
+- Chain ID: 97.
+- Existing verified FundB testnet contract.
+- tBNB for testing.
+- tFUNDB for testing.
+
+Mainnet:
+
+- Chain ID: 56.
+- Real BNB for gas.
+- Future verified mainnet FUNDB contract.
+
+Do not deploy the testnet contract as a mainnet contract.
+
+Investigate gas sponsorship using an approved BNB Chain-compatible relayer or sponsorship provider.
+
+Only activate sponsorship after:
+
+- Provider integration is verified.
+- Sponsorship limits are configured.
+- Transaction permissions are established.
+- Abuse prevention is implemented.
+- The funding source is confirmed.
+- User transactions are correctly authorized.
+
+Never claim that transactions are gasless until they actually work.
+
+# 11. PROFESSIONAL VISUAL DESIGN
+
+Use FundB's established visual identity:
+
+- Dark obsidian background.
+- FundB metallic gold.
+- Restrained emerald accents.
+- Premium card surfaces.
+- Rounded corners.
+- Clear spacing.
+- Consistent iconography.
+- Elegant typography.
+- Smooth transitions.
+- Excellent contrast.
+- Mobile-first responsiveness.
+
+The final result must look like a serious global cryptocurrency wallet, not an administrative dashboard or a developer testing page.
+
+Avoid unnecessary animations that reduce performance on lower-end Android devices.
+
+# 12. IMPLEMENTATION AND TESTING REQUIREMENTS
+
+Before implementation:
+
+1. Inspect the existing project.
+2. Identify all relevant source files.
+3. Identify existing wallet bridge methods.
+4. Identify existing Appwrite collections and functions.
+5. Identify existing mining and claim workflows.
+6. Identify existing test coverage.
+7. Identify potential migration risks.
+8. Prepare a minimal, non-destructive implementation plan.
+
+After implementation, verify:
+
+**Wallet tests**
+- Existing wallet opens successfully.
+- New wallet creation works.
+- Recovery phrase import works.
+- Existing wallet recovery remains intact.
+- PIN unlock works.
+- Biometrics work where supported.
+- Wallet locking works.
+- Public address matches the native wallet.
+
+**Blockchain tests**
+- Correct testnet chain ID.
+- Correct token contract.
+- Correct token decimals.
+- Actual balances load.
+- QR code matches the wallet address.
+- Send validation works.
+- Transaction history is accurate.
+
+**Appwrite tests**
+- Existing users remain intact.
+- Existing mining records remain intact.
+- Existing claims remain intact.
+- No duplicate payout occurs.
+- Unauthorized claims are rejected.
+- Failed transactions do not falsely reduce balances.
+
+**Android tests**
+- Test on Android 10 and Android 11 where supported.
+- Check smaller phone screens.
+- Check scrolling and navigation.
+- Check application restart.
+- Check wallet persistence.
+- Check recovery after app updates.
+
+**Production protection**
+- Test changes in staging first.
+- Do not deploy to production until verification passes.
+- Preserve existing production deployment and rollback capability.
+
+# 13. REQUIRED FINAL REPORT
+
+When finished, provide a factual implementation report containing:
+
+1. Existing architecture inspected.
+2. Existing features preserved.
+3. Files modified.
+4. Appwrite collections reused.
+5. Existing functions reused.
+6. New functionality implemented.
+7. Native bridge methods reused.
+8. Security checks completed.
+9. Tests executed and actual results.
+10. Features still pending.
+11. Any migration risks.
+12. Staging verification result.
+13. Production deployment status.
+
+Do not report a feature as completed merely because its interface was created.
+
+A feature is complete only when its actual underlying functionality has been implemented and successfully tested.
+
+**FINAL EXECUTION INSTRUCTION**
+
+Proceed carefully, independently inspect the existing project, and implement the requested wallet upgrade using the smallest safe changes possible.
+
+Preserve all existing user data, mining functionality, wallet recovery capability, production services and project architecture.
+
+Do not rebuild FundB from scratch.
+
+Do not remove working functionality to make room for new functionality.
+
+The objective is to transform the existing FundB wallet into a secure, polished, globally accessible cryptocurrency wallet while maintaining complete continuity with the existing project.
+
+**FundB: Secure. Transparent. Global.**
+
+================ ORIGINAL CROSS-PLATFORM NON-CUSTODIAL WALLET DIRECTIVE ================
+
+# FUNDB — WORLD-CLASS NON-CUSTODIAL WALLET ENGINEERING &amp; INTEGRATION MASTER DIRECTIVE
+
+**Project:** FundB Mining &amp; FundB Media  
+**Repository:** `From9292/fundb-mining-website`  
+**Primary staging website:** `https://fundb-secure-mining-staging.fundb-mining-website.pages.dev/`  
+**Android wallet entry:** `?fundb_native_wallet=1`  
+**Backend:** Existing FundB Appwrite project and authentication  
+**Blockchain:** BNB Smart Chain  
+**Current network:** BSC Testnet  
+**Testnet Chain ID:** 97  
+**Mainnet vision:** December 2028
+
+## YOUR ROLE
+
+Act as a senior Web3 wallet architect, Android security engineer, Appwrite backend engineer, blockchain integration specialist, frontend developer and mobile UX designer.
+
+Your assignment is to make the existing FundB Wallet a professional, secure, accessible and easy-to-use self-custody wallet experience.
+
+Use the existing FundB application, Android implementation, website and Appwrite backend.
+
+This is an implementation and verification assignment, not a request to create a new wallet demonstration.
+
+**Do not damage, replace, reset or unnecessarily redesign my existing FundB project.**
+
+Your first priority is to inspect the actual wallet implementation and establish which features already work, which are incomplete and which are only preview interfaces.
+
+Do not report a feature as working simply because its button appears on the screen.
+
+---
+
+# PART 1 — PROTECT THE EXISTING WALLET AND PROJECT
+
+Before changing anything:
+
+1. Inspect the existing repository, current branch and latest commit.
+2. Inspect the Android wallet implementation.
+3. Inspect the website wallet implementation.
+4. Inspect the existing Android-to-website wallet bridge.
+5. Inspect the Appwrite authentication and user-profile integration.
+6. Inspect existing wallet storage, recovery and password-protection logic.
+7. Inspect existing BSC Testnet token configuration and transaction functionality.
+8. Identify existing working wallet features and preserve them.
+
+Known existing Android wallet architecture includes an encrypted seed vault using Android Keystore and AES-256-GCM.
+
+Verify the actual implementation before assuming that every device provides hardware-backed encryption.
+
+Preserve:
+
+- Existing wallet recovery capability.
+- Existing encrypted wallet data.
+- Existing user authentication.
+- Existing account relationships.
+- Existing wallet addresses.
+- Existing mining records and balances.
+- Existing Appwrite integration.
+- Existing website pages and bottom navigation.
+- Existing Android package identity and compatibility.
+
+Never clear app data, delete existing wallet records, overwrite an existing recovery phrase or generate a replacement wallet without explicit user consent.
+
+Do not create another wallet database or duplicate wallet page when the existing implementation can be repaired.
+
+Do not change production functionality while repairing staging.
+
+If you discover an existing wallet that cannot be decrypted, preserve the original encrypted data and report the problem. Never silently overwrite it.
+
+---
+
+# PART 2 — TRUST WALLET-STYLE PROFESSIONAL WALLET INTERFACE
+
+Use the general usability principles of established wallets such as Trust Wallet, but retain FundB's own visual identity.
+
+Design:
+
+- Dark obsidian background.
+- Metallic FundB gold highlights.
+- Emerald success indicators.
+- Clear typography.
+- Professional spacing.
+- Mobile-first responsive layout.
+- Large, accessible touch targets.
+- Simple navigation for beginners.
+
+Do not copy another company's branding, proprietary assets or exact interface.
+
+## 1. Top navigation bar
+
+At the top of the FundB Wallet screen, provide:
+
+**Left side: Wallet Selector**
+
+Example:
+
+`Main Wallet 1 ▼`
+
+Allow users to:
+
+- View their current wallet.
+- Rename a wallet.
+- See its public address.
+- Add another wallet only when the existing architecture safely supports multiple wallets.
+- Switch between existing wallets without losing access to their recovery information.
+
+Do not create duplicate wallet addresses when switching wallets.
+
+**Right side:**
+
+- QR scanner icon.
+- Security/settings icon.
+
+Only display scanner functionality when camera permission and scanning are properly implemented.
+
+## 2. Total balance hero
+
+Display the confirmed wallet balance prominently.
+
+Example:
+
+`$0.00`
+
+Include:
+
+- Eye icon to hide/show balances.
+- Current network pill.
+- Wallet connection status.
+
+Network labels must clearly distinguish:
+
+- BNB Smart Chain Testnet.
+- BNB Smart Chain Mainnet.
+
+Important: Because FundB currently uses testnet assets, do not calculate or display a fabricated fiat market value.
+
+For testnet tokens, display:
+
+`No market price · Testnet asset`
+
+If a balance has no reliable market price, show the token quantity rather than inventing a dollar value.
+
+## 3. Primary action buttons
+
+Create four accessible circular actions:
+
+- Send
+- Receive
+- Swap
+- History
+
+Use FundB gold for active features.
+
+For features not yet implemented, show a clearly labelled disabled or preview state.
+
+Do not make a button appear functional if it does not perform the advertised action.
+
+**Swap:** Keep unavailable until a secure, compatible swap integration exists.
+
+**Buy:** Do not show as an active purchase feature until a legitimate fiat on-ramp is integrated.
+
+## 4. Segmented content tabs
+
+Provide:
+
+- Crypto
+- NFTs / Badges
+
+The Crypto tab displays supported token assets.
+
+The NFTs / Badges tab may eventually display FundB Skill Passport achievements and Guardian milestones.
+
+Do not fabricate NFTs, token ownership or on-chain badges.
+
+Future badges must be distinguished from verified on-chain collectibles.
+
+## 5. Token asset list
+
+Show supported assets in a clean vertical list.
+
+Prioritize:
+
+1. BNB or tBNB, depending on the selected network.
+2. FUNDB / tFUNDB.
+
+Each asset row should display:
+
+- Token icon.
+- Token name.
+- Network.
+- Contract address where applicable.
+- Confirmed balance.
+- Fiat value only where a reliable price source exists.
+
+Use the existing verified FundB token configuration.
+
+The known FundB testnet configuration is:
+
+- Chain ID: 97.
+- Contract: `0x6903A593920F9aA15D0673048A4D4eb40c5eE827`.
+- Decimals: 18.
+
+Verify this against the actual existing application configuration and deployed contract before using it. Do not replace it with an alternative contract without approval.
+
+Never display a testnet token as a live mainnet asset.
+
+## 6. Manage Crypto
+
+Add a Manage Crypto option below the token list.
+
+Allow users to:
+
+- Search supported tokens.
+- Show or hide supported assets.
+- View token information.
+- Add a verified custom token address where safe.
+- Remove an asset from the display without deleting blockchain assets.
+
+Use a supported-token allowlist for default assets.
+
+Do not automatically trust unknown token contracts.
+
+Keep the existing FundB bottom navigation:
+
+`Mine | Tasks | Play | Squad | Wallet`
+
+The wallet must remain a focused screen, not a collection of every application section stacked vertically.
+
+---
+
+# PART 3 — ANDROID APK: FULL NATIVE SELF-CUSTODY
+
+The Android APK must use the existing native wallet architecture.
+
+The native Android wallet is the authoritative wallet interface on devices where the native implementation is available.
+
+## 1. Wallet creation
+
+When a user selects Create Wallet:
+
+1. Generate cryptographically secure entropy using a trusted implementation.
+2. Generate a valid BIP-39 recovery phrase locally on the device.
+3. Derive the appropriate BSC-compatible wallet address.
+4. Display the recovery phrase privately.
+5. Require the user to acknowledge that they have safely backed it up.
+6. Verify the backup using an appropriate confirmation flow.
+7. Encrypt and store wallet material using the existing secure Android vault.
+8. Display the resulting public wallet address.
+9. Open the wallet dashboard after successful creation.
+
+Do not transmit recovery phrases or private keys to Appwrite.
+
+Do not store seed phrases in:
+
+- Plaintext preferences.
+- Browser localStorage.
+- Public files.
+- Analytics.
+- Crash reports.
+- Application logs.
+- Cloud backups.
+
+## 2. Wallet password and biometric security
+
+Preserve the existing password protection.
+
+Require authentication before opening sensitive wallet operations.
+
+Where supported, provide:
+
+- Device biometric authentication.
+- Secure device PIN fallback.
+- Existing FundB wallet password fallback where already implemented.
+
+Biometric authentication must not replace proper encryption of wallet secrets.
+
+Do not make biometric support mandatory on devices without compatible hardware.
+
+Use safe authentication timeouts and lock the wallet when appropriate.
+
+## 3. Recovery
+
+Provide a secure Restore Wallet flow.
+
+Allow a user to restore their wallet using their own recovery phrase directly on their device.
+
+The recovery phrase must never be submitted to Appwrite or any FundB server.
+
+Before restoring:
+
+- Validate the phrase locally.
+- Derive the wallet address.
+- Check whether it matches an existing local wallet when appropriate.
+- Prevent accidental overwriting of another wallet.
+- Require explicit confirmation before replacing an existing local wallet.
+
+A restored wallet must derive the expected public address.
+
+## 4. Receive functionality
+
+The Receive button must:
+
+- Display the public BSC wallet address.
+- Generate a valid QR code.
+- Allow the user to copy the address.
+- Display the selected network.
+- Provide a clear testnet warning.
+- Never display a fake deposit address.
+
+A user must be able to scan the QR code using another compatible wallet.
+
+## 5. Send functionality
+
+Implement real native transaction signing.
+
+Requirements:
+
+- Validate the recipient address.
+- Verify the selected chain ID.
+- Verify token contract and decimals.
+- Calculate gas estimates.
+- Display the transaction amount and network fee.
+- Require explicit confirmation.
+- Sign transactions locally using the protected wallet key.
+- Broadcast using a trusted BSC RPC provider.
+- Track transaction status and receipt.
+- Display the transaction hash and correct explorer link.
+
+Private keys must never leave the device.
+
+Never sign transactions automatically without the user's informed confirmation.
+
+Do not allow testnet transactions to be submitted to mainnet accidentally.
+
+## 6. Existing installed APK compatibility
+
+This requirement is especially important.
+
+I have limited Android storage and do not want to download and install a new APK for every update.
+
+Therefore:
+
+- Preserve the existing package name.
+- Preserve signing compatibility.
+- Preserve application data.
+- Preserve encrypted wallet storage.
+- Prefer backward-compatible updates.
+- Avoid requiring app-data clearing.
+- Avoid requiring uninstalling the existing APK.
+- Do not increase APK size unnecessarily.
+- Reuse existing native libraries where appropriate.
+
+Before providing a new APK, determine whether it can update the installed application without losing existing wallet data.
+
+Do not claim that an update is compatible unless package ID, signing certificate, version code and migration requirements have been checked.
+
+If the installed APK cannot be upgraded safely, explain the exact reason and offer the least disruptive migration route.
+
+---
+
+# PART 4 — WEBSITE WALLET: WEB3 CONNECTOR AND VIEW-ONLY MODE
+
+The website must have a fully useful wallet experience without requiring a native Android installation.
+
+Do not show a dead-end "Not connected" preview.
+
+## 1. Connect Wallet
+
+Provide a prominent:
+
+`Connect Wallet`
+
+Support established connection methods where compatible with the current implementation:
+
+- MetaMask.
+- WalletConnect.
+- Trust Wallet through supported mobile or browser connection mechanisms.
+
+Use official, maintained wallet connection libraries and follow their security requirements.
+
+Do not assume every browser supports every wallet extension.
+
+Do not ask users to paste their 12-word recovery phrase into the website.
+
+Do not store private keys in browser storage.
+
+## 2. View-only mode
+
+When a user has previously linked a public wallet address to their authenticated FundB profile:
+
+- Display the linked public address.
+- Display read-only supported token balances.
+- Display supported network information.
+- Display public transaction history where available.
+- Display the last synchronization time.
+
+View-only mode must not be represented as control over the wallet.
+
+A public address can be used for read-only blockchain queries without obtaining private-key access.
+
+## 3. Open in FundB App
+
+On supported Android devices, provide:
+
+`Open in FundB App`
+
+Use a verified Android application link or safe deep-link mechanism.
+
+The link should open the existing native wallet entry point:
+
+`?fundb_native_wallet=1`
+
+Requirements:
+
+- Detect whether the native application is installed where supported.
+- Provide a safe website fallback.
+- Do not send seed phrases or private keys through deep links.
+- Pass only non-sensitive routing information.
+- Preserve the authenticated FundB account where safely supported.
+- Avoid duplicate login or wallet creation flows.
+
+If the APK is not installed, the website wallet must still remain useful.
+
+## 4. Wallet synchronization
+
+The website and Android APK must show consistent public wallet information when they refer to the same wallet.
+
+Synchronize only appropriate metadata through Appwrite:
+
+- Authenticated user ID.
+- Public wallet address.
+- Wallet label.
+- Network preference.
+- Public transaction references where required.
+- Wallet binding status.
+
+Never synchronize raw private keys or recovery phrases through Appwrite.
+
+The website must not gain signing authority merely because the user has linked an Android wallet.
+
+---
+
+# PART 5 — APPWRITE BACKEND AND AUTHENTICATION INTEGRATION
+
+Use the existing FundB Appwrite project and authentication.
+
+Do not create duplicate authentication systems.
+
+Inspect the existing wallet-related collections and functions before modifying them.
+
+Appwrite may store:
+
+- Wallet ownership metadata.
+- Public wallet addresses.
+- User wallet preferences.
+- Public transaction hashes.
+- Wallet activity references.
+- Security and device metadata where appropriate.
+
+Appwrite must never receive:
+
+- BIP-39 recovery phrases.
+- Raw private keys.
+- Wallet passwords.
+- Decryption keys.
+
+All sensitive wallet operations must follow the correct trust boundary:
+
+- Native signing happens locally on Android.
+- Website signing happens through the user's connected wallet provider.
+- Appwrite handles authenticated account metadata and authorized backend operations.
+- Public blockchain reads use trusted RPC infrastructure.
+
+Prevent one FundB account from modifying another user's wallet metadata.
+
+Validate all wallet ownership changes server-side.
+
+Preserve existing mining and withdrawal balances. Wallet changes must not rewrite mining records.
+
+---
+
+# PART 6 — NETWORK AND TESTNET SAFETY
+
+Display a clear network banner on both the Android APK and website.
+
+For the current environment:
+
+**BSC TESTNET · CHAIN ID 97**
+
+Supporting notice:
+
+"FundB is currently operating in testnet mode. Testnet tokens have no established monetary value. Do not send real mainnet assets to testnet addresses."
+
+Before sending a transaction:
+
+1. Verify the connected network.
+2. Verify chain ID.
+3. Verify recipient.
+4. Verify token contract.
+5. Verify amount and decimals.
+6. Estimate gas.
+7. Display the full transaction summary.
+8. Require explicit confirmation.
+
+If the network is wrong, stop the transaction and explain how the user can switch networks.
+
+Do not silently switch networks without appropriate wallet approval.
+
+Do not expose users to real-asset loss through misleading network labels.
+
+Mainnet support must remain disabled until the mainnet contract, security review and launch authorization are complete.
+
+---
+
+# PART 7 — QR SCANNER, HISTORY AND SECURITY SETTINGS
+
+## QR scanner
+
+Implement a real scanner that:
+
+- Requests camera permission only when needed.
+- Validates scanned addresses.
+- Recognizes supported transaction and address formats.
+- Rejects malformed or unsupported requests.
+- Shows a confirmation screen before any transaction.
+
+Do not automatically send funds after scanning.
+
+## Transaction history
+
+Display:
+
+- Transaction type.
+- Token.
+- Amount.
+- Destination or source address where appropriate.
+- Network.
+- Transaction status.
+- Timestamp.
+- Transaction hash.
+- Correct blockchain explorer link.
+
+Distinguish:
+
+- Pending.
+- Confirmed.
+- Failed.
+- Replaced or dropped, where supported.
+
+Do not fabricate transaction history.
+
+## Security settings
+
+Provide:
+
+- Wallet lock.
+- Password settings where supported.
+- Biometric settings.
+- Recovery and backup status.
+- Network selection.
+- Session timeout.
+- Wallet address display.
+- Security information.
+
+Never expose recovery phrases through ordinary settings screens.
+
+---
+
+# PART 8 — SWAP, NFT AND FUTURE FEATURES
+
+Keep future features organized without pretending they are already operational.
+
+## Swap
+
+Display a Swap action only when a secure and supported BSC testnet or mainnet swap integration exists.
+
+Before activation, explain that the feature is unavailable.
+
+Never fabricate swap quotes or exchange rates.
+
+## NFTs / Badges
+
+Provide a separate NFTs / Badges tab.
+
+Initially it may show:
+
+"Your FundB Skill Passport and Guardian achievements will appear here when verified."
+
+Do not create fake on-chain collectibles.
+
+## Buy
+
+Keep Buy disabled until an appropriate legitimate fiat on-ramp has been integrated and approved.
+
+Do not direct users to unverified payment providers.
+
+---
+
+# PART 9 — ACCESSIBILITY AND GLOBAL USER EXPERIENCE
+
+Make FundB Wallet simple enough for first-time crypto users.
+
+Requirements:
+
+- Plain-language explanations.
+- Clear confirmation screens.
+- Readable text on Android.
+- Large touch targets.
+- Good performance on low-end devices.
+- Responsive mobile and desktop website.
+- Clear error recovery.
+- No unnecessary technical jargon.
+- Multilingual-ready text architecture.
+
+The user must understand the difference between:
+
+- A public wallet address.
+- A private key.
+- A recovery phrase.
+- A testnet token.
+- A confirmed blockchain transaction.
+- A pending transaction.
+
+Never pressure users to reveal their recovery phrase.
+
+---
+
+# PART 10 — TESTING AND ACCEPTANCE REQUIREMENTS
+
+Do not declare the wallet complete until the actual website and Android implementations have been tested.
+
+### Android tests
+
+1. Create a new wallet.
+2. Verify the recovery phrase.
+3. Lock and unlock the wallet.
+4. Restore a wallet.
+5. Verify that the restored address matches.
+6. Confirm encrypted storage survives app restart.
+7. Verify that app updates preserve wallet data.
+8. Verify Receive address and QR code.
+9. Verify local transaction signing.
+10. Verify network mismatch protection.
+11. Verify invalid recipient rejection.
+12. Verify transaction history.
+
+### Website tests
+
+1. Connect MetaMask.
+2. Connect WalletConnect-compatible wallets.
+3. Connect supported Trust Wallet environments.
+4. Disconnect wallet.
+5. Display read-only wallet balances.
+6. Show correct network status.
+7. Reject unsupported networks.
+8. Confirm no recovery phrase is requested.
+9. Verify Android deep-link fallback.
+10. Verify no private key enters browser storage.
+
+### Appwrite tests
+
+1. Existing FundB authentication works.
+2. Wallet metadata belongs to the correct authenticated user.
+3. Users cannot edit another user's wallet.
+4. Public address linking works.
+5. Wallet changes require authorization.
+6. No seed phrases or private keys are stored.
+7. Existing mining records remain unchanged.
+8. Existing withdrawal records remain unchanged.
+
+### Cross-platform tests
+
+1. Website and APK show the same public address for the same linked wallet.
+2. Both identify the correct network.
+3. Both display consistent supported token balances.
+4. Neither exposes private wallet material.
+5. Existing navigation still works.
+6. Wallet functionality does not break the Mine, Tasks, Play or Squad screens.
+
+---
+
+# PART 11 — SAFE IMPLEMENTATION AND DEPLOYMENT
+
+Work in an isolated staging branch.
+
+Before modifying source:
+
+- Inspect the current implementation.
+- Identify working functionality.
+- Create a reviewable source change.
+- Confirm test and build procedures.
+- Check APK update compatibility.
+- Check Cloudflare deployment triggers.
+- Protect the production branch.
+
+Do not:
+
+- Reset wallet storage.
+- Delete wallet data.
+- Replace the existing authentication system.
+- Create a duplicate wallet.
+- Change production configuration unnecessarily.
+- Expose private keys.
+- Request seed phrases.
+- Claim that an unimplemented feature works.
+- Deploy untested changes.
+
+If an operation is unsupported by the current Appwrite-connected agent, state exactly what is missing. Do not pretend an Appwrite configuration change alone has implemented native Android transaction signing.
+
+---
+
+# PART 12 — REQUIRED FINAL REPORT
+
+After completing the work, provide:
+
+1. Exact branch and commit.
+2. Exact source files modified.
+3. Existing wallet functionality preserved.
+4. Android wallet features implemented and tested.
+5. Website wallet features implemented and tested.
+6. Appwrite integration changes.
+7. Network and token configuration verified.
+8. Test commands and actual results.
+9. Android package and signing compatibility results.
+10. Whether the existing installed APK can be updated without data loss.
+11. Any remaining incomplete functionality.
+12. Staging preview and APK build references, if available.
+
+**FINAL DIRECTIVE**
+
+Make the existing FundB Wallet a reliable, secure, professional self-custody experience across the Android APK and website.
+
+Prioritize protecting existing wallet data, securing private keys, fixing broken wallet access and making Send, Receive, History and account synchronization work correctly.
+
+Do not build a cosmetic demonstration. Implement and verify the real functionality.
+
+Do not damage my existing FundB project, production environment, mining records, Appwrite authentication or wallet data.
+
+Do not ask me to repeatedly download new APKs when a compatible, data-preserving update is possible.
+
+Only report completion when the actual implementation and tests prove it.
+
+SUPPLEMENTAL USER DESIGN DIRECTIVE — 22 DECEMBER 2026
+
+Go ahead and make sure all my instructions are well provided the FundB wallet section: add a world-class professional global design and background pictures; professionally design both the website and Android APK wallet sections; give each section its own icon, logo and picture, including a realistic, world-class professional FundB logo picture. Recommendations are welcome, but all existing project-preservation and security instructions remain mandatory.
+</pre>
+ </details>
  <div class="card">
-  <div class="wallet-section-heading"><h2>Security and privacy</h2><span class="pill">SELF-CUSTODY</span></div>
-  <p class="muted">Recovery phrase and private key material must remain on your device. FundB account sync stores public wallet addresses only. Never share your password, recovery phrase, private key or one-time code with anyone, including support.</p>
+  <div class="wallet-section-heading"><h2>Security & privacy</h2><span class="pill">SELF-CUSTODY</span></div>
+  <p class="muted">Recovery phrase and private key material must remain on your device. Website connectors use the external wallet's own approval flow. FundB account sync may store public addresses and public transaction references only. Never share your password, recovery phrase, private key or one-time code with anyone, including support.</p>
   <p class="wallet-safety-note">If an existing wallet cannot be unlocked or inspected, stop and protect its app data. Do not uninstall the app, clear storage or create a replacement wallet as a troubleshooting step.</p>
  </div>
  <div class="card">
-  <div class="wallet-section-heading"><h2>Withdrawals</h2><span class="pill">DISABLED</span></div>
-  <p class="muted">Withdrawals are currently DISABLED and no payout is being submitted. When enabled after end-to-end verification, the dedicated FundB sponsor/relayer must pay BNB Smart Chain transaction gas: users and the project owner must not be charged, and gas must never be deducted from mining rewards. Eligibility rules: at least 7 consecutive qualifying mining days, a minimum withdrawal of 21 tFUNDB, a maximum of 105 FUNDB per qualifying weekly window, and at least 168 hours between confirmed withdrawals. Requests remain paused if sponsor BNB gas, FUNDB reserve, signing credentials, limits or on-chain verification are not ready. Testnet tokens have no cash value. December 2028 is the mainnet target, not a guarantee.</p>
+  <div class="wallet-section-heading"><h2>Withdrawal safety</h2><span class="pill">DISABLED</span></div>
+  <p class="muted">The existing programme rules require 7 consecutive qualifying mining days, a minimum 21 tFUNDB, a maximum 105 tFUNDB per qualifying weekly window and 168 hours between confirmed withdrawals. A dedicated FundB sponsor/relayer must pay network gas; users and the project owner must not be charged, and gas must never be deducted from rewards. Payouts stay paused until sponsor signing, funded BNB gas, FUNDB reserves, authorization, duplicate protection, on-chain receipt verification and settlement/refund reconciliation pass. Testnet tokens have no cash value.</p>
  </div>
-</div>
-
- <div class="card" id="fundbAccountTransactionHistory">
+<div class="card" id="fundbAccountTransactionHistory">
   <div class="wallet-section-heading"><h2>FundB account transaction history</h2><span class="pill">AUTHENTICATED</span></div>
   <p class="muted">This is your FundB account transaction record, separate from public on-chain wallet activity and separate from your mining ledger. Refresh uses your signed-in Appwrite session and does not create or change transactions.</p>
   <p id="transactionHistoryStatus" class="muted">Transaction history has not been refreshed yet.</p>
   <div id="transactionHistoryList" class="muted"></div>
   <button class="secondary full" id="viewTransactionsBtn" type="button">Refresh transaction history</button>
  </div>
+<script>
+(() => {
+ const cryptoTab = document.getElementById('fundbCryptoTab');
+ const nftTab = document.getElementById('fundbNftTab');
+ const assets = document.getElementById('fundbWalletAssetCard');
+ const nftPanel = document.getElementById('fundbWalletNftPanel');
+ if (!cryptoTab || !nftTab || !assets || !nftPanel || cryptoTab.dataset.bound === 'true') return;
+ const select = showCrypto => {
+  assets.hidden = !showCrypto;
+  nftPanel.hidden = showCrypto;
+  cryptoTab.setAttribute('aria-selected', String(showCrypto));
+  nftTab.setAttribute('aria-selected', String(!showCrypto));
+  cryptoTab.className = showCrypto ? 'wallet-primary-action' : 'wallet-secondary-action';
+  nftTab.className = showCrypto ? 'wallet-secondary-action' : 'wallet-primary-action';
+ };
+ cryptoTab.dataset.bound = 'true';
+ cryptoTab.addEventListener('click', () => select(true));
+ nftTab.addEventListener('click', () => select(false));
+ select(true);
+})();
+(() => {
+ const nativeMode = new URLSearchParams(window.location.search).get('fundb_native_wallet') === '1';
+ if (nativeMode) {
+  document.getElementById('fundbExternalWalletCard')?.setAttribute('hidden', '');
+  document.querySelectorAll('a[href="#fundbExternalWalletCard"]').forEach(link => link.setAttribute('hidden', ''));
+  document.getElementById('fundbTurnkeyReadOnlyCard')?.setAttribute('hidden', '');
+ }
+ const tbnbRow = document.getElementById('fundbWebTbnbAsset');
+ const fundbRow = document.getElementById('fundbWebFundbAsset');
+ const showTbnb = document.getElementById('fundbShowTbnb');
+ const showFundb = document.getElementById('fundbShowFundb');
+ const applyAssetVisibility = () => {
+  let hiddenAssets = [];
+  try { hiddenAssets = JSON.parse(localStorage.getItem('fundb_wallet_hidden_assets') || '[]'); } catch (_) {}
+  if (tbnbRow) tbnbRow.hidden = hiddenAssets.includes('tbnb');
+  if (fundbRow) fundbRow.hidden = hiddenAssets.includes('tfundb');
+  if (showTbnb) showTbnb.checked = !hiddenAssets.includes('tbnb');
+  if (showFundb) showFundb.checked = !hiddenAssets.includes('tfundb');
+ };
+ const saveAssetVisibility = () => {
+  const hiddenAssets = [];
+  if (showTbnb && !showTbnb.checked) hiddenAssets.push('tbnb');
+  if (showFundb && !showFundb.checked) hiddenAssets.push('tfundb');
+  try { localStorage.setItem('fundb_wallet_hidden_assets', JSON.stringify(hiddenAssets)); } catch (_) {}
+  applyAssetVisibility();
+ };
+ showTbnb?.addEventListener('change', saveAssetVisibility);
+ showFundb?.addEventListener('change', saveAssetVisibility);
+ applyAssetVisibility();
+
+ const balanceIds = ['fundbWebTbnbBalance','fundbWebFundbBalance','fundbWalletMiningLedgerValue','walletMiningLedgerBalance'];
+ const balanceNodes = balanceIds.map(id => document.getElementById(id)).filter(Boolean);
+ let hidden = false;
+ try { hidden = localStorage.getItem('fundb_wallet_hide_balances') === '1'; } catch (_) {}
+ const maskNode = node => {
+  if (!node) return;
+  if (hidden) {
+   if (!node.hasAttribute('data-fundb-balance-original')) node.setAttribute('data-fundb-balance-original', node.textContent || '');
+   node.textContent = '••••••';
+  } else if (node.hasAttribute('data-fundb-balance-original')) {
+   node.textContent = node.getAttribute('data-fundb-balance-original') || '';
+   node.removeAttribute('data-fundb-balance-original');
+  }
+ };
+ const privacyButton = document.getElementById('fundbToggleBalancePrivacy');
+ const applyPrivacy = () => {
+  balanceNodes.forEach(maskNode);
+  if (privacyButton) {
+   privacyButton.textContent = hidden ? '◉ Reveal balances' : '◉ Hide balances';
+   privacyButton.setAttribute('aria-pressed', String(hidden));
+  }
+ };
+ privacyButton?.addEventListener('click', () => {
+  hidden = !hidden;
+  try { localStorage.setItem('fundb_wallet_hide_balances', hidden ? '1' : '0'); } catch (_) {}
+  applyPrivacy();
+ });
+ balanceNodes.forEach(node => {
+  new MutationObserver(() => {
+   if (hidden && node.textContent !== '••••••') {
+    node.setAttribute('data-fundb-balance-original', node.textContent || '');
+    node.textContent = '••••••';
+   }
+  }).observe(node, {childList:true,characterData:true,subtree:true});
+ });
+ applyPrivacy();
+})();
+</script>
 </section>
 
 <section id="tasks" hidden>
@@ -1090,6 +2584,25 @@ const APPWRITE_PROJECT_ID = '6aedc1580001af2161b0';
 const client = new Client().setEndpoint(APPWRITE_ENDPOINT).setProject(APPWRITE_PROJECT_ID);
 const account = new Account(client);
 const functions = new Functions(client);
+// One-use bridge for the native Android wallet. Create a short-lived JWT from
+// the already-authenticated Appwrite account; never accept a token from input,
+// local storage, URL parameters or the wallet's recovery material.
+window.__fundbPrepareNativeWalletOpen = async () => {
+  window.__fundbWalletLinkJwt = null;
+  try {
+    await account.get();
+    const sessionJwt = await account.createJWT();
+    if (typeof sessionJwt?.jwt !== 'string' || sessionJwt.jwt.length < 20) {
+      throw new Error('FundB could not create a valid short-lived wallet session.');
+    }
+    window.__fundbWalletLinkJwt = sessionJwt.jwt;
+    window.location.href = 'fundb-wallet://open';
+  } catch (error) {
+    window.__fundbWalletLinkJwt = null;
+    status('Sign in to your FundB account before opening the secure wallet.', true);
+    showTab('account');
+  }
+};
 const FUNDB_FUNCTION_ID = 'FundBRewardsAPI';
 // The Client SDK forwards the currently signed-in session automatically.
 // Appwrite injects x-appwrite-user-jwt into the function execution; never
@@ -1185,6 +2698,54 @@ const syncCloudProfile = async (referralCodeOverride = '') => {
     cloudStatus.textContent = `Cloud profile could not load: ${err?.message || 'Please try again.'}`;
   }
 }
+let walletMiningLedgerLoading = false;
+const refreshWalletMiningLedger = async () => {
+  const valueEl = byId('fundbWalletMiningLedgerValue');
+  const statusEl = byId('fundbWalletMiningLedgerStatus');
+  const button = byId('fundbRefreshMiningLedger');
+  if (!valueEl || !statusEl || !button || walletMiningLedgerLoading) return;
+  walletMiningLedgerLoading = true;
+  button.disabled = true;
+  valueEl.textContent = 'Checking…';
+  statusEl.textContent = 'Verifying your signed-in FundB account and reading its mining ledger…';
+  try {
+    await account.get();
+    const execution = await functions.createExecution(
+      FUNDB_FUNCTION_ID,
+      JSON.stringify({ action: 'miningStatus', clientOrigin: location.origin }),
+      false,
+      '/',
+      'POST'
+    );
+    let result = {};
+    try { result = execution.responseBody ? JSON.parse(execution.responseBody) : {}; }
+    catch (_) { throw new Error('FundB returned an unreadable mining-ledger response.'); }
+    if (execution.responseStatusCode < 200 || execution.responseStatusCode >= 300 || !result.ok) {
+      throw new Error(result.message || ('Mining-ledger request failed (' + (execution.responseStatusCode || 'no response') + ').'));
+    }
+    const balance = Number(result.balance);
+    if (!Number.isFinite(balance) || balance < 0) {
+      throw new Error('FundB returned an invalid mining-ledger balance.');
+    }
+    const days = Number(result.consecutiveDays);
+    valueEl.textContent = balance.toFixed(6) + ' tFUNDB';
+    const session = result.session;
+    const sessionText = session
+      ? (session.claimable ? '24-hour session complete; claim status is available.' : '24-hour mining session active.')
+      : 'No active 24-hour mining session.';
+    statusEl.textContent = 'Consecutive mining days: ' + (Number.isFinite(days) ? Math.max(0, Math.trunc(days)) : 0) +
+      '. ' + sessionText + ' Off-chain dashboard ledger only; not an on-chain wallet balance.';
+  } catch (error) {
+    valueEl.textContent = 'Unavailable';
+    statusEl.textContent = (error?.message || 'Your authenticated mining balance could not be verified.') +
+      ' No mining balance or record was changed.';
+  } finally {
+    walletMiningLedgerLoading = false;
+    button.disabled = false;
+  }
+};
+byId('fundbRefreshMiningLedger')?.addEventListener('click', refreshWalletMiningLedger);
+
 let transactionHistoryLoading = false;
 const loadTransactionHistory = async () => {
   const statusEl = byId('transactionHistoryStatus');
@@ -1560,6 +3121,8 @@ const showSignedIn = async (user, referralCode = '') => {
   byId('appShell').querySelector('.bottom-nav')?.removeAttribute('hidden');
   showTab('home'); // Always open the full dashboard after sign-in; Guardian remains available inside Tasks.
   Promise.resolve().then(() => fundBMiningUI.refresh());
+  // Populate the wallet's separate authenticated off-chain ledger card after sign-in.
+  Promise.resolve().then(() => refreshWalletMiningLedger());
   byId('authForm').hidden=true; byId('signedInPanel').hidden=false;
   byId('authStatus').textContent='Your existing FundB account is signed in.';
   byId('accountDetails').textContent=`Signed in as ${user.name || 'FundB member'} · ${user.email}`;

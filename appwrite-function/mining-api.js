@@ -241,7 +241,7 @@ async function handleMiningAction({ action, userId, request, databaseId, headers
     }
     const remainingMs = activeSession ? Math.max(0, endMs - now.getTime()) : 0;
     return {
-      ok: true, serverTime: nowIso, balance: Number(balance.toFixed(2)),
+      ok: true, serverTime: nowIso, balance: Number(balance.toFixed(6)),
       consecutiveDays: ledger ? Number(ledger.consecutiveDays || 0) : 0,
       session: activeSession ? {
         id: activeSession.$id, status: 'active',
