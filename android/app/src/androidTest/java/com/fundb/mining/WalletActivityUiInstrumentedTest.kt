@@ -130,8 +130,8 @@ class WalletActivityUiInstrumentedTest {
         scenario = ActivityScenario.launch(WalletActivity::class.java)
         restoreSyntheticWallet(phrase, password, expectedAddress)
 
-        onView(withText("↑\\nSend")).perform(scrollTo()).check(matches(isDisplayed()))
-        onView(withText("↑\\nSend")).perform(click())
+        onView(withText("↑\nSend")).perform(scrollTo()).check(matches(isDisplayed()))
+        onView(withText("↑\nSend")).perform(click())
         onView(withText("Choose asset to send")).inRoot(isDialog()).check(matches(isDisplayed()))
         onView(withText("tFUNDB · FundB token")).inRoot(isDialog()).check(matches(isDisplayed()))
         onView(withText("tBNB · Testnet gas asset")).inRoot(isDialog()).check(matches(isDisplayed()))
