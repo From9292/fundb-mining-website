@@ -743,7 +743,7 @@ class WalletActivity : FragmentActivity() {
             Triple("♧", "Password, PIN & biometrics", "Existing password-encrypted vault and background auto-lock are preserved; optional biometric/device-credential fallback depends on device support. A separate six-digit FundB PIN and configurable inactivity timeout remain pending."),
             Triple("☁", "Website wallet connections", "Supported external wallets can link public addresses for read-only access. The website never requests a recovery phrase."),
             Triple("⇄", "Website and APK continuity", "Native deep-link and authenticated account handoff exist; complete cross-platform address and balance parity still needs verification."),
-            Triple("⛏", "Mining rewards", "Authenticated off-chain tFUNDB is separate from on-chain assets. Native ledger integration is awaiting successful build and emulator tests."),
+            Triple("⛏", "Mining rewards", "Authenticated off-chain tFUNDB is separate from on-chain assets. Native read-only integration is implemented and automated Android checks pass; live signed-in physical-device verification remains."),
             Triple("⇧", "Claims & sponsored withdrawals", "Disabled until the signer, sponsor-paid gas, funded reserve, limits, duplicate protection, receipt and settlement/refund checks pass."),
             Triple("◎", "Network & mainnet", "BSC Testnet · chain ID 97 only. Mainnet chain 56 remains disabled pending a verified contract, audit and launch authorization."),
             Triple("⌁", "Transaction safety checks", "Before any future send: verify chain, recipient, token contract, decimals, gas, full transaction summary and explicit user approval."),
