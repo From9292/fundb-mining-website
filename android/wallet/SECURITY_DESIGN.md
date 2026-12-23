@@ -1,6 +1,6 @@
 # FundB Android wallet security boundary
 
-Status: **limited native BNB Smart Chain testnet wallet onboarding; read-only balances and bounded recent FUNDB token activity; no transaction service**. This document records implementation boundaries, not an independent audit or approval for real funds.
+Status: **native BNB Smart Chain testnet wallet with password-gated plain tBNB send, receive, read-only balances and bounded activity. Testnet-only; not independently audited or approved for real funds.** This document records implementation boundaries, not an independent audit or approval for real funds.
 
 ## Current staging implementation
 
@@ -15,7 +15,8 @@ Implemented in the current staging source:
 - Safe first-unlock migration from the earlier Android-Keystore-only preview vault: the new password-encrypted envelope is written successfully before the legacy encrypted copy and Keystore key are removed.
 - Recovery-based password reset that verifies the supplied recovery phrase derives the exact public address saved for this wallet before replacing the password-encrypted envelope. The address metadata contains only the public address, not a secret.
 - Private phrase display during creation with screenshot/recents protection and explicit backup acknowledgement; phrase input/display widgets are cleared when dialogs close. Immutable JVM strings cannot be reliably zeroed.
-- Public receive address display and manual copy, plus a QR code for the public address only.\n- Native read-only Turnkey service verification, authenticated by the existing short-lived Appwrite session JWT; no wallet address, recovery phrase, private key or password is sent.
+- Public receive address display and manual copy, plus a QR code for the public address only.
+- Native tBNB send on BNB Smart Chain Testnet only: fetches pending nonce, gas price, estimated gas and balance; shows amount and fee; requires the wallet password and explicit confirmation; signs locally with Trust Wallet Core; rechecks chain, nonce, gas price and balance immediately before broadcast; validates the returned transaction hash and offers receipt/12-confirmation checking. The UI currently supports plain native tBNB transfers only, not FUNDB ERC-20 transfers.\n- Native read-only Turnkey service verification, authenticated by the existing short-lived Appwrite session JWT; no wallet address, recovery phrase, private key or password is sent.
 - Read-only tBNB balance lookup on BNB Smart Chain Testnet (chain ID 97).
 - Read-only FUNDB balance lookup for contract `0x6903a593920f9aa15d0673048a4d4eb40c5eE827`, requiring deployed bytecode and 18 decimals before displaying the result.
 - Bounded recent FUNDB ERC-20 Transfer event lookup on BNB Smart Chain Testnet, verifying chain ID, contract bytecode and 18 decimals; only logs with at least 12 confirmations are displayed, within the latest 2,000 blocks and up to 20 results.
@@ -26,13 +27,13 @@ The selected FUNDB contract was checked against the BNB testnet RPC by a separat
 ## Explicitly not implemented
 
 - Complete deposit monitoring, native tBNB transaction history, full historical indexing, persistent confirmation tracking, or reorg handling. The recent FUNDB event view is not a complete wallet history or an automatic deposit monitor.
-- User-facing transaction preview, RPC fee/nonce retrieval, broadcast, or receipt tracking. An isolated password-re-unlocked Wallet Core signer now signs only plain native tBNB transfers for chain ID 97 with a fixed 21,000 gas limit and bounded gas price; the signed bytes are not broadcast or persisted, and the Send UI remains disabled.
-- Send, swap, bridge, staking, or wallet withdrawal.
+- FUNDB ERC-20 transfers, swap, bridge, staking, Buy, and mining withdrawals. The currently enabled Send path is limited to native tBNB on BSC Testnet and is not an audited mainnet wallet.
+- Multi-wallet identity storage/switching, a separate FundB PIN, swap, bridge, staking, Buy, and wallet/mining withdrawal.
 - Server-side custody or synchronization of wallet secrets. Appwrite synchronization is limited to public wallet-link metadata.
 - Biometric unlock on Android 10 and older; those devices continue to use the wallet password. A configurable inactivity timeout (the current automatic lock occurs when the Activity leaves the foreground).
 - Mainnet support or real-value custody.
 
-Do not send real assets to a staging wallet. The balances shown are testnet-only and have no cash value. The wallet's send/receive transaction lifecycle is incomplete; displaying a public receive address does not mean deposits are monitored or recoverable through FundB.
+Do not send real assets to a staging wallet. The balances shown are testnet-only and have no cash value. The native tBNB send path is testnet-only. Displaying a public receive address does not mean deposits are continuously monitored or recoverable through FundB. Never send real assets to a staging wallet.
 
 ## Secret-handling requirements
 
