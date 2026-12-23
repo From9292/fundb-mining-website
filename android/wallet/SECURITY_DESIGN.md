@@ -26,7 +26,7 @@ The selected FUNDB contract was checked against the BNB testnet RPC by a separat
 ## Explicitly not implemented
 
 - Complete deposit monitoring, native tBNB transaction history, full historical indexing, persistent confirmation tracking, or reorg handling. The recent FUNDB event view is not a complete wallet history or an automatic deposit monitor.
-- Transaction construction, fee estimation, native signing, broadcast, or receipt tracking.
+- User-facing transaction preview, RPC fee/nonce retrieval, broadcast, or receipt tracking. An isolated password-re-unlocked Wallet Core signer now signs only plain native tBNB transfers for chain ID 97 with a fixed 21,000 gas limit and bounded gas price; the signed bytes are not broadcast or persisted, and the Send UI remains disabled.
 - Send, swap, bridge, staking, or wallet withdrawal.
 - Server-side custody or synchronization of wallet secrets. Appwrite synchronization is limited to public wallet-link metadata.
 - Biometric unlock on Android 10 and older; those devices continue to use the wallet password. A configurable inactivity timeout (the current automatic lock occurs when the Activity leaves the foreground).
