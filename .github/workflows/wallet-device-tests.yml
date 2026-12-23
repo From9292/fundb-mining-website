@@ -72,15 +72,24 @@ jobs:
       - name: Verify wallet security source checks
         working-directory: android
         run: python3 scripts/security_smoke_test.py
-      - name: Verify MegaFuel BNB testnet sponsorship endpoint
+      - name: Verify live MegaFuel sponsor policy for FundB allocation wallet (read-only)
         if: matrix.api-level == 29
         run: |
           set -euo pipefail
           ENDPOINT="https://bsc-megafuel-testnet.nodereal.io/"
+          FROM="0xD4B30732782754F64E52deF847586cffDfB7F115"
+          RECIPIENT="0x1234567890abcdef1234567890abcdef12345678"
+          TOKEN="0x6903A593920F9aA15D0673048A4D4eb40c5eE827"
           CHAIN="$(curl --fail --silent --show-error --max-time 20 -H 'Content-Type: application/json' --data '{"jsonrpc":"2.0","id":1,"method":"eth_chainId","params":[]}' "$ENDPOINT")"
           echo "$CHAIN" | jq -e '.result == "0x61"'
-          ELIGIBILITY="$(curl --fail --silent --show-error --max-time 20 -H 'Content-Type: application/json' --data '{"jsonrpc":"2.0","id":1,"method":"pm_isSponsorable","params":[{"from":"0x0000000000000000000000000000000000000001","to":"0x0000000000000000000000000000000000000002","value":"0x0","data":"0x","gas":"0x5208"}]}' "$ENDPOINT")"
-          echo "$ELIGIBILITY" | jq -e 'has("result") and (has("error") | not)'
+          NATIVE="$(jq -cn --arg from "$FROM" --arg to "$RECIPIENT" '{jsonrpc:"2.0",id:1,method:"pm_isSponsorable",params:[{from:$from,to:$to,value:"0x1",data:"0x",gas:"0x5208"}]}')"
+          NATIVE_RESULT="$(curl --fail --silent --show-error --max-time 20 -H 'Content-Type: application/json' --data "$NATIVE" "$ENDPOINT")"
+          echo "$NATIVE_RESULT" | jq -e '(.result.Sponsorable == true or .result == true) and (has("error") | not)'
+          TOKEN_DATA="0xa9059cbb0000000000000000000000001234567890abcdef1234567890abcdef123456780000000000000000000000000000000000000000000000000000000000000001"
+          TOKEN_CALL="$(jq -cn --arg from "$FROM" --arg to "$TOKEN" --arg data "$TOKEN_DATA" '{jsonrpc:"2.0",id:1,method:"pm_isSponsorable",params:[{from:$from,to:$to,value:"0x0",data:$data,gas:"0x124f8"}]}')"
+          TOKEN_RESULT="$(curl --fail --silent --show-error --max-time 20 -H 'Content-Type: application/json' --data "$TOKEN_CALL" "$ENDPOINT")"
+          echo "$TOKEN_RESULT" | jq -e '(.result.Sponsorable == true or .result == true) and (has("error") | not)'
+          echo "Active MegaFuel policy approved native tBNB and FUNDB transfer sponsorship for the configured test sender. No transaction was signed or broadcast."
       - name: Verify Trust Wallet package credential
         if: github.event_name != 'pull_request'
         env:
