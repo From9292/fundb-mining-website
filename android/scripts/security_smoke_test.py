@@ -98,7 +98,8 @@ def main() -> int:
             "Asset detail Receive action must open the actual local-address receive sheet")
     require('val send = makeButton("↑\\nSend") { showSendUnavailable() }' in wallet
             and "send.isEnabled = false" in wallet
-            and "FundB's gas-sponsored transaction service and relayer are not yet connected and verified" in wallet
+            and "private fun showSendUnavailable()" in wallet
+            and "FundB-sponsored gas and relayer safeguards are not yet connected and verified" in wallet
             and "No transaction has been created" in wallet,
             "Send must remain fail-closed until FundB-sponsored gas and relayer safeguards are verified")
     require('val swap = makeButton("↔\\nSwap")' in wallet and "swap.isEnabled = false" in wallet,
