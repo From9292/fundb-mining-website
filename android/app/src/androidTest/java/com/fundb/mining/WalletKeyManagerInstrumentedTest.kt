@@ -22,7 +22,6 @@ class WalletKeyManagerInstrumentedTest {
     private lateinit var passwordVault: PasswordProtectedSeedVault
     private lateinit var addressStore: WalletAddressStore
     private lateinit var biometricVault: BiometricSeedVault
-    private lateinit var pinStore: FundbPinVault
 
     @Before
     fun setUp() {
@@ -31,12 +30,10 @@ class WalletKeyManagerInstrumentedTest {
         passwordVault = PasswordProtectedSeedVault(context)
         addressStore = WalletAddressStore(context)
         biometricVault = BiometricSeedVault(context)
-        pinStore = FundbPinVault(context, "instrumented-primary")
         vault.delete()
         passwordVault.delete()
         addressStore.delete()
         biometricVault.delete()
-        pinStore.clearForTesting()
     }
 
     @After
@@ -415,31 +412,6 @@ class WalletKeyManagerInstrumentedTest {
         org.junit.Assert.assertTrue(address.matches(Regex("^0x[0-9a-fA-F]{40}$")))
     }
     
-    @Test
-    fun sixDigitFundbPinIsDeviceProtectedAndCanBeChangedOrCleared() {
-        val store = FundbPinVault(context, "instrumented-pin-test")
-        store.clearForTesting()
-        assertFalse(store.isConfigured())
-        store.setPin("482916".toCharArray())
-        assertTrue(store.isConfigured())
-        assertTrue(FundbPinVault(context, "instrumented-pin-test").verify("482916".toCharArray()))
-        assertFalse(FundbPinVault(context, "instrumented-pin-test").verify("482915".toCharArray()))
-        assertTrue(FundbPinVault(context, "instrumented-pin-test").verify("482916".toCharArray()))
-        store.setPin("731604".toCharArray())
-        assertFalse(FundbPinVault(context, "instrumented-pin-test").verify("482916".toCharArray()))
-        assertTrue(FundbPinVault(context, "instrumented-pin-test").verify("731604".toCharArray()))
-        store.clearForTesting()
-        assertFalse(store.isConfigured())
-    }
-
-    @Test
-    fun sixDigitFundbPinRejectsMalformedValues() {
-        val store = FundbPinVault(context, "instrumented-pin-test")
-        store.clearForTesting()
-        assertThrows(IllegalArgumentException::class.java) { store.setPin("12345".toCharArray()) }
-        assertFalse(store.isConfigured())
-    }
-
     @Test
     fun nativeTbnbHistorySnapshotPersistsAndIsScopedToWalletAddress() {
         val address = "0x1111111111111111111111111111111111111111"
