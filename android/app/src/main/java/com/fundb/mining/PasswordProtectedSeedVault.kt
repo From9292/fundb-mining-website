@@ -21,7 +21,10 @@ internal class PasswordProtectedSeedVault(context: Context, profileId: String = 
     init { require(profileId.matches(Regex("^[a-z0-9_-]{1,40}$"))) }
     private val suffix = profileId.takeIf { it != "primary" }?.let { "-$it" } ?: ""
     private val file = AtomicFile(File(context.noBackupFilesDir, FILE_NAME.removeSuffix(".bin") + suffix + ".bin"))
-    private val aad = if (profileId == "primary") AAD else (AAD.toString(Charsets.UTF_8) + ":" + profileId).toByteArray(Charsets.UTF_8)
+    // Keep the password envelope AAD portable so an encrypted backup can be restored
+    // into a different local profile or installation. The per-profile file path and
+    // independent public-address metadata keep local profiles separate.
+    private val aad = AAD
 
     @Synchronized fun exists(): Boolean = file.baseFile.isFile
 
