@@ -351,25 +351,25 @@ internal object NativeWalletCore {
     fun create(context: Context): WalletKeyManager.CreatedWallet =
         manager(context).prepareNewWallet()
 
-    fun hasWallet(context: Context): Boolean = WalletKeyManager(context).hasWallet()
+    fun hasWallet(context: Context): Boolean = manager(context).hasWallet()
 
     /** Returns public identity metadata only; never decrypts or exposes wallet secrets. */
     fun savedAddress(context: Context): String? = WalletAddressStore(context.applicationContext).read()
 
     fun save(context: Context, phrase: String, password: CharArray): String =
-        WalletKeyManager(context).saveRecoveryPhrase(phrase, password)
+        manager(context).saveRecoveryPhrase(phrase, password)
 
     fun unlock(context: Context, password: CharArray): String =
-        WalletKeyManager(context).address(password)
+        manager(context).address(password)
 
     fun resetPassword(context: Context, phrase: String, newPassword: CharArray): String =
-        WalletKeyManager(context).resetPasswordFromRecoveryPhrase(phrase, newPassword)
+        manager(context).resetPasswordFromRecoveryPhrase(phrase, newPassword)
 
     fun exportEncryptedBackup(context: Context, password: CharArray): ByteArray =
-        WalletKeyManager(context).exportEncryptedBackup(password)
+        manager(context).exportEncryptedBackup(password)
 
     fun importEncryptedBackup(context: Context, backup: ByteArray, password: CharArray): String =
-        WalletKeyManager(context).importEncryptedBackup(backup, password)
+        manager(context).importEncryptedBackup(backup, password)
 
     fun signBscTestnetNativeTransfer(
         context: Context,
@@ -381,7 +381,7 @@ internal object NativeWalletCore {
         gasPriceWei: java.math.BigInteger,
         gasLimit: Long,
         amountWei: java.math.BigInteger
-    ): ByteArray = WalletKeyManager(context).signBscTestnetNativeTransfer(
+    ): ByteArray = manager(context).signBscTestnetNativeTransfer(
         password, chainId, expectedSender, recipient, nonce, gasPriceWei, gasLimit, amountWei
     )
 
@@ -395,27 +395,27 @@ internal object NativeWalletCore {
         gasLimit: Long,
         amountRaw: java.math.BigInteger,
         fundbToken: Boolean
-    ): ByteArray = WalletKeyManager(context).signSponsoredBscTestnetTransfer(
+    ): ByteArray = manager(context).signSponsoredBscTestnetTransfer(
         password, chainId, expectedSender, recipient, nonce, gasLimit, amountRaw, fundbToken
     )
 
     fun hasBiometricUnlock(context: Context): Boolean =
-        WalletKeyManager(context).hasBiometricUnlock()
+        manager(context).hasBiometricUnlock()
 
     fun prepareBiometricUnlock(context: Context): BiometricSeedVault.Pending =
-        WalletKeyManager(context).prepareBiometricUnlock()
+        manager(context).prepareBiometricUnlock()
 
     fun completeBiometricUnlock(context: Context, pending: BiometricSeedVault.Pending, cipher: javax.crypto.Cipher): String =
-        WalletKeyManager(context).completeBiometricUnlock(pending, cipher)
+        manager(context).completeBiometricUnlock(pending, cipher)
 
     fun prepareBiometricEnrollment(context: Context, password: CharArray): BiometricSeedVault.Pending =
-        WalletKeyManager(context).prepareBiometricEnrollment(password)
+        manager(context).prepareBiometricEnrollment(password)
 
     fun completeBiometricEnrollment(context: Context, pending: BiometricSeedVault.Pending, cipher: javax.crypto.Cipher) =
-        WalletKeyManager(context).completeBiometricEnrollment(pending, cipher)
+        manager(context).completeBiometricEnrollment(pending, cipher)
 
     fun disableBiometricUnlock(context: Context) =
-        WalletKeyManager(context).disableBiometricUnlock()
+        manager(context).disableBiometricUnlock()
 
     fun validateAndDeriveAddress(phrase: String): String {
         val normalized = phrase.trim().lowercase().replace(Regex("\\s+"), " ")
