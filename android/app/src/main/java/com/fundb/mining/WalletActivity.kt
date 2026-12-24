@@ -188,7 +188,7 @@ class WalletActivity : FragmentActivity() {
         } else if (walletExists.getOrThrow() && unlockedAddress == null) {
             if (!passwordGateShown) {
                 passwordGateShown = true
-                if (FundBPinStore(this, WalletProfileStore(this).activeId()).isConfigured()) showFundBPinUnlockGate()
+                if (FundbPinVault(this, WalletProfileStore(this).activeId()).isConfigured()) showFundBPinUnlockGate()
                 else showWalletPasswordGate()
             }
         content.addView(makeButton("Return to FundB Mining") { finish() }, buttonParams(20))
@@ -1179,7 +1179,7 @@ class WalletActivity : FragmentActivity() {
             addView(pin, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(8) })
             addView(confirm, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(8) })
         }
-        val dialog = AlertDialog.Builder(this).setTitle(if (FundBPinStore(this, WalletProfileStore(this).activeId()).isConfigured()) "Change FundB PIN" else "Set FundB PIN")
+        val dialog = AlertDialog.Builder(this).setTitle(if (FundbPinVault(this, WalletProfileStore(this).activeId()).isConfigured()) "Change FundB PIN" else "Set FundB PIN")
             .setView(body).setNegativeButton("Cancel", null).setPositiveButton("Save PIN", null).create()
         dialog.setOnDismissListener { password.setText(""); pin.setText(""); confirm.setText("") }
         dialog.setOnShowListener {
@@ -1195,7 +1195,7 @@ class WalletActivity : FragmentActivity() {
                 password.setText(""); pin.setText(""); confirm.setText("")
                 val save = dialog.getButton(AlertDialog.BUTTON_POSITIVE); save.isEnabled = false
                 walletCryptoExecutor.execute {
-                    val result = runCatching { NativeWalletCore.unlock(this, pass); FundBPinStore(this, WalletProfileStore(this).activeId()).set(digits) }
+                    val result = runCatching { NativeWalletCore.unlock(this, pass); FundbPinVault(this, WalletProfileStore(this).activeId()).setPin(digits) }
                     pass.fill(0.toChar()); digits.fill(0.toChar())
                     mainHandler.post {
                         if (isFinishing || isDestroyed) return@post
@@ -1231,7 +1231,7 @@ class WalletActivity : FragmentActivity() {
                 val unlock = dialog.getButton(AlertDialog.BUTTON_POSITIVE); unlock.isEnabled = false
                 walletCryptoExecutor.execute {
                     val result = runCatching {
-                        check(FundBPinStore(this, WalletProfileStore(this).activeId()).verify(digits)) { "Incorrect FundB PIN" }
+                        check(FundbPinVault(this, WalletProfileStore(this).activeId()).verify(digits)) { "Incorrect FundB PIN" }
                         NativeWalletCore.savedAddress(this) ?: throw IllegalStateException("Wallet identity metadata is unavailable")
                     }
                     mainHandler.post {
