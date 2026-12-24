@@ -354,7 +354,8 @@ internal object NativeWalletCore {
     fun hasWallet(context: Context): Boolean = manager(context).hasWallet()
 
     /** Returns public identity metadata only; never decrypts or exposes wallet secrets. */
-    fun savedAddress(context: Context): String? = WalletAddressStore(context.applicationContext).read()
+    fun savedAddress(context: Context): String? =
+        WalletAddressStore(context.applicationContext, WalletProfileStore(context).activeId()).read()
 
     fun save(context: Context, phrase: String, password: CharArray): String =
         manager(context).saveRecoveryPhrase(phrase, password)
