@@ -1621,7 +1621,6 @@ class WalletActivity : FragmentActivity() {
                                     outcome.onSuccess { address ->
                                         completeLocalUnlock(address)
                                         Toast.makeText(this, "Wallet password set. Wallet encrypted and saved on this device.", Toast.LENGTH_LONG).show()
-                                        render()
                                     }.onFailure {
                                         Toast.makeText(this, "Wallet could not be saved securely. Nothing was enabled.", Toast.LENGTH_LONG).show()
                                     }
@@ -1764,7 +1763,6 @@ class WalletActivity : FragmentActivity() {
                             outcome.onSuccess { address ->
                                 completeLocalUnlock(address)
                                 Toast.makeText(this, "Wallet restored and protected with your password.", Toast.LENGTH_LONG).show()
-                                render()
                             }.onFailure {
                                 Toast.makeText(this, "Wallet could not be restored securely. Check the phrase and try again.", Toast.LENGTH_LONG).show()
                             }
@@ -1870,9 +1868,7 @@ class WalletActivity : FragmentActivity() {
                         if (isFinishing || isDestroyed) return@post
                         outcome.onSuccess { address ->
                             completeLocalUnlock(address)
-                            passwordGateShown = false
                             Toast.makeText(this, "Wallet imported and original address verified. The old app remains unchanged.", Toast.LENGTH_LONG).show()
-                            render()
                         }.onFailure {
                             Toast.makeText(this, it.message ?: "Encrypted backup import failed. No existing wallet was replaced.", Toast.LENGTH_LONG).show()
                             render()
@@ -2362,10 +2358,8 @@ class WalletActivity : FragmentActivity() {
                         if (isFinishing || isDestroyed) return@post
                         outcome.onSuccess { address ->
                             completeLocalUnlock(address)
-                            passwordGateShown = false
                             dialog.dismiss()
                             Toast.makeText(this, "Wallet password reset. Your wallet address and recovery phrase are unchanged.", Toast.LENGTH_LONG).show()
-                            render()
                         }.onFailure {
                             dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = true
                             Toast.makeText(this, "Recovery phrase did not match this wallet or secure storage failed. No existing wallet data was intentionally deleted.", Toast.LENGTH_LONG).show()
