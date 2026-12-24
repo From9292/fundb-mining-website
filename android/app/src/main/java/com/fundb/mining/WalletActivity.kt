@@ -976,7 +976,7 @@ class WalletActivity : FragmentActivity() {
             Triple("↓", "Receive", "Your actual public address, copy action and QR code are available. Confirm BSC Testnet before sending from another wallet."),
             Triple("▦", "QR scanner", "Reads and validates a public address only; it never sends, signs or executes scanned transaction data."),
             Triple("◷", "Transaction history", "Confirmed FUNDB and native tBNB activity is read-only and paginated. This is not a complete lifetime index."),
-            Triple("↑", "Send & local signing", "A plain tBNB local-signing foundation and read-only nonce/fee/balance preview exist in staging. The user-facing Send flow, sponsor authorization, broadcast, and outgoing receipt tracking remain disabled pending security review and end-to-end tests."),
+            Triple("↑", "Send & local signing", "Sponsored tBNB and tFUNDB sends are implemented on staging through NodeReal MegaFuel, with live eligibility rechecked before local signing. They work only for a wallet MegaFuel approves; there is no user-paid gas fallback. Confirmation polling is bounded and transaction history is not a durable lifetime record."),
             Triple("↔", "Swap, bridge, staking & Buy", "Unavailable until a secure provider, verified quotes and real transaction flows are implemented."),
             Triple("♧", "Password, PIN & biometrics", "Existing password-encrypted vault, optional biometric/device-credential fallback and configurable 1/5/10/15-minute foreground inactivity lock are available. Leaving the app still locks immediately. A separate six-digit FundB PIN remains pending."),
             Triple("☁", "Website wallet connections", "Supported external wallets can link public addresses for read-only access. The website never requests a recovery phrase."),
@@ -1027,7 +1027,7 @@ class WalletActivity : FragmentActivity() {
                 "MINING REWARDS\n" +
                 "The programme design is 3.000000 tFUNDB for each completed eligible 24-hour mining session. Withdrawal rules require seven consecutive qualifying days, at least 21 tFUNDB, a maximum of 105 tFUNDB per qualifying weekly window and 168 hours between confirmed withdrawals. The existing backend remains authoritative; this wallet does not calculate or change eligibility.\n\n" +
                 "WITHDRAWALS & TRANSACTIONS\n" +
-                "Mining rewards are off-chain ledger entries, not tokens already held in this wallet. Claims and sponsored payouts remain unavailable until the authorized signer, sponsor-funded gas, reserve, duplicate protection, on-chain receipt and settlement checks are verified. Send, swap, bridge, staking and Buy remain disabled until their real transaction flows pass security testing.\n\n" +
+                "Mining rewards are off-chain ledger entries, not tokens already held in this wallet. Claims and sponsored payouts remain unavailable until the authorized signer, sponsor-funded gas, reserve, duplicate protection, on-chain receipt and settlement checks are verified. Sponsored tBNB and tFUNDB Send is available on staging only when MegaFuel approves the exact wallet transaction and the user confirms locally. Swap, bridge, staking and Buy remain unavailable.\n\n" +
                 "HISTORY & DEVICE SECURITY\n" +
                 "FUNDB token history reads confirmed transfers in bounded 2,000-block pages. Native tBNB history scans 32-block pages, verifies receipts and requires 12 confirmations. Neither is a complete lifetime index or continuous deposit monitor. Optional biometric or Android device-credential unlock is available only on supported Android 11+ devices; the existing wallet password remains the fallback. A separate FundB six-digit PIN has not been implemented.\n\n" +
                 "PAYOUT SAFETY\n" +
@@ -1154,7 +1154,7 @@ class WalletActivity : FragmentActivity() {
             }
             addView(status, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(12) })
             addView(makeText(
-                "Balances and history are public testnet lookups. Sending and withdrawals are not enabled.",
+                "Balances and history are public BSC Testnet lookups. Sponsored tBNB/tFUNDB Send is conditional on live MegaFuel approval and explicit confirmation. Mining withdrawals are not enabled.",
                 12f, muted, false, 10
             ))
         }
