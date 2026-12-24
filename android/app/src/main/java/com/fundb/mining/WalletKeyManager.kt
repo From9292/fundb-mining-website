@@ -6,12 +6,12 @@ import wallet.core.jni.HDWallet
 import wallet.core.jni.Mnemonic
 
 /** Native-only BIP-39 / BIP-44 lifecycle for BNB Smart Chain-compatible accounts. */
-internal class WalletKeyManager(private val context: Context) {
-    private val passwordVault = PasswordProtectedSeedVault(context.applicationContext)
+internal class WalletKeyManager(private val context: Context, private val profileId: String = "primary") {
+    private val passwordVault = PasswordProtectedSeedVault(context.applicationContext, profileId)
     // Retained only to migrate wallets created by the earlier Android-Keystore-only preview.
-    private val legacyVault = EncryptedSeedVault(context.applicationContext)
-    private val addressStore = WalletAddressStore(context.applicationContext)
-    private val biometricVault = BiometricSeedVault(context.applicationContext)
+    private val legacyVault = EncryptedSeedVault(context.applicationContext, profileId)
+    private val addressStore = WalletAddressStore(context.applicationContext, profileId)
+    private val biometricVault = BiometricSeedVault(context.applicationContext, profileId)
 
     init { System.loadLibrary("TrustWalletCore") }
 
@@ -342,8 +342,14 @@ internal class WalletKeyManager(private val context: Context) {
 internal object NativeWalletCore {
     init { System.loadLibrary("TrustWalletCore") }
 
+    private fun manager(context: Context): WalletKeyManager =
+        WalletKeyManager(context, WalletProfileStore(context).activeId())
+
+    fun hasWallet(context: Context, profileId: String): Boolean =
+        WalletKeyManager(context, profileId).hasWallet()
+
     fun create(context: Context): WalletKeyManager.CreatedWallet =
-        WalletKeyManager(context).prepareNewWallet()
+        manager(context).prepareNewWallet()
 
     fun hasWallet(context: Context): Boolean = WalletKeyManager(context).hasWallet()
 
