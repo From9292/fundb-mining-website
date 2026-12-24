@@ -1955,6 +1955,7 @@ class WalletActivity : FragmentActivity() {
             .setView(body)
             .setCancelable(false)
             .setNegativeButton("Return to FundB") { _, _ -> finish() }
+            .setNeutralButton("Forgot PIN?") { _, _ -> showFundbPinResetPassword(address) }
             .setPositiveButton("Unlock", null)
             .create()
         dialog.setOnDismissListener { pin.setText("") }
@@ -1994,43 +1995,51 @@ class WalletActivity : FragmentActivity() {
             }
         }
         dialog.show()
-        // PIN reset is permitted only after the existing wallet password re-authenticates
-        // and derives the same saved wallet address.
+
+    }
+
+    private fun showFundbPinResetPassword(address: String) {
+        val password = makePasswordInput("Enter your existing wallet password")
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Verify wallet ownership")
+            .setMessage("A forgotten PIN can be replaced only after your existing wallet password decrypts this exact wallet. Your recovery phrase and wallet address will not change.")
+            .setView(password)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Verify", null)
+            .create()
+        dialog.setOnDismissListener { password.setText("") }
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val value = pin.text.toString()
-                if (!value.matches(Regex("^[0-9]{6}$"))) {
-                    pin.setText("")
-                    Toast.makeText(this, "Enter your six-digit PIN.", Toast.LENGTH_SHORT).show()
+                val chars = password.text.toString().toCharArray()
+                password.setText("")
+                if (chars.size < 12) {
+                    chars.fill('\\u0000')
+                    Toast.makeText(this, "Enter your existing wallet password.", Toast.LENGTH_LONG).show()
                     return@setOnClickListener
                 }
-                val chars = value.toCharArray()
-                pin.setText("")
                 dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
                 walletCryptoExecutor.execute {
-                    val outcome = runCatching { FundbPinVault(this).verify(chars) }
+                    val outcome = runCatching { NativeWalletCore.unlock(this, chars) }
+                    chars.fill('\\u0000')
                     mainHandler.post {
                         if (isFinishing || isDestroyed) return@post
-                        when {
-                            outcome.isSuccess && outcome.getOrThrow() -> {
+                        outcome.onSuccess { verifiedAddress ->
+                            if (!verifiedAddress.equals(address, ignoreCase = true)) {
+                                dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = true
+                                Toast.makeText(this, "The password did not verify this wallet identity. PIN unchanged.", Toast.LENGTH_LONG).show()
+                            } else {
                                 dialog.dismiss()
-                                unlockedAddress = address
-                                passwordGateShown = false
-                                render()
+                                showFundbPinSetup(address)
                             }
-                            outcome.isSuccess -> {
-                                dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = true
-                                Toast.makeText(this, "Incorrect FundB PIN. Your wallet remains locked.", Toast.LENGTH_LONG).show()
-                            }
-                            else -> {
-                                dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = true
-                                Toast.makeText(this, outcome.exceptionOrNull()?.message ?: "PIN verification failed. Wallet remains locked.", Toast.LENGTH_LONG).show()
-                            }
+                        }.onFailure {
+                            dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = true
+                            Toast.makeText(this, "Wallet password verification failed. PIN unchanged.", Toast.LENGTH_LONG).show()
                         }
                     }
                 }
             }
         }
+        dialog.show()
     }
 
     private fun showWalletPasswordGate() {
