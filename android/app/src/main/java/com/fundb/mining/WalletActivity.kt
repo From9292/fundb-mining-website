@@ -797,6 +797,12 @@ class WalletActivity : FragmentActivity() {
         prepared: MegaFuelPaymasterRpc.Prepared,
         password: CharArray
     ) {
+        data class SubmissionOutcome(
+            val hash: String?,
+            val receipt: org.json.JSONObject?,
+            val receiptError: Throwable?,
+            val historyError: Throwable?
+        )
         if (!sponsoredSendInFlight.compareAndSet(false, true)) {
             password.fill(0.toChar())
             Toast.makeText(this, "A sponsored transfer is already being processed.", Toast.LENGTH_LONG).show()
@@ -855,11 +861,27 @@ class WalletActivity : FragmentActivity() {
                                     raw.fill(0)
                                     val outcome = submitted.fold(
                                         onSuccess = { hash ->
+                                            val asset = if (latest.fundbToken) "tFUNDB" else "tBNB"
+                                            val amountDisplay = if (latest.fundbToken) {
+                                                java.math.BigDecimal(latest.amountRaw).movePointLeft(18).stripTrailingZeros().toPlainString()
+                                            } else BscTestnetTransactionRpc.formatWei(latest.amountRaw)
+                                            val historySave = runCatching {
+                                                SponsoredSendHistoryStore(this, sender).addPending(
+                                                    sender,
+                                                    SponsoredSendRecord(
+                                                        transactionHash = hash,
+                                                        sender = sender,
+                                                        recipient = recipient,
+                                                        asset = asset,
+                                                        amount = amountDisplay,
+                                                        submittedAtMillis = System.currentTimeMillis(),
+                                                        status = "PENDING"
+                                                    )
+                                                )
+                                            }
                                             val receiptCheck = runCatching {
                                                 var found: org.json.JSONObject? = null
-                                                // MegaFuel submission is not finality. Poll until the
-                                                // receipt has 12 BSC testnet confirmations or the
-                                                // two-minute observation window expires.
+                                                // Submission is not finality. Poll for 12 confirmations for up to two minutes.
                                                 repeat(60) {
                                                     if (found == null) {
                                                         found = MegaFuelPaymasterRpc.transactionReceipt(hash)
@@ -868,17 +890,35 @@ class WalletActivity : FragmentActivity() {
                                                 }
                                                 found
                                             }
-                                            Triple(hash, receiptCheck.getOrNull(), receiptCheck.exceptionOrNull())
+                                            val receipt = receiptCheck.getOrNull()
+                                            val finalStatus = when (receipt?.optString("status")?.lowercase()) {
+                                                "0x1" -> "CONFIRMED"
+                                                "0x0" -> "REVERTED"
+                                                else -> null
+                                            }
+                                            val statusSave = if (finalStatus != null) runCatching {
+                                                SponsoredSendHistoryStore(this, sender).updateStatus(sender, hash, finalStatus)
+                                            } else null
+                                            SubmissionOutcome(
+                                                hash,
+                                                receipt,
+                                                receiptCheck.exceptionOrNull(),
+                                                historySave.exceptionOrNull() ?: statusSave?.exceptionOrNull()
+                                            )
                                         },
-                                        onFailure = { error -> Triple(null, null, error) }
+                                        onFailure = { error -> SubmissionOutcome(null, null, error, null) }
                                     )
                                     mainHandler.post {
                                         if (isFinishing || isDestroyed) {
                                             sponsoredSendInFlight.set(false)
                                             return@post
                                         }
-                                        val (hash, result, receiptError) = outcome
+                                        val (hash, result, receiptError, historyError) = outcome
                                         sponsoredSendInFlight.set(false)
+                                        if (hash != null) render()
+                                        val historyWarning = if (historyError != null) {
+                                            "\n\nThe transaction was submitted, but its local history update failed. Keep this hash: $hash"
+                                        } else ""
                                         if (hash == null) {
                                             AlertDialog.Builder(this)
                                                 .setTitle("Sponsored submission failed")
@@ -887,7 +927,7 @@ class WalletActivity : FragmentActivity() {
                                         } else if (receiptError != null) {
                                             AlertDialog.Builder(this)
                                                 .setTitle("Sponsored transaction submitted")
-                                                .setMessage("MegaFuel accepted the transaction, but confirmation could not be checked yet.\n\nHash: $hash\n\nCheck the transaction again later. No normal-gas fallback was attempted.")
+                                                .setMessage("MegaFuel accepted the transaction, but confirmation could not be checked yet.\n\nHash: $hash\n\nCheck the transaction again later. No normal-gas fallback was attempted." + historyWarning)
                                                 .setPositiveButton("Done", null).show()
                                         } else {
                                             val status = result?.optString("status")?.lowercase()
@@ -896,16 +936,16 @@ class WalletActivity : FragmentActivity() {
                                                     refreshTbnbAndFundbAfterSend(sender)
                                                     AlertDialog.Builder(this)
                                                         .setTitle("Sponsored transaction confirmed")
-                                                        .setMessage("Transaction confirmed on BNB Smart Chain Testnet.\n\nHash: $hash\n\nNo tBNB gas fallback was used.")
+                                                        .setMessage("Transaction confirmed on BNB Smart Chain Testnet.\n\nHash: $hash\n\nNo tBNB gas fallback was used." + historyWarning)
                                                         .setPositiveButton("Done", null).show()
                                                 }
                                                 "0x0" -> AlertDialog.Builder(this)
                                                     .setTitle("Transaction reverted")
-                                                    .setMessage("The network included the transaction but execution reverted.\n\nHash: $hash")
+                                                    .setMessage("The network included the transaction but execution reverted.\n\nHash: $hash" + historyWarning)
                                                     .setPositiveButton("Close", null).show()
                                                 else -> AlertDialog.Builder(this)
                                                     .setTitle("Sponsored transaction submitted")
-                                                    .setMessage("MegaFuel accepted the signed transaction. Confirmation is still pending.\n\nHash: $hash")
+                                                    .setMessage("MegaFuel accepted the signed transaction. Confirmation is still pending.\n\nHash: $hash" + historyWarning)
                                                     .setPositiveButton("Done", null).show()
                                             }
                                         }
