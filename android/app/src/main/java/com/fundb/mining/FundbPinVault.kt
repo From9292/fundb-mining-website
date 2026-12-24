@@ -37,7 +37,7 @@ internal class FundbPinVault(
         val verifier = calculateVerifier(key, pin)
         try {
             check(preferences.edit()
-                .putString(KEY_VERIFIER, verifier.joinToString("") { "%02x".format(it) })
+                .putString(KEY_VERIFIER, verifier.joinToString("") { "%02x".format(it.toInt() and 0xff) })
                 .putInt(KEY_FAILURES, 0)
                 .putLong(KEY_LOCK_UNTIL, 0L)
                 .commit()) { "Could not safely save the FundB PIN verifier" }
@@ -76,6 +76,15 @@ internal class FundbPinVault(
         } finally {
             pin.fill('\\u0000')
         }
+    }
+
+    /** Isolated instrumentation namespace cleanup; production namespace cannot be cleared through this API. */
+    @Synchronized
+    fun clearForTesting() {
+        check(namespace != "default") { "Production FundB PIN storage cannot be cleared by test helpers" }
+        val store = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+        store.deleteEntry(keyAlias)
+        check(preferences.edit().clear().commit()) { "Could not clear isolated test PIN preferences" }
     }
 
     private fun getOrCreateKey(): SecretKey {
