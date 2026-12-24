@@ -133,6 +133,25 @@ jobs:
             echo "::warning::No active matching public policy approved this representative FUNDB transfer. Verify BSC Testnet policy activation, remaining balance, FUNDB To account whitelist, 0xa9059cbb method selector, and any token receiver restrictions."
           fi
           echo "Diagnostic only: no transaction was signed or broadcast. This uses a synthetic sender and does not prove eligibility for a specific user's wallet."
+      - name: Check SafePal allocation wallet MegaFuel eligibility (read-only)
+        if: matrix.api-level == 29
+        run: |
+          set -euo pipefail
+          FROM="0xD4B30732782754F64E52deF847586cffDfB7F115"
+          RECIPIENT="0x1234567890abcdef1234567890abcdef12345678"
+          TOKEN="0x6903A593920F9aA15D0673048A4D4eb40c5eE827"
+          ENDPOINT="https://bsc-megafuel-testnet.nodereal.io/"
+          TOKEN_DATA="0xa9059cbb0000000000000000000000001234567890abcdef1234567890abcdef123456780000000000000000000000000000000000000000000000000000000000000001"
+          TOKEN_CALL="$(jq -cn --arg from "$FROM" --arg to "$TOKEN" --arg data "$TOKEN_DATA" '{jsonrpc:"2.0",id:1,method:"pm_isSponsorable",params:[{from:$from,to:$to,value:"0x0",data:$data,gas:"0x124f8"}]}')"
+          RESULT="$(curl --fail --silent --show-error --max-time 20 -H 'Content-Type: application/json' --data "$TOKEN_CALL" "$ENDPOINT")"
+          SPONSORABLE="$(echo "$RESULT" | jq -r '(.result.Sponsorable == true or .result.sponsorable == true or .result.is_sponsorable == true or .result.isSponsorable == true or .result == true) and (has("error") | not)')"
+          SPONSOR_NAME="$(echo "$RESULT" | jq -r '.result.SponsorName // .result.sponsorName // .result.sponsor_name // "unknown"')"
+          NORMALIZED_SPONSOR_NAME="$(printf '%s' "$SPONSOR_NAME" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')"
+          if [ "$NORMALIZED_SPONSOR_NAME" != "fundb" ]; then SPONSORABLE="false"; fi
+          echo "SafePal allocation wallet: $FROM"
+          echo "SafePal wallet eligible for representative FUNDB transfer under FundB sponsor: $SPONSORABLE"
+          echo "Matching sponsor name (normalized): $NORMALIZED_SPONSOR_NAME"
+          echo "Read-only eligibility check only. No wallet signature, transaction submission, or transfer was performed."
       - name: Verify Trust Wallet package credential
         if: github.event_name != 'pull_request'
         env:
