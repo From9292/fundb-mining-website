@@ -185,7 +185,8 @@ class WalletActivity : FragmentActivity() {
         } else if (walletExists.getOrThrow() && unlockedAddress == null) {
             if (!passwordGateShown) {
                 passwordGateShown = true
-                showWalletPasswordGate()
+                if (FundBPinStore(this).isConfigured()) showFundBPinUnlockGate()
+                else showWalletPasswordGate()
             }
         content.addView(makeButton("Return to FundB Mining") { finish() }, buttonParams(20))
             return
@@ -955,7 +956,8 @@ class WalletActivity : FragmentActivity() {
             "Security and wallet protection",
             "Network information",
             "Manage visible assets",
-            "Automatic lock timeout"
+            "Automatic lock timeout",
+            "Set or change six-digit FundB PIN"
         )
         AlertDialog.Builder(this)
             .setTitle("FundB wallet settings")
@@ -966,10 +968,98 @@ class WalletActivity : FragmentActivity() {
                     2 -> scrollToDashboardSection("NETWORK")
                     3 -> showManageCrypto()
                     4 -> showInactivityTimeoutSettings()
+                    5 -> showFundBPinManagement()
                 }
             }
             .setNegativeButton("Close", null)
             .show()
+    }
+
+    private fun showFundBPinManagement() {
+        val password = makePasswordInput("Current wallet password")
+        val pin = EditText(this).apply {
+            hint = "New six-digit PIN"; inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
+            setTextColor(white); setHintTextColor(muted); isSingleLine = true; filters = arrayOf(InputFilter.LengthFilter(6))
+        }
+        val confirm = EditText(this).apply {
+            hint = "Confirm six-digit PIN"; inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
+            setTextColor(white); setHintTextColor(muted); isSingleLine = true; filters = arrayOf(InputFilter.LengthFilter(6))
+        }
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(makeText("The PIN is separate from your wallet password and protected by this device's Android Keystore. It unlocks the wallet view only; signing still requires your wallet password.", 13f, muted, false))
+            addView(password, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(10) })
+            addView(pin, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(8) })
+            addView(confirm, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(8) })
+        }
+        val dialog = AlertDialog.Builder(this).setTitle(if (FundBPinStore(this).isConfigured()) "Change FundB PIN" else "Set FundB PIN")
+            .setView(body).setNegativeButton("Cancel", null).setPositiveButton("Save PIN", null).create()
+        dialog.setOnDismissListener { password.setText(""); pin.setText(""); confirm.setText("") }
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val pass = password.text.toString().toCharArray()
+                val digits = pin.text.toString().toCharArray()
+                val matches = pin.text.toString() == confirm.text.toString()
+                if (digits.size != 6 || digits.any { it !in '0'..'9' } || !matches) {
+                    pass.fill(0.toChar()); digits.fill(0.toChar())
+                    Toast.makeText(this, "Enter and confirm the same six-digit PIN.", Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
+                password.setText(""); pin.setText(""); confirm.setText("")
+                val save = dialog.getButton(AlertDialog.BUTTON_POSITIVE); save.isEnabled = false
+                walletCryptoExecutor.execute {
+                    val result = runCatching { NativeWalletCore.unlock(this, pass); FundBPinStore(this).set(digits) }
+                    pass.fill(0.toChar()); digits.fill(0.toChar())
+                    mainHandler.post {
+                        if (isFinishing || isDestroyed) return@post
+                        result.onSuccess {
+                            dialog.dismiss()
+                            Toast.makeText(this, "FundB PIN saved securely on this device.", Toast.LENGTH_LONG).show()
+                        }.onFailure {
+                            save.isEnabled = true
+                            Toast.makeText(this, "PIN was not changed. Verify your wallet password.", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }
+            }
+        }
+        dialog.show()
+    }
+
+    private fun showFundBPinUnlockGate() {
+        val pin = EditText(this).apply {
+            hint = "Six-digit FundB PIN"; inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
+            setTextColor(white); setHintTextColor(muted); isSingleLine = true; filters = arrayOf(InputFilter.LengthFilter(6))
+        }
+        val dialog = AlertDialog.Builder(this).setTitle("Unlock FundB wallet")
+            .setMessage("PIN unlocks the wallet view. Transaction signing still requires your wallet password.")
+            .setView(pin).setCancelable(false)
+            .setNegativeButton("Use wallet password") { _, _ -> passwordGateShown = false; showWalletPasswordGate() }
+            .setPositiveButton("Unlock", null).create()
+        dialog.setOnDismissListener { pin.setText("") }
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val digits = pin.text.toString().toCharArray(); pin.setText("")
+                if (digits.size != 6) { digits.fill(0.toChar()); Toast.makeText(this, "Enter all six digits.", Toast.LENGTH_SHORT).show(); return@setOnClickListener }
+                val unlock = dialog.getButton(AlertDialog.BUTTON_POSITIVE); unlock.isEnabled = false
+                walletCryptoExecutor.execute {
+                    val result = runCatching {
+                        check(FundBPinStore(this).verify(digits)) { "Incorrect FundB PIN" }
+                        NativeWalletCore.savedAddress(this) ?: throw IllegalStateException("Wallet identity metadata is unavailable")
+                    }
+                    mainHandler.post {
+                        if (isFinishing || isDestroyed) return@post
+                        result.onSuccess { address ->
+                            unlockedAddress = address; passwordGateShown = false; dialog.dismiss(); render()
+                        }.onFailure { error ->
+                            unlock.isEnabled = true
+                            Toast.makeText(this, error.message ?: "PIN unlock failed.", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }
+            }
+        }
+        dialog.show()
     }
 
     private fun showInactivityTimeoutSettings() {
