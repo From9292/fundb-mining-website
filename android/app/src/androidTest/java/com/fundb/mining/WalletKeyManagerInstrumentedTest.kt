@@ -525,4 +525,44 @@ class WalletKeyManagerInstrumentedTest {
             secondaryPin.clear()
         }
     }
+
+    @Test
+    fun sponsoredSendHistoryPersistsPendingAndConfirmedLifecycle() {
+        val address = "0x1111111111111111111111111111111111111111"
+        val recipient = "0x2222222222222222222222222222222222222222"
+        val hash = "0x" + "b".repeat(64)
+        val file = java.io.File(context.cacheDir, "sponsored-history-${System.nanoTime()}.json")
+        val store = SponsoredSendHistoryStore(file)
+        val record = SponsoredSendRecord(
+            transactionHash = hash,
+            sender = address,
+            recipient = recipient,
+            asset = "tFUNDB",
+            amount = "3",
+            submittedAtMillis = 1760000000000L,
+            status = "PENDING"
+        )
+        try {
+            store.addPending(address, record)
+            assertEquals("PENDING", SponsoredSendHistoryStore(file).read(address).single().status)
+            store.updateStatus(address, hash, "CONFIRMED")
+            assertEquals("CONFIRMED", store.read(address).single().status)
+            assertTrue(store.read(recipient).isEmpty())
+        } finally {
+            file.delete(); java.io.File(file.path + ".bak").delete(); java.io.File(file.path + ".new").delete()
+        }
+    }
+
+    @Test
+    fun sponsoredSendHistoryRejectsCorruptSnapshotWithoutOverwritingIt() {
+        val address = "0x1111111111111111111111111111111111111111"
+        val file = java.io.File(context.cacheDir, "sponsored-history-corrupt-${System.nanoTime()}.json")
+        file.writeText("broken")
+        try {
+            assertThrows(java.io.IOException::class.java) { SponsoredSendHistoryStore(file).read(address) }
+            assertEquals("broken", file.readText())
+        } finally {
+            file.delete(); java.io.File(file.path + ".bak").delete(); java.io.File(file.path + ".new").delete()
+        }
+    }
 }
