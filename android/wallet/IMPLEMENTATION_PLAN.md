@@ -90,7 +90,7 @@ Exit gate: written approval from product, legal/compliance, and independent secu
 
 - Native Android wallet Activity: implemented on staging.
 - BIP-39 wallet creation and recovery phrase import: implemented; emulator verification is in progress.
-- Separate six-digit FundB PIN: implemented as a PBKDF2-HMAC-SHA256 verifier encrypted with a device-bound Android Keystore AES-GCM key; five failed attempts trigger a 60-second lockout. PIN unlocks the view only; signing still requires the wallet password.
+- Separate six-digit FundB PIN: implemented as a HMAC-SHA256 verifier protected by a non-exportable Android Keystore HMAC key; five failed attempts trigger an exponential temporary lockout. PIN unlocks the view only; signing still requires the wallet password.
 - Up to five local wallet profiles: implemented with independent per-profile password vault files, Android Keystore legacy/biometric keys, public-address metadata and PIN credentials. The original primary profile storage names and cryptographic AAD remain unchanged.
 - Encrypted local vault: implemented; emulator verification is in progress.
 - Public receive address and QR: implemented.
