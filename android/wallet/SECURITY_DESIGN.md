@@ -1,6 +1,6 @@
 # FundB Android wallet security boundary
 
-Status: **native BNB Smart Chain testnet wallet with password-gated self-custody, receive, read-only balances and bounded recent activity. A NodeReal MegaFuel EOA sponsored-send flow is implemented in staging source; it remains conditional on a matching active/funded sponsor policy and physical-device verification. Testnet-only; not independently audited or approved for real funds.** This document records implementation boundaries, not an independent audit or approval for real funds.
+Status: **native BNB Smart Chain testnet wallet with password-gated self-custody, optional six-digit PIN, up to five isolated local wallet profiles, read-only balances/history and NodeReal MegaFuel EOA sponsored Send with durable local send records. It remains conditional on exact wallet sponsorship eligibility and physical-device verification. Testnet-only; not independently audited or approved for real funds.** This document records implementation boundaries, not an independent audit or approval for real funds.
 
 ## Current staging implementation
 
@@ -20,20 +20,23 @@ Implemented in the current staging source:
 - Native read-only Turnkey service verification, authenticated by the existing short-lived Appwrite session JWT; no wallet address, recovery phrase, private key or password is sent.
 - Read-only tBNB balance lookup on BNB Smart Chain Testnet (chain ID 97).
 - Read-only FUNDB balance lookup for contract `0x6903a593920f9aa15d0673048a4d4eb40c5eE827`, requiring deployed bytecode and 18 decimals before displaying the result.
-- Bounded, paginated recent FUNDB ERC-20 Transfer event lookup on BNB Smart Chain Testnet, verifying chain ID, contract bytecode and 18 decimals; only logs with at least 12 confirmations are displayed, in 2,000-block pages. Previously loaded FUNDB pages can be restored from a local per-address history snapshot. This is not a continuous deposit monitor or a guaranteed complete lifetime index.
+- Bounded, paginated recent FUNDB ERC-20 Transfer event lookup on BNB Smart Chain Testnet, verifying chain ID, contract bytecode and 18 decimals; only logs with at least 12 confirmations are displayed, in 2,000-block pages. Previously loaded FUNDB pages can be restored from a local per-address history snapshot.
+- Bounded, paginated native tBNB history in 32-block pages, verifying transaction receipts and requiring 12 confirmations. Loaded pages and the older-page cursor are stored in address-scoped atomic snapshots.
+- Submitted sponsored-send hashes and PENDING/CONFIRMED/REVERTED status are stored locally without storing raw signed transactions, signatures, wallet passwords or seed material. Users can manually recheck a pending record against a chain-97 receipt with 12 confirmations.
 - Bounded, paginated native tBNB transaction history on BNB Smart Chain Testnet, scanning 32-block pages, checking transaction receipts and requiring 12 confirmations. This history is not a continuous deposit monitor or a complete lifetime index.
 - Fail-closed handling when an existing encrypted wallet cannot be unlocked: the app does not treat unreadable storage as an empty wallet or offer to overwrite it.
-- Separate six-digit FundB PIN gate after password or biometric authentication. Only a domain-separated HMAC verifier is stored in app-private preferences; the HMAC key is generated in Android Keystore and is non-exportable. Failed attempts are rate-limited with a temporary exponential delay. PIN reset requires successful wallet-password decryption and exact public-address match. PIN is an additional local gate and does not replace password re-authentication for signing.
+- Separate six-digit FundB PIN setup and app-unlock gate. A PBKDF2-HMAC-SHA256 verifier is wrapped by a device-bound Android Keystore AES-GCM key; five incorrect attempts trigger a 60-second lockout. PIN unlocks the wallet view only and does not replace wallet-password re-authentication for signing.
+- Up to five named local wallet profiles are supported. Each profile has a separate password-vault file, public-address metadata, biometric envelope/Keystore alias and PIN verifier/Keystore alias. The original primary profile filenames, AAD and signing identity remain unchanged. Encrypted backups are portable between profiles.
 
 The selected FUNDB contract was checked against the BNB testnet RPC by a separate read-only verification script; the reported metadata was FundB / FUNDB / 18 decimals. This is not a token audit or proof of ownership.
 
 ## Explicitly not implemented
 
-- Continuous deposit monitoring, complete lifetime indexing, persistent native tBNB history snapshots, persistent confirmation/reorg tracking, or automatic deposit crediting. The displayed native tBNB and FUNDB history is bounded read-only history, not an automatic deposit monitor.
-- Verified live FundB sponsor-policy approval/funding, physical-device sponsored-send validation, durable transaction lifecycle/history and reorg handling, swap, bridge, staking, Buy, and mining withdrawals.
-- Multi-wallet identity storage/switching, swap, bridge, staking, Buy, and wallet/mining withdrawal.
+- Continuous background deposit monitoring/automatic crediting, complete lifetime indexing, full reconciliation and chain reorg/replacement handling. The current read-only history is bounded and user-refreshable, not an automatic deposit monitor.
+- Exact live MegaFuel eligibility for each user's wallet and physical-device sponsored-send validation remain outstanding. Durable local submission hashes and PENDING/CONFIRMED/REVERTED records exist, but automatic background monitoring, retry/replacement and reorg handling remain unavailable.
+- Swap, bridge, staking, Buy and mining withdrawals remain unavailable.
 - Server-side custody or synchronization of wallet secrets. Appwrite synchronization is limited to public wallet-link metadata.
-- Biometric unlock on Android 10 and older; those devices continue to use the wallet password. A separate FundB six-digit PIN remains unimplemented; the current inactivity timer applies while the wallet Activity is foregrounded, and leaving the Activity locks immediately.
+- Biometric unlock on Android 10 and older; those devices continue to use the wallet password or the configured six-digit PIN for the view gate. The inactivity timer applies while the wallet Activity is foregrounded, and leaving the Activity locks immediately.
 - Mainnet support or real-value custody.
 
 Do not send real assets to a staging wallet. The balances shown are testnet-only and have no cash value. Send can proceed only when the live MegaFuel policy approves the exact transaction and the user confirms it locally; the policy has not yet been independently verified as active or funded. Displaying a public receive address does not mean deposits are continuously monitored or recoverable through FundB. Never send real assets to a staging wallet.
