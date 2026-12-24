@@ -46,7 +46,7 @@ internal class FundbPinVault(
                 verifier.fill(0)
             }
         } finally {
-            pin.fill('\\u0000')
+            pin.fill(0.toChar())
         }
     }
 
@@ -77,7 +77,7 @@ internal class FundbPinVault(
                 .commit()
             return false
         } finally {
-            pin.fill('\\u0000')
+            pin.fill(0.toChar())
         }
     }
 
