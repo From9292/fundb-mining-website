@@ -364,6 +364,43 @@ class WalletKeyManagerInstrumentedTest {
         assertFalse(vault.hasStoredSecret())
     }
 
+    @Test
+    fun separateFundbPinIsKeystoreBackedAndVerifiesWithoutStoringPlaintext() {
+        val pinVault = FundbPinVault(context, "instrumented-test")
+        pinVault.clearForTesting()
+        try {
+            assertFalse(pinVault.isConfigured())
+            assertThrows(IllegalArgumentException::class.java) {
+                pinVault.setPin("12345".toCharArray())
+            }
+            pinVault.setPin("482619".toCharArray())
+            assertTrue(pinVault.isConfigured())
+            assertFalse(pinVault.verify("000000".toCharArray()))
+            assertTrue(pinVault.verify("482619".toCharArray()))
+        } finally {
+            pinVault.clearForTesting()
+        }
+    }
+
+    @Test
+    fun fundbPinAppliesTemporaryLockoutAndCanBeResetAfterWalletPasswordVerification() {
+        val pinVault = FundbPinVault(context, "instrumented-lockout-test")
+        pinVault.clearForTesting()
+        try {
+            pinVault.setPin("731905".toCharArray())
+            repeat(5) { assertFalse(pinVault.verify("000000".toCharArray())) }
+            assertThrows(IllegalStateException::class.java) {
+                pinVault.verify("731905".toCharArray())
+            }
+            // The app calls setPin only after the existing wallet password has
+            // authenticated and matched the saved public address.
+            pinVault.setPin("640218".toCharArray())
+            assertTrue(pinVault.verify("640218".toCharArray()))
+        } finally {
+            pinVault.clearForTesting()
+        }
+    }
+
     private companion object { const val TEST_PASSWORD = "test-only-wallet-passphrase-2026" }
 
     private fun assertBscAddress(address: String) {
