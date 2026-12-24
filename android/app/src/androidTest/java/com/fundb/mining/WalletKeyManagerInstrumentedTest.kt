@@ -21,6 +21,8 @@ class WalletKeyManagerInstrumentedTest {
     private lateinit var vault: EncryptedSeedVault
     private lateinit var passwordVault: PasswordProtectedSeedVault
     private lateinit var addressStore: WalletAddressStore
+    private lateinit var biometricVault: BiometricSeedVault
+    private lateinit var pinStore: FundBPinStore
 
     @Before
     fun setUp() {
@@ -28,9 +30,13 @@ class WalletKeyManagerInstrumentedTest {
         vault = EncryptedSeedVault(context)
         passwordVault = PasswordProtectedSeedVault(context)
         addressStore = WalletAddressStore(context)
+        biometricVault = BiometricSeedVault(context)
+        pinStore = FundBPinStore(context)
         vault.delete()
         passwordVault.delete()
         addressStore.delete()
+        biometricVault.delete()
+        pinStore.clear()
     }
 
     @After
@@ -38,6 +44,8 @@ class WalletKeyManagerInstrumentedTest {
         vault.delete()
         passwordVault.delete()
         addressStore.delete()
+        biometricVault.delete()
+        pinStore.clear()
     }
 
     @Test
