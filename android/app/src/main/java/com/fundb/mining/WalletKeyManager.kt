@@ -208,13 +208,6 @@ internal class WalletKeyManager(private val context: Context) {
     }
 
     /** Signs a plain native tBNB transfer locally after re-unlocking the existing password vault. */
-    @Synchronized
-    fun exportEncryptedBackup(context: Context, password: CharArray): ByteArray =
-        WalletKeyManager(context).exportEncryptedBackup(password)
-
-    fun importEncryptedBackup(context: Context, backup: ByteArray, password: CharArray): String =
-        WalletKeyManager(context).importEncryptedBackup(backup, password)
-
     fun signBscTestnetNativeTransfer(
         password: CharArray,
         chainId: Long,
@@ -362,6 +355,12 @@ internal object NativeWalletCore {
 
     fun resetPassword(context: Context, phrase: String, newPassword: CharArray): String =
         WalletKeyManager(context).resetPasswordFromRecoveryPhrase(phrase, newPassword)
+
+    fun exportEncryptedBackup(context: Context, password: CharArray): ByteArray =
+        WalletKeyManager(context).exportEncryptedBackup(password)
+
+    fun importEncryptedBackup(context: Context, backup: ByteArray, password: CharArray): String =
+        WalletKeyManager(context).importEncryptedBackup(backup, password)
 
     fun signBscTestnetNativeTransfer(
         context: Context,
