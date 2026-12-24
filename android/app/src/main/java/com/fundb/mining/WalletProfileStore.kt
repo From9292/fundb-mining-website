@@ -13,10 +13,10 @@ internal class WalletProfileStore(context: Context) {
 
     @Synchronized
     fun profiles(): List<WalletProfile> {
-        val ids = prefs.getStringSet(PROFILES, null)?.toList().orEmpty()
-        if (ids.isEmpty()) {
-            prefs.edit().putStringSet(PROFILES, setOf(PRIMARY_ID)).putString(NAME_PREFIX + PRIMARY_ID, "Primary wallet").putString(ACTIVE, PRIMARY_ID).commit()
-            return listOf(WalletProfile(PRIMARY_ID, "Primary wallet"))
+        val storedIds = prefs.getStringSet(PROFILES, null)?.toList().orEmpty()
+        val ids = (storedIds + PRIMARY_ID).distinct()
+        if (storedIds.isEmpty() || PRIMARY_ID !in storedIds) {
+            prefs.edit().putStringSet(PROFILES, ids.toSet()).putString(NAME_PREFIX + PRIMARY_ID, "Primary wallet").apply()
         }
         return ids.sortedWith(compareBy<String> { if (it == PRIMARY_ID) 0 else 1 }.thenBy { it })
             .map { id -> WalletProfile(id, prefs.getString(NAME_PREFIX + id, null) ?: if (id == PRIMARY_ID) "Primary wallet" else "Wallet") }
