@@ -87,7 +87,7 @@ internal class PasswordProtectedSeedVault(context: Context, profileId: String = 
             try {
                 return Cipher.getInstance(TRANSFORMATION).run {
                     init(Cipher.DECRYPT_MODE, SecretKeySpec(keyBytes, "AES"), GCMParameterSpec(TAG_BITS, iv))
-                    updateAAD(AAD)
+                    updateAAD(aad)
                     doFinal(encrypted)
                 }
             } finally {
