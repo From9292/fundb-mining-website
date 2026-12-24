@@ -21,8 +21,12 @@ import javax.crypto.spec.GCMParameterSpec
  * to a server. Callers must keep plaintext short-lived and zero their input
  * and returned byte arrays when finished.
  */
-internal class EncryptedSeedVault(context: Context) {
-    private val file = AtomicFile(File(context.noBackupFilesDir, FILE_NAME))
+internal class EncryptedSeedVault(context: Context, profileId: String = "primary") {
+    init { require(profileId.matches(Regex("^[a-z0-9_-]{1,40}$"))) }
+    private val suffix = profileId.takeIf { it != "primary" }?.let { "-$it" } ?: ""
+    private val file = AtomicFile(File(context.noBackupFilesDir, FILE_NAME.removeSuffix(".bin") + suffix + ".bin"))
+    private val keyAlias = KEY_ALIAS + suffix
+    private val aad = if (profileId == "primary") AAD else (AAD.toString(Charsets.UTF_8) + ":" + profileId).toByteArray(Charsets.UTF_8)
 
     @Synchronized
     fun hasStoredSecret(): Boolean = file.baseFile.isFile
@@ -35,7 +39,7 @@ internal class EncryptedSeedVault(context: Context) {
 
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
-        cipher.updateAAD(AAD)
+        cipher.updateAAD(aad)
         val encrypted = cipher.doFinal(secret)
         val iv = cipher.iv
         require(iv.size == GCM_IV_BYTES) { "Unexpected AES-GCM IV size" }
@@ -106,7 +110,7 @@ internal class EncryptedSeedVault(context: Context) {
     fun delete() {
         file.delete()
         val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
-        if (keyStore.containsAlias(KEY_ALIAS)) keyStore.deleteEntry(KEY_ALIAS)
+        if (keyStore.containsAlias(keyAlias)) keyStore.deleteEntry(keyAlias)
     }
 
     /** Reads only the maximum valid envelope size plus one byte to detect overflow. */
@@ -136,7 +140,7 @@ internal class EncryptedSeedVault(context: Context) {
         val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE)
         generator.init(
             KeyGenParameterSpec.Builder(
-                KEY_ALIAS,
+                keyAlias,
                 KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
             )
                 .setKeySize(256)
@@ -153,7 +157,7 @@ internal class EncryptedSeedVault(context: Context) {
 
     private fun getExistingKeyOrNull(): SecretKey? {
         val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
-        return keyStore.getKey(KEY_ALIAS, null) as? SecretKey
+        return keyStore.getKey(keyAlias, null) as? SecretKey
     }
 
     private companion object {
