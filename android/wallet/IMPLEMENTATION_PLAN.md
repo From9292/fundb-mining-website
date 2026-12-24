@@ -1,6 +1,6 @@
 # FundB wallet implementation plan
 
-Status: **staging implementation in progress — native testnet wallet onboarding and read-only balance queries exist; transaction services and production readiness are not complete**.
+Status: **staging implementation in progress — native wallet onboarding, separate six-digit PIN, up to five isolated wallet profiles, bounded read-only balances/history, and sponsored testnet Send with durable local send records are implemented in source. Deposit indexing, physical-device verification, independent audit and release gates remain open.**
 
 Wallet work must remain separate from the existing FundB account/rewards service. Existing Appwrite accounts, mining sessions, claimed rewards, points, referrals, Guardian records, and mission records must remain untouched by wallet changes.
 
@@ -40,10 +40,9 @@ Implemented on staging:
 - Read FUNDB token balance only after checking the selected contract deployment and 18-decimal metadata.
 
 Still required before calling the testnet wallet lifecycle complete:
-- Continuous deposit monitoring/crediting, complete lifetime indexing, persistent native tBNB history, durable confirmation/reorg tracking, and reconciliation remain required. Bounded read-only FUNDB and native tBNB history pages are already implemented on staging; they are not an automatic deposit monitor.
+- Bounded FUNDB and native tBNB history pages are persisted in address-scoped atomic local snapshots. Submitted sponsored-send hashes and PENDING/CONFIRMED/REVERTED states are also persisted locally and can be rechecked against a 12-confirmation BSC Testnet receipt. Continuous deposit monitoring/crediting, complete lifetime indexing, automatic deposit reconciliation and reorg/replacement handling remain required.
 - Native EOA sponsorship is implemented on staging through NodeReal MegaFuel's documented BSC Testnet flow: check `pm_isSponsorable`, obtain the pending nonce from MegaFuel, sign a zero-gas-price legacy transaction locally, and submit the signed bytes to the MegaFuel endpoint. The Send entry opens only while the wallet is unlocked; it supports tBNB and the fixed FUNDB testnet token contract and requires a fresh eligibility check plus explicit user confirmation before signing. No normal-gas fallback exists. This does not require ERC-4337 or wallet migration. The FundB policy is not yet proven live or funded, so real sponsorship eligibility remains conditional; no claim is made that a transfer can currently succeed. The current receipt poll is bounded and is not durable transaction tracking.
-- Re-check chain ID, destination, asset, amount, and fee immediately before signing.
-- Add cancellation, timeout, duplicate-submit, pending/failed/confirmed state handling.
+- Re-check chain ID, destination, asset, amount, sponsor eligibility and paymaster nonce immediately before signing. The flow has explicit user confirmation, a duplicate-submit guard, bounded receipt polling and durable local submitted/pending/confirmed/reverted records. Full cancellation/replacement, retry and reorg reconciliation remain required.
 - Test on supported physical Android devices and review failure/recovery behavior.
 
 Exit gate: repeatable end-to-end testnet tests, negative tests, recovery tests, and independent code review. No mainnet funds.
@@ -91,12 +90,14 @@ Exit gate: written approval from product, legal/compliance, and independent secu
 
 - Native Android wallet Activity: implemented on staging.
 - BIP-39 wallet creation and recovery phrase import: implemented; emulator verification is in progress.
+- Separate six-digit FundB PIN: implemented as a PBKDF2-HMAC-SHA256 verifier encrypted with a device-bound Android Keystore AES-GCM key; five failed attempts trigger a 60-second lockout. PIN unlocks the view only; signing still requires the wallet password.
+- Up to five local wallet profiles: implemented with independent per-profile password vault files, Android Keystore legacy/biometric keys, public-address metadata and PIN credentials. The original primary profile storage names and cryptographic AAD remain unchanged.
 - Encrypted local vault: implemented; emulator verification is in progress.
 - Public receive address and QR: implemented.
 - Read-only tBNB and FUNDB testnet balances: implemented in source; not a deposit-monitoring service.
-- Bounded paginated read-only FUNDB and native tBNB transaction history: implemented in source; FUNDB pages can be restored from a local per-address snapshot. Continuous deposit monitoring, automatic crediting, full lifetime indexing and persistent reorg/confirmation tracking: not implemented.
+- Bounded paginated read-only FUNDB and native tBNB transaction history: implemented in source and restored from address-scoped local snapshots. Sponsored send records persist the public hash and pending/confirmed/reverted state and support manual 12-confirmation rechecks. Continuous deposit monitoring, automatic crediting, full lifetime indexing and reorg/replacement reconciliation: not implemented.
 - NodeReal MegaFuel EOA sponsorship path for tBNB and FUNDB testnet transfers: implemented in staging source; requires a matching active/funded policy and physical-device verification. Send performs live eligibility checks and fails closed; no user-paid gas fallback. Durable receipt/history and deposit/reorg tracking remain incomplete. Swap, bridge, staking, Buy and mining withdrawals: not implemented.
-- Biometric unlock and configurable foreground inactivity lock: implemented on staging; physical-device verification remains in progress.
+- Biometric unlock, configurable foreground inactivity lock, separate six-digit PIN and multi-wallet profile switching: implemented on staging; physical-device verification remains in progress.
 - Mainnet support: not enabled.
 - Independent wallet audit: not completed.
 
