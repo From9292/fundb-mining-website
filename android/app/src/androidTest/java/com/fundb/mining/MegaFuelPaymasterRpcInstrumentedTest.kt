@@ -76,11 +76,11 @@ class MegaFuelPaymasterRpcInstrumentedTest {
         val fields = decodeLegacyTransaction(raw)
         assertEquals(9, fields.size)
         assertTrue(fields[1].isEmpty()) // RLP empty string = gasPrice zero
-        assertEquals(21_000L, BigInteger(1, fields[2]).longValueExact())
+        assertEquals(21_000L, BigInteger(1, fields[2]).toLong())
         assertEquals(recipient.removePrefix("0x").lowercase(), fields[3].toHex())
         assertEquals(amount, BigInteger(1, fields[4]))
         assertTrue(fields[5].isEmpty())
-        val v = BigInteger(1, fields[6]).longValueExact()
+        val v = BigInteger(1, fields[6]).toLong()
         assertTrue(v == 229L || v == 230L) // EIP-155 replay protection for chain ID 97
     }
 
@@ -101,7 +101,7 @@ class MegaFuelPaymasterRpcInstrumentedTest {
             recipient.removePrefix("0x").lowercase().padStart(64, '0') +
             amount.toString(16).padStart(64, '0')
         assertEquals(expected, data)
-        val v = BigInteger(1, fields[6]).longValueExact()
+        val v = BigInteger(1, fields[6]).toLong()
         assertTrue(v == 229L || v == 230L)
     }
 
