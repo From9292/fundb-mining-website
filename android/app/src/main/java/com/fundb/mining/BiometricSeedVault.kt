@@ -81,7 +81,7 @@ internal class BiometricSeedVault(context: Context, profileId: String = "primary
             val encrypted = ByteArray(buffer.remaining()).also(buffer::get)
             val cipher = Cipher.getInstance(TRANSFORMATION)
             cipher.init(Cipher.DECRYPT_MODE, getExistingKey(), GCMParameterSpec(TAG_BITS, iv))
-            cipher.updateAAD(AAD)
+            cipher.updateAAD(aad)
             return Pending(cipher, encrypted, iv, false)
         } finally { envelope.fill(0) }
     }
