@@ -17,8 +17,11 @@ import javax.crypto.spec.SecretKeySpec
  * The password is never persisted. The salt and authenticated ciphertext are
  * stored in an AtomicFile under noBackupFilesDir.
  */
-internal class PasswordProtectedSeedVault(context: Context) {
-    private val file = AtomicFile(File(context.noBackupFilesDir, FILE_NAME))
+internal class PasswordProtectedSeedVault(context: Context, profileId: String = "primary") {
+    init { require(profileId.matches(Regex("^[a-z0-9_-]{1,40}$"))) }
+    private val suffix = profileId.takeIf { it != "primary" }?.let { "-$it" } ?: ""
+    private val file = AtomicFile(File(context.noBackupFilesDir, FILE_NAME.removeSuffix(".bin") + suffix + ".bin"))
+    private val aad = if (profileId == "primary") AAD else (AAD.toString(Charsets.UTF_8) + ":" + profileId).toByteArray(Charsets.UTF_8)
 
     @Synchronized fun exists(): Boolean = file.baseFile.isFile
 
@@ -34,7 +37,7 @@ internal class PasswordProtectedSeedVault(context: Context) {
         val encrypted = try {
             Cipher.getInstance(TRANSFORMATION).run {
                 init(Cipher.ENCRYPT_MODE, SecretKeySpec(keyBytes, "AES"), GCMParameterSpec(TAG_BITS, iv))
-                updateAAD(AAD)
+                updateAAD(aad)
                 doFinal(secret)
             }
         } finally { keyBytes.fill(0) }
