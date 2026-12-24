@@ -1,6 +1,6 @@
 # Native wallet screen status
 
-Status: **staging native wallet, read-only views, and a fail-closed NodeReal MegaFuel EOA sponsored-send path are implemented in source. Live FundB policy eligibility and physical-device verification are not yet confirmed. This is not a production wallet.**
+Status: **staging native wallet, read-only views, and fail-closed NodeReal MegaFuel EOA sponsored Send for tBNB/tFUNDB are implemented. The FundB policy is active on BSC Testnet, has a 0.01 tBNB balance, and the public synthetic FUNDB-transfer eligibility check returned true. Eligibility for an individual wallet and physical-device send verification remain outstanding. This is not a production wallet.**
 
 ## Mainnet target
 
@@ -23,11 +23,11 @@ FundB's planned mainnet/token launch target remains **December 2028**. This is a
 
 ## Verification status
 
-- Android preview APK build and upload: passed on staging (the available APK predates the latest sponsored-send UI wiring and must be rebuilt before installing).
+- Android debug build: passed on the latest staging PR check. No APK was installed on the user's phone; release signing continuity remains a separate gate.
 - Static wallet security smoke checks: passed.
-- GitHub code checks: passed on staging commit `f79babb77f8f01878df1da85c4bb4a754fcf141b`.
-- Android emulator instrumentation: prior wallet suite passed; new sponsored-send UI and zero-gas RLP signing tests are queued for the latest source commit.
-- Live NodeReal policy eligibility: **not yet verified for a real FundB wallet**. CI now checks the public BSC Testnet MegaFuel endpoint with a synthetic sender and representative FUNDB transfer; this is read-only and does not prove eligibility for a particular user address or prove the FundB policy is funded.
+- GitHub Actions run #350: Android API 29 and API 30 emulator jobs passed; payout/sponsor unit tests passed. Android debug build run #709 passed.
+- Android emulator instrumentation: latest API 29 and API 30 suites completed successfully, including sponsored-send UI and zero-gas RLP signing tests.
+- Live NodeReal policy: read-only metadata confirmed `FundB-Staging-Testnet`, sponsor `fundB`, BSC Testnet chain ID 97, activated, with `10000000000000000` wei (0.01 tBNB) remaining. The public endpoint approved a representative FUNDB transfer from a synthetic sender. This does not prove eligibility for a particular user's wallet or a completed real send.
 - Physical-device testing and independent wallet security review: not completed.
 
 Passing emulator tests confirms the covered test cases only. It does not establish that the wallet is production-ready or audited.
@@ -38,7 +38,7 @@ Passing emulator tests confirms the covered test cases only. It does not establi
 - Durable transaction history, long-lived pending-state tracking, retry/replacement handling, and chain reorganization handling. The current sponsored-send flow performs only a bounded receipt poll.
 - Swap, bridge, staking, and mining withdrawal.
 - Automated Appwrite wallet synchronization or server-side custody.
-- Biometric/app-lock authentication policy.
+- A separate six-digit FundB PIN, biometric unlock on Android 10 and older, and durable transaction lifecycle/history/reorg handling.
 - Mainnet support or real-value custody.
 
 The displayed balances and token activity are testnet-only and have no cash value. Displaying a public receive address does not mean deposits are monitored or recoverable through FundB. Do not send real assets to this staging wallet.
