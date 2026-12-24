@@ -74,7 +74,7 @@ internal class SponsoredSendHistoryStore private constructor(private val file: A
         val existing = read(address).toMutableList()
         validate(record, address)
         existing.removeAll { it.transactionHash.equals(record.transactionHash, true) }
-        existing.add(record.copy(status = PENDING))
+        existing.add(0, record.copy(status = PENDING))
         write(address, existing.take(MAX_RECORDS))
     }
 
