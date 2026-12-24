@@ -475,4 +475,46 @@ class WalletKeyManagerInstrumentedTest {
             file.delete(); java.io.File(file.path + ".bak").delete(); java.io.File(file.path + ".new").delete()
         }
     }
+
+    @Test
+    fun secondaryWalletProfileHasIndependentEncryptedSeedAndAddress() {
+        val primary = WalletKeyManager(context, "primary")
+        val secondary = WalletKeyManager(context, "profile-secondary")
+        val primaryPrepared = primary.prepareNewWallet()
+        val secondaryPrepared = secondary.prepareNewWallet()
+        val primaryAddress = primary.saveRecoveryPhrase(primaryPrepared.recoveryPhrase, TEST_PASSWORD.toCharArray())
+        try {
+            assertFalse(secondary.hasWallet())
+            val secondaryAddress = secondary.saveRecoveryPhrase(secondaryPrepared.recoveryPhrase, TEST_PASSWORD.toCharArray())
+            assertTrue(!primaryAddress.equals(secondaryAddress, ignoreCase = true))
+            assertEquals(primaryAddress.lowercase(), primary.address(TEST_PASSWORD.toCharArray()).lowercase())
+            assertEquals(secondaryAddress.lowercase(), secondary.address(TEST_PASSWORD.toCharArray()).lowercase())
+            assertTrue(primary.hasWallet())
+            assertTrue(secondary.hasWallet())
+        } finally {
+            PasswordProtectedSeedVault(context, "profile-secondary").delete()
+            EncryptedSeedVault(context, "profile-secondary").delete()
+            WalletAddressStore(context, "profile-secondary").delete()
+            BiometricSeedVault(context, "profile-secondary").delete()
+        }
+    }
+
+    @Test
+    fun walletProfilesKeepSeparateSixDigitPinCredentials() {
+        val primaryPin = FundBPinStore(context, "primary")
+        val secondaryPin = FundBPinStore(context, "profile-secondary")
+        primaryPin.clear()
+        secondaryPin.clear()
+        try {
+            primaryPin.set("135790".toCharArray())
+            secondaryPin.set("246801".toCharArray())
+            assertTrue(primaryPin.verify("135790".toCharArray()))
+            assertFalse(primaryPin.verify("246801".toCharArray()))
+            assertTrue(secondaryPin.verify("246801".toCharArray()))
+            assertFalse(secondaryPin.verify("135790".toCharArray()))
+        } finally {
+            primaryPin.clear()
+            secondaryPin.clear()
+        }
+    }
 }
