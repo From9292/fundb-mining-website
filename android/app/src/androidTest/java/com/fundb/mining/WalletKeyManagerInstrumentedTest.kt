@@ -22,7 +22,7 @@ class WalletKeyManagerInstrumentedTest {
     private lateinit var passwordVault: PasswordProtectedSeedVault
     private lateinit var addressStore: WalletAddressStore
     private lateinit var biometricVault: BiometricSeedVault
-    private lateinit var pinStore: FundBPinStore
+    private lateinit var pinStore: FundbPinVault
 
     @Before
     fun setUp() {
@@ -31,12 +31,12 @@ class WalletKeyManagerInstrumentedTest {
         passwordVault = PasswordProtectedSeedVault(context)
         addressStore = WalletAddressStore(context)
         biometricVault = BiometricSeedVault(context)
-        pinStore = FundBPinStore(context)
+        pinStore = FundbPinVault(context, "instrumented-primary")
         vault.delete()
         passwordVault.delete()
         addressStore.delete()
         biometricVault.delete()
-        pinStore.clear()
+        pinStore.clearForTesting()
     }
 
     @After
@@ -45,7 +45,7 @@ class WalletKeyManagerInstrumentedTest {
         passwordVault.delete()
         addressStore.delete()
         biometricVault.delete()
-        pinStore.clear()
+        pinStore.clearForTesting()
     }
 
     @Test
@@ -417,26 +417,26 @@ class WalletKeyManagerInstrumentedTest {
     
     @Test
     fun sixDigitFundbPinIsDeviceProtectedAndCanBeChangedOrCleared() {
-        val store = FundBPinStore(context)
-        store.clear()
+        val store = FundbPinVault(context, "instrumented-pin-test")
+        store.clearForTesting()
         assertFalse(store.isConfigured())
-        store.set("482916".toCharArray())
+        store.setPin("482916".toCharArray())
         assertTrue(store.isConfigured())
-        assertTrue(FundBPinStore(context).verify("482916".toCharArray()))
-        assertFalse(FundBPinStore(context).verify("482915".toCharArray()))
-        assertTrue(FundBPinStore(context).verify("482916".toCharArray()))
-        store.set("731604".toCharArray())
-        assertFalse(FundBPinStore(context).verify("482916".toCharArray()))
-        assertTrue(FundBPinStore(context).verify("731604".toCharArray()))
-        store.clear()
+        assertTrue(FundbPinVault(context, "instrumented-pin-test").verify("482916".toCharArray()))
+        assertFalse(FundbPinVault(context, "instrumented-pin-test").verify("482915".toCharArray()))
+        assertTrue(FundbPinVault(context, "instrumented-pin-test").verify("482916".toCharArray()))
+        store.setPin("731604".toCharArray())
+        assertFalse(FundbPinVault(context, "instrumented-pin-test").verify("482916".toCharArray()))
+        assertTrue(FundbPinVault(context, "instrumented-pin-test").verify("731604".toCharArray()))
+        store.clearForTesting()
         assertFalse(store.isConfigured())
     }
 
     @Test
     fun sixDigitFundbPinRejectsMalformedValues() {
-        val store = FundBPinStore(context)
-        store.clear()
-        assertThrows(IllegalArgumentException::class.java) { store.set("12345".toCharArray()) }
+        val store = FundbPinVault(context, "instrumented-pin-test")
+        store.clearForTesting()
+        assertThrows(IllegalArgumentException::class.java) { store.setPin("12345".toCharArray()) }
         assertFalse(store.isConfigured())
     }
 
@@ -509,20 +509,20 @@ class WalletKeyManagerInstrumentedTest {
 
     @Test
     fun walletProfilesKeepSeparateSixDigitPinCredentials() {
-        val primaryPin = FundBPinStore(context, "primary")
-        val secondaryPin = FundBPinStore(context, "profile-secondary")
-        primaryPin.clear()
-        secondaryPin.clear()
+        val primaryPin = FundbPinVault(context, "primary")
+        val secondaryPin = FundbPinVault(context, "profile-secondary")
+        primaryPin.clearForTesting()
+        secondaryPin.clearForTesting()
         try {
-            primaryPin.set("135790".toCharArray())
-            secondaryPin.set("246801".toCharArray())
+            primaryPin.setPin("135790".toCharArray())
+            secondaryPin.setPin("246801".toCharArray())
             assertTrue(primaryPin.verify("135790".toCharArray()))
             assertFalse(primaryPin.verify("246801".toCharArray()))
             assertTrue(secondaryPin.verify("246801".toCharArray()))
             assertFalse(secondaryPin.verify("135790".toCharArray()))
         } finally {
-            primaryPin.clear()
-            secondaryPin.clear()
+            primaryPin.clearForTesting()
+            secondaryPin.clearForTesting()
         }
     }
 
