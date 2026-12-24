@@ -18,6 +18,7 @@ FundB's planned mainnet/token launch target remains **December 2028**. This is a
 - Read-only tBNB and FUNDB balance lookups on BNB Smart Chain Testnet (chain ID 97).
 - Bounded recent FUNDB Transfer event lookup with chain/contract metadata checks and confirmation threshold.
 - Fail-closed behavior when an existing encrypted wallet cannot be unlocked; no silent replacement wallet.
+- Separate six-digit FundB PIN gate after wallet-password or biometric authentication. The verifier is HMAC-SHA256 under an Android Keystore non-exportable key; PIN inputs are cleared, failed attempts trigger a temporary exponential delay, and forgotten PIN reset requires the existing wallet password to derive the same saved address.
 - NodeReal MegaFuel EOA sponsorship flow for BNB Smart Chain Testnet (chain ID 97): check `pm_isSponsorable`, fetch the pending nonce from MegaFuel, locally sign a zero-gas-price legacy transaction with the existing wallet, and submit only the signed transaction to MegaFuel. Supports native tBNB and the fixed FUNDB testnet ERC-20 contract. Requires explicit on-device confirmation and never falls back to user-paid gas.
 - Send entry is available only while the wallet is unlocked; if no active matching sponsor policy approves the transaction, the flow stops before signing or submission. A duplicate in-flight send guard prevents concurrent submissions.
 
@@ -38,7 +39,7 @@ Passing emulator tests confirms the covered test cases only. It does not establi
 - Durable transaction history, long-lived pending-state tracking, retry/replacement handling, and chain reorganization handling. The current sponsored-send flow performs only a bounded receipt poll.
 - Swap, bridge, staking, and mining withdrawal.
 - Automated Appwrite wallet synchronization or server-side custody.
-- A separate six-digit FundB PIN, biometric unlock on Android 10 and older, and durable transaction lifecycle/history/reorg handling.
+- Biometric unlock on Android 10 and older, and durable transaction lifecycle/history/reorg handling.
 - Mainnet support or real-value custody.
 
 The displayed balances and token activity are testnet-only and have no cash value. Displaying a public receive address does not mean deposits are monitored or recoverable through FundB. Do not send real assets to this staging wallet.
