@@ -406,4 +406,29 @@ class WalletKeyManagerInstrumentedTest {
     private fun assertBscAddress(address: String) {
         org.junit.Assert.assertTrue(address.matches(Regex("^0x[0-9a-fA-F]{40}$")))
     }
+    
+    @Test
+    fun sixDigitFundbPinIsDeviceProtectedAndCanBeChangedOrCleared() {
+        val store = FundBPinStore(context)
+        store.clear()
+        assertFalse(store.isConfigured())
+        store.set("482916".toCharArray())
+        assertTrue(store.isConfigured())
+        assertTrue(FundBPinStore(context).verify("482916".toCharArray()))
+        assertFalse(FundBPinStore(context).verify("482915".toCharArray()))
+        assertTrue(FundBPinStore(context).verify("482916".toCharArray()))
+        store.set("731604".toCharArray())
+        assertFalse(FundBPinStore(context).verify("482916".toCharArray()))
+        assertTrue(FundBPinStore(context).verify("731604".toCharArray()))
+        store.clear()
+        assertFalse(store.isConfigured())
+    }
+
+    @Test
+    fun sixDigitFundbPinRejectsMalformedValues() {
+        val store = FundBPinStore(context)
+        store.clear()
+        assertThrows(IllegalArgumentException::class.java) { store.set("12345".toCharArray()) }
+        assertFalse(store.isConfigured())
+    }
 }
