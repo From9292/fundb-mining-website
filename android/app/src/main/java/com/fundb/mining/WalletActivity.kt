@@ -188,7 +188,7 @@ class WalletActivity : FragmentActivity() {
         } else if (walletExists.getOrThrow() && unlockedAddress == null) {
             if (!passwordGateShown) {
                 passwordGateShown = true
-                if (FundBPinStore(this).isConfigured()) showFundBPinUnlockGate()
+                if (FundBPinStore(this, WalletProfileStore(this).activeId()).isConfigured()) showFundBPinUnlockGate()
                 else showWalletPasswordGate()
             }
         content.addView(makeButton("Return to FundB Mining") { finish() }, buttonParams(20))
@@ -960,7 +960,8 @@ class WalletActivity : FragmentActivity() {
             "Network information",
             "Manage visible assets",
             "Automatic lock timeout",
-            "Set or change six-digit FundB PIN"
+            "Set or change six-digit FundB PIN",
+            "Switch or add wallet"
         )
         AlertDialog.Builder(this)
             .setTitle("FundB wallet settings")
@@ -972,10 +973,79 @@ class WalletActivity : FragmentActivity() {
                     3 -> showManageCrypto()
                     4 -> showInactivityTimeoutSettings()
                     5 -> showFundBPinManagement()
+                    6 -> showWalletProfileSelector()
                 }
             }
             .setNegativeButton("Close", null)
             .show()
+    }
+
+    private fun showWalletProfileSelector() {
+        val profiles = WalletProfileStore(this).profiles()
+        val activeId = WalletProfileStore(this).activeId()
+        val labels = profiles.map { profile ->
+            val state = if (NativeWalletCore.hasWallet(this, profile.id)) "Wallet saved" else "Set up wallet"
+            "${profile.name} · ${if (profile.id == activeId) "Current" else state}"
+        }.toMutableList().apply { add("＋  Add another wallet") }
+        AlertDialog.Builder(this)
+            .setTitle("Your FundB wallets")
+            .setItems(labels.toTypedArray()) { _, which ->
+                if (which == profiles.size) {
+                    showAddWalletProfile()
+                } else {
+                    val selected = profiles[which]
+                    if (selected.id != activeId) {
+                        WalletProfileStore(this).select(selected.id)
+                        unlockedAddress = null
+                        passwordGateShown = false
+                        tbnbHistoryTransfers.clear()
+                        historyTransfers.clear()
+                        render()
+                    }
+                }
+            }
+            .setNegativeButton("Close", null)
+            .show()
+    }
+
+    private fun showAddWalletProfile() {
+        val store = WalletProfileStore(this)
+        if (store.profiles().size >= 5) {
+            Toast.makeText(this, "You can keep up to five separate wallet profiles on this device.", Toast.LENGTH_LONG).show()
+            return
+        }
+        val name = EditText(this).apply {
+            hint = "Wallet name"
+            setTextColor(white); setHintTextColor(muted); isSingleLine = true
+            filters = arrayOf(InputFilter.LengthFilter(32))
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Add another wallet")
+            .setMessage("This creates a separate encrypted wallet space. Your current wallet and its recovery data remain unchanged.")
+            .setView(name)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Create wallet space", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val label = name.text.toString().trim()
+                if (label.isBlank()) {
+                    Toast.makeText(this, "Enter a name for this wallet.", Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                runCatching { store.create(label) }
+                    .onSuccess {
+                        dialog.dismiss()
+                        unlockedAddress = null
+                        passwordGateShown = false
+                        render()
+                    }
+                    .onFailure {
+                        Toast.makeText(this, it.message ?: "A new wallet space could not be created.", Toast.LENGTH_LONG).show()
+                    }
+            }
+        }
+        dialog.show()
     }
 
     private fun showFundBPinManagement() {
@@ -995,7 +1065,7 @@ class WalletActivity : FragmentActivity() {
             addView(pin, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(8) })
             addView(confirm, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(8) })
         }
-        val dialog = AlertDialog.Builder(this).setTitle(if (FundBPinStore(this).isConfigured()) "Change FundB PIN" else "Set FundB PIN")
+        val dialog = AlertDialog.Builder(this).setTitle(if (FundBPinStore(this, WalletProfileStore(this).activeId()).isConfigured()) "Change FundB PIN" else "Set FundB PIN")
             .setView(body).setNegativeButton("Cancel", null).setPositiveButton("Save PIN", null).create()
         dialog.setOnDismissListener { password.setText(""); pin.setText(""); confirm.setText("") }
         dialog.setOnShowListener {
@@ -1011,7 +1081,7 @@ class WalletActivity : FragmentActivity() {
                 password.setText(""); pin.setText(""); confirm.setText("")
                 val save = dialog.getButton(AlertDialog.BUTTON_POSITIVE); save.isEnabled = false
                 walletCryptoExecutor.execute {
-                    val result = runCatching { NativeWalletCore.unlock(this, pass); FundBPinStore(this).set(digits) }
+                    val result = runCatching { NativeWalletCore.unlock(this, pass); FundBPinStore(this, WalletProfileStore(this).activeId()).set(digits) }
                     pass.fill(0.toChar()); digits.fill(0.toChar())
                     mainHandler.post {
                         if (isFinishing || isDestroyed) return@post
@@ -1047,7 +1117,7 @@ class WalletActivity : FragmentActivity() {
                 val unlock = dialog.getButton(AlertDialog.BUTTON_POSITIVE); unlock.isEnabled = false
                 walletCryptoExecutor.execute {
                     val result = runCatching {
-                        check(FundBPinStore(this).verify(digits)) { "Incorrect FundB PIN" }
+                        check(FundBPinStore(this, WalletProfileStore(this).activeId()).verify(digits)) { "Incorrect FundB PIN" }
                         NativeWalletCore.savedAddress(this) ?: throw IllegalStateException("Wallet identity metadata is unavailable")
                     }
                     mainHandler.post {
