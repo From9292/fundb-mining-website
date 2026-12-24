@@ -32,11 +32,14 @@ internal class FundBPinStore(context: Context, profileId: String = "primary") {
 
     @Synchronized
     fun set(pin: CharArray) {
-        require(pin.size == PIN_LENGTH && pin.all { it in '0'..'9' }) { "FundB PIN must contain exactly six digits" }
-        val salt = ByteArray(SALT_BYTES).also(random::nextBytes)
-        val verifier = derive(pin, salt)
-        val payload = ByteBuffer.allocate(SALT_BYTES + verifier.size).put(salt).put(verifier).array()
+        var salt: ByteArray? = null
+        var verifier: ByteArray? = null
+        var payload: ByteArray? = null
         try {
+            require(pin.size == PIN_LENGTH && pin.all { it in '0'..'9' }) { "FundB PIN must contain exactly six digits" }
+            salt = ByteArray(SALT_BYTES).also(random::nextBytes)
+            verifier = derive(pin, salt)
+            payload = ByteBuffer.allocate(SALT_BYTES + verifier.size).put(salt).put(verifier).array()
             val cipher = Cipher.getInstance(TRANSFORMATION)
             cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
             val encrypted = cipher.doFinal(payload)
@@ -47,7 +50,9 @@ internal class FundBPinStore(context: Context, profileId: String = "primary") {
                     "FundB PIN could not be saved securely"
                 }
             } finally { envelope.fill(0); encrypted.fill(0) }
-        } finally { salt.fill(0); verifier.fill(0); payload.fill(0); pin.fill(0.toChar()) }
+        } finally {
+            salt?.fill(0); verifier?.fill(0); payload?.fill(0); pin.fill(0.toChar())
+        }
     }
 
     @Synchronized
@@ -71,7 +76,7 @@ internal class FundBPinStore(context: Context, profileId: String = "primary") {
             val encrypted = envelope.copyOfRange(IV_BYTES, envelope.size)
             val payload = try {
                 Cipher.getInstance(TRANSFORMATION).run {
-                    init(Cipher.DECRYPT_MODE, getOrCreateKey(), GCMParameterSpec(TAG_BITS, iv))
+                    init(Cipher.DECRYPT_MODE, getExistingKey(), GCMParameterSpec(TAG_BITS, iv))
                     doFinal(encrypted)
                 }
             } finally { iv.fill(0); encrypted.fill(0) }
@@ -104,6 +109,12 @@ internal class FundBPinStore(context: Context, profileId: String = "primary") {
         val spec = PBEKeySpec(pin, salt, PBKDF2_ITERATIONS, HASH_BYTES * 8)
         return try { SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded }
         finally { spec.clearPassword() }
+    }
+
+    private fun getExistingKey(): SecretKey {
+        val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        return store.getKey(keyAlias, null) as? SecretKey
+            ?: throw IllegalStateException("FundB PIN device key is unavailable; use your wallet password")
     }
 
     private fun getOrCreateKey(): SecretKey {
