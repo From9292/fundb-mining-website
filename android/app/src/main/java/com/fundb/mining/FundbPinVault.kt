@@ -37,12 +37,12 @@ internal class FundbPinVault(
             val key = getOrCreateKey()
             val verifier = calculateVerifier(key, pin)
             try {
-            check(preferences.edit()
-                .putString(KEY_VERIFIER, verifier.joinToString("") { "%02x".format(it.toInt() and 0xff) })
-                .putInt(KEY_FAILURES, 0)
-                .putLong(KEY_LOCK_UNTIL, 0L)
-                .commit()) { "Could not safely save the FundB PIN verifier" }
-        } finally {
+                check(preferences.edit()
+                    .putString(KEY_VERIFIER, verifier.joinToString("") { "%02x".format(it.toInt() and 0xff) })
+                    .putInt(KEY_FAILURES, 0)
+                    .putLong(KEY_LOCK_UNTIL, 0L)
+                    .commit()) { "Could not safely save the FundB PIN verifier" }
+            } finally {
                 verifier.fill(0)
             }
         } finally {
@@ -70,7 +70,7 @@ internal class FundbPinVault(
                 return true
             }
             val failures = preferences.getInt(KEY_FAILURES, 0) + 1
-            val delaySeconds = if (failures < MAX_FAILURES) 0L else (30L shl (failures - MAX_FAILURES).coerceAtMost(6))
+            val delaySeconds = if (failures < MAX_FAILURES) 0L else 30L * (1L shl (failures - MAX_FAILURES).coerceAtMost(6))
             preferences.edit()
                 .putInt(KEY_FAILURES, failures)
                 .putLong(KEY_LOCK_UNTIL, if (delaySeconds == 0L) 0L else now + delaySeconds * 1000L)
