@@ -23,6 +23,7 @@ Implemented in the current staging source:
 - Bounded, paginated recent FUNDB ERC-20 Transfer event lookup on BNB Smart Chain Testnet, verifying chain ID, contract bytecode and 18 decimals; only logs with at least 12 confirmations are displayed, in 2,000-block pages. Previously loaded FUNDB pages can be restored from a local per-address history snapshot. This is not a continuous deposit monitor or a guaranteed complete lifetime index.
 - Bounded, paginated native tBNB transaction history on BNB Smart Chain Testnet, scanning 32-block pages, checking transaction receipts and requiring 12 confirmations. This history is not a continuous deposit monitor or a complete lifetime index.
 - Fail-closed handling when an existing encrypted wallet cannot be unlocked: the app does not treat unreadable storage as an empty wallet or offer to overwrite it.
+- Separate six-digit FundB PIN gate after password or biometric authentication. Only a domain-separated HMAC verifier is stored in app-private preferences; the HMAC key is generated in Android Keystore and is non-exportable. Failed attempts are rate-limited with a temporary exponential delay. PIN reset requires successful wallet-password decryption and exact public-address match. PIN is an additional local gate and does not replace password re-authentication for signing.
 
 The selected FUNDB contract was checked against the BNB testnet RPC by a separate read-only verification script; the reported metadata was FundB / FUNDB / 18 decimals. This is not a token audit or proof of ownership.
 
@@ -30,7 +31,7 @@ The selected FUNDB contract was checked against the BNB testnet RPC by a separat
 
 - Continuous deposit monitoring, complete lifetime indexing, persistent native tBNB history snapshots, persistent confirmation/reorg tracking, or automatic deposit crediting. The displayed native tBNB and FUNDB history is bounded read-only history, not an automatic deposit monitor.
 - Verified live FundB sponsor-policy approval/funding, physical-device sponsored-send validation, durable transaction lifecycle/history and reorg handling, swap, bridge, staking, Buy, and mining withdrawals.
-- Multi-wallet identity storage/switching, a separate FundB PIN, swap, bridge, staking, Buy, and wallet/mining withdrawal.
+- Multi-wallet identity storage/switching, swap, bridge, staking, Buy, and wallet/mining withdrawal.
 - Server-side custody or synchronization of wallet secrets. Appwrite synchronization is limited to public wallet-link metadata.
 - Biometric unlock on Android 10 and older; those devices continue to use the wallet password. A separate FundB six-digit PIN remains unimplemented; the current inactivity timer applies while the wallet Activity is foregrounded, and leaving the Activity locks immediately.
 - Mainnet support or real-value custody.
