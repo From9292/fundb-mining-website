@@ -66,7 +66,7 @@ class WalletActivity : FragmentActivity() {
     private val walletUiPrefs by lazy { getSharedPreferences("fundb_wallet_ui_preferences_v1", MODE_PRIVATE) }
     private var pendingEncryptedBackup: ByteArray? = null
     private val exportBackupLauncher = registerForActivityResult(
-        ActivityResultContracts.CreateDocument("application/octet-stream")
+        ActivityResultContracts.CreateDocument()
     ) { uri ->
         val bytes = pendingEncryptedBackup
         pendingEncryptedBackup = null
