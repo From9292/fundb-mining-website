@@ -240,6 +240,7 @@ class WalletActivity : FragmentActivity() {
                 13f, muted, false, 10
             ))
             addCard(content, walletCard, 14)
+            addSponsoredSendHistoryCard(savedAddress)
 
             val balanceCard = makeCard()
             balanceCard.addView(makeText("READ-ONLY TESTNET BALANCE", 11f, gold, true))
@@ -923,6 +924,79 @@ class WalletActivity : FragmentActivity() {
                         .setTitle("Sponsor approval changed")
                         .setMessage((error.message ?: "MegaFuel no longer approves this transaction.") + "\n\nNothing was signed or sent.")
                         .setPositiveButton("Close", null).show()
+                }
+            }
+        }
+    }
+
+    private fun addSponsoredSendHistoryCard(address: String) {
+        val card = makeCard()
+        card.addView(makeText("SPONSORED SEND HISTORY", 11f, gold, true))
+        card.addView(makeText("Submitted testnet sends are saved locally with their public transaction hash and confirmation state.", 12f, muted, false, 6))
+        val records = runCatching { SponsoredSendHistoryStore(this, address).read(address) }
+        records.onFailure {
+            card.addView(makeText("Saved send history could not be read safely. The existing snapshot was preserved.", 12f, gold, false, 8))
+        }
+        val rows = records.getOrNull().orEmpty().take(8)
+        if (rows.isEmpty() && records.isSuccess) {
+            card.addView(makeText("No sponsored sends recorded on this wallet yet.", 12f, muted, false, 8))
+        }
+        rows.forEach { record ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(10), dp(10), dp(10), dp(10))
+                setBackgroundColor(panel)
+            }
+            row.addView(makeText(
+                "${record.asset} · ${record.amount} · ${record.status}",
+                13f, if (record.status == "CONFIRMED") white else gold, true
+            ))
+            row.addView(makeText(
+                "To ${record.recipient.take(10)}…${record.recipient.takeLast(6)} · ${java.util.Date(record.submittedAtMillis)}",
+                11f, muted, false, 4
+            ))
+            row.addView(makeText(
+                "Tx ${record.transactionHash.take(12)}…${record.transactionHash.takeLast(8)}",
+                11f, muted, false, 4
+            ))
+            if (record.status == "PENDING") {
+                row.addView(makeButton("Check 12-confirmation status") {
+                    refreshSponsoredSendStatus(address, record.transactionHash)
+                }, buttonParams(6))
+            }
+            row.addView(makeButton("Open BSC Testnet transaction") {
+                startActivity(android.content.Intent(
+                    android.content.Intent.ACTION_VIEW,
+                    android.net.Uri.parse("https://testnet.bscscan.com/tx/${record.transactionHash}")
+                ))
+            }, buttonParams(6))
+            card.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+        }
+        addCard(content, card, 14)
+    }
+
+    private fun refreshSponsoredSendStatus(address: String, hash: String) {
+        Toast.makeText(this, "Checking BSC Testnet receipt and 12 confirmations…", Toast.LENGTH_SHORT).show()
+        rpcExecutor.execute {
+            val receipt = runCatching { MegaFuelPaymasterRpc.transactionReceipt(hash) }
+            mainHandler.post {
+                if (isFinishing || isDestroyed) return@post
+                receipt.onSuccess { result ->
+                    val status = when (result?.optString("status")?.lowercase()) {
+                        "0x1" -> "CONFIRMED"
+                        "0x0" -> "REVERTED"
+                        else -> "PENDING"
+                    }
+                    runCatching { SponsoredSendHistoryStore(this, address).updateStatus(address, hash, status) }
+                    Toast.makeText(
+                        this,
+                        if (status == "PENDING") "Still pending; 12 confirmations are not yet available."
+                        else "Transaction status: $status",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    render()
+                }.onFailure {
+                    Toast.makeText(this, "Could not verify the receipt. The saved transaction remains pending.", Toast.LENGTH_LONG).show()
                 }
             }
         }
