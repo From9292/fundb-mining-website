@@ -431,4 +431,48 @@ class WalletKeyManagerInstrumentedTest {
         assertThrows(IllegalArgumentException::class.java) { store.set("12345".toCharArray()) }
         assertFalse(store.isConfigured())
     }
+
+    @Test
+    fun nativeTbnbHistorySnapshotPersistsAndIsScopedToWalletAddress() {
+        val address = "0x1111111111111111111111111111111111111111"
+        val otherAddress = "0x2222222222222222222222222222222222222222"
+        val file = java.io.File(context.cacheDir, "tbnb-history-test-${System.nanoTime()}.json")
+        val store = TbnbHistoryStore(file)
+        val transfer = TbnbTransfer(
+            transactionHash = "0x" + "a".repeat(64),
+            blockNumber = java.math.BigInteger("12345"),
+            timestampSeconds = java.math.BigInteger("1760000000"),
+            fromAddress = otherAddress,
+            toAddress = address,
+            amount = "1.250000",
+            gasFee = "0.000021",
+            direction = "Received",
+            status = "CONFIRMED"
+        )
+        try {
+            store.write(address, listOf(transfer), java.math.BigInteger("12300"))
+            val restored = TbnbHistoryStore(file).read(address)
+            assertNotNull(restored)
+            assertEquals(address, restored?.address)
+            assertEquals(1, restored?.transfers?.size)
+            assertEquals(transfer.transactionHash, restored?.transfers?.first()?.transactionHash)
+            assertEquals(java.math.BigInteger("12300"), restored?.nextOlderEndBlock)
+            assertEquals(null, store.read(otherAddress))
+        } finally {
+            file.delete(); java.io.File(file.path + ".bak").delete(); java.io.File(file.path + ".new").delete()
+        }
+    }
+
+    @Test
+    fun nativeTbnbHistoryRejectsCorruptSnapshotWithoutReplacingIt() {
+        val address = "0x1111111111111111111111111111111111111111"
+        val file = java.io.File(context.cacheDir, "tbnb-history-corrupt-${System.nanoTime()}.json")
+        file.writeText("{not-json")
+        try {
+            assertThrows(java.io.IOException::class.java) { TbnbHistoryStore(file).read(address) }
+            assertEquals("{not-json", file.readText())
+        } finally {
+            file.delete(); java.io.File(file.path + ".bak").delete(); java.io.File(file.path + ".new").delete()
+        }
+    }
 }
