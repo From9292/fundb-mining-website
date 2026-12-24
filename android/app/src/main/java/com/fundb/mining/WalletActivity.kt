@@ -105,6 +105,9 @@ class WalletActivity : FragmentActivity() {
     // Native tBNB activity is public read-only chain data, separate from FUNDB logs.
     private var tbnbHistoryNextOlderEndBlock: BigInteger? = null
     private val tbnbHistoryTransfers = linkedMapOf<String, TbnbTransfer>()
+    private var tbnbHistoryAddress: String? = null
+    private var tbnbHistoryStorageHealthy = true
+    private var tbnbHistorySnapshotRestored = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // This screen uses light text on an obsidian surface; use a dark native
@@ -2391,9 +2394,30 @@ class WalletActivity : FragmentActivity() {
         olderButton: Button,
         refreshButton: Button
     ) {
+        tbnbHistoryAddress = address
         tbnbHistoryTransfers.clear()
         tbnbHistoryNextOlderEndBlock = null
+        tbnbHistoryStorageHealthy = true
+        tbnbHistorySnapshotRestored = false
         listView.removeAllViews()
+        runCatching { TbnbHistoryStore(this, address).read(address) }
+            .onSuccess { snapshot ->
+                if (snapshot != null) {
+                    tbnbHistorySnapshotRestored = true
+                    tbnbHistoryNextOlderEndBlock = snapshot.nextOlderEndBlock
+                    snapshot.transfers.forEach { transfer ->
+                        tbnbHistoryTransfers[transfer.transactionHash.lowercase()] = transfer
+                    }
+                    renderTbnbHistoryRows(listView)
+                    statusView.text = "Restored ${tbnbHistoryTransfers.size} previously loaded confirmed tBNB transaction(s) from this device; checking for newer activity…"
+                }
+            }
+            .onFailure {
+                // Preserve a corrupt snapshot; never overwrite it automatically.
+                tbnbHistoryStorageHealthy = false
+                statusView.text = "Saved tBNB history could not be read safely. Live read-only history remains available, but the local snapshot will not be overwritten."
+            }
+        olderButton.isEnabled = tbnbHistoryNextOlderEndBlock != null
         loadTbnbHistoryPage(address, null, false, statusView, listView, olderButton, refreshButton)
     }
 
@@ -2426,16 +2450,25 @@ class WalletActivity : FragmentActivity() {
             mainHandler.post {
                 if (isFinishing || isDestroyed) return@post
                 outcome.onSuccess { page ->
-                    if (!append) tbnbHistoryTransfers.clear()
+                    if (!append && !tbnbHistorySnapshotRestored) tbnbHistoryTransfers.clear()
                     page.transfers.forEach { transfer ->
                         tbnbHistoryTransfers[transfer.transactionHash.lowercase()] = transfer
                     }
                     tbnbHistoryNextOlderEndBlock = page.nextOlderEndBlock
+                    tbnbHistorySnapshotRestored = false
+                    if (tbnbHistoryStorageHealthy) {
+                        runCatching {
+                            TbnbHistoryStore(this, address).write(address, tbnbHistoryTransfers.values, tbnbHistoryNextOlderEndBlock)
+                        }.onFailure { tbnbHistoryStorageHealthy = false }
+                    }
                     renderTbnbHistoryRows(listView)
                     statusView.text = if (tbnbHistoryTransfers.isEmpty()) {
                         "No native tBNB transactions were found in the confirmed block range ${page.fromBlock}–${page.toBlock}."
                     } else {
-                        "Showing ${tbnbHistoryTransfers.size} native tBNB transactions from confirmed blocks ${page.fromBlock}–${page.toBlock}. Amounts and network fees are read from transaction receipts; history is not a full lifetime index."
+                        "Showing ${tbnbHistoryTransfers.size} native tBNB transactions. Confirmed activity and the older-page cursor are saved on this device."
+                    }
+                    if (!tbnbHistoryStorageHealthy) {
+                        statusView.text = statusView.text.toString() + " Local history could not be safely saved; existing snapshot was preserved."
                     }
                     olderButton.isEnabled = page.nextOlderEndBlock != null
                 }.onFailure { error ->
