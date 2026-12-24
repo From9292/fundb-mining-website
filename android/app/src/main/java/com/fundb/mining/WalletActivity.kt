@@ -1430,7 +1430,7 @@ class WalletActivity : FragmentActivity() {
                                 mainHandler.post {
                                     if (isFinishing || isDestroyed) return@post
                                     outcome.onSuccess { address ->
-                                        unlockedAddress = address
+                                        completeLocalUnlock(address)
                                         Toast.makeText(this, "Wallet password set. Wallet encrypted and saved on this device.", Toast.LENGTH_LONG).show()
                                         render()
                                     }.onFailure {
@@ -1573,7 +1573,7 @@ class WalletActivity : FragmentActivity() {
                         mainHandler.post {
                             if (isFinishing || isDestroyed) return@post
                             outcome.onSuccess { address ->
-                                unlockedAddress = address
+                                completeLocalUnlock(address)
                                 Toast.makeText(this, "Wallet restored and protected with your password.", Toast.LENGTH_LONG).show()
                                 render()
                             }.onFailure {
@@ -1680,7 +1680,7 @@ class WalletActivity : FragmentActivity() {
                     mainHandler.post {
                         if (isFinishing || isDestroyed) return@post
                         outcome.onSuccess { address ->
-                            unlockedAddress = address
+                            completeLocalUnlock(address)
                             passwordGateShown = false
                             Toast.makeText(this, "Wallet imported and original address verified. The old app remains unchanged.", Toast.LENGTH_LONG).show()
                             render()
@@ -1754,7 +1754,7 @@ class WalletActivity : FragmentActivity() {
                         mainHandler.post {
                             if (isFinishing || isDestroyed) return@post
                             outcome.onSuccess { address ->
-                                unlockedAddress = address
+                                completeLocalUnlock(address)
                                 passwordGateShown = false
                                 render()
                             }.onFailure {
@@ -1867,6 +1867,172 @@ class WalletActivity : FragmentActivity() {
         )
     }
 
+    /** Require the independent six-digit FundB PIN after wallet-password or biometric authentication. */
+    private fun completeLocalUnlock(address: String) {
+        passwordGateShown = false
+        val pinVault = FundbPinVault(this)
+        if (pinVault.isConfigured()) {
+            showFundbPinVerification(address)
+        } else {
+            showFundbPinSetup(address)
+        }
+    }
+
+    private fun makePinInput(hintText: String): EditText = EditText(this).apply {
+        hint = hintText
+        inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
+        setTextColor(white)
+        setHintTextColor(muted)
+        textSize = 18f
+        isSingleLine = true
+        filters = arrayOf(InputFilter.LengthFilter(6))
+    }
+
+    private fun showFundbPinSetup(address: String) {
+        val first = makePinInput("Create six-digit FundB PIN")
+        val second = makePinInput("Confirm six-digit FundB PIN")
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(makeText(
+                "Create a separate six-digit PIN for this FundB wallet. It is protected by an Android Keystore key on this device. Your wallet password remains required as a separate recovery and signing credential.",
+                13f, muted, false
+            ))
+            addView(first, LinearLayout.LayoutParams(-1, dp(56)).apply { topMargin = dp(12) })
+            addView(second, LinearLayout.LayoutParams(-1, dp(56)).apply { topMargin = dp(8) })
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Set your FundB PIN")
+            .setView(body)
+            .setCancelable(false)
+            .setNegativeButton("Return to FundB") { _, _ -> finish() }
+            .setPositiveButton("Save PIN", null)
+            .create()
+        dialog.setOnDismissListener { first.setText(""); second.setText("") }
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val one = first.text.toString()
+                val two = second.text.toString()
+                if (!one.matches(Regex("^[0-9]{6}$")) || one != two) {
+                    first.setText("")
+                    second.setText("")
+                    Toast.makeText(this, "Enter the same six-digit numeric PIN twice.", Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
+                val chars = one.toCharArray()
+                first.setText("")
+                second.setText("")
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
+                walletCryptoExecutor.execute {
+                    val outcome = runCatching { FundbPinVault(this).setPin(chars) }
+                    mainHandler.post {
+                        if (isFinishing || isDestroyed) return@post
+                        outcome.onSuccess {
+                            dialog.dismiss()
+                            unlockedAddress = address
+                            passwordGateShown = false
+                            Toast.makeText(this, "FundB PIN secured on this device.", Toast.LENGTH_LONG).show()
+                            render()
+                        }.onFailure {
+                            dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = true
+                            Toast.makeText(this, "PIN could not be secured by Android Keystore. Your wallet remains locked and unchanged.", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }
+            }
+        }
+        dialog.show()
+    }
+
+    private fun showFundbPinVerification(address: String) {
+        val pin = makePinInput("Enter your six-digit FundB PIN")
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(makeText("Verify your FundB PIN to open the wallet. Your wallet password remains separate and is still required for sensitive signing operations.", 13f, muted, false))
+            addView(pin, LinearLayout.LayoutParams(-1, dp(56)).apply { topMargin = dp(12) })
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Unlock FundB wallet")
+            .setView(body)
+            .setCancelable(false)
+            .setNegativeButton("Return to FundB") { _, _ -> finish() }
+            .setPositiveButton("Unlock", null)
+            .create()
+        dialog.setOnDismissListener { pin.setText("") }
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val value = pin.text.toString()
+                if (!value.matches(Regex("^[0-9]{6}$"))) {
+                    pin.setText("")
+                    Toast.makeText(this, "Enter your six-digit PIN.", Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                val chars = value.toCharArray()
+                pin.setText("")
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
+                walletCryptoExecutor.execute {
+                    val outcome = runCatching { FundbPinVault(this).verify(chars) }
+                    mainHandler.post {
+                        if (isFinishing || isDestroyed) return@post
+                        when {
+                            outcome.isSuccess && outcome.getOrThrow() -> {
+                                dialog.dismiss()
+                                unlockedAddress = address
+                                passwordGateShown = false
+                                render()
+                            }
+                            outcome.isSuccess -> {
+                                dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = true
+                                Toast.makeText(this, "Incorrect FundB PIN. Your wallet remains locked.", Toast.LENGTH_LONG).show()
+                            }
+                            else -> {
+                                dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = true
+                                Toast.makeText(this, outcome.exceptionOrNull()?.message ?: "PIN verification failed. Wallet remains locked.", Toast.LENGTH_LONG).show()
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        dialog.show()
+        // PIN reset is permitted only after the existing wallet password re-authenticates
+        // and derives the same saved wallet address.
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val value = pin.text.toString()
+                if (!value.matches(Regex("^[0-9]{6}$"))) {
+                    pin.setText("")
+                    Toast.makeText(this, "Enter your six-digit PIN.", Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                val chars = value.toCharArray()
+                pin.setText("")
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
+                walletCryptoExecutor.execute {
+                    val outcome = runCatching { FundbPinVault(this).verify(chars) }
+                    mainHandler.post {
+                        if (isFinishing || isDestroyed) return@post
+                        when {
+                            outcome.isSuccess && outcome.getOrThrow() -> {
+                                dialog.dismiss()
+                                unlockedAddress = address
+                                passwordGateShown = false
+                                render()
+                            }
+                            outcome.isSuccess -> {
+                                dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = true
+                                Toast.makeText(this, "Incorrect FundB PIN. Your wallet remains locked.", Toast.LENGTH_LONG).show()
+                            }
+                            else -> {
+                                dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = true
+                                Toast.makeText(this, outcome.exceptionOrNull()?.message ?: "PIN verification failed. Wallet remains locked.", Toast.LENGTH_LONG).show()
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     private fun showWalletPasswordGate() {
         val passwordVaultExists = java.io.File(noBackupFilesDir, "fundb-wallet-password-v2.bin").exists()
         val legacyVaultExists = java.io.File(noBackupFilesDir, "fundb-wallet-secret-v1.bin").exists()
@@ -1927,7 +2093,7 @@ class WalletActivity : FragmentActivity() {
                     mainHandler.post {
                         if (isFinishing || isDestroyed) return@post
                         outcome.onSuccess { address ->
-                            unlockedAddress = address
+                            completeLocalUnlock(address)
                             passwordGateShown = false
                             dialog.dismiss()
                             render()
@@ -1995,7 +2161,7 @@ class WalletActivity : FragmentActivity() {
                     mainHandler.post {
                         if (isFinishing || isDestroyed) return@post
                         outcome.onSuccess { address ->
-                            unlockedAddress = address
+                            completeLocalUnlock(address)
                             passwordGateShown = false
                             dialog.dismiss()
                             Toast.makeText(this, "Wallet password reset. Your wallet address and recovery phrase are unchanged.", Toast.LENGTH_LONG).show()
