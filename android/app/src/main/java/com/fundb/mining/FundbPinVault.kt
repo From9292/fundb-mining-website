@@ -111,7 +111,7 @@ internal class FundbPinVault(
         val mac = Mac.getInstance("HmacSHA256")
         mac.init(key)
         val prefix = "FundB native wallet PIN v1:".toByteArray(Charsets.UTF_8)
-        val pinBytes = String(pin).toByteArray(Charsets.US_ASCII)
+        val pinBytes = ByteArray(pin.size) { pin[it].code.toByte() }
         return try {
             mac.update(prefix)
             mac.doFinal(pinBytes)
