@@ -26,7 +26,7 @@ internal class WalletProfileStore(context: Context) {
     fun activeId(): String {
         val available = profiles().map { it.id }.toSet()
         val selected = prefs.getString(ACTIVE, PRIMARY_ID)
-        return if (selected in available) selected!! else PRIMARY_ID.also {
+        return if (selected != null && selected in available) selected else PRIMARY_ID.also {
             prefs.edit().putString(ACTIVE, it).apply()
         }
     }
