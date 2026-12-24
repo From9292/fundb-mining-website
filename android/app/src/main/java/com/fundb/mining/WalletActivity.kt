@@ -2013,14 +2013,14 @@ class WalletActivity : FragmentActivity() {
                 val chars = password.text.toString().toCharArray()
                 password.setText("")
                 if (chars.size < 12) {
-                    chars.fill('\\u0000')
+                    chars.fill(0.toChar())
                     Toast.makeText(this, "Enter your existing wallet password.", Toast.LENGTH_LONG).show()
                     return@setOnClickListener
                 }
                 dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
                 walletCryptoExecutor.execute {
                     val outcome = runCatching { NativeWalletCore.unlock(this, chars) }
-                    chars.fill('\\u0000')
+                    chars.fill(0.toChar())
                     mainHandler.post {
                         if (isFinishing || isDestroyed) return@post
                         outcome.onSuccess { verifiedAddress ->
