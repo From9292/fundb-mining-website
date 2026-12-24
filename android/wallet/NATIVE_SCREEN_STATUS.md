@@ -1,6 +1,6 @@
 # Native wallet screen status
 
-Status: **staging native wallet, read-only views, and fail-closed NodeReal MegaFuel EOA sponsored Send for tBNB/tFUNDB are implemented. The FundB policy is active on BSC Testnet, has a 0.01 tBNB balance, and the public synthetic FUNDB-transfer eligibility check returned true. Eligibility for an individual wallet and physical-device send verification remain outstanding. This is not a production wallet.**
+Status: **staging native wallet, read-only views, separate six-digit PIN, up to five isolated wallet profiles, and fail-closed NodeReal MegaFuel EOA sponsored Send for tBNB/tFUNDB are implemented in source. Sponsored-send hashes and local pending/confirmed/reverted states are persisted. Individual wallet sponsorship eligibility, physical-device testing and independent review remain outstanding. This is not a production wallet.**
 
 ## Mainnet target
 
@@ -16,10 +16,12 @@ FundB's planned mainnet/token launch target remains **December 2028**. This is a
 - Deliberate recovery phrase backup flow with acknowledgement and sensitive-screen protections.
 - Public receive address display, manual copy, and QR code containing only the public address.
 - Read-only tBNB and FUNDB balance lookups on BNB Smart Chain Testnet (chain ID 97).
-- Bounded recent FUNDB Transfer event lookup with chain/contract metadata checks and confirmation threshold.
+- Bounded recent FUNDB Transfer event lookup with chain/contract metadata checks, confirmation threshold and address-scoped atomic local snapshots.
+- Bounded native tBNB transaction history in 32-block pages, with receipt verification, 12-confirmation threshold and address-scoped atomic local snapshots.
 - Fail-closed behavior when an existing encrypted wallet cannot be unlocked; no silent replacement wallet.
-- Separate six-digit FundB PIN gate after wallet-password or biometric authentication. The verifier is HMAC-SHA256 under an Android Keystore non-exportable key; PIN inputs are cleared, failed attempts trigger a temporary exponential delay, and forgotten PIN reset requires the existing wallet password to derive the same saved address.
-- NodeReal MegaFuel EOA sponsorship flow for BNB Smart Chain Testnet (chain ID 97): check `pm_isSponsorable`, fetch the pending nonce from MegaFuel, locally sign a zero-gas-price legacy transaction with the existing wallet, and submit only the signed transaction to MegaFuel. Supports native tBNB and the fixed FUNDB testnet ERC-20 contract. Requires explicit on-device confirmation and never falls back to user-paid gas.
+- Separate six-digit FundB PIN setup and app-unlock gate. A PBKDF2-HMAC-SHA256 verifier is encrypted with a device-bound Android Keystore AES-GCM key. Five failed attempts trigger a 60-second lockout; PIN inputs are cleared. PIN unlocks the wallet view only; signing still requires the wallet password.
+- Up to five local wallet profiles with independent password-encrypted seed files, public-address metadata, biometric envelopes and PIN credentials. The original primary profile's storage names and cryptographic AAD are preserved; encrypted backups remain portable between profiles.
+- NodeReal MegaFuel EOA sponsorship flow for BNB Smart Chain Testnet (chain ID 97): check `pm_isSponsorable`, fetch the pending nonce from MegaFuel, locally sign a zero-gas-price legacy transaction with the existing wallet, and submit only the signed transaction to MegaFuel. Supports native tBNB and the fixed FUNDB testnet ERC-20 contract. Requires explicit on-device confirmation and never falls back to user-paid gas. Submitted hashes and PENDING/CONFIRMED/REVERTED states are saved locally and can be rechecked against a 12-confirmation receipt.
 - Send entry is available only while the wallet is unlocked; if no active matching sponsor policy approves the transaction, the flow stops before signing or submission. A duplicate in-flight send guard prevents concurrent submissions.
 
 ## Verification status
@@ -35,11 +37,11 @@ Passing emulator tests confirms the covered test cases only. It does not establi
 
 ## Not implemented — do not represent these as available
 
-- Complete deposit monitoring, native tBNB transaction history, full historical indexing, persistent confirmation tracking, or reorg handling.
-- Durable transaction history, long-lived pending-state tracking, retry/replacement handling, and chain reorganization handling. The current sponsored-send flow performs only a bounded receipt poll.
-- Swap, bridge, staking, and mining withdrawal.
+- Continuous deposit monitoring/automatic crediting, full lifetime indexing, complete reconciliation and reorg/replacement handling.
+- Automatic background pending-send monitoring, retry and replacement handling. Submitted transaction hashes and PENDING/CONFIRMED/REVERTED states are saved locally; users can manually recheck 12-confirmation receipts.
+- Swap, bridge, staking, Buy, and mining withdrawal.
 - Automated Appwrite wallet synchronization or server-side custody.
-- Biometric unlock on Android 10 and older, and durable transaction lifecycle/history/reorg handling.
+- Biometric unlock on Android 10 and older; those devices use the wallet password or configured six-digit PIN for the view gate.
 - Mainnet support or real-value custody.
 
 The displayed balances and token activity are testnet-only and have no cash value. Displaying a public receive address does not mean deposits are monitored or recoverable through FundB. Do not send real assets to this staging wallet.
