@@ -35,6 +35,9 @@ import java.math.BigInteger
 import java.security.SecureRandom
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
+import androidx.activity.result.contract.ActivityResultContracts
+import android.net.Uri
+
 
 /** Native, self-custody wallet onboarding and BSC testnet receive-address screen. */
 class WalletActivity : FragmentActivity() {
@@ -61,6 +64,31 @@ class WalletActivity : FragmentActivity() {
         }
     }
     private val walletUiPrefs by lazy { getSharedPreferences("fundb_wallet_ui_preferences_v1", MODE_PRIVATE) }
+    private var pendingEncryptedBackup: ByteArray? = null
+    private val exportBackupLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/octet-stream")
+    ) { uri ->
+        val bytes = pendingEncryptedBackup
+        pendingEncryptedBackup = null
+        if (uri == null || bytes == null) {
+            bytes?.fill(0)
+            return@registerForActivityResult
+        }
+        runCatching {
+            contentResolver.openOutputStream(uri, "wt")?.use { it.write(bytes) }
+                ?: throw java.io.IOException("Could not open the selected backup destination")
+        }.onSuccess {
+            Toast.makeText(this, "Encrypted wallet backup saved. Keep the file private and remember its wallet password.", Toast.LENGTH_LONG).show()
+        }.onFailure {
+            Toast.makeText(this, "Backup could not be saved. Your original wallet remains unchanged.", Toast.LENGTH_LONG).show()
+        }
+        bytes.fill(0)
+    }
+    private val importBackupLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) promptEncryptedBackupPassword(uri)
+    }
     private var balancesHidden = false
     private var hiddenAssets: Set<String> = emptySet()
     private var selectedAssetTab = "crypto"
@@ -350,6 +378,16 @@ class WalletActivity : FragmentActivity() {
                     addView(makeText("Biometric unlock is unavailable on this Android version or no supported device authentication is enrolled. Use your FundB wallet password.", 12f, muted, false, 8))
                 }
             }, 14)
+            addCard(content, makeCard().apply {
+                addView(makeText("WALLET BACKUP & DEVICE TRANSFER", 11f, gold, true))
+                addView(makeText(
+                    "Move this wallet to another FundB app installation without exposing your recovery phrase. The backup contains password-encrypted wallet data only; the original app and wallet remain untouched.",
+                    12f, muted, false, 8
+                ))
+                addView(makeButton("Export encrypted wallet backup") {
+                    showExportEncryptedBackupPassword()
+                }, buttonParams(8))
+            }, 14)
             addCloudWalletLinkCard(savedAddress)
             content.addView(makeButton("Lock wallet now") {
                 unlockedAddress = null
@@ -369,6 +407,13 @@ class WalletActivity : FragmentActivity() {
                 addView(makeText("CREATE A WALLET", 11f, gold, true))
                 addView(makeText("Generate a new 12-word recovery phrase and save it offline before continuing.", 13f, muted, false, 8))
                 addView(makeButton("Create new wallet") { createWallet() }, buttonParams())
+            }, 14)
+            addCard(content, makeCard().apply {
+                addView(makeText("TRANSFER AN EXISTING WALLET", 11f, gold, true))
+                addView(makeText("Import a FundB encrypted backup created by another installation. Your original wallet stays in the old app. You must enter the same wallet password used when the backup was exported.", 12f, muted, false, 8))
+                addView(makeButton("Import encrypted wallet backup") {
+                    importBackupLauncher.launch(arrayOf("application/octet-stream", "application/octet-stream", "*/*"))
+                }, buttonParams())
             }, 14)
             addCard(content, makeCard().apply {
                 addView(makeText("RESTORE A WALLET", 11f, gold, true))
@@ -1540,6 +1585,110 @@ class WalletActivity : FragmentActivity() {
                     // Log only the exception type/message for staging diagnosis; never log the phrase or password.
                     android.util.Log.e("FundBWallet", "Synchronous restore validation failed: ${error.javaClass.simpleName}")
                     Toast.makeText(this, "That recovery phrase is invalid or could not be stored securely.", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+        dialog.show()
+    }
+
+    private fun showExportEncryptedBackupPassword() {
+        val password = makePasswordInput("Enter your existing wallet password")
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Verify wallet password")
+            .setMessage("FundB will export only the encrypted wallet backup. Your recovery phrase will not be displayed or sent anywhere.")
+            .setView(password)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Export", null)
+            .create()
+        dialog.setOnDismissListener { password.setText("") }
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val chars = password.text.toString().toCharArray()
+                password.setText("")
+                if (chars.size < 12) {
+                    chars.fill(0.toChar())
+                    Toast.makeText(this, "Enter your existing wallet password.", Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
+                dialog.dismiss()
+                walletCryptoExecutor.execute {
+                    val result = runCatching { NativeWalletCore.exportEncryptedBackup(this, chars) }
+                    chars.fill(0.toChar())
+                    mainHandler.post {
+                        if (isFinishing || isDestroyed) {
+                            result.getOrNull()?.fill(0)
+                            return@post
+                        }
+                        result.onSuccess { bytes ->
+                            pendingEncryptedBackup?.fill(0)
+                            pendingEncryptedBackup = bytes
+                            exportBackupLauncher.launch("FundB-encrypted-wallet-backup.fundb")
+                        }.onFailure {
+                            Toast.makeText(this, "Password verification or encrypted backup export failed. Your wallet was not changed.", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }
+            }
+        }
+        dialog.show()
+    }
+
+    private fun promptEncryptedBackupPassword(uri: Uri) {
+        val password = makePasswordInput("Enter the original wallet password")
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(password)
+            addView(makeText("The backup is decrypted only in memory to verify the original public address, then stored encrypted in this app. The source app is not modified.", 12f, muted, false, 8))
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Import encrypted wallet backup")
+            .setView(body)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Verify and import", null)
+            .create()
+        dialog.setOnDismissListener { password.setText("") }
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val chars = password.text.toString().toCharArray()
+                password.setText("")
+                if (chars.size < 12) {
+                    chars.fill(0.toChar())
+                    Toast.makeText(this, "Enter the original wallet password.", Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
+                dialog.dismiss()
+                walletCryptoExecutor.execute {
+                    val outcome = runCatching {
+                        val backup = contentResolver.openInputStream(uri)?.use { input ->
+                            val out = java.io.ByteArrayOutputStream()
+                            val chunk = ByteArray(1024)
+                            try {
+                                while (true) {
+                                    val count = input.read(chunk)
+                                    if (count < 0) break
+                                    if (count == 0) continue
+                                    if (out.size() + count > 8192) throw java.io.IOException("Encrypted backup is too large")
+                                    out.write(chunk, 0, count)
+                                }
+                                out.toByteArray()
+                            } finally { chunk.fill(0) }
+                        } ?: throw java.io.IOException("Could not read the selected backup")
+                        try { NativeWalletCore.importEncryptedBackup(this, backup, chars) }
+                        finally { backup.fill(0) }
+                    }
+                    chars.fill(0.toChar())
+                    mainHandler.post {
+                        if (isFinishing || isDestroyed) return@post
+                        outcome.onSuccess { address ->
+                            unlockedAddress = address
+                            passwordGateShown = false
+                            Toast.makeText(this, "Wallet imported and original address verified. The old app remains unchanged.", Toast.LENGTH_LONG).show()
+                            render()
+                        }.onFailure {
+                            Toast.makeText(this, it.message ?: "Encrypted backup import failed. No existing wallet was replaced.", Toast.LENGTH_LONG).show()
+                            render()
+                        }
+                    }
                 }
             }
         }
