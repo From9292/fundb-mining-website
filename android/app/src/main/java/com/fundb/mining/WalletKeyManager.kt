@@ -140,8 +140,81 @@ internal class WalletKeyManager(private val context: Context) {
         } finally { legacy.fill(0) }
     }
 
+    /**
+     * Exports a portable backup containing only the password-encrypted seed envelope,
+     * its format version and the public BSC address used for post-import verification.
+     */
+    @Synchronized
+    fun exportEncryptedBackup(password: CharArray): ByteArray {
+        val address = address(password)
+        val encrypted = passwordVault.exportEncryptedEnvelope(password)
+        try {
+            val addressBytes = address.lowercase().toByteArray(Charsets.US_ASCII)
+            require(addressBytes.size == BACKUP_ADDRESS_BYTES) { "Wallet address cannot be encoded safely" }
+            return java.nio.ByteBuffer.allocate(BACKUP_HEADER_BYTES + addressBytes.size + 4 + encrypted.size)
+                .put(BACKUP_MAGIC).put(BACKUP_VERSION).put(addressBytes).putInt(encrypted.size)
+                .put(encrypted).array()
+        } finally { encrypted.fill(0) }
+    }
+
+    /**
+     * Imports only into an empty app-private vault. The encrypted seed is decrypted
+     * with the original wallet password and its derived address must match the
+     * public address embedded in the backup before the wallet is accepted.
+     */
+    @Synchronized
+    fun importEncryptedBackup(backup: ByteArray, password: CharArray): String {
+        check(!hasWallet()) { "A wallet already exists on this device" }
+        require(backup.size >= BACKUP_HEADER_BYTES + BACKUP_ADDRESS_BYTES + 4 + 1) {
+            "Encrypted wallet backup is truncated"
+        }
+        val buffer = java.nio.ByteBuffer.wrap(backup)
+        val magic = ByteArray(BACKUP_MAGIC.size).also(buffer::get)
+        require(magic.contentEquals(BACKUP_MAGIC)) { "This is not a FundB encrypted wallet backup" }
+        require(buffer.get() == BACKUP_VERSION) { "Unsupported FundB wallet backup version" }
+        val expectedAddress = ByteArray(BACKUP_ADDRESS_BYTES).also(buffer::get)
+            .toString(Charsets.US_ASCII)
+        require(expectedAddress.matches(Regex("^0x[0-9a-f]{40}$"))) {
+            "Backup public wallet address is invalid"
+        }
+        val envelopeLength = buffer.int
+        require(envelopeLength > 0 && envelopeLength == buffer.remaining()) {
+            "Encrypted wallet backup length is invalid"
+        }
+        val encrypted = ByteArray(envelopeLength).also(buffer::get)
+        var secret: ByteArray? = null
+        try {
+            secret = passwordVault.importEncryptedEnvelope(encrypted, password)
+            val phrase = secret.toString(Charsets.UTF_8)
+            require(wallet.core.jni.Mnemonic.isValid(phrase)) {
+                "Encrypted backup does not contain a valid recovery phrase"
+            }
+            val derivedAddress = wallet.core.jni.HDWallet(phrase, "").getAddressForCoin(wallet.core.jni.CoinType.ETHEREUM)
+            check(isBscAddress(derivedAddress) && derivedAddress.equals(expectedAddress, ignoreCase = true)) {
+                "Recovered wallet address does not match the original wallet; import was rejected"
+            }
+            addressStore.write(derivedAddress)
+            return derivedAddress
+        } catch (error: Exception) {
+            // Never erase a previously existing wallet. This method starts only
+            // when hasWallet() is false; remove only the failed imported ciphertext.
+            if (passwordVault.exists() && addressStore.read() == null) passwordVault.delete()
+            throw error
+        } finally {
+            encrypted.fill(0)
+            secret?.fill(0)
+            password.fill(0.toChar())
+        }
+    }
+
     /** Signs a plain native tBNB transfer locally after re-unlocking the existing password vault. */
     @Synchronized
+    fun exportEncryptedBackup(context: Context, password: CharArray): ByteArray =
+        WalletKeyManager(context).exportEncryptedBackup(password)
+
+    fun importEncryptedBackup(context: Context, backup: ByteArray, password: CharArray): String =
+        WalletKeyManager(context).importEncryptedBackup(backup, password)
+
     fun signBscTestnetNativeTransfer(
         password: CharArray,
         chainId: Long,
@@ -259,6 +332,13 @@ internal class WalletKeyManager(private val context: Context) {
     @Synchronized
     fun disableBiometricUnlock() {
         biometricVault.delete()
+    }
+
+    private companion object {
+        val BACKUP_MAGIC = byteArrayOf(0x46, 0x42, 0x57, 0x42) // "FBWB"
+        const val BACKUP_VERSION: Byte = 1
+        const val BACKUP_ADDRESS_BYTES = 42
+        const val BACKUP_HEADER_BYTES = 5
     }
 
     private fun isBscAddress(address: String): Boolean =
