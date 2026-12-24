@@ -21,8 +21,11 @@ import javax.crypto.spec.PBEKeySpec
  * unlocks/signs with the seed: transaction signing still requires the wallet
  * password. Failed attempts are rate-limited and persisted.
  */
-internal class FundBPinStore(context: Context) {
-    private val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+internal class FundBPinStore(context: Context, profileId: String = "primary") {
+    init { require(profileId.matches(Regex("^[a-z0-9_-]{1,40}$"))) }
+    private val suffix = profileId.takeIf { it != "primary" }?.let { "_$it" } ?: ""
+    private val prefs = context.applicationContext.getSharedPreferences(PREFS + suffix, Context.MODE_PRIVATE)
+    private val keyAlias = KEY_ALIAS + suffix
     private val random = SecureRandom()
 
     @Synchronized fun isConfigured(): Boolean = prefs.contains(ENVELOPE)
@@ -108,7 +111,7 @@ internal class FundBPinStore(context: Context) {
         (store.getKey(KEY_ALIAS, null) as? SecretKey)?.let { return it }
         val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
         generator.init(KeyGenParameterSpec.Builder(
-            KEY_ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
+            keyAlias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
         ).setBlockModes(KeyProperties.BLOCK_MODE_GCM)
             .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
             .setKeySize(256)
