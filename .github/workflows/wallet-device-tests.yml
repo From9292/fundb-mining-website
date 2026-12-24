@@ -72,6 +72,45 @@ jobs:
       - name: Verify wallet security source checks
         working-directory: android
         run: python3 scripts/security_smoke_test.py
+      - name: Verify FundB MegaFuel policy metadata (read-only)
+        if: matrix.api-level == 29
+        env:
+          NODEREAL_API_KEY: ${{ secrets.NODEREAL_API_KEY }}
+          NODEREAL_MEGAFUEL_POLICY_UUID: ${{ secrets.NODEREAL_MEGAFUEL_POLICY_UUID }}
+        run: |
+          set -euo pipefail
+          if [ -z "${NODEREAL_API_KEY:-}" ] || [ -z "${NODEREAL_MEGAFUEL_POLICY_UUID:-}" ]; then
+            echo "::warning::NodeReal policy metadata check skipped: one or both repository secrets are unavailable to this run."
+            exit 0
+          fi
+          POLICY_ENDPOINT="https://open-platform-ap.nodereal.io/${NODEREAL_API_KEY}/megafuel-testnet"
+          POLICY_CALL="$(jq -cn --arg uuid "$NODEREAL_MEGAFUEL_POLICY_UUID" '{jsonrpc:"2.0",id:1,method:"pm_getPolicyByUuid",params:[$uuid]}')"
+          if ! RESULT="$(curl --fail --silent --show-error --max-time 20 -H 'Content-Type: application/json' --data "$POLICY_CALL" "$POLICY_ENDPOINT" 2>/dev/null)"; then
+            echo "::warning::NodeReal policy metadata lookup failed. Check API key permissions and policy UUID privately in MegaNode."
+            exit 0
+          fi
+          if [ "$(echo "$RESULT" | jq -r 'has("error")')" = "true" ] || [ "$(echo "$RESULT" | jq -r '.result.uuid // empty')" = "" ]; then
+            ERROR_CODE="$(echo "$RESULT" | jq -r '.error.code // "unknown"')"
+            echo "::warning::NodeReal did not return the requested policy metadata (error code: $ERROR_CODE). Check the policy UUID and API key ownership privately."
+            exit 0
+          fi
+          POLICY_NAME="$(echo "$RESULT" | jq -r '.result.name // "unknown"')"
+          SPONSOR_NAME="$(echo "$RESULT" | jq -r '.result.sponsorName // "unknown"')"
+          NETWORK="$(echo "$RESULT" | jq -r '.result.network // .result.chainID // .result.chainId // "unknown"')"
+          ACTIVATED="$(echo "$RESULT" | jq -r '.result.activated // false')"
+          REMAINING="$(echo "$RESULT" | jq -r '.result.remainingBalance // "unknown" | tostring')"
+          POLICY_TYPE="$(echo "$RESULT" | jq -r '.result.type // "unknown"')"
+          echo "MegaFuel policy metadata retrieved successfully."
+          echo "Policy name: $POLICY_NAME"
+          echo "Sponsor name: $SPONSOR_NAME"
+          echo "Network/chain ID: $NETWORK"
+          echo "Policy type code: $POLICY_TYPE"
+          echo "Activated: $ACTIVATED"
+          echo "Remaining policy balance (wei): $REMAINING"
+          if [ "$NETWORK" != "97" ] || [ "$ACTIVATED" != "true" ] || [ "$REMAINING" = "0" ] || [ "$REMAINING" = "unknown" ]; then
+            echo "::warning::Policy is not yet confirmed as active, BSC Testnet chain 97, and funded. Do not enable sponsored sends."
+          fi
+          echo "Read-only policy lookup only. No funding, signing, or transaction submission was performed."
       - name: Diagnose public MegaFuel sponsorship policy for FundB token transfer (read-only)
         if: matrix.api-level == 29
         run: |
