@@ -93,6 +93,41 @@ internal class PasswordProtectedSeedVault(context: Context) {
         } finally { envelope.fill(0) }
     }
 
+    /** Returns the already-encrypted, password-derived envelope for portable backup. */
+    @Synchronized
+    @Throws(Exception::class)
+    fun exportEncryptedEnvelope(password: CharArray): ByteArray {
+        // Authenticate before exposing the ciphertext to the caller.
+        val verified = load(password)
+        verified.fill(0)
+        return file.openRead().use { it.readBytesBounded(MAX_ENVELOPE_BYTES) }
+    }
+
+    /** Installs a portable encrypted envelope only into an empty vault and verifies its password. */
+    @Synchronized
+    @Throws(Exception::class)
+    fun importEncryptedEnvelope(envelope: ByteArray, password: CharArray): ByteArray {
+        check(!exists()) { "A wallet is already stored on this device" }
+        require(envelope.isNotEmpty() && envelope.size <= MAX_ENVELOPE_BYTES) {
+            "Encrypted wallet backup has an invalid size"
+        }
+        var output: java.io.FileOutputStream? = null
+        try {
+            output = file.startWrite()
+            output.write(envelope)
+            output.fd.sync()
+            file.finishWrite(output)
+            output = null
+            return load(password)
+        } catch (error: Exception) {
+            if (output != null) file.failWrite(output)
+            // The destination was empty before this operation. Remove only the
+            // unverified imported copy; the source app and source backup are untouched.
+            file.delete()
+            throw error
+        }
+    }
+
     @Synchronized fun delete() { file.delete() }
 
     private fun deriveKey(password: CharArray, salt: ByteArray): ByteArray {
