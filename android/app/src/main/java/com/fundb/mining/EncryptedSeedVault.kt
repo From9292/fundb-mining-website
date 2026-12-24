@@ -94,7 +94,7 @@ internal class EncryptedSeedVault(context: Context, profileId: String = "primary
             try {
                 val cipher = Cipher.getInstance(TRANSFORMATION)
                 cipher.init(Cipher.DECRYPT_MODE, getExistingKey(), GCMParameterSpec(GCM_TAG_BITS, iv))
-                cipher.updateAAD(AAD)
+                cipher.updateAAD(aad)
                 return cipher.doFinal(encrypted)
             } finally {
                 iv.fill(0)
