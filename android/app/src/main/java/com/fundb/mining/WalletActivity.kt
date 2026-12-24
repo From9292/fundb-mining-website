@@ -2413,6 +2413,8 @@ class WalletActivity : FragmentActivity() {
 
     override fun onDestroy() {
         mainHandler.removeCallbacks(inactivityLock)
+        pendingEncryptedBackup?.fill(0)
+        pendingEncryptedBackup = null
         unlockedAddress = null
         appwriteWalletJwt = null
         rpcExecutor.shutdownNow()
