@@ -108,6 +108,9 @@ class WalletKeyManagerInstrumentedTest {
         NativeWalletCore.save(context, fixture, TEST_PASSWORD.toCharArray())
         val backup = NativeWalletCore.exportEncryptedBackup(context, TEST_PASSWORD.toCharArray())
         try {
+            assertTrue("Export must leave the original wallet installed", NativeWalletCore.hasWallet(context))
+            assertEquals(expected.lowercase(), NativeWalletCore.unlock(context, TEST_PASSWORD.toCharArray()).lowercase())
+            assertFalse("Backup bytes must not contain the plaintext recovery phrase", String(backup, Charsets.UTF_8).contains(fixture))
             passwordVault.delete()
             vault.delete()
             addressStore.delete()
