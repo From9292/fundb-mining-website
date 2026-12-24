@@ -32,27 +32,28 @@ internal class FundBPinStore(context: Context, profileId: String = "primary") {
 
     @Synchronized
     fun set(pin: CharArray) {
-        var salt: ByteArray? = null
-        var verifier: ByteArray? = null
-        var payload: ByteArray? = null
         try {
             require(pin.size == PIN_LENGTH && pin.all { it in '0'..'9' }) { "FundB PIN must contain exactly six digits" }
-            salt = ByteArray(SALT_BYTES).also(random::nextBytes)
-            verifier = derive(pin, salt)
-            payload = ByteBuffer.allocate(SALT_BYTES + verifier.size).put(salt).put(verifier).array()
-            val cipher = Cipher.getInstance(TRANSFORMATION)
-            cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
-            val encrypted = cipher.doFinal(payload)
-            val envelope = ByteBuffer.allocate(cipher.iv.size + encrypted.size).put(cipher.iv).put(encrypted).array()
+            val salt = ByteArray(SALT_BYTES).also(random::nextBytes)
             try {
-                val encoded = Base64.encodeToString(envelope, Base64.NO_WRAP)
-                check(prefs.edit().putString(ENVELOPE, encoded).putInt(FAILURES, 0).putLong(LOCKED_UNTIL, 0L).commit()) {
-                    "FundB PIN could not be saved securely"
-                }
-            } finally { envelope.fill(0); encrypted.fill(0) }
-        } finally {
-            salt?.fill(0); verifier?.fill(0); payload?.fill(0); pin.fill(0.toChar())
-        }
+                val verifier = derive(pin, salt)
+                try {
+                    val payload = ByteBuffer.allocate(SALT_BYTES + verifier.size).put(salt).put(verifier).array()
+                    try {
+                        val cipher = Cipher.getInstance(TRANSFORMATION)
+                        cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
+                        val encrypted = cipher.doFinal(payload)
+                        val envelope = ByteBuffer.allocate(cipher.iv.size + encrypted.size).put(cipher.iv).put(encrypted).array()
+                        try {
+                            val encoded = Base64.encodeToString(envelope, Base64.NO_WRAP)
+                            check(prefs.edit().putString(ENVELOPE, encoded).putInt(FAILURES, 0).putLong(LOCKED_UNTIL, 0L).commit()) {
+                                "FundB PIN could not be saved securely"
+                            }
+                        } finally { envelope.fill(0); encrypted.fill(0) }
+                    } finally { payload.fill(0) }
+                } finally { verifier.fill(0) }
+            } finally { salt.fill(0) }
+        } finally { pin.fill(0.toChar()) }
     }
 
     @Synchronized
