@@ -102,6 +102,55 @@ class WalletKeyManagerInstrumentedTest {
     }
 
     @Test
+    fun encryptedBackupMovesWalletToEmptyInstallationAndVerifiesSameAddress() {
+        val fixture = "ripple scissors kick mammal hire column oak again sun offer wealth tomorrow wagon turn fatal"
+        val expected = NativeWalletCore.validateAndDeriveAddress(fixture)
+        NativeWalletCore.save(context, fixture, TEST_PASSWORD.toCharArray())
+        val backup = NativeWalletCore.exportEncryptedBackup(context, TEST_PASSWORD.toCharArray())
+        try {
+            passwordVault.delete()
+            vault.delete()
+            addressStore.delete()
+            val restored = NativeWalletCore.importEncryptedBackup(context, backup, TEST_PASSWORD.toCharArray())
+            assertEquals(expected.lowercase(), restored.lowercase())
+            assertEquals(expected.lowercase(), NativeWalletCore.unlock(context, TEST_PASSWORD.toCharArray()).lowercase())
+        } finally { backup.fill(0) }
+    }
+
+    @Test
+    fun encryptedBackupRejectsWrongPasswordAndPreservesEmptyDestination() {
+        val fixture = "ripple scissors kick mammal hire column oak again sun offer wealth tomorrow wagon turn fatal"
+        NativeWalletCore.save(context, fixture, TEST_PASSWORD.toCharArray())
+        val backup = NativeWalletCore.exportEncryptedBackup(context, TEST_PASSWORD.toCharArray())
+        try {
+            passwordVault.delete()
+            vault.delete()
+            addressStore.delete()
+            assertThrows(Exception::class.java) {
+                NativeWalletCore.importEncryptedBackup(context, backup, "wrong-password-2026".toCharArray())
+            }
+            assertFalse(NativeWalletCore.hasWallet(context))
+        } finally { backup.fill(0) }
+    }
+
+    @Test
+    fun encryptedBackupRejectsCorruptedBytesWithoutCreatingWallet() {
+        val fixture = "ripple scissors kick mammal hire column oak again sun offer wealth tomorrow wagon turn fatal"
+        NativeWalletCore.save(context, fixture, TEST_PASSWORD.toCharArray())
+        val backup = NativeWalletCore.exportEncryptedBackup(context, TEST_PASSWORD.toCharArray())
+        try {
+            passwordVault.delete()
+            vault.delete()
+            addressStore.delete()
+            backup[backup.lastIndex] = (backup.last().toInt() xor 0x01).toByte()
+            assertThrows(Exception::class.java) {
+                NativeWalletCore.importEncryptedBackup(context, backup, TEST_PASSWORD.toCharArray())
+            }
+            assertFalse(NativeWalletCore.hasWallet(context))
+        } finally { backup.fill(0) }
+    }
+
+    @Test
     fun recoveryPhraseCanResetPasswordWithoutChangingWalletAddress() {
         val fixture = "ripple scissors kick mammal hire column oak again sun offer wealth tomorrow wagon turn fatal"
         val expected = NativeWalletCore.validateAndDeriveAddress(fixture)
