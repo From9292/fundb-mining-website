@@ -32,25 +32,28 @@ internal class FundbPinVault(
 
     @Synchronized
     fun setPin(pin: CharArray) {
-        validatePin(pin)
-        val key = getOrCreateKey()
-        val verifier = calculateVerifier(key, pin)
         try {
+            validatePin(pin)
+            val key = getOrCreateKey()
+            val verifier = calculateVerifier(key, pin)
+            try {
             check(preferences.edit()
                 .putString(KEY_VERIFIER, verifier.joinToString("") { "%02x".format(it.toInt() and 0xff) })
                 .putInt(KEY_FAILURES, 0)
                 .putLong(KEY_LOCK_UNTIL, 0L)
                 .commit()) { "Could not safely save the FundB PIN verifier" }
         } finally {
-            verifier.fill(0)
+                verifier.fill(0)
+            }
+        } finally {
             pin.fill('\\u0000')
         }
     }
 
     @Synchronized
     fun verify(pin: CharArray): Boolean {
-        validatePin(pin)
         try {
+            validatePin(pin)
             val verifierHex = preferences.getString(KEY_VERIFIER, null)
                 ?: throw IllegalStateException("FundB PIN has not been configured")
             val lockUntil = preferences.getLong(KEY_LOCK_UNTIL, 0L)
