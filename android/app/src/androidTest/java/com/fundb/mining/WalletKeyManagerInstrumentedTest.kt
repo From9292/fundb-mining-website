@@ -565,4 +565,28 @@ class WalletKeyManagerInstrumentedTest {
             file.delete(); java.io.File(file.path + ".bak").delete(); java.io.File(file.path + ".new").delete()
         }
     }
+
+    @Test
+    fun encryptedBackupFromSecondaryProfileRestoresIntoAnotherProfile() {
+        val source = WalletKeyManager(context, "profile-secondary")
+        val destination = WalletKeyManager(context, "profile-third")
+        val prepared = source.prepareNewWallet()
+        source.saveRecoveryPhrase(prepared.recoveryPhrase, TEST_PASSWORD.toCharArray())
+        val backup = source.exportEncryptedBackup(TEST_PASSWORD.toCharArray())
+        try {
+            val restored = destination.importEncryptedBackup(backup, TEST_PASSWORD.toCharArray())
+            assertEquals(prepared.address.lowercase(), restored.lowercase())
+            assertEquals(prepared.address.lowercase(), destination.address(TEST_PASSWORD.toCharArray()).lowercase())
+            assertTrue(source.hasWallet())
+            assertTrue(destination.hasWallet())
+        } finally {
+            backup.fill(0)
+            for (profile in listOf("profile-secondary", "profile-third")) {
+                PasswordProtectedSeedVault(context, profile).delete()
+                EncryptedSeedVault(context, profile).delete()
+                WalletAddressStore(context, profile).delete()
+                BiometricSeedVault(context, profile).delete()
+            }
+        }
+    }
 }
