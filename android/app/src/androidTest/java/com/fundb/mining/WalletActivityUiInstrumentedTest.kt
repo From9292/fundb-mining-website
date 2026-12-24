@@ -10,6 +10,7 @@ import androidx.test.espresso.action.ViewActions.closeSoftKeyboard
 import androidx.test.espresso.action.ViewActions.scrollTo
 import androidx.test.espresso.action.ViewActions.typeText
 import androidx.test.espresso.assertion.ViewAssertions.matches
+import androidx.test.espresso.assertion.ViewAssertions.doesNotExist
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.withHint
 import androidx.test.espresso.matcher.ViewMatchers.withContentDescription
@@ -80,18 +81,13 @@ class WalletActivityUiInstrumentedTest {
     }
 
     @Test
-    fun walletEducationShowsAccurateFeatureAndSecurityDisclosures() {
+    fun customerWalletSurfaceDoesNotExposeInternalFeatureOrTokenomicsPanels() {
         scenario = ActivityScenario.launch(WalletActivity::class.java)
 
-        onView(withText("How FundB Wallet Works & Tokenomics")).perform(scrollTo(), click())
-        onView(withText("How FundB Wallet Works")).inRoot(isDialog()).check(matches(isDisplayed()))
-        onView(withText(org.hamcrest.Matchers.containsString("A separate FundB six-digit PIN has not been implemented.")))
-            .inRoot(isDialog())
-            .check(matches(isDisplayed()))
-        onView(withText(org.hamcrest.Matchers.containsString("BNB Smart Chain Mainnet (chain ID 56) is not enabled.")))
-            .inRoot(isDialog())
-            .check(matches(isDisplayed()))
-        onView(withText("Close")).inRoot(isDialog()).perform(click())
+        onView(withText("How FundB Wallet Works & Tokenomics")).check(doesNotExist())
+        onView(withText("FUNDB WALLET · FEATURE GUIDE & AVAILABILITY")).check(doesNotExist())
+        onView(withContentDescription("Wallet settings")).check(matches(isDisplayed()))
+        onView(withText("Private and secure")).check(matches(isDisplayed()))
     }
 
     @Test
