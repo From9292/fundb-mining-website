@@ -123,7 +123,7 @@ class WalletActivity : FragmentActivity() {
         addDashboardNavigation()
         addWalletQuickActions()
         addWalletAssetShortcuts()
-        addWalletMasterCoverageCard()
+        // Keep implementation/diagnostic coverage details out of the customer wallet surface.
         val network = makeCard()
         network.addView(makeText("NETWORK", 11f, gold, true))
         network.addView(makeText("BNB Smart Chain Testnet", 18f, white, true, 8))
