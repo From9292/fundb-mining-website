@@ -89,3 +89,5 @@ dependencies {
         implementation("com.trustwallet:wallet-core:4.11.2")
     }
 }
+
+// Staging build verification marker; no runtime behavior changes.
