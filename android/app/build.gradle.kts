@@ -76,6 +76,8 @@ kotlin {
 
 dependencies {
     implementation("androidx.biometric:biometric:1.1.0")
+    // Keep Activity Result APIs compatible with the FragmentActivity lint contract.
+    implementation("androidx.fragment:fragment-ktx:1.8.6")
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test:core:1.6.1")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
