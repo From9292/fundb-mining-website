@@ -1610,13 +1610,30 @@ class WalletActivity : FragmentActivity() {
         }
         try {
             val generated = NativeWalletCore.create(this)
-            val phraseView = TextView(this).apply {
-                text = generated.recoveryPhrase
-                textSize = 18f
-                setTextColor(white)
-                setPadding(dp(12), dp(16), dp(12), dp(16))
-                setBackgroundColor(Color.rgb(31, 39, 43))
-                setTextIsSelectable(false)
+            val phraseGrid = android.widget.GridLayout(this).apply {
+                columnCount = 2
+                rowCount = 6
+                val words = generated.recoveryPhrase.trim().split(Regex("\\s+"))
+                require(words.size == 12) { "Generated recovery phrase is not 12 words" }
+                words.forEachIndexed { index, word ->
+                    addView(TextView(this@WalletActivity).apply {
+                        text = "${index + 1}.  $word"
+                        textSize = 15f
+                        setTextColor(white)
+                        gravity = Gravity.CENTER_VERTICAL
+                        setPadding(dp(12), dp(8), dp(8), dp(8))
+                        setBackgroundColor(panel)
+                        setTypeface(typeface, Typeface.BOLD)
+                        contentDescription = "Recovery word ${index + 1}"
+                        isLongClickable = false
+                    }, android.widget.GridLayout.LayoutParams().apply {
+                        width = 0
+                        height = dp(52)
+                        columnSpec = android.widget.GridLayout.spec(index % 2, 1f)
+                        rowSpec = android.widget.GridLayout.spec(index / 2)
+                        setMargins(dp(4), dp(4), dp(4), dp(4))
+                    })
+                }
             }
             val savedCheck = CheckBox(this).apply {
                 text = "I have written down and securely backed up these 12 words."
@@ -1629,7 +1646,7 @@ class WalletActivity : FragmentActivity() {
                     "Write these words down in order. Anyone with this phrase can control this wallet. FundB will never ask you to send it.",
                     14f, muted, false, 4
                 ))
-                addView(phraseView, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
+                addView(phraseGrid, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
                 addView(savedCheck, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
             }
             val dialog = AlertDialog.Builder(this)
@@ -1641,7 +1658,7 @@ class WalletActivity : FragmentActivity() {
             dialog.setOnDismissListener {
                 // Remove the displayed recovery phrase from the view when the backup
                 // dialog closes, including when the user cancels.
-                phraseView.text = ""
+                phraseGrid.removeAllViews()
                 savedCheck.isChecked = false
             }
             dialog.setOnShowListener {
@@ -1677,40 +1694,33 @@ class WalletActivity : FragmentActivity() {
     }
 
     /** Confirm two randomly selected recovery words before the wallet can be saved. */
+    /** Confirm three randomly selected recovery words before the wallet can be saved. */
     private fun showRecoveryPhraseVerification(phrase: String, onVerified: () -> Unit) {
         val words = phrase.trim().lowercase().split(Regex("\\s+"))
         if (words.size != 12) {
             Toast.makeText(this, "Recovery phrase format could not be verified. No wallet was saved.", Toast.LENGTH_LONG).show()
             return
         }
-        val random = SecureRandom()
-        val firstPosition = random.nextInt(words.size)
-        var secondPosition = random.nextInt(words.size - 1)
-        if (secondPosition >= firstPosition) secondPosition += 1
-        val positions = listOf(firstPosition, secondPosition).sorted()
-        val firstInput = EditText(this).apply {
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
-            setSingleLine(true)
-            setTextColor(white)
-            setHintTextColor(muted)
-            hint = "Word ${positions[0] + 1}"
-        }
-        val secondInput = EditText(this).apply {
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
-            setSingleLine(true)
-            setTextColor(white)
-            setHintTextColor(muted)
-            hint = "Word ${positions[1] + 1}"
+        val positions = (0 until words.size).shuffled(SecureRandom()).take(3).sorted()
+        val inputs = positions.map { position ->
+            EditText(this).apply {
+                inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+                setSingleLine(true)
+                setTextColor(white)
+                setHintTextColor(muted)
+                hint = "Word ${position + 1}"
+            }
         }
         val body = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(8), dp(20), dp(8))
             addView(makeText(
-                "Enter the two requested words from your backup. Your phrase stays on this device and is never sent to FundB.",
+                "Enter the three requested words from your backup. Your phrase stays on this device and is never sent to FundB.",
                 13f, muted, false, 8
             ))
-            addView(firstInput, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(8) })
-            addView(secondInput, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(8) })
+            inputs.forEach { input ->
+                addView(input, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(8) })
+            }
         }
         val dialog = AlertDialog.Builder(this)
             .setTitle("Verify your recovery backup")
@@ -1718,23 +1728,19 @@ class WalletActivity : FragmentActivity() {
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Verify", null)
             .create()
-        dialog.setOnDismissListener {
-            firstInput.setText("")
-            secondInput.setText("")
-        }
+        dialog.setOnDismissListener { inputs.forEach { it.setText("") } }
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val first = firstInput.text.toString().trim().lowercase()
-                val second = secondInput.text.toString().trim().lowercase()
-                if (first == words[positions[0]] && second == words[positions[1]]) {
-                    firstInput.setText("")
-                    secondInput.setText("")
+                val valid = inputs.indices.all { index ->
+                    inputs[index].text.toString().trim().lowercase() == words[positions[index]]
+                }
+                if (valid) {
+                    inputs.forEach { it.setText("") }
                     dialog.dismiss()
                     onVerified()
                 } else {
-                    firstInput.setText("")
-                    secondInput.setText("")
-                    Toast.makeText(this, "Those words do not match the backup. Check the requested positions and try again.", Toast.LENGTH_LONG).show()
+                    inputs.forEach { it.setText("") }
+                    Toast.makeText(this, "One or more words do not match. Check the requested positions and try again.", Toast.LENGTH_LONG).show()
                 }
             }
         }
