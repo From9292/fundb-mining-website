@@ -42,7 +42,6 @@ class WalletKeyManagerInstrumentedTest {
         passwordVault.delete()
         addressStore.delete()
         biometricVault.delete()
-        pinStore.clearForTesting()
     }
 
     @Test
