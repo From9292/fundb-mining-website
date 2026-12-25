@@ -40,6 +40,7 @@ class WalletActivityUiInstrumentedTest {
         EncryptedSeedVault(context).delete()
         WalletAddressStore(context).delete()
         context.getSharedPreferences("fundb_wallet_ui_preferences_v1", Context.MODE_PRIVATE).edit().clear().commit()
+        clearPrimaryPinStateForInstrumentation()
     }
 
     @After
@@ -50,6 +51,21 @@ class WalletActivityUiInstrumentedTest {
         EncryptedSeedVault(context).delete()
         WalletAddressStore(context).delete()
         context.getSharedPreferences("fundb_wallet_ui_preferences_v1", Context.MODE_PRIVATE).edit().clear().commit()
+        clearPrimaryPinStateForInstrumentation()
+    }
+
+    /**
+     * Emulator-only test isolation: wallet tests share the primary PIN namespace.
+     * Clear its verifier and Keystore key between synthetic-wallet tests so test
+     * order cannot make a fresh restore unexpectedly enter the PIN-verification path.
+     */
+    private fun clearPrimaryPinStateForInstrumentation() {
+        context.getSharedPreferences("fundb_wallet_pin_v1_default", Context.MODE_PRIVATE)
+            .edit().clear().commit()
+        val keyStore = java.security.KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        if (keyStore.containsAlias("fundb_wallet_pin_hmac_v1_default")) {
+            keyStore.deleteEntry("fundb_wallet_pin_hmac_v1_default")
+        }
     }
 
     @Test
