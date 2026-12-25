@@ -44,8 +44,8 @@ class WalletActivity : FragmentActivity() {
     private val screenBackground = Color.rgb(11, 13, 18)
     private val panel = Color.rgb(20, 24, 33)
     private val gold = Color.rgb(245, 184, 46)
-    private val muted = Color.rgb(184, 194, 198)
-    private val white = Color.rgb(245, 247, 246)
+    private val muted = Color.rgb(142, 152, 168)
+    private val white = Color.rgb(255, 255, 255)
     private lateinit var content: LinearLayout
     private lateinit var walletScroll: ScrollView
     private var unlockedAddress: String? = null
@@ -154,6 +154,18 @@ class WalletActivity : FragmentActivity() {
             return
         }
         if (!existingWalletState.getOrThrow() && unlockedAddress == null) {
+            content.gravity = Gravity.CENTER_HORIZONTAL
+            content.addView(ImageView(this).apply {
+                setImageResource(R.drawable.ic_launcher_foreground)
+                contentDescription = "FundB Shield and Key emblem"
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                setPadding(dp(10), dp(10), dp(10), dp(10))
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.OVAL
+                    setColor(panel)
+                    setStroke(dp(2), gold)
+                }
+            }, LinearLayout.LayoutParams(dp(76), dp(76)).apply { bottomMargin = dp(18) })
             content.addView(makeText("FUNDB  /  SECURE WALLET", 12f, gold, true))
             content.addView(makeText("Private and secure", 28f, white, true, 14))
             content.addView(makeText(
@@ -2799,20 +2811,12 @@ class WalletActivity : FragmentActivity() {
     private fun makeCard(): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(16), dp(16), dp(16), dp(16))
-        // Premium native obsidian/emerald/gold surface. This is decorative only:
-        // it does not change wallet state, storage, signing or network behavior.
-        background = android.graphics.drawable.GradientDrawable(
-            android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-            intArrayOf(
-                Color.rgb(31, 43, 39),
-                Color.rgb(22, 32, 34),
-                Color.rgb(16, 23, 29)
-            )
-        ).apply {
-            cornerRadius = dp(22).toFloat()
-            setStroke(dp(1), Color.rgb(83, 105, 82))
+        background = android.graphics.drawable.GradientDrawable().apply {
+            setColor(panel)
+            cornerRadius = dp(16).toFloat()
+            setStroke(dp(1), Color.rgb(35, 41, 54))
         }
-        elevation = dp(3).toFloat()
+        elevation = dp(2).toFloat()
     }
 
     private fun addCard(parent: LinearLayout, child: LinearLayout, top: Int) {
