@@ -139,6 +139,35 @@ class WalletActivity : FragmentActivity() {
         content.removeAllViews()
         refreshInactivityLock()
         val existingWalletState = runCatching { NativeWalletCore.hasWallet(this) }
+
+        // Enforce the native security boundary before rendering ANY wallet dashboard,
+        // navigation, balance, token, address, history, or wallet-control content.
+        // A locked or unreadable wallet gets a dedicated full-screen gate only.
+        if (existingWalletState.isFailure) {
+            content.addView(makeText("FUNDB", 13f, gold, true))
+            content.addView(makeText("Wallet storage needs attention", 24f, white, true, 18))
+            content.addView(makeText(
+                "FundB cannot safely inspect the wallet stored on this device. No replacement wallet will be created. Do not uninstall the app, clear its storage, or reset this device.",
+                14f, muted, false, 18
+            ))
+            content.addView(makeButton("Return to FundB Mining") { finish() }, buttonParams(20))
+            return
+        }
+        if (existingWalletState.getOrThrow() && unlockedAddress == null) {
+            content.addView(makeText("FUNDB", 13f, gold, true))
+            content.addView(makeText("Unlock FundB Wallet", 26f, white, true, 12))
+            content.addView(makeText(
+                "Authenticate to reveal your wallet address, balances, assets and transaction history.",
+                14f, muted, false, 16
+            ))
+            if (!passwordGateShown) {
+                passwordGateShown = true
+                showWalletPasswordGate()
+            }
+            content.addView(makeButton("Return to FundB Mining") { finish() }, buttonParams(20))
+            return
+        }
+
         content.addView(makeText("FUNDB  /  SECURE WALLET", 11f, gold, true))
         content.addView(makeText(
             if (existingWalletState.getOrNull() == false) "Private and secure" else "Your wallet space",
