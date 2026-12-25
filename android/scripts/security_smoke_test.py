@@ -192,7 +192,8 @@ def main() -> int:
                      "Wallet password", "Lock wallet now", "Show password", "Forgot password? Restore with recovery phrase", "How FundB Wallet Works & Tokenomics"):
         require(required in wallet, f"Wallet UI missing expected native testnet control: {required}")
     for required in ("showRecoveryPhraseVerification", "SecureRandom()", "Verify your recovery backup",
-                     "words[positions[0]]", "words[positions[1]]"):
+                     "three randomly selected recovery words", "android.widget.GridLayout",
+                     "columnCount = 2", "words[positions[index]]"):
         require(required in wallet, f"Recovery backup verification safeguard missing: {required}")
     require(wallet.find("showRecoveryPhraseVerification(generated.recoveryPhrase)") <
             wallet.find("NativeWalletCore.save(this, generated.recoveryPhrase, passwordChars)"),
