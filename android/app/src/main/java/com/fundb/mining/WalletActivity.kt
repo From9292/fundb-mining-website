@@ -95,6 +95,7 @@ class WalletActivity : FragmentActivity() {
     private var currentTbnbBalance = "Not checked"
     private var currentFundbBalance = "Not checked"
     private var heroOnchainBalanceView: TextView? = null
+    private var heroTbnbBalanceView: TextView? = null
 
     // Read-only FUNDB history pagination state; contains no secret wallet material.
     private var historyAddress: String? = null
@@ -1109,8 +1110,9 @@ class WalletActivity : FragmentActivity() {
     }
 
     private fun updateHeroBalanceSummary() {
-        heroOnchainBalanceView?.text =
-            "On-chain tBNB: ${if (balancesHidden) "••••••" else currentTbnbBalance}   ·   On-chain tFUNDB: ${if (balancesHidden) "••••••" else currentFundbBalance}"
+        heroOnchainBalanceView?.text = if (balancesHidden) "••••••" else currentFundbBalance
+        heroTbnbBalanceView?.text =
+            "tBNB · Testnet gas: ${if (balancesHidden) "••••••" else currentTbnbBalance}"
     }
 
     private fun toggleBalancePrivacy() {
@@ -1426,11 +1428,17 @@ class WalletActivity : FragmentActivity() {
                 toggleBalancePrivacy()
             }
             addView(balancePrivacy, buttonParams(10))
+            addView(makeText("tFUNDB · VERIFIED TESTNET BALANCE", 11f, muted, true, 12))
             heroOnchainBalanceView = makeText(
-                "On-chain tBNB: ${if (balancesHidden) "••••••" else currentTbnbBalance}   ·   On-chain tFUNDB: ${if (balancesHidden) "••••••" else currentFundbBalance}",
-                12f, white, true, 8
+                if (balancesHidden) "••••••" else currentFundbBalance,
+                36f, white, true, 4
             )
             addView(heroOnchainBalanceView)
+            heroTbnbBalanceView = makeText(
+                "tBNB · Testnet gas: ${if (balancesHidden) "••••••" else currentTbnbBalance}",
+                14f, muted, false, 6
+            )
+            addView(heroTbnbBalanceView)
             val status = TextView(this@WalletActivity).apply {
                 text = "PREVIEW MODE  ·  READ-ONLY"
                 textSize = 10f
