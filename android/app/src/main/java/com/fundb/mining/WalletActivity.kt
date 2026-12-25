@@ -137,6 +137,7 @@ class WalletActivity : FragmentActivity() {
 
     private fun render() {
         content.removeAllViews()
+        content.gravity = Gravity.TOP or Gravity.START
         refreshInactivityLock()
         val existingWalletState = runCatching { NativeWalletCore.hasWallet(this) }
 
