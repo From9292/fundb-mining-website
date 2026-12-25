@@ -194,6 +194,9 @@ class WalletActivityUiInstrumentedTest {
     }
 
     private fun restoreSyntheticWallet(phrase: String, password: String, expectedAddress: String) {
+        // Reassert the synthetic test profile at the point of restore; other UI tests may persist a profile switch.
+        WalletProfileStore(context).select("primary")
+        clearPrimaryPinStateForInstrumentation()
         onView(withText("Import recovery phrase")).perform(scrollTo(), click())
         onView(withHint("Enter your 12, 15, 18, 21 or 24 recovery words"))
             .perform(typeText(phrase))
