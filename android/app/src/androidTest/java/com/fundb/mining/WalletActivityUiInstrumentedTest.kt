@@ -3,7 +3,6 @@ package com.fundb.mining
 import android.content.Context
 import android.os.SystemClock
 import androidx.test.core.app.ActivityScenario
-import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
