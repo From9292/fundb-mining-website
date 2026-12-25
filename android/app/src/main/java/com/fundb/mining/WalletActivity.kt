@@ -41,9 +41,9 @@ import android.net.Uri
 
 /** Native, self-custody wallet onboarding and BSC testnet receive-address screen. */
 class WalletActivity : FragmentActivity() {
-    private val screenBackground = Color.rgb(12, 16, 19)
-    private val panel = Color.rgb(25, 32, 36)
-    private val gold = Color.rgb(240, 198, 111)
+    private val screenBackground = Color.rgb(11, 13, 18)
+    private val panel = Color.rgb(20, 24, 33)
+    private val gold = Color.rgb(245, 184, 46)
     private val muted = Color.rgb(184, 194, 198)
     private val white = Color.rgb(245, 247, 246)
     private lateinit var content: LinearLayout
@@ -151,6 +151,17 @@ class WalletActivity : FragmentActivity() {
                 14f, muted, false, 18
             ))
             content.addView(makeButton("Return to FundB Mining") { finish() }, buttonParams(20))
+            return
+        }
+        if (!existingWalletState.getOrThrow() && unlockedAddress == null) {
+            content.addView(makeText("FUNDB  /  SECURE WALLET", 12f, gold, true))
+            content.addView(makeText("Private and secure", 28f, white, true, 14))
+            content.addView(makeText(
+                "Your recovery phrase stays encrypted on this device.",
+                15f, muted, false, 24
+            ))
+            content.addView(makeButton("Create a new wallet") { createWallet() }, buttonParams(10))
+            content.addView(makeButton("I already have a wallet") { importWallet() }, buttonParams(10))
             return
         }
         if (existingWalletState.getOrThrow() && unlockedAddress == null) {
