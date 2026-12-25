@@ -123,13 +123,21 @@ class WalletActivityUiInstrumentedTest {
 
         onView(withText("How FundB Wallet Works & Tokenomics")).check(doesNotExist())
         onView(withText("FUNDB WALLET · FEATURE GUIDE & AVAILABILITY")).check(doesNotExist())
-        onView(withContentDescription("Wallet settings")).check(matches(isDisplayed()))
+        onView(withContentDescription("Wallet settings")).check(doesNotExist())
         onView(withText("Private and secure")).check(matches(isDisplayed()))
+        onView(withText("Create a new wallet")).check(matches(isDisplayed()))
+        onView(withText("I already have a wallet")).check(matches(isDisplayed()))
+        onView(withText("Import recovery phrase")).check(doesNotExist())
     }
 
     @Test
     fun inactivityLockTimeoutCanBeConfiguredWithoutChangingWalletData() {
         scenario = ActivityScenario.launch(WalletActivity::class.java)
+        restoreSyntheticWallet(
+            "ripple scissors kick mammal hire column oak again sun offer wealth tomorrow wagon turn fatal",
+            "test-only-wallet-passphrase-2026",
+            NativeWalletCore.validateAndDeriveAddress("ripple scissors kick mammal hire column oak again sun offer wealth tomorrow wagon turn fatal")
+        )
 
         onView(withContentDescription("Wallet settings")).perform(click())
         onView(withText("Automatic lock timeout")).perform(click())
@@ -166,8 +174,7 @@ class WalletActivityUiInstrumentedTest {
         val expectedAddress = NativeWalletCore.validateAndDeriveAddress(phrase)
 
         scenario = ActivityScenario.launch(WalletActivity::class.java)
-        onView(withText("↑\nSend")).perform(scrollTo()).check(matches(isDisplayed()))
-        onView(withText("↑\nSend")).check(matches(org.hamcrest.Matchers.not(androidx.test.espresso.matcher.ViewMatchers.isEnabled())))
+        onView(withText("↑\nSend")).check(doesNotExist())
 
         restoreSyntheticWallet(phrase, password, expectedAddress)
         onView(withText("↑\nSend")).perform(scrollTo()).check(matches(androidx.test.espresso.matcher.ViewMatchers.isEnabled())).perform(click())
@@ -214,7 +221,7 @@ class WalletActivityUiInstrumentedTest {
         // Reassert the synthetic test profile at the point of restore; other UI tests may persist a profile switch.
         WalletProfileStore(context).select("primary")
         clearPrimaryPinStateForInstrumentation()
-        onView(withText("Import recovery phrase")).perform(scrollTo(), click())
+        onView(withText("I already have a wallet")).perform(scrollTo(), click())
         onView(withHint("Enter your 12, 15, 18, 21 or 24 recovery words"))
             .perform(object : ViewAction {
                 override fun getConstraints(): Matcher<View> = org.hamcrest.Matchers.instanceOf(EditText::class.java)
