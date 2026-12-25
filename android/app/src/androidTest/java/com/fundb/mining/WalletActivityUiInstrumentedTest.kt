@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.SystemClock
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.action.ViewActions.closeSoftKeyboard
@@ -35,7 +36,7 @@ class WalletActivityUiInstrumentedTest {
 
     @Before
     fun cleanWalletState() {
-        context = ApplicationProvider.getApplicationContext()
+        context = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext
         PasswordProtectedSeedVault(context).delete()
         EncryptedSeedVault(context).delete()
         WalletAddressStore(context).delete()
@@ -64,12 +65,20 @@ class WalletActivityUiInstrumentedTest {
      * order cannot make a fresh restore unexpectedly enter the PIN-verification path.
      */
     private fun clearPrimaryPinStateForInstrumentation() {
-        context.getSharedPreferences("fundb_wallet_pin_v1_default", Context.MODE_PRIVATE)
-            .edit().clear().commit()
+        // Instrumentation runs against the target app process. Clear every synthetic
+        // profile namespace so a prior profile-switch test cannot leave a verifier
+        // that changes the next restore from PIN setup to PIN verification.
+        val namespaces = WalletProfileStore(context).profiles().map { profile ->
+            if (profile.id == "primary") "default" else profile.id
+        }.toSet() + "default"
         val keyStore = java.security.KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        if (keyStore.containsAlias("fundb_wallet_pin_hmac_v1_default")) {
-            keyStore.deleteEntry("fundb_wallet_pin_hmac_v1_default")
+        namespaces.forEach { namespace ->
+            context.getSharedPreferences("fundb_wallet_pin_v1_$namespace", Context.MODE_PRIVATE)
+                .edit().clear().commit()
+            val alias = "fundb_wallet_pin_hmac_v1_$namespace"
+            if (keyStore.containsAlias(alias)) keyStore.deleteEntry(alias)
         }
+        WalletProfileStore(context).select("primary")
     }
 
     @Test
