@@ -29,6 +29,7 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class WalletActivityUiInstrumentedTest {
+    private val TEST_WALLET_PIN = "246810"
     private lateinit var context: Context
     private var scenario: ActivityScenario<WalletActivity>? = null
 
@@ -164,6 +165,9 @@ class WalletActivityUiInstrumentedTest {
         onView(withHint("Wallet password")).perform(typeText(password))
         onView(withText("Unlock")).perform(click())
 
+        // Password unlock is followed by the separate six-digit FundB PIN gate.
+        onView(withHint("Enter your six-digit FundB PIN")).perform(typeText(TEST_WALLET_PIN))
+        onView(withText("Unlock")).perform(click())
         waitForWalletReady(expectedAddress)
         onView(withText(expectedAddress)).check(matches(isDisplayed()))
         assertEquals(expectedAddress.lowercase(), NativeWalletCore.unlock(context, password.toCharArray()).lowercase())
@@ -178,6 +182,11 @@ class WalletActivityUiInstrumentedTest {
         onView(withHint("Confirm wallet password"))
             .perform(typeText(password))
         onView(withText("Restore")).perform(closeSoftKeyboard(), click())
+
+        // First-time wallet unlock requires creating the device-bound FundB PIN.
+        onView(withHint("Create six-digit FundB PIN")).perform(typeText(TEST_WALLET_PIN))
+        onView(withHint("Confirm six-digit FundB PIN")).perform(typeText(TEST_WALLET_PIN))
+        onView(withText("Save PIN")).perform(closeSoftKeyboard(), click())
         waitForWalletReady(expectedAddress)
     }
 
