@@ -202,8 +202,9 @@ class WalletActivityUiInstrumentedTest {
         onView(withText("Unlock")).perform(click())
 
         // Password unlock is followed by the separate six-digit FundB PIN gate.
-        onView(withHint("Enter your six-digit FundB PIN")).perform(typeText(TEST_WALLET_PIN))
-        onView(withText("Unlock")).perform(click())
+        waitForDialogHint("Enter your six-digit FundB PIN")
+        onView(withHint("Enter your six-digit FundB PIN")).inRoot(isDialog()).perform(typeText(TEST_WALLET_PIN))
+        onView(withText("Unlock")).inRoot(isDialog()).perform(click())
         waitForWalletReady(expectedAddress)
         onView(withText(expectedAddress)).check(matches(isDisplayed()))
         assertEquals(expectedAddress.lowercase(), NativeWalletCore.unlock(context, password.toCharArray()).lowercase())
@@ -228,11 +229,29 @@ class WalletActivityUiInstrumentedTest {
             .perform(typeText(password))
         onView(withText("Restore")).perform(closeSoftKeyboard(), click())
 
+        // Restore completes on the wallet crypto executor; wait for its PIN dialog instead
+        // of racing the asynchronous callback with Espresso's next view lookup.
+        waitForDialogHint("Create six-digit FundB PIN")
         // First-time wallet unlock requires creating the device-bound FundB PIN.
-        onView(withHint("Create six-digit FundB PIN")).perform(typeText(TEST_WALLET_PIN))
-        onView(withHint("Confirm six-digit FundB PIN")).perform(typeText(TEST_WALLET_PIN))
-        onView(withText("Save PIN")).perform(closeSoftKeyboard(), click())
+        onView(withHint("Create six-digit FundB PIN")).inRoot(isDialog()).perform(typeText(TEST_WALLET_PIN))
+        onView(withHint("Confirm six-digit FundB PIN")).inRoot(isDialog()).perform(typeText(TEST_WALLET_PIN))
+        onView(withText("Save PIN")).inRoot(isDialog()).perform(closeSoftKeyboard(), click())
         waitForWalletReady(expectedAddress)
+    }
+
+    private fun waitForDialogHint(hint: String) {
+        val deadline = SystemClock.uptimeMillis() + 30_000
+        var lastError: Throwable? = null
+        while (SystemClock.uptimeMillis() < deadline) {
+            try {
+                onView(withHint(hint)).inRoot(isDialog()).check(matches(isDisplayed()))
+                return
+            } catch (error: Throwable) {
+                lastError = error
+                SystemClock.sleep(200)
+            }
+        }
+        throw AssertionError("Timed out waiting for wallet dialog hint: $hint", lastError)
     }
 
     private fun waitForWalletReady(address: String) {
