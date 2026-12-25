@@ -43,6 +43,8 @@ class WalletActivityUiInstrumentedTest {
         // Profile selection persists across emulator tests; always reset to the primary PIN namespace.
         WalletProfileStore(context).select("primary")
         clearPrimaryPinStateForInstrumentation()
+        assertEquals("primary", WalletProfileStore(context).activeId())
+        assertEquals(false, FundbPinVault(context, "default").isConfigured())
     }
 
     @After
