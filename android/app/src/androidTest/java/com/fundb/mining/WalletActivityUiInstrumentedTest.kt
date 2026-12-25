@@ -8,6 +8,7 @@ import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.action.ViewActions.closeSoftKeyboard
 import androidx.test.espresso.action.ViewActions.scrollTo
+import androidx.test.espresso.action.ViewActions.replaceText
 import androidx.test.espresso.action.ViewActions.typeText
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.assertion.ViewAssertions.doesNotExist
@@ -209,7 +210,7 @@ class WalletActivityUiInstrumentedTest {
         clearPrimaryPinStateForInstrumentation()
         onView(withText("Import recovery phrase")).perform(scrollTo(), click())
         onView(withHint("Enter your 12, 15, 18, 21 or 24 recovery words"))
-            .perform(typeText(phrase))
+            .perform(replaceText(phrase))
         onView(withHint("Create wallet password (12+ characters)"))
             .perform(typeText(password))
         onView(withHint("Confirm wallet password"))
