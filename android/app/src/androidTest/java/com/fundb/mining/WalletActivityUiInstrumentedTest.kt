@@ -40,6 +40,8 @@ class WalletActivityUiInstrumentedTest {
         EncryptedSeedVault(context).delete()
         WalletAddressStore(context).delete()
         context.getSharedPreferences("fundb_wallet_ui_preferences_v1", Context.MODE_PRIVATE).edit().clear().commit()
+        // Profile selection persists across emulator tests; always reset to the primary PIN namespace.
+        WalletProfileStore(context).select("primary")
         clearPrimaryPinStateForInstrumentation()
     }
 
@@ -51,6 +53,8 @@ class WalletActivityUiInstrumentedTest {
         EncryptedSeedVault(context).delete()
         WalletAddressStore(context).delete()
         context.getSharedPreferences("fundb_wallet_ui_preferences_v1", Context.MODE_PRIVATE).edit().clear().commit()
+        // Profile selection persists across emulator tests; always reset to the primary PIN namespace.
+        WalletProfileStore(context).select("primary")
         clearPrimaryPinStateForInstrumentation()
     }
 
