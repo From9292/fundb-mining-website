@@ -10,6 +10,11 @@ import androidx.test.espresso.action.ViewActions.closeSoftKeyboard
 import androidx.test.espresso.action.ViewActions.scrollTo
 import androidx.test.espresso.action.ViewActions.replaceText
 import androidx.test.espresso.action.ViewActions.typeText
+import androidx.test.espresso.ViewAction
+import androidx.test.espresso.UiController
+import android.view.View
+import android.widget.EditText
+import org.hamcrest.Matcher
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.assertion.ViewAssertions.doesNotExist
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
@@ -210,7 +215,13 @@ class WalletActivityUiInstrumentedTest {
         clearPrimaryPinStateForInstrumentation()
         onView(withText("Import recovery phrase")).perform(scrollTo(), click())
         onView(withHint("Enter your 12, 15, 18, 21 or 24 recovery words"))
-            .perform(replaceText(phrase))
+            .perform(object : ViewAction {
+                override fun getConstraints(): Matcher<View> = org.hamcrest.Matchers.instanceOf(EditText::class.java)
+                override fun getDescription(): String = "set synthetic recovery phrase without invoking keyboard autocorrection"
+                override fun perform(uiController: UiController, view: View) {
+                    (view as EditText).setText(phrase)
+                }
+            })
         onView(withHint("Create wallet password (12+ characters)"))
             .perform(typeText(password))
         onView(withHint("Confirm wallet password"))
