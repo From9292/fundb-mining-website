@@ -496,7 +496,7 @@ class WalletActivity : FragmentActivity() {
         content.addView(makeButton("Return to FundB Mining") { finish() }, buttonParams(20))
     }
 
-    /** Four wallet quick actions; Send is gated by live sponsorship and explicit local confirmation. */
+    /** Four 52dp circular wallet actions; Swap remains visibly disabled until a real provider exists. */
     private fun addWalletQuickActions() {
         val card = makeCard()
         card.addView(makeText("QUICK ACTIONS", 11f, gold, true))
@@ -504,30 +504,59 @@ class WalletActivity : FragmentActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
         }
-        val send = makeButton("↑\nSend") { showSponsoredSendAssetChooser() }
-        send.isEnabled = unlockedAddress != null
-        send.contentDescription = "Check NodeReal MegaFuel sponsorship for a BNB Smart Chain Testnet transfer. The wallet signs locally only after explicit confirmation; no user-paid gas fallback."
-        val receive = makeButton("↓\nReceive") {
+        fun actionColumn(
+            icon: String,
+            label: String,
+            description: String,
+            enabled: Boolean = true,
+            action: () -> Unit
+        ): LinearLayout {
+            val column = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_HORIZONTAL
+            }
+            val circle = makeButton(icon, action).apply {
+                contentDescription = description
+                isEnabled = enabled
+                textSize = 21f
+                isAllCaps = false
+                setPadding(0, 0, 0, 0)
+                minWidth = 0
+                minimumWidth = 0
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.OVAL
+                    setColor(if (enabled) gold else panel)
+                    if (!enabled) setStroke(dp(1), Color.rgb(35, 41, 54))
+                }
+                setTextColor(if (enabled) Color.BLACK else muted)
+            }
+            column.addView(circle, LinearLayout.LayoutParams(dp(52), dp(52)))
+            column.addView(makeText(label, 12f, if (enabled) white else muted, true, 6).apply {
+                gravity = Gravity.CENTER
+            })
+            return column
+        }
+        row.addView(actionColumn(
+            "↑", "Send",
+            "Send on BNB Smart Chain Testnet",
+            unlockedAddress != null
+        ) { showSponsoredSendAssetChooser() }, LinearLayout.LayoutParams(0, -2, 1f))
+        row.addView(actionColumn(
+            "↓", "Receive", "Receive",
+            unlockedAddress != null
+        ) {
             unlockedAddress?.let { showReceiveSheet(it) }
                 ?: Toast.makeText(this, "Unlock your wallet to receive assets.", Toast.LENGTH_SHORT).show()
-        }
-        val swap = makeButton("↔\nSwap") {
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        row.addView(actionColumn(
+            "↔", "Swap", "Swap coming soon; not enabled", false
+        ) {
             Toast.makeText(this, "Swap is coming soon. No quote or transaction has been created.", Toast.LENGTH_LONG).show()
-        }
-        swap.isEnabled = false
-        swap.contentDescription = "Swap is coming soon and is not enabled."
-        val history = makeButton("◷\nHistory") {
-            showWalletHistoryChooser()
-        }
-        history.contentDescription = "Wallet history"
-        receive.isEnabled = unlockedAddress != null
-        history.isEnabled = unlockedAddress != null
-        listOf(send, receive, swap, history).forEach { button ->
-            row.addView(button, LinearLayout.LayoutParams(0, dp(62), 1f).apply {
-                leftMargin = dp(3)
-                rightMargin = dp(3)
-            })
-        }
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        row.addView(actionColumn(
+            "◷", "History", "Wallet history",
+            unlockedAddress != null
+        ) { showWalletHistoryChooser() }, LinearLayout.LayoutParams(0, -2, 1f))
         card.addView(row)
         card.addView(makeText(
             "Receive displays your public address. Send checks live MegaFuel eligibility for tBNB or tFUNDB on BNB Smart Chain Testnet only. A transfer is signed locally only after your confirmation; if sponsorship is unavailable, nothing is sent and your tBNB is never used for gas. Swap remains disabled.",
