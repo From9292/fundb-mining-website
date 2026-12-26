@@ -1452,21 +1452,22 @@ class WalletActivity : FragmentActivity() {
             setPadding(dp(20), dp(20), dp(20), dp(20))
             background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(8, 18, 16), Color.rgb(20, 48, 38), Color.rgb(19, 25, 31))
+                intArrayOf(Color.rgb(7, 11, 13), Color.rgb(16, 35, 29), Color.rgb(17, 24, 32))
             ).apply {
                 cornerRadius = dp(24).toFloat()
                 setStroke(dp(1), Color.rgb(157, 126, 61))
             }
             addView(ImageView(this@WalletActivity).apply {
-                setImageResource(R.drawable.ic_launcher_foreground)
-                contentDescription = "FundB official shield brand mark"
+                setImageResource(R.drawable.fundb_brand_logo)
+                contentDescription = "Official FundB Mining dashboard logo"
                 scaleType = ImageView.ScaleType.FIT_CENTER
-                setPadding(dp(6), dp(6), dp(6), dp(6))
+                setPadding(dp(5), dp(5), dp(5), dp(5))
                 background = android.graphics.drawable.GradientDrawable().apply {
-                    setColor(Color.rgb(18, 31, 26))
+                    setColor(Color.rgb(12, 20, 18))
                     cornerRadius = dp(18).toFloat()
-                    setStroke(dp(1), gold)
+                    setStroke(dp(1), Color.rgb(214, 170, 66))
                 }
+                elevation = dp(5).toFloat()
             }, LinearLayout.LayoutParams(dp(62), dp(62)).apply { bottomMargin = dp(12) })
             addView(makeText("Wallet", 25f, white, true))
             val headerActions = LinearLayout(this@WalletActivity).apply {
