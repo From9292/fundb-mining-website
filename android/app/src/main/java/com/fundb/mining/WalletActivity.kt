@@ -16,6 +16,7 @@ import android.os.Looper
 import android.text.InputType
 import android.text.InputFilter
 import android.view.Gravity
+import android.view.View
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.CheckBox
@@ -2381,58 +2382,111 @@ class WalletActivity : FragmentActivity() {
     }
 
     private fun showFundbPinVerification(address: String) {
-        val pin = makePinInput("Enter your six-digit FundB PIN")
+        val pinValue = StringBuilder()
+        val pinDisplay = TextView(this).apply {
+            text = "○  ○  ○  ○  ○  ○"
+            textSize = 25f
+            gravity = Gravity.CENTER
+            setTextColor(white)
+            setPadding(dp(8), dp(18), dp(8), dp(18))
+            contentDescription = "Six-digit PIN entry, empty"
+        }
+        val keypadButtons = mutableListOf<Button>()
         val body = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(makeText("Verify your FundB PIN to open the wallet. Your wallet password remains separate and is still required for sensitive signing operations.", 13f, muted, false))
-            addView(pin, LinearLayout.LayoutParams(-1, dp(56)).apply { topMargin = dp(12) })
+            setPadding(dp(8), dp(4), dp(8), dp(8))
+            addView(makeText(
+                "Enter your separate six-digit FundB PIN to unlock this wallet. Your wallet password remains separate and is still required for sensitive signing operations.",
+                13f, muted, false, 4
+            ))
+            addView(pinDisplay, LinearLayout.LayoutParams(-1, dp(64)).apply { topMargin = dp(8) })
         }
+        val keypad = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        fun refreshPinDisplay() {
+            pinDisplay.text = (0 until 6).joinToString("  ") { index ->
+                if (index < pinValue.length) "●" else "○"
+            }
+            pinDisplay.contentDescription = "PIN digits entered: ${pinValue.length} of 6"
+        }
+        fun setKeypadEnabled(enabled: Boolean) {
+            keypadButtons.forEach { it.isEnabled = enabled }
+        }
+        fun verifyCompletedPin() {
+            if (pinValue.length != 6) return
+            val chars = pinValue.toString().toCharArray()
+            pinValue.setLength(0)
+            refreshPinDisplay()
+            setKeypadEnabled(false)
+            walletCryptoExecutor.execute {
+                val outcome = runCatching { activeProfilePinVault().verify(chars) }
+                chars.fill(0.toChar())
+                mainHandler.post {
+                    if (isFinishing || isDestroyed) return@post
+                    when {
+                        outcome.isSuccess && outcome.getOrThrow() -> {
+                            dialog.dismiss()
+                            unlockedAddress = address
+                            passwordGateShown = false
+                            render()
+                        }
+                        outcome.isSuccess -> {
+                            setKeypadEnabled(true)
+                            Toast.makeText(this, "Incorrect FundB PIN. Your wallet remains locked.", Toast.LENGTH_LONG).show()
+                        }
+                        else -> {
+                            setKeypadEnabled(true)
+                            Toast.makeText(this, outcome.exceptionOrNull()?.message ?: "PIN verification failed. Wallet remains locked.", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }
+            }
+        }
+        val rows = listOf(
+            listOf("1", "2", "3"),
+            listOf("4", "5", "6"),
+            listOf("7", "8", "9"),
+            listOf("Clear", "0", "⌫")
+        )
+        rows.forEach { digits ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER
+            }
+            digits.forEach { digit ->
+                val key = makeButton(digit) {
+                    when (digit) {
+                        "Clear" -> pinValue.setLength(0)
+                        "⌫" -> if (pinValue.isNotEmpty()) pinValue.deleteCharAt(pinValue.length - 1)
+                        else -> if (pinValue.length < 6) pinValue.append(digit)
+                    }
+                    refreshPinDisplay()
+                    if (pinValue.length == 6) verifyCompletedPin()
+                }.apply {
+                    textSize = if (digit.length == 1) 20f else 12f
+                    isAllCaps = false
+                    contentDescription = when (digit) {
+                        "Clear" -> "Clear PIN"
+                        "⌫" -> "Delete last PIN digit"
+                        else -> "Digit $digit"
+                    }
+                }
+                keypadButtons.add(key)
+                row.addView(key, LinearLayout.LayoutParams(0, dp(54), 1f).apply {
+                    leftMargin = dp(4); rightMargin = dp(4); topMargin = dp(4); bottomMargin = dp(4)
+                })
+            }
+            keypad.addView(row, LinearLayout.LayoutParams(-1, -2))
+        }
+        body.addView(keypad, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
         val dialog = AlertDialog.Builder(this)
             .setTitle("Unlock FundB wallet")
             .setView(body)
             .setCancelable(false)
             .setNegativeButton("Return to FundB") { _, _ -> finish() }
             .setNeutralButton("Forgot PIN?") { _, _ -> showFundbPinResetPassword(address) }
-            .setPositiveButton("Unlock", null)
             .create()
-        dialog.setOnDismissListener { pin.setText("") }
-        dialog.setOnShowListener {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val value = pin.text.toString()
-                if (!value.matches(Regex("^[0-9]{6}$"))) {
-                    pin.setText("")
-                    Toast.makeText(this, "Enter your six-digit PIN.", Toast.LENGTH_SHORT).show()
-                    return@setOnClickListener
-                }
-                val chars = value.toCharArray()
-                pin.setText("")
-                dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
-                walletCryptoExecutor.execute {
-                    val outcome = runCatching { activeProfilePinVault().verify(chars) }
-                    mainHandler.post {
-                        if (isFinishing || isDestroyed) return@post
-                        when {
-                            outcome.isSuccess && outcome.getOrThrow() -> {
-                                dialog.dismiss()
-                                unlockedAddress = address
-                                passwordGateShown = false
-                                render()
-                            }
-                            outcome.isSuccess -> {
-                                dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = true
-                                Toast.makeText(this, "Incorrect FundB PIN. Your wallet remains locked.", Toast.LENGTH_LONG).show()
-                            }
-                            else -> {
-                                dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = true
-                                Toast.makeText(this, outcome.exceptionOrNull()?.message ?: "PIN verification failed. Wallet remains locked.", Toast.LENGTH_LONG).show()
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        dialog.setOnDismissListener { pinValue.setLength(0); refreshPinDisplay() }
         dialog.show()
-
     }
 
     private fun showFundbPinResetPassword(address: String) {
