@@ -10,7 +10,7 @@ const tableIds = { ledger: 'fundBusers_ledger', withdrawals: 'withdrawal_request
 const headers = { 'X-Appwrite-Project': 'test-project', 'X-Appwrite-Key': 'test-key' };
 const ledgerColumns = ['userId','testnetBalance','consecutiveDays','lastWeeklyWithdrawalAt'];
 const withdrawalColumns = ['userId','destinationAddress','amount','status','bscTestnetTxHash','createdAt',
-  'amountRaw','idempotencyKeyHash','updatedAt','reservedAt','attemptCount','failureCode','confirmedAt','chainId','tokenContract'];
+  'amountUnits','idempotencyKey','statusCode','updatedAt','failureCode','confirmedAt','chainId','tokenContract'];
 
 function fakeStore({ schemaReady = true, balance = 60, days = 7 } = {}) {
   const state = {
@@ -22,8 +22,8 @@ function fakeStore({ schemaReady = true, balance = 60, days = 7 } = {}) {
       return { columns: ledgerColumns.map(key => ({ key })) };
     }
     if (path.endsWith('/tables/withdrawal_requests/columns?limit=100')) {
-      const columns = (schemaReady ? withdrawalColumns : withdrawalColumns.filter(key => key !== 'amountRaw'));
-      return { columns: columns.map(key => ({ key, ...(key === 'status' ? { size: 32 } : {}) })) };
+      const columns = (schemaReady ? withdrawalColumns : withdrawalColumns.filter(key => key !== 'amountUnits'));
+      return { columns: columns.map(key => ({ key, ...(key === 'statusCode' ? { size: 32 } : {}) })) };
     }
     if (path.includes('/tables/fundBusers_ledger/rows?')) return { rows: [state.ledger], total: 1 };
     if (path.includes('/tables/withdrawal_requests/rows?')) return { rows: [...state.withdrawals.values()].filter(r => r.userId === USER), total: state.withdrawals.size };
@@ -88,7 +88,9 @@ test('withdrawal request atomically reserves balance, creates request and writes
   assert.equal(store.state.withdrawals.size, 1);
   assert.equal(store.state.audit.size, 1);
   const saved = [...store.state.withdrawals.values()][0];
-  assert.equal(saved.amountRaw, (21n * 10n ** 18n).toString());
+  assert.equal(saved.amountUnits, (21n * 10n ** 18n).toString());
+  assert.equal(saved.idempotencyKey.length, 64);
+  assert.equal(saved.statusCode, 'PENDING');
   assert.equal(saved.status, 'PENDING');
   assert.equal(saved.bscTestnetTxHash, '');
   assert.equal(saved.tokenContract, '0x6903A593920F9aA15D0673048A4D4eb40c5eE827');
@@ -129,7 +131,7 @@ test('rejects insufficient balance, short streak and duplicate pending requests'
   );
   const pending = fakeStore();
   pending.state.withdrawals.set('existing-pending', {
-    $id: 'existing-pending', userId: USER, status: 'PENDING_SPONSOR_FUNDS'
+    $id: 'existing-pending', userId: USER, status: 'PENDING_SPONSOR_FUNDS', statusCode: 'PENDING_SPONSOR_FUNDS'
   });
   await assert.rejects(
     () => base(pending, { amount: '21', destinationAddress: DEST, idempotencyKey: 'request-key-000006' }),
@@ -158,16 +160,16 @@ const preview = store => handleWithdrawalAction({
 test('read-only withdrawal preview reports separate ledger and withdrawal states', async () => {
   const store = fakeStore({ balance: 60, days: 7 });
   store.state.withdrawals.set('pending-1', {
-    $id: 'pending-1', userId: USER, status: 'PENDING',
-    amountRaw: (3n * 10n ** 18n).toString(), reservedAt: NOW.toISOString()
+    $id: 'pending-1', userId: USER, status: 'PENDING', statusCode: 'PENDING',
+    amountUnits: (3n * 10n ** 18n).toString(), createdAt: NOW.toISOString()
   });
   store.state.withdrawals.set('confirmed-1', {
-    $id: 'confirmed-1', userId: USER, status: 'CONFIRMED',
-    amountRaw: (21n * 10n ** 18n).toString()
+    $id: 'confirmed-1', userId: USER, status: 'CONFIRMED', statusCode: 'CONFIRMED',
+    amountUnits: (21n * 10n ** 18n).toString()
   });
   store.state.withdrawals.set('failed-1', {
-    $id: 'failed-1', userId: USER, status: 'FAILED',
-    amountRaw: (5n * 10n ** 18n).toString()
+    $id: 'failed-1', userId: USER, status: 'FAILED', statusCode: 'FAILED',
+    amountUnits: (5n * 10n ** 18n).toString()
   });
   const beforeBalance = store.state.ledger.testnetBalance;
   const result = await preview(store);
@@ -206,7 +208,7 @@ test('read-only preview returns policy blockers without changing the ledger', as
 test('read-only preview fails closed when historical withdrawal amount is malformed', async () => {
   const store = fakeStore();
   store.state.withdrawals.set('bad-history', {
-    $id: 'bad-history', userId: USER, status: 'CONFIRMED', amountRaw: 'not-an-integer'
+    $id: 'bad-history', userId: USER, status: 'CONFIRMED', statusCode: 'CONFIRMED', amountUnits: 'not-an-integer'
   });
   await assert.rejects(() => preview(store), { code: 'WITHDRAWAL_HISTORY_INVALID' });
   assert.equal(store.state.ledger.testnetBalance, 60);
