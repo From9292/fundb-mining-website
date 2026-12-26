@@ -12,6 +12,7 @@ import java.net.URL
  * Appwrite Function. The server derives the account identity from the JWT.
  * This client never reads arbitrary user IDs and never sends a write action.
  */
+// Staging verification: authenticated ledger balance parsing remains read-only; session review never mutates Appwrite rows.
 internal object FundbMiningLedgerService {
     private const val ENDPOINT =
         "https://nyc.cloud.appwrite.io/v1/functions/FundBRewardsAPI/executions"
