@@ -101,6 +101,8 @@ class WalletActivity : FragmentActivity() {
     private var heroOnchainBalanceView: TextView? = null
     private var heroTbnbBalanceView: TextView? = null
     private var heroBalanceVerificationView: TextView? = null
+    private var turnkeyTreasuryStatusView: TextView? = null
+    private var turnkeyVerificationStarted = false
     private var fundbBalanceStale = false
     private var tbnbBalanceStale = false
 
@@ -1302,6 +1304,31 @@ class WalletActivity : FragmentActivity() {
         return "Last verified $whenVerified · stale until refreshed"
     }
 
+    private fun startTurnkeyTreasuryVerification() {
+        if (turnkeyVerificationStarted) return
+        val jwt = appwriteWalletJwt
+        if (jwt.isNullOrBlank()) {
+            turnkeyTreasuryStatusView?.text = "Turnkey treasury: unavailable — FundB sign-in session not present"
+            return
+        }
+        turnkeyVerificationStarted = true
+        turnkeyTreasuryStatusView?.text = "Turnkey treasury: checking authenticated read-only connection…"
+        rpcExecutor.execute {
+            val outcome = runCatching { TurnkeyReadOnlyService.verifyTreasury(jwt) }
+            mainHandler.post {
+                if (isFinishing || isDestroyed) return@post
+                outcome.onSuccess { result ->
+                    turnkeyTreasuryStatusView?.text = "Turnkey treasury: $result"
+                    turnkeyTreasuryStatusView?.setTextColor(if (result.startsWith("VERIFIED")) Color.rgb(151, 218, 184) else gold)
+                }.onFailure { error ->
+                    turnkeyTreasuryStatusView?.text = "Turnkey treasury: not verified — ${error.message ?: "verification failed"}"
+                    turnkeyTreasuryStatusView?.setTextColor(gold)
+                    turnkeyVerificationStarted = false
+                }
+            }
+        }
+    }
+
     private fun updateHeroBalanceSummary() {
         heroOnchainBalanceView?.text = if (balancesHidden) "••••••" else currentFundbBalance
         heroTbnbBalanceView?.text =
@@ -1697,6 +1724,9 @@ class WalletActivity : FragmentActivity() {
                 11f, muted, false, 6
             )
             addView(heroBalanceVerificationView)
+            turnkeyTreasuryStatusView = makeText("Turnkey treasury: waiting for authenticated verification", 11f, muted, false, 6)
+            addView(turnkeyTreasuryStatusView)
+            startTurnkeyTreasuryVerification()
             updateHeroBalanceSummary()
             val status = TextView(this@WalletActivity).apply {
                 text = "BNB SMART CHAIN TESTNET  ·  CONDITIONAL SPONSORED SEND"
