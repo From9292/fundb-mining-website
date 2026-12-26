@@ -261,17 +261,48 @@ class WalletActivity : FragmentActivity() {
             addCard(content, balanceCard, 14)
             refreshTbnbBalance(savedAddress, balanceValue, balanceStatus, refreshBalance)
 
-            val nativeActivityCard = makeCard()
-            nativeActivityCard.addView(makeText("RECENT NATIVE tBNB ACTIVITY", 11f, gold, true))
-            nativeActivityCard.addView(makeText("Confirmed and failed native BNB testnet transactions", 16f, white, true, 8))
+            val historyCard = makeCard()
+            historyCard.addView(makeText("TRANSACTION HISTORY", 11f, gold, true))
+            historyCard.addView(makeText(
+                "One activity view for your native tBNB and tFUNDB testnet transfers. Filter by asset without changing or deleting saved history.",
+                12f, muted, false, 6
+            ))
+            val historyFilters = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            val allFilter = makeButton("All assets") {}
+            val tbnbFilter = makeButton("tBNB") {}
+            val fundbFilter = makeButton("tFUNDB") {}
+            fun applyHistoryFilter(filter: String) {
+                val showTbnb = filter == "all" || filter == "tbnb"
+                val showFundb = filter == "all" || filter == "fundb"
+                tbnbSection.visibility = if (showTbnb) View.VISIBLE else View.GONE
+                fundbSection.visibility = if (showFundb) View.VISIBLE else View.GONE
+                listOf(allFilter to "all", tbnbFilter to "tbnb", fundbFilter to "fundb").forEach { (button, key) ->
+                    button.setBackgroundColor(if (filter == key) gold else panel)
+                    button.setTextColor(if (filter == key) Color.BLACK else white)
+                    button.contentDescription = if (filter == key) "${button.text}, selected filter" else "${button.text}, filter"
+                }
+            }
+            historyFilters.addView(allFilter, LinearLayout.LayoutParams(0, dp(44), 1f).apply { rightMargin = dp(4) })
+            historyFilters.addView(tbnbFilter, LinearLayout.LayoutParams(0, dp(44), 1f).apply { leftMargin = dp(2); rightMargin = dp(2) })
+            historyFilters.addView(fundbFilter, LinearLayout.LayoutParams(0, dp(44), 1f).apply { leftMargin = dp(4) })
+            historyCard.addView(historyFilters, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
+
+            val tbnbSection = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(makeText("NATIVE tBNB ACTIVITY", 11f, gold, true, 12))
+                addView(makeText("Confirmed and failed BNB Smart Chain Testnet gas transfers", 13f, white, true, 5))
+            }
             val nativeActivityStatus = makeText(
                 "Checking recent native tBNB transactions on BNB Smart Chain Testnet…",
                 12f, muted, false, 6
             )
             val nativeActivityList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-            nativeActivityCard.addView(nativeActivityStatus)
-            nativeActivityCard.addView(nativeActivityList)
-            val refreshNativeActivity = makeButton("Refresh native tBNB activity") {}
+            tbnbSection.addView(nativeActivityStatus)
+            tbnbSection.addView(nativeActivityList)
+            val refreshNativeActivity = makeButton("Refresh tBNB history") {}
             val loadOlderNativeActivity = makeButton("Load older tBNB activity") {}
             refreshNativeActivity.setOnClickListener {
                 refreshTbnbHistory(savedAddress, nativeActivityStatus, nativeActivityList, loadOlderNativeActivity, refreshNativeActivity)
@@ -279,67 +310,48 @@ class WalletActivity : FragmentActivity() {
             loadOlderNativeActivity.setOnClickListener {
                 loadOlderTbnbHistory(savedAddress, nativeActivityStatus, nativeActivityList, loadOlderNativeActivity)
             }
-            nativeActivityCard.addView(refreshNativeActivity, buttonParams())
-            nativeActivityCard.addView(loadOlderNativeActivity, buttonParams(8))
-            nativeActivityCard.addView(makeText(
-                "History scans 32-block pages, checks transaction receipts and requires 12 confirmations. Load older to continue. This bounded public RPC history is not a complete lifetime index and does not include FUNDB token transfers.",
-                12f, muted, false, 8
+            tbnbSection.addView(refreshNativeActivity, buttonParams(8))
+            tbnbSection.addView(loadOlderNativeActivity, buttonParams(6))
+            tbnbSection.addView(makeText(
+                "Bounded 32-block scans with receipt checks and 12 confirmations. This is not a complete lifetime index.",
+                11f, muted, false, 7
             ))
-            addCard(content, nativeActivityCard, 14)
-            refreshTbnbHistory(savedAddress, nativeActivityStatus, nativeActivityList, loadOlderNativeActivity, refreshNativeActivity)
+            historyCard.addView(tbnbSection)
 
-            val fundbCard = makeCard()
-            fundbCard.addView(makeText("READ-ONLY FUNDB TOKEN BALANCE", 11f, gold, true))
-            fundbCard.addView(makeText("Your FUNDB testnet tokens", 16f, white, true, 8))
-            fundbCard.addView(makeText("FUNDB TOKEN CONTRACT · BSC TESTNET", 11f, gold, true, 10))
-            fundbCard.addView(makeText(FundbEconomics.TOKEN_CONTRACT, 12f, white, false, 6).apply {
-                setTextIsSelectable(true)
-            })
-            fundbCard.addView(makeButton("Copy FUNDB token contract address") {
-                val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                clipboard.setPrimaryClip(android.content.ClipData.newPlainText(
-                    "FundB BSC Testnet token contract", FundbEconomics.TOKEN_CONTRACT
-                ))
-                Toast.makeText(this, "FUNDB token contract copied", Toast.LENGTH_SHORT).show()
-            }, buttonParams(4))
-            val fundbValue = makeText("Not checked", 23f, white, true, 8)
-            val fundbStatus = makeText(
-                "Selected FundB contract · BNB Smart Chain Testnet · 18 decimals. Testnet token only; no cash value.",
-                12f, muted, false, 6
-            )
-            fundbCard.addView(fundbValue)
-            fundbCard.addView(fundbStatus)
-            val supplyValue = makeText("Verified testnet contract supply: Not checked", 13f, white, true, 10)
-            val supplyStatus = makeText(
-                "Reads totalSupply() from the configured BSC Testnet contract only. This is not mainnet supply or proof of community allocation.",
-                12f, muted, false, 6
-            )
-            fundbCard.addView(supplyValue)
-            fundbCard.addView(supplyStatus)
-            val refreshFundb = makeButton("Refresh FUNDB token balance") {}
-            refreshFundb.setOnClickListener {
-                refreshFundbBalance(savedAddress, fundbValue, fundbStatus, refreshFundb)
-                refreshFundbSupply(supplyValue, supplyStatus)
+            val fundbSection = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(makeText("tFUNDB TOKEN ACTIVITY", 11f, gold, true, 16))
+                addView(makeText("Confirmed FundB testnet token transfers", 13f, white, true, 5))
             }
-            fundbCard.addView(refreshFundb, buttonParams())
-            addCard(content, fundbCard, 14)
-            refreshFundbBalance(savedAddress, fundbValue, fundbStatus, refreshFundb)
-            refreshFundbSupply(supplyValue, supplyStatus)
-
-            val activityCard = makeCard()
-            activityCard.addView(makeText("RECENT FUNDB TOKEN ACTIVITY", 11f, gold, true))
-            activityCard.addView(makeText("Confirmed testnet transfers", 16f, white, true, 8))
             val activityStatus = makeText(
                 "Checking recent FUNDB token transfers on BNB Smart Chain Testnet…",
                 12f, muted, false, 6
             )
             val activityList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-            activityCard.addView(activityStatus)
-            activityCard.addView(activityList)
-            val refreshActivity = makeButton("Refresh FUNDB activity") {}
-            val loadOlderActivity = makeButton("Load older FUNDB activity") {}
+            fundbSection.addView(activityStatus)
+            fundbSection.addView(activityList)
+            val refreshActivity = makeButton("Refresh tFUNDB history") {}
+            val loadOlderActivity = makeButton("Load older tFUNDB activity") {}
             refreshActivity.setOnClickListener {
                 refreshFundbTransfers(savedAddress, activityStatus, activityList, loadOlderActivity)
+            }
+            loadOlderActivity.setOnClickListener {
+                loadOlderFundbTransfers(savedAddress, activityStatus, activityList, loadOlderActivity)
+            }
+            fundbSection.addView(refreshActivity, buttonParams(8))
+            fundbSection.addView(loadOlderActivity, buttonParams(6))
+            fundbSection.addView(makeText(
+                "Confirmed transfers load in 2,000-block pages with 12 confirmations. Use Load older to continue; full lifetime indexing is not claimed.",
+                11f, muted, false, 7
+            ))
+            historyCard.addView(fundbSection)
+            allFilter.setOnClickListener { applyHistoryFilter("all") }
+            tbnbFilter.setOnClickListener { applyHistoryFilter("tbnb") }
+            fundbFilter.setOnClickListener { applyHistoryFilter("fundb") }
+            applyHistoryFilter("all")
+            addCard(content, historyCard, 14)
+            refreshTbnbHistory(savedAddress, nativeActivityStatus, nativeActivityList, loadOlderNativeActivity, refreshNativeActivity)
+            refreshFundbTransfers(savedAddress, activityStatus, activityList, loadOlderActivity)
             }
             loadOlderActivity.setOnClickListener {
                 loadOlderFundbTransfers(savedAddress, activityStatus, activityList, loadOlderActivity)
@@ -595,18 +607,7 @@ class WalletActivity : FragmentActivity() {
     }
 
     private fun showWalletHistoryChooser() {
-        AlertDialog.Builder(this)
-            .setTitle("Wallet transaction history")
-            .setItems(arrayOf("FUNDB token activity", "Native tBNB activity")) { _, which ->
-                val section = if (which == 0) {
-                    "RECENT FUNDB TOKEN ACTIVITY"
-                } else {
-                    "RECENT NATIVE tBNB ACTIVITY"
-                }
-                scrollToDashboardSection(section)
-            }
-            .setNegativeButton("Close", null)
-            .show()
+        scrollToDashboardSection("TRANSACTION HISTORY")
     }
 
     /** Crypto/NFT switcher and non-destructive local asset visibility controls. */
