@@ -2688,8 +2688,8 @@ class WalletActivity : FragmentActivity() {
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val pass = password.text.toString()
-                if (pass.length < 12 || (legacyOnly && pass != confirm?.text?.toString())) {
-                    Toast.makeText(this, "Passwords must match and contain at least 12 characters.", Toast.LENGTH_LONG).show()
+                if (pass.length < 12 || pass.length > 128 || (legacyOnly && pass != confirm?.text?.toString())) {
+                    Toast.makeText(this, "Passwords must match and contain 12 to 128 characters.", Toast.LENGTH_LONG).show()
                     return@setOnClickListener
                 }
                 val chars = pass.toCharArray()
