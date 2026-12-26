@@ -264,7 +264,7 @@ class WalletActivity : FragmentActivity() {
             val historyCard = makeCard()
             historyCard.addView(makeText("TRANSACTION HISTORY", 11f, gold, true))
             historyCard.addView(makeText(
-                "One activity view for your native tBNB and tFUNDB testnet transfers. Filter by asset without changing or deleting saved history.",
+                "One activity view for native tBNB and tFUNDB testnet transfers. Filter by asset without changing or deleting saved history.",
                 12f, muted, false, 6
             ))
             val historyFilters = LinearLayout(this).apply {
@@ -274,17 +274,6 @@ class WalletActivity : FragmentActivity() {
             val allFilter = makeButton("All assets") {}
             val tbnbFilter = makeButton("tBNB") {}
             val fundbFilter = makeButton("tFUNDB") {}
-            fun applyHistoryFilter(filter: String) {
-                val showTbnb = filter == "all" || filter == "tbnb"
-                val showFundb = filter == "all" || filter == "fundb"
-                tbnbSection.visibility = if (showTbnb) View.VISIBLE else View.GONE
-                fundbSection.visibility = if (showFundb) View.VISIBLE else View.GONE
-                listOf(allFilter to "all", tbnbFilter to "tbnb", fundbFilter to "fundb").forEach { (button, key) ->
-                    button.setBackgroundColor(if (filter == key) gold else panel)
-                    button.setTextColor(if (filter == key) Color.BLACK else white)
-                    button.contentDescription = if (filter == key) "${button.text}, selected filter" else "${button.text}, filter"
-                }
-            }
             historyFilters.addView(allFilter, LinearLayout.LayoutParams(0, dp(44), 1f).apply { rightMargin = dp(4) })
             historyFilters.addView(tbnbFilter, LinearLayout.LayoutParams(0, dp(44), 1f).apply { leftMargin = dp(2); rightMargin = dp(2) })
             historyFilters.addView(fundbFilter, LinearLayout.LayoutParams(0, dp(44), 1f).apply { leftMargin = dp(4) })
@@ -345,6 +334,18 @@ class WalletActivity : FragmentActivity() {
                 11f, muted, false, 7
             ))
             historyCard.addView(fundbSection)
+
+            val applyHistoryFilter: (String) -> Unit = { filter ->
+                val showTbnb = filter == "all" || filter == "tbnb"
+                val showFundb = filter == "all" || filter == "fundb"
+                tbnbSection.visibility = if (showTbnb) View.VISIBLE else View.GONE
+                fundbSection.visibility = if (showFundb) View.VISIBLE else View.GONE
+                listOf(allFilter to "all", tbnbFilter to "tbnb", fundbFilter to "fundb").forEach { (button, key) ->
+                    button.setBackgroundColor(if (filter == key) gold else panel)
+                    button.setTextColor(if (filter == key) Color.BLACK else white)
+                    button.contentDescription = if (filter == key) "${button.text}, selected filter" else "${button.text}, filter"
+                }
+            }
             allFilter.setOnClickListener { applyHistoryFilter("all") }
             tbnbFilter.setOnClickListener { applyHistoryFilter("tbnb") }
             fundbFilter.setOnClickListener { applyHistoryFilter("fundb") }
@@ -352,19 +353,6 @@ class WalletActivity : FragmentActivity() {
             addCard(content, historyCard, 14)
             refreshTbnbHistory(savedAddress, nativeActivityStatus, nativeActivityList, loadOlderNativeActivity, refreshNativeActivity)
             refreshFundbTransfers(savedAddress, activityStatus, activityList, loadOlderActivity)
-            }
-            loadOlderActivity.setOnClickListener {
-                loadOlderFundbTransfers(savedAddress, activityStatus, activityList, loadOlderActivity)
-            }
-            activityCard.addView(refreshActivity, buttonParams())
-            activityCard.addView(loadOlderActivity, buttonParams(8))
-            activityCard.addView(makeText(
-                "History loads in 2,000-block pages, newest confirmed transfers first. Use Load older to continue toward the beginning of the token contract. Each page requires 12 confirmations. Native tBNB transfers are not included.",
-                12f, muted, false, 8
-            ))
-            addCard(content, activityCard, 14)
-            refreshFundbTransfers(savedAddress, activityStatus, activityList, loadOlderActivity)
-
             addCard(content, makeCard().apply {
                 addView(makeText("WALLET SECURITY", 11f, gold, true))
                 addView(makeText(
