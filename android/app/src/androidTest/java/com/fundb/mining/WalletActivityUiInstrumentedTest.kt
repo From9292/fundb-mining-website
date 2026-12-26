@@ -139,7 +139,7 @@ class WalletActivityUiInstrumentedTest {
             NativeWalletCore.validateAndDeriveAddress("ripple scissors kick mammal hire column oak again sun offer wealth tomorrow wagon turn fatal")
         )
 
-        onView(withContentDescription("Wallet settings")).perform(click())
+        onView(withContentDescription("Wallet settings")).perform(scrollTo(), click())
         onView(withText("Automatic lock timeout")).perform(click())
         onView(withText("1 minute")).inRoot(isDialog()).perform(click())
 
