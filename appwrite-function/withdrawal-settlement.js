@@ -65,7 +65,13 @@ async function settleWithdrawal({ requestId, outcome, txHash = '', proof = null,
   }
   const ledger = ledgers[0];
   const nowIso = new Date(now).toISOString();
-  const withdrawalUpdate = { status: outcome, statusCode: outcome, updatedAt: nowIso };
+  const withdrawalUpdate = {
+    // The deployed legacy status column is only 20 characters; keep its value
+    // within that limit while statusCode stores the complete lifecycle state.
+    status: outcome.length <= 20 ? outcome : 'PENDING',
+    statusCode: outcome,
+    updatedAt: nowIso
+  };
   const ledgerUpdate = {};
 
   if (outcome === 'CONFIRMED') {
