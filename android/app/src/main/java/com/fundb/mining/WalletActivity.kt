@@ -1101,12 +1101,45 @@ class WalletActivity : FragmentActivity() {
             val fundb = runCatching { BscTestnetReadOnlyRpc.getFundbBalance(address) }.getOrNull()
             mainHandler.post {
                 if (isFinishing || isDestroyed) return@post
-                tbnb?.let { currentTbnbBalance = "$it tBNB" }
-                fundb?.let { currentFundbBalance = "$it tFUNDB" }
+                tbnb?.let {
+                    currentTbnbBalance = "$it tBNB"
+                    saveVerifiedBalance(address, "tbnb", currentTbnbBalance)
+                }
+                fundb?.let {
+                    currentFundbBalance = "$it tFUNDB"
+                    saveVerifiedBalance(address, "fundb", currentFundbBalance)
+                }
                 updateHeroBalanceSummary()
                 render()
             }
         }
+    }
+
+    private fun balanceCacheKey(asset: String, address: String): String =
+        "last_verified_balance_${asset}_${address.lowercase()}"
+
+    private fun saveVerifiedBalance(address: String, asset: String, amount: String) {
+        // Public on-chain quantities only; each wallet address has an isolated cache.
+        walletUiPrefs.edit()
+            .putString(balanceCacheKey(asset, address), amount)
+            .putLong("${balanceCacheKey(asset, address)}_verified_at", System.currentTimeMillis())
+            .apply()
+    }
+
+    private fun cachedVerifiedBalance(address: String, asset: String): Pair<String, Long>? {
+        val key = balanceCacheKey(asset, address)
+        val amount = walletUiPrefs.getString(key, null) ?: return null
+        val verifiedAt = walletUiPrefs.getLong("${key}_verified_at", 0L)
+        if (verifiedAt <= 0L) return null
+        return amount to verifiedAt
+    }
+
+    private fun staleBalanceLabel(address: String, asset: String): String? {
+        val cached = cachedVerifiedBalance(address, asset) ?: return null
+        val whenVerified = java.text.DateFormat.getDateTimeInstance(
+            java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT
+        ).format(java.util.Date(cached.second))
+        return "Last verified $whenVerified · stale until refreshed"
     }
 
     private fun updateHeroBalanceSummary() {
@@ -2480,20 +2513,34 @@ class WalletActivity : FragmentActivity() {
         button: Button
     ) {
         button.isEnabled = false
-        statusView.text = "Verifying the testnet chain and retrieving the public address balance…"
+        val cached = cachedVerifiedBalance(address, "tbnb")
+        if (cached != null) {
+            currentTbnbBalance = cached.first
+            balanceView.text = if (balancesHidden) "••••••" else currentTbnbBalance
+            statusView.text = "${staleBalanceLabel(address, "tbnb")} · Checking for a fresh chain result…"
+            updateHeroBalanceSummary()
+        } else {
+            statusView.text = "Verifying the testnet chain and retrieving the public address balance…"
+        }
         rpcExecutor.execute {
             val outcome = runCatching { BscTestnetReadOnlyRpc.getTbnbBalance(address) }
             mainHandler.post {
                 if (isFinishing || isDestroyed) return@post
                 outcome.onSuccess { amount ->
                     currentTbnbBalance = "$amount tBNB"
+                    saveVerifiedBalance(address, "tbnb", currentTbnbBalance)
                     balanceView.text = if (balancesHidden) "••••••" else currentTbnbBalance
                     statusView.text = "Verified from BNB Smart Chain Testnet (chain ID 97). Testnet tokens have no cash value."
                     updateHeroBalanceSummary()
                 }.onFailure {
-                    currentTbnbBalance = "Unavailable"
+                    val previous = cachedVerifiedBalance(address, "tbnb")
+                    currentTbnbBalance = previous?.first ?: "Unavailable"
                     balanceView.text = if (balancesHidden) "••••••" else currentTbnbBalance
-                    statusView.text = "Could not verify the testnet balance. Check your connection and try again; no balance has been assumed."
+                    statusView.text = if (previous != null) {
+                        "${staleBalanceLabel(address, "tbnb")}. RPC unavailable; showing the last verified value, not a live balance."
+                    } else {
+                        "Could not verify the testnet balance. Check your connection and try again; no balance has been assumed."
+                    }
                     updateHeroBalanceSummary()
                 }
                 button.isEnabled = true
@@ -2508,20 +2555,34 @@ class WalletActivity : FragmentActivity() {
         button: Button
     ) {
         button.isEnabled = false
-        statusView.text = "Verifying the selected FUNDB contract and reading balance on BSC Testnet…"
+        val cached = cachedVerifiedBalance(address, "fundb")
+        if (cached != null) {
+            currentFundbBalance = cached.first
+            balanceView.text = if (balancesHidden) "••••••" else currentFundbBalance
+            statusView.text = "${staleBalanceLabel(address, "fundb")} · Checking for a fresh chain result…"
+            updateHeroBalanceSummary()
+        } else {
+            statusView.text = "Verifying the selected FUNDB contract and reading balance on BSC Testnet…"
+        }
         rpcExecutor.execute {
             val outcome = runCatching { BscTestnetReadOnlyRpc.getFundbBalance(address) }
             mainHandler.post {
                 if (isFinishing || isDestroyed) return@post
                 outcome.onSuccess { amount ->
                     currentFundbBalance = "$amount tFUNDB"
+                    saveVerifiedBalance(address, "fundb", currentFundbBalance)
                     balanceView.text = if (balancesHidden) "••••••" else currentFundbBalance
                     statusView.text = "Contract verified on BNB Smart Chain Testnet (chain ID 97), 18 decimals. Testnet tokens have no cash value."
                     updateHeroBalanceSummary()
                 }.onFailure {
-                    currentFundbBalance = "Unavailable"
+                    val previous = cachedVerifiedBalance(address, "fundb")
+                    currentFundbBalance = previous?.first ?: "Unavailable"
                     balanceView.text = if (balancesHidden) "••••••" else currentFundbBalance
-                    statusView.text = "Could not verify the FUNDB token balance. Check your connection and retry; no balance has been assumed."
+                    statusView.text = if (previous != null) {
+                        "${staleBalanceLabel(address, "fundb")}. RPC unavailable; showing the last verified value, not a live balance."
+                    } else {
+                        "Could not verify the FUNDB token balance. Check your connection and retry; no balance has been assumed."
+                    }
                     updateHeroBalanceSummary()
                 }
                 button.isEnabled = true
