@@ -98,6 +98,9 @@ class WalletActivity : FragmentActivity() {
     private var currentFundbBalance = "Not checked"
     private var heroOnchainBalanceView: TextView? = null
     private var heroTbnbBalanceView: TextView? = null
+    private var heroBalanceVerificationView: TextView? = null
+    private var fundbBalanceStale = false
+    private var tbnbBalanceStale = false
 
     // Read-only FUNDB history pagination state; contains no secret wallet material.
     private var historyAddress: String? = null
@@ -1193,6 +1196,24 @@ class WalletActivity : FragmentActivity() {
         heroOnchainBalanceView?.text = if (balancesHidden) "••••••" else currentFundbBalance
         heroTbnbBalanceView?.text =
             "tBNB · Testnet gas: ${if (balancesHidden) "••••••" else currentTbnbBalance}"
+        val address = unlockedAddress
+        val fundbVerified = address?.let { cachedVerifiedBalance(it, "fundb") }
+        val tbnbVerified = address?.let { cachedVerifiedBalance(it, "tbnb") }
+        val latestTimestamp = listOfNotNull(fundbVerified?.second, tbnbVerified?.second).maxOrNull()
+        val lastVerified = latestTimestamp?.let {
+            java.text.DateFormat.getDateTimeInstance(
+                java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT
+            ).format(java.util.Date(it))
+        } ?: "not yet available"
+        val stale = fundbBalanceStale || tbnbBalanceStale
+        val missing = fundbVerified == null || tbnbVerified == null
+        val note = when {
+            stale -> " · cached / refresh required"
+            missing -> " · one asset not yet verified"
+            else -> " · current verification recorded"
+        }
+        heroBalanceVerificationView?.text = "Last verified: $lastVerified$note"
+        heroBalanceVerificationView?.setTextColor(if (stale || missing) gold else muted)
     }
 
     private fun toggleBalancePrivacy() {
@@ -1539,6 +1560,12 @@ class WalletActivity : FragmentActivity() {
                 14f, muted, false, 6
             )
             addView(heroTbnbBalanceView)
+            heroBalanceVerificationView = makeText(
+                "Last verification: not yet available",
+                11f, muted, false, 6
+            )
+            addView(heroBalanceVerificationView)
+            updateHeroBalanceSummary()
             val status = TextView(this@WalletActivity).apply {
                 text = "BNB SMART CHAIN TESTNET  ·  CONDITIONAL SPONSORED SEND"
                 textSize = 10f
@@ -2635,6 +2662,8 @@ class WalletActivity : FragmentActivity() {
     ) {
         button.isEnabled = false
         val cached = cachedVerifiedBalance(address, "tbnb")
+        tbnbBalanceStale = cached != null
+        updateHeroBalanceSummary()
         if (cached != null) {
             currentTbnbBalance = cached.first
             balanceView.text = if (balancesHidden) "••••••" else currentTbnbBalance
@@ -2650,11 +2679,13 @@ class WalletActivity : FragmentActivity() {
                 outcome.onSuccess { amount ->
                     currentTbnbBalance = "$amount tBNB"
                     saveVerifiedBalance(address, "tbnb", currentTbnbBalance)
+                    tbnbBalanceStale = false
                     balanceView.text = if (balancesHidden) "••••••" else currentTbnbBalance
                     statusView.text = "Verified from BNB Smart Chain Testnet (chain ID 97). Testnet tokens have no cash value."
                     updateHeroBalanceSummary()
                 }.onFailure {
                     val previous = cachedVerifiedBalance(address, "tbnb")
+                    tbnbBalanceStale = previous != null
                     currentTbnbBalance = previous?.first ?: "Unavailable"
                     balanceView.text = if (balancesHidden) "••••••" else currentTbnbBalance
                     statusView.text = if (previous != null) {
@@ -2677,6 +2708,8 @@ class WalletActivity : FragmentActivity() {
     ) {
         button.isEnabled = false
         val cached = cachedVerifiedBalance(address, "fundb")
+        fundbBalanceStale = cached != null
+        updateHeroBalanceSummary()
         if (cached != null) {
             currentFundbBalance = cached.first
             balanceView.text = if (balancesHidden) "••••••" else currentFundbBalance
@@ -2692,11 +2725,13 @@ class WalletActivity : FragmentActivity() {
                 outcome.onSuccess { amount ->
                     currentFundbBalance = "$amount tFUNDB"
                     saveVerifiedBalance(address, "fundb", currentFundbBalance)
+                    fundbBalanceStale = false
                     balanceView.text = if (balancesHidden) "••••••" else currentFundbBalance
                     statusView.text = "Contract verified on BNB Smart Chain Testnet (chain ID 97), 18 decimals. Testnet tokens have no cash value."
                     updateHeroBalanceSummary()
                 }.onFailure {
                     val previous = cachedVerifiedBalance(address, "fundb")
+                    fundbBalanceStale = previous != null
                     currentFundbBalance = previous?.first ?: "Unavailable"
                     balanceView.text = if (balancesHidden) "••••••" else currentFundbBalance
                     statusView.text = if (previous != null) {
