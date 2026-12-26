@@ -760,7 +760,7 @@ class WalletActivity : FragmentActivity() {
         val actions = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
         }
-        val copy = makeButton("Copy address") {
+        val copy = makeButton("Copy receive address") {
             val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
             clipboard.setPrimaryClip(android.content.ClipData.newPlainText("FundB public receive address", address))
             Toast.makeText(this, "Public receive address copied", Toast.LENGTH_SHORT).show()
@@ -1559,7 +1559,7 @@ class WalletActivity : FragmentActivity() {
         }
         val destinations = listOf(
             Triple("◈", "Overview", "NETWORK"),
-            Triple("↓", "Receive", "WALLET READY"),
+            Triple("↓", "Receive", "QUICK ACTIONS"),
             Triple("◉", "Balances", "READ-ONLY TESTNET BALANCE"),
             Triple("↗", "Activity", "RECENT FUNDB TOKEN ACTIVITY"),
             Triple("♧", "Security", "WALLET SECURITY")
