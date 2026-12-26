@@ -598,7 +598,11 @@ class WalletActivity : FragmentActivity() {
                     balanceView.text = "${snapshot.balance} tFUNDB"
                     sessionView.text = "Mining session: ${snapshot.sessionSummary}"
                     streakView.text = "Consecutive mining days: ${snapshot.consecutiveDays}"
-                    statusView.text = "Verified from your authenticated FundB mining ledger · off-chain only."
+                    statusView.text = if (snapshot.sessionVerified) {
+                        "Verified from your authenticated FundB mining ledger · off-chain only."
+                    } else {
+                        "Ledger balance verified from your authenticated account. Session status needs review; no mining records or rewards were changed."
+                    }
                 }.onFailure { error ->
                     balanceView.text = "Unavailable — ledger not verified"
                     sessionView.text = "Mining session: not verified"
