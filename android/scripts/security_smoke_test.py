@@ -126,7 +126,9 @@ def main() -> int:
                      'tokenContract = "0x6903A593920F9aA15D0673048A4D4eb40c5eE827"',
                      "privateKeyBytes.fill(0)"):
         require(required in sponsor_signer, f"Zero-gas local sponsored signer safeguard missing: {required}")
-    require('val swap = makeButton("↔\\nSwap")' in wallet and "swap.isEnabled = false" in wallet,
+    require('"↔", "Swap", "Swap coming soon; not enabled", false' in wallet
+            and "Swap is coming soon. No quote or transaction has been created." in wallet
+            and "Swap remains disabled." in wallet,
             "Swap must remain disabled until a verified provider and transaction flow exist")
     require('Triple("↓", "Receive", "WALLET READY")' in wallet
             and "scrollToDashboardSection(heading)" in wallet,
