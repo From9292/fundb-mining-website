@@ -130,7 +130,7 @@ def main() -> int:
             and "Swap is coming soon. No quote or transaction has been created." in wallet
             and "Swap remains disabled." in wallet,
             "Swap must remain disabled until a verified provider and transaction flow exist")
-    require('Triple("↓", "Receive", "WALLET READY")' in wallet
+    require('Triple("↓", "Receive", "QUICK ACTIONS")' in wallet
             and "scrollToDashboardSection(heading)" in wallet,
             "Wallet quick navigation must retain its real Receive destination")
     require("private fun showManageCrypto()" in wallet
