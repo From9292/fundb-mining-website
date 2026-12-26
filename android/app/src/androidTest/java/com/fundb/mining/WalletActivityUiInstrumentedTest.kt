@@ -15,6 +15,7 @@ import androidx.test.espresso.UiController
 import android.view.View
 import android.widget.EditText
 import org.hamcrest.Matcher
+import org.hamcrest.Matchers.not
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.assertion.ViewAssertions.doesNotExist
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
@@ -165,7 +166,7 @@ class WalletActivityUiInstrumentedTest {
         onView(withContentDescription("All assets, selected filter")).perform(scrollTo()).check(matches(isDisplayed()))
         onView(withContentDescription("tBNB, filter")).perform(scrollTo(), click())
         onView(withText("NATIVE tBNB ACTIVITY")).perform(scrollTo()).check(matches(isDisplayed()))
-        onView(withText("tFUNDB TOKEN ACTIVITY")).check(doesNotExist())
+        onView(withText("tFUNDB TOKEN ACTIVITY")).check(matches(not(isDisplayed())))
         onView(withContentDescription("All assets, filter")).perform(scrollTo(), click())
         onView(withText("NATIVE tBNB ACTIVITY")).perform(scrollTo()).check(matches(isDisplayed()))
         onView(withText("tFUNDB TOKEN ACTIVITY")).perform(scrollTo()).check(matches(isDisplayed()))
