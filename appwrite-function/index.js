@@ -174,6 +174,11 @@ module.exports = async ({ req, res, log, error }) => {
     try {
       if (req.bodyJson && typeof req.bodyJson === 'object' && !Array.isArray(req.bodyJson)) {
         requestBody = req.bodyJson;
+      } else if (typeof req.bodyJson === 'string' && req.bodyJson.trim()) {
+        // Appwrite's execution API may expose the submitted JSON body as a
+        // serialized string in req.bodyJson. Parse it before falling back to
+        // alternate runtime body fields so explicit actions are never lost.
+        requestBody = JSON.parse(req.bodyJson);
       } else if (req.body && typeof req.body === 'object' && !Array.isArray(req.body)) {
         // Some Appwrite runtimes expose parsed JSON through req.body rather
         // than req.bodyJson. Do not silently turn an action into profile sync.
