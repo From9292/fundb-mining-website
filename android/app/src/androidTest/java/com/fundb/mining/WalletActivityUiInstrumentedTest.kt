@@ -198,7 +198,7 @@ class WalletActivityUiInstrumentedTest {
         onView(withText("Private and secure")).check(matches(isDisplayed()))
         restoreSyntheticWallet(phrase, password, expectedAddress)
 
-        onView(withText("↓\nReceive")).perform(scrollTo(), click())
+        onView(withContentDescription("Receive")).perform(scrollTo(), click())
         onView(withText("Receive on BNB Smart Chain")).check(matches(isDisplayed()))
         onView(withText(expectedAddress)).inRoot(isDialog()).check(matches(isDisplayed()))
         onView(withText("Close")).inRoot(isDialog()).perform(click())
