@@ -268,6 +268,10 @@ class WalletActivityUiInstrumentedTest {
             try {
                 onView(withText("Wallet")).perform(scrollTo()).check(matches(isDisplayed()))
                 onView(withText("${address.take(8)}…${address.takeLast(6)}")).perform(scrollTo()).check(matches(isDisplayed()))
+                onView(withContentDescription("Official FundB Mining dashboard logo"))
+                    .perform(scrollTo()).check(matches(isDisplayed()))
+                onView(withContentDescription("FundB wallet dashboard background image"))
+                    .perform(scrollTo()).check(matches(isDisplayed()))
                 return
             } catch (error: Throwable) {
                 lastError = error
