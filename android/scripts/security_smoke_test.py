@@ -92,6 +92,94 @@ def main() -> int:
     require(wallet_path.is_file() and core_path.is_file() and tests_path.is_file(),
             "Native wallet UI, core, and instrumented tests must all exist")
     wallet = wallet_path.read_text(encoding="utf-8")
+    brand_logo_path = ROOT / "app/src/main/res/drawable-nodpi/fundb_brand_logo.png"
+    require(brand_logo_path.is_file(), "Official FundB dashboard logo must be reused in the native wallet")
+    for required in ("R.drawable.fundb_brand_logo", "Official FundB Mining dashboard logo",
+                     "FundB wallet dashboard background image",
+                     "Color.rgb(30, 42, 43)", "Color.rgb(21, 33, 38)", "Color.rgb(54, 41, 22)",
+                     "TRANSACTION HISTORY", "All assets", "tFUNDB TOKEN ACTIVITY",
+                     "private fun showFundbPinVerification", "Digit $digit", "Mining Rewards",
+                     "OFF-CHAIN MINING BALANCE", "FundbMiningLedgerService.read(jwt)"):
+        require(required in wallet, f"FundB dashboard visual identity missing from native wallet: {required}")
+    require("Off-chain mining rewards" not in wallet and "currentMiningBalance" not in wallet,
+            "Off-chain mining ledger balances must remain on the Mine dashboard, not the wallet UI")
+    require('.setNeutralButton("Receive") { _, _ ->' in wallet and "showReceiveSheet(it)" in wallet,
+            "Asset detail Receive action must open the actual local-address receive sheet")
+    require('"↑", "Send",' in wallet
+            and '"Send on BNB Smart Chain Testnet"' in wallet
+            and "unlockedAddress != null" in wallet
+            and "private fun showSponsoredSendAssetChooser()" in wallet
+            and "private fun submitSponsoredTransfer(" in wallet
+            and "signSponsoredBscTestnetTransfer" in wallet
+            and "sponsoredSendInFlight.compareAndSet(false, true)" in wallet
+            and "No normal-gas fallback was attempted." in wallet
+            and "latest.sponsorName.equals(prepared.sponsorName" in wallet
+            and "Sponsor identity changed" in wallet,
+            "Send must use the locally signed, sponsor-eligibility-gated EOA flow with duplicate-submit protection")
+    sponsor_rpc_path = ROOT / "app/src/main/java/com/fundb/mining/MegaFuelPaymasterRpc.kt"
+    sponsor_signer_path = ROOT / "app/src/main/java/com/fundb/mining/BscTestnetTransactionSigner.kt"
+    require(sponsor_rpc_path.is_file() and sponsor_signer_path.is_file(),
+            "NodeReal MegaFuel EOA client and local sponsored signer must exist")
+    sponsor_rpc = sponsor_rpc_path.read_text(encoding="utf-8")
+    sponsor_signer = sponsor_signer_path.read_text(encoding="utf-8")
+    for required in ("https://bsc-megafuel-testnet.nodereal.io/", '"pm_isSponsorable"',
+                     '"eth_getTransactionCount"', '"eth_sendRawTransaction"',
+                     "isSponsorable(response)", "gas", "User-Agent",
+                     "No transaction was sent and no user-paid gas fallback was attempted",
+                     "Receipt RPC is not BNB Smart Chain Testnet (chain ID 97)", "receiptMatchesHash",
+                     "REQUIRED_CONFIRMATIONS = 12L", "hasRequiredConfirmations",
+                     "fundbSponsorName(response)", "No transaction was signed or sent."):
+        require(required in sponsor_rpc, f"MegaFuel EOA sponsor safeguard missing: {required}")
+    for required in ("signSponsoredNativeTransfer", "signSponsoredFundbTransfer",
+                     "gasPrice = ByteString.EMPTY", "chainId == CHAIN_ID",
+                     'tokenContract = "0x6903A593920F9aA15D0673048A4D4eb40c5eE827"',
+                     "privateKeyBytes.fill(0)"):
+        require(required in sponsor_signer, f"Zero-gas local sponsored signer safeguard missing: {required}")
+    require('"↔", "Swap", "Swap coming soon; not enabled", false' in wallet
+            and "Swap is coming soon. No quote or transaction has been created." in wallet
+            and "Swap remains disabled." in wallet,
+            "Swap must remain disabled until a verified provider and transaction flow exist")
+    require('Triple("↓", "Receive", "QUICK ACTIONS")' in wallet
+            and "scrollToDashboardSection(heading)" in wallet,
+            "Wallet quick navigation must retain its real Receive destination")
+    require("private fun showManageCrypto()" in wallet
+            and '"hidden_assets"' in wallet
+            and "walletUiPrefs.edit().putStringSet" in wallet,
+            "Manage Crypto must persist reversible local asset visibility without deleting assets")
+    require('"inactivity_lock_minutes"' in wallet
+            and "minutes * 60_000L" in wallet
+            and "override fun onUserInteraction()" in wallet,
+            "Configurable foreground inactivity lock must reset on interaction")
+    transaction_rpc_path = ROOT / "app/src/main/java/com/fundb/mining/BscTestnetTransactionRpc.kt"
+    require(transaction_rpc_path.is_file(), "BSC testnet transaction RPC must exist")
+    transaction_rpc = transaction_rpc_path.read_text(encoding="utf-8")
+    for required in ("EXPECTED_CHAIN_ID = \"0x61\"", "eth_getTransactionCount", "eth_gasPrice",
+                     "eth_estimateGas", "eth_getBalance", "MAX_GAS_PRICE_WEI",
+                     "gasPrice.signum() > 0", "estimatedGas <= BigInteger.valueOf(GAS_LIMIT)"):
+        require(required in transaction_rpc, f"Testnet transaction RPC safety check missing: {required}")
+    require("balance >= amountWei.add(fee)" in transaction_rpc,
+            "Testnet transaction preview must check amount plus fee before it can be considered")
+    require("eth_sendRawTransaction" not in transaction_rpc and "eth_getTransactionReceipt" not in transaction_rpc,
+            "Do not broadcast user-paid transfers while the required FundB sponsor/relayer is absent")
+
+    signer_path = ROOT / "app/src/main/java/com/fundb/mining/BscTestnetTransactionSigner.kt"
+    signer_tests_path = ROOT / "app/src/androidTest/java/com/fundb/mining/WalletKeyManagerInstrumentedTest.kt"
+    require(signer_path.is_file(), "Isolated BSC testnet native transaction signer must exist")
+    signer = signer_path.read_text(encoding="utf-8")
+    for required in ("CHAIN_ID = 97L", "chainId == CHAIN_ID", "NATIVE_TRANSFER_GAS_LIMIT = 21_000L",
+                     "MAX_GAS_PRICE_WEI", "AnySigner.sign", "privateKeyBytes.fill(0)",
+                     "gasLimit == NATIVE_TRANSFER_GAS_LIMIT", "amountWei.signum() > 0"):
+        require(required in signer, f"Testnet transaction signer safety check missing: {required}")
+    for forbidden in ("eth_sendRawTransaction", "HttpURLConnection", "URL(", "Log.d(", "Log.i(", "Log.e("):
+        require(forbidden not in signer, f"Local signer must not broadcast, access network, or log: {forbidden}")
+    core = core_path.read_text(encoding="utf-8")
+    require("signBscTestnetNativeTransfer" in core,
+            "Encrypted wallet core must expose the re-unlock-gated testnet signing operation")
+    signer_tests = signer_tests_path.read_text(encoding="utf-8")
+    for required in ("localSignerCreatesOnlyAValidBscTestnetNativeTransfer",
+                     "localSignerRejectsMainnetAndMalformedOrUnsafeNativeTransfers"):
+        require(required in signer_tests, f"Testnet signer instrumentation test missing: {required}")
+
     core = core_path.read_text(encoding="utf-8")
     turnkey_path = ROOT / "app/src/main/java/com/fundb/mining/TurnkeyReadOnlyService.kt"
     require(turnkey_path.is_file(), "Native read-only Turnkey client must exist")
@@ -104,16 +192,20 @@ def main() -> int:
     for forbidden in ("unlockedAddress", "recoveryPhrase", "privateKey", "seedPhrase",
                       "eth_sendRawTransaction", "eth_sendTransaction", "personal_sign"):
         require(forbidden not in turnkey, f"Turnkey service client must not transmit wallet data or sign: {forbidden}")
-    for required in ("TurnkeyReadOnlyService.verify(sessionJwt)", "SECURE SERVICE CONNECTION",
-                     "signing, transfers and payouts remain disabled", "turnkeyExecutor.shutdownNow()"):
-        require(required in wallet, f"Native read-only Turnkey UI integration missing: {required}")
+    require("TurnkeyReadOnlyService.verify(sessionJwt)" not in wallet and
+            "SECURE SERVICE CONNECTION" not in wallet and
+            "turnkeyExecutor" not in wallet,
+            "Read-only Turnkey developer diagnostics must not appear in the end-user wallet UI")
+    require("TurnkeyReadOnlyService" not in wallet,
+            "The wallet UI must not expose a standalone service diagnostic panel")
 
     for required in ("BNB Smart Chain Testnet", "Chain ID: 97", "Create new wallet",
                      "Import recovery phrase", "Copy receive address", "QRCodeWriter", "BarcodeFormat.QR_CODE", "FLAG_SECURE",
                      "Wallet password", "Lock wallet now", "Show password", "Forgot password? Restore with recovery phrase", "How FundB Wallet Works & Tokenomics"):
         require(required in wallet, f"Wallet UI missing expected native testnet control: {required}")
     for required in ("showRecoveryPhraseVerification", "SecureRandom()", "Verify your recovery backup",
-                     "words[positions[0]]", "words[positions[1]]"):
+                     "three randomly selected recovery words", "android.widget.GridLayout",
+                     "columnCount = 2", "words[positions[index]]"):
         require(required in wallet, f"Recovery backup verification safeguard missing: {required}")
     require(wallet.find("showRecoveryPhraseVerification(generated.recoveryPhrase)") <
             wallet.find("NativeWalletCore.save(this, generated.recoveryPhrase, passwordChars)"),
@@ -123,7 +215,8 @@ def main() -> int:
         require(forbidden not in wallet, f"Wallet UI must not handle secrets, networking, or signing: {forbidden}")
 
     rpc_path = ROOT / "app/src/main/java/com/fundb/mining/BscTestnetReadOnlyRpc.kt"
-    require(rpc_path.is_file(), "Read-only BSC testnet balance client must exist")
+    if not rpc_path.is_file():
+        raise AssertionError("Read-only BSC testnet balance client must exist")
     rpc = rpc_path.read_text(encoding="utf-8")
     economics_path = ROOT / "app/src/main/java/com/fundb/mining/FundbEconomics.kt"
     require(economics_path.is_file(), "Centralized FundB Android economics configuration must exist")
@@ -154,7 +247,63 @@ def main() -> int:
         require(forbidden not in rpc, f"Read-only RPC client must never sign, send or access secrets: {forbidden}")
     require("BscTestnetReadOnlyRpc.getTbnbBalance" in wallet
             and "BscTestnetReadOnlyRpc.getFundbBalance" in wallet
-            and "READ-ONLY FUNDB TOKEN BALANCE" in wallet
+            and "tFUNDB · VERIFIED TESTNET BALANCE" in wallet
+            and "18 decimals" in wallet
+            and "testnet balance" in wallet.lower()
+            and "BscTestnetReadOnlyRpc.getFundbTotalSupply()" in wallet
+            and "Verified BSC Testnet contract supply" in wallet,
+            "Native wallet must expose read-only tBNB and verified FUNDB testnet balances")
+
+    supply_tests_path = ROOT / "app/src/androidTest/java/com/fundb/mining/BscTestnetSupplyReadOnlyTest.kt"
+    require(supply_tests_path.is_file(), "Read-only FUNDB supply formatting tests must exist")
+    supply_tests = supply_tests_path.read_text(encoding="utf-8")
+    for required in ("proposedTenBillionTokenSupplyFormatsWithoutFloatingPointLoss",
+                     "smallFractionalSupplyUsesSixDecimalPlaces",
+                     "negativeSupplyIsRejected"):
+        require(required in supply_tests, f"FUNDB supply regression test missing: {required}")
+
+    native_history_path = ROOT / "app/src/main/java/com/fundb/mining/TbnbTransactionHistoryRpc.kt"
+    native_history_tests_path = ROOT / "app/src/androidTest/java/com/fundb/mining/TbnbTransactionHistoryRpcTest.kt"
+    require(native_history_path.is_file() and native_history_tests_path.is_file(),
+            "Read-only native tBNB history scanner and instrumented tests must exist")
+    native_history = native_history_path.read_text(encoding="utf-8")
+    require("EXPECTED_CHAIN_ID = FundbEconomics.TESTNET_CHAIN_ID_HEX" in native_history,
+            "Native tBNB history must consume the centralized BSC Testnet chain ID")
+    for required in ("eth_getBlockByNumber", "eth_getTransactionReceipt",
+                     "PAGE_BLOCKS = 32L", "REQUIRED_CONFIRMATIONS = 12L",
+                     "MAX_MATCHING_TRANSACTIONS", "effectiveGasPrice", "parseTransactions",
+                     'status = if (success) "CONFIRMED" else "FAILED"'):
+        require(required in native_history, f"Native tBNB history safeguard missing: {required}")
+    for forbidden in ("eth_sendRawTransaction", "eth_sendTransaction", "personal_sign",
+                      "PrivateKey", "Mnemonic", "Appwrite", "signTransaction"):
+        require(forbidden not in native_history,
+                f"Native tBNB history must remain read-only and secret-free: {forbidden}")
+    native_history_tests = native_history_tests_path.read_text(encoding="utf-8")
+    for required in ("parserReportsConfirmedIncomingAndFailedOutgoingWithActualGasFees",
+                     "parserRejectsMatchingTransactionsWithoutVerifiableReceipts",
+                     "formatterRejectsNegativeNativeAmounts"):
+        require(required in native_history_tests, f"Native tBNB history regression test missing: {required}")
+    for required in ("RECENT NATIVE tBNB ACTIVITY", "TbnbTransactionHistoryRpc.loadPage",
+                     "Open verified BscScan transaction"):
+        require(required in wallet, f"Native tBNB activity UI missing: {required}")
+
+    history_path = ROOT / "app/src/main/java/com/fundb/mining/FundbTokenHistoryRpc.kt"
+    history_tests_path = ROOT / "app/src/androidTest/java/com/fundb/mining/FundbTokenHistoryRpcTest.kt"
+    require(history_path.is_file() and history_tests_path.is_file(),
+            "Bounded FUNDB transfer scanner and its instrumented tests must exist")
+    history = history_path.read_text(encoding="utf-8")
+    require("FundbEconomics.TESTNET_CHAIN_ID_HEX" in history
+            and "FundbEconomics.TOKEN_CONTRACT" in history,
+            "FUNDB token history must consume the centralized BSC Testnet identity")
+    for required in ("eth_getLogs", "TRANSFER_TOPIC", "SCAN_BLOCKS = 2_000L", "REQUIRED_CONFIRMATIONS = 12L",
+                     "parseLogs", "eth_getCode", "0x313ce567"):
+        require(required in history, f"FUNDB testnet activity safeguard missing: {required}")
+    for forbidden in ("eth_sendRawTransaction", "eth_sendTransaction", "personal_sign",
+                      "wallet_addEthereumChain", "PrivateKey", "Mnemonic", "Appwrite"):
+        require(forbidden not in rpc, f"Read-only RPC client must never sign, send or access secrets: {forbidden}")
+    require("BscTestnetReadOnlyRpc.getTbnbBalance" in wallet
+            and "BscTestnetReadOnlyRpc.getFundbBalance" in wallet
+            and "tFUNDB · VERIFIED TESTNET BALANCE" in wallet
             and "18 decimals" in wallet
             and "testnet balance" in wallet.lower()
             and "BscTestnetReadOnlyRpc.getFundbTotalSupply()" in wallet
@@ -283,7 +432,7 @@ def main() -> int:
 
     require(wallet_policy_path.is_file(), "Wallet security design must be documented")
     policy = wallet_policy_path.read_text(encoding="utf-8")
-    for required in ("limited native BNB Smart Chain testnet wallet onboarding", "Android Keystore",
+    for required in ("Native-only BSC testnet signing foundation", "Android Keystore",
                      "Never transmit it", "independent review by a wallet/cryptography specialist", "Explicitly not implemented"):
         require(required in policy, f"Wallet security policy missing: {required}")
 

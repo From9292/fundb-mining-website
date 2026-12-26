@@ -6,8 +6,10 @@ on:
     branches:
       - fundb-secure-mining-staging
       - fundb-wallet-directive-integration
+      - fundb-native-ledger-readonly-staging
     paths:
       - "android/**"
+      - "appwrite-function/**"
       - ".github/workflows/wallet-device-tests.yml"
   push:
     branches:
@@ -15,6 +17,7 @@ on:
       - fundb-production-hardening
       - fundb-secure-mining-staging
       - fundb-wallet-password-security-staging
+      - fundb-wallet-completion-staging
     paths:
       - "android/**"
       - "index.html"
@@ -69,6 +72,86 @@ jobs:
       - name: Verify wallet security source checks
         working-directory: android
         run: python3 scripts/security_smoke_test.py
+      - name: Verify FundB MegaFuel policy metadata (read-only)
+        if: matrix.api-level == 29
+        env:
+          NODEREAL_API_KEY: ${{ secrets.NODEREAL_API_KEY }}
+          NODEREAL_MEGAFUEL_POLICY_UUID: ${{ secrets.NODEREAL_MEGAFUEL_POLICY_UUID }}
+        run: |
+          set -euo pipefail
+          if [ -z "${NODEREAL_API_KEY:-}" ] || [ -z "${NODEREAL_MEGAFUEL_POLICY_UUID:-}" ]; then
+            echo "::warning::NodeReal policy metadata check skipped: one or both repository secrets are unavailable to this run."
+            exit 0
+          fi
+          POLICY_ENDPOINT="https://open-platform-ap.nodereal.io/${NODEREAL_API_KEY}/megafuel-testnet"
+          POLICY_CALL="$(jq -cn --arg uuid "$NODEREAL_MEGAFUEL_POLICY_UUID" '{jsonrpc:"2.0",id:1,method:"pm_getPolicyByUuid",params:[$uuid]}')"
+          if ! RESULT="$(curl --fail --silent --show-error --max-time 20 -H 'Content-Type: application/json' --data "$POLICY_CALL" "$POLICY_ENDPOINT" 2>/dev/null)"; then
+            echo "::warning::NodeReal policy metadata lookup failed. Check API key permissions and policy UUID privately in MegaNode."
+            exit 0
+          fi
+          if [ "$(echo "$RESULT" | jq -r 'has("error")')" = "true" ] || [ "$(echo "$RESULT" | jq -r '.result.uuid // empty')" = "" ]; then
+            ERROR_CODE="$(echo "$RESULT" | jq -r '.error.code // "unknown"')"
+            echo "::warning::NodeReal did not return the requested policy metadata (error code: $ERROR_CODE). Check the policy UUID and API key ownership privately."
+            exit 0
+          fi
+          POLICY_NAME="$(echo "$RESULT" | jq -r '.result.name // "unknown"')"
+          SPONSOR_NAME="$(echo "$RESULT" | jq -r '.result.sponsorName // "unknown"')"
+          NETWORK="$(echo "$RESULT" | jq -r '.result.network // .result.chainID // .result.chainId // "unknown"')"
+          ACTIVATED="$(echo "$RESULT" | jq -r '.result.activated // false')"
+          REMAINING="$(echo "$RESULT" | jq -r '.result.remainingBalance // "unknown" | tostring')"
+          POLICY_TYPE="$(echo "$RESULT" | jq -r '.result.type // "unknown"')"
+          echo "MegaFuel policy metadata retrieved successfully."
+          echo "Policy name: $POLICY_NAME"
+          echo "Sponsor name: $SPONSOR_NAME"
+          echo "Network/chain ID: $NETWORK"
+          echo "Policy type code: $POLICY_TYPE"
+          echo "Activated: $ACTIVATED"
+          echo "Remaining policy balance (wei): $REMAINING"
+          if [ "$NETWORK" != "97" ] || [ "$ACTIVATED" != "true" ] || [ "$REMAINING" = "0" ] || [ "$REMAINING" = "unknown" ]; then
+            echo "::warning::Policy is not yet confirmed as active, BSC Testnet chain 97, and funded. Do not enable sponsored sends."
+          fi
+          echo "Read-only policy lookup only. No funding, signing, or transaction submission was performed."
+      - name: Diagnose public MegaFuel sponsorship policy for FundB token transfer (read-only)
+        if: matrix.api-level == 29
+        run: |
+          set -euo pipefail
+          FROM="0x1111111111111111111111111111111111111111"
+          RECIPIENT="0x1234567890abcdef1234567890abcdef12345678"
+          TOKEN="0x6903A593920F9aA15D0673048A4D4eb40c5eE827"
+          ENDPOINT="https://bsc-megafuel-testnet.nodereal.io/"
+          TOKEN_DATA="0xa9059cbb0000000000000000000000001234567890abcdef1234567890abcdef123456780000000000000000000000000000000000000000000000000000000000000001"
+          TOKEN_CALL="$(jq -cn --arg from "$FROM" --arg to "$TOKEN" --arg data "$TOKEN_DATA" '{jsonrpc:"2.0",id:1,method:"pm_isSponsorable",params:[{from:$from,to:$to,value:"0x0",data:$data,gas:"0x124f8"}]}')"
+          RESULT="$(curl --fail --silent --show-error --max-time 20 -H 'Content-Type: application/json' --data "$TOKEN_CALL" "$ENDPOINT")"
+          SPONSORABLE="$(echo "$RESULT" | jq -r '(.result.Sponsorable == true or .result.sponsorable == true or .result.is_sponsorable == true or .result.isSponsorable == true or .result == true) and (has("error") | not)')"
+          SPONSOR_NAME="$(echo "$RESULT" | jq -r '.result.SponsorName // .result.sponsorName // .result.sponsor_name // "unknown"')"
+          NORMALIZED_SPONSOR_NAME="$(printf '%s' "$SPONSOR_NAME" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')"
+          if [ "$NORMALIZED_SPONSOR_NAME" != "fundb" ]; then SPONSORABLE="false"; fi
+          echo "Public MegaFuel eligibility for a representative FUNDB transfer under the FundB sponsor: $SPONSORABLE"
+          echo "Matching sponsor name (raw): $SPONSOR_NAME"
+          echo "Matching sponsor name (normalized): $NORMALIZED_SPONSOR_NAME"
+          if [ "$SPONSORABLE" != "true" ]; then
+            echo "::warning::No active matching public policy approved this representative FUNDB transfer. Verify BSC Testnet policy activation, remaining balance, FUNDB To account whitelist, 0xa9059cbb method selector, and any token receiver restrictions."
+          fi
+          echo "Diagnostic only: no transaction was signed or broadcast. This uses a synthetic sender and does not prove eligibility for a specific user's wallet."
+      - name: Check SafePal allocation wallet MegaFuel eligibility (read-only)
+        if: matrix.api-level == 29
+        run: |
+          set -euo pipefail
+          FROM="0xD4B30732782754F64E52deF847586cffDfB7F115"
+          RECIPIENT="0x1234567890abcdef1234567890abcdef12345678"
+          TOKEN="0x6903A593920F9aA15D0673048A4D4eb40c5eE827"
+          ENDPOINT="https://bsc-megafuel-testnet.nodereal.io/"
+          TOKEN_DATA="0xa9059cbb0000000000000000000000001234567890abcdef1234567890abcdef123456780000000000000000000000000000000000000000000000000000000000000001"
+          TOKEN_CALL="$(jq -cn --arg from "$FROM" --arg to "$TOKEN" --arg data "$TOKEN_DATA" '{jsonrpc:"2.0",id:1,method:"pm_isSponsorable",params:[{from:$from,to:$to,value:"0x0",data:$data,gas:"0x124f8"}]}')"
+          RESULT="$(curl --fail --silent --show-error --max-time 20 -H 'Content-Type: application/json' --data "$TOKEN_CALL" "$ENDPOINT")"
+          SPONSORABLE="$(echo "$RESULT" | jq -r '(.result.Sponsorable == true or .result.sponsorable == true or .result.is_sponsorable == true or .result.isSponsorable == true or .result == true) and (has("error") | not)')"
+          SPONSOR_NAME="$(echo "$RESULT" | jq -r '.result.SponsorName // .result.sponsorName // .result.sponsor_name // "unknown"')"
+          NORMALIZED_SPONSOR_NAME="$(printf '%s' "$SPONSOR_NAME" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')"
+          if [ "$NORMALIZED_SPONSOR_NAME" != "fundb" ]; then SPONSORABLE="false"; fi
+          echo "SafePal allocation wallet: $FROM"
+          echo "SafePal wallet eligible for representative FUNDB transfer under FundB sponsor: $SPONSORABLE"
+          echo "Matching sponsor name (normalized): $NORMALIZED_SPONSOR_NAME"
+          echo "Read-only eligibility check only. No wallet signature, transaction submission, or transfer was performed."
       - name: Verify Trust Wallet package credential
         if: github.event_name != 'pull_request'
         env:
@@ -104,3 +187,20 @@ jobs:
             android/app/build/outputs/androidTest-results/connected/
           if-no-files-found: warn
           retention-days: 14
+
+  payout-sponsor-unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v5
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+      - name: Install API dependencies
+        working-directory: appwrite-function
+        run: npm install --no-package-lock --no-audit --no-fund
+      - name: Run payout sponsor and withdrawal safety tests
+        working-directory: appwrite-function
+        run: npm test

@@ -6,12 +6,12 @@ import wallet.core.jni.HDWallet
 import wallet.core.jni.Mnemonic
 
 /** Native-only BIP-39 / BIP-44 lifecycle for BNB Smart Chain-compatible accounts. */
-internal class WalletKeyManager(private val context: Context) {
-    private val passwordVault = PasswordProtectedSeedVault(context.applicationContext)
+internal class WalletKeyManager(private val context: Context, private val profileId: String = "primary") {
+    private val passwordVault = PasswordProtectedSeedVault(context.applicationContext, profileId)
     // Retained only to migrate wallets created by the earlier Android-Keystore-only preview.
-    private val legacyVault = EncryptedSeedVault(context.applicationContext)
-    private val addressStore = WalletAddressStore(context.applicationContext)
-    private val biometricVault = BiometricSeedVault(context.applicationContext)
+    private val legacyVault = EncryptedSeedVault(context.applicationContext, profileId)
+    private val addressStore = WalletAddressStore(context.applicationContext, profileId)
+    private val biometricVault = BiometricSeedVault(context.applicationContext, profileId)
 
     init { System.loadLibrary("TrustWalletCore") }
 
@@ -140,6 +140,147 @@ internal class WalletKeyManager(private val context: Context) {
         } finally { legacy.fill(0) }
     }
 
+    /**
+     * Exports a portable backup containing only the password-encrypted seed envelope,
+     * its format version and the public BSC address used for post-import verification.
+     */
+    @Synchronized
+    fun exportEncryptedBackup(password: CharArray): ByteArray {
+        val address = address(password)
+        val encrypted = passwordVault.exportEncryptedEnvelope(password)
+        try {
+            val addressBytes = address.lowercase().toByteArray(Charsets.US_ASCII)
+            require(addressBytes.size == BACKUP_ADDRESS_BYTES) { "Wallet address cannot be encoded safely" }
+            return java.nio.ByteBuffer.allocate(BACKUP_HEADER_BYTES + addressBytes.size + 4 + encrypted.size)
+                .put(BACKUP_MAGIC).put(BACKUP_VERSION).put(addressBytes).putInt(encrypted.size)
+                .put(encrypted).array()
+        } finally { encrypted.fill(0) }
+    }
+
+    /**
+     * Imports only into an empty app-private vault. The encrypted seed is decrypted
+     * with the original wallet password and its derived address must match the
+     * public address embedded in the backup before the wallet is accepted.
+     */
+    @Synchronized
+    fun importEncryptedBackup(backup: ByteArray, password: CharArray): String {
+        check(!hasWallet()) { "A wallet already exists on this device" }
+        require(backup.size >= BACKUP_HEADER_BYTES + BACKUP_ADDRESS_BYTES + 4 + 1) {
+            "Encrypted wallet backup is truncated"
+        }
+        val buffer = java.nio.ByteBuffer.wrap(backup)
+        val magic = ByteArray(BACKUP_MAGIC.size).also(buffer::get)
+        require(magic.contentEquals(BACKUP_MAGIC)) { "This is not a FundB encrypted wallet backup" }
+        require(buffer.get() == BACKUP_VERSION) { "Unsupported FundB wallet backup version" }
+        val expectedAddress = ByteArray(BACKUP_ADDRESS_BYTES).also(buffer::get)
+            .toString(Charsets.US_ASCII)
+        require(expectedAddress.matches(Regex("^0x[0-9a-f]{40}$"))) {
+            "Backup public wallet address is invalid"
+        }
+        val envelopeLength = buffer.int
+        require(envelopeLength > 0 && envelopeLength == buffer.remaining()) {
+            "Encrypted wallet backup length is invalid"
+        }
+        val encrypted = ByteArray(envelopeLength).also(buffer::get)
+        var secret: ByteArray? = null
+        try {
+            secret = passwordVault.importEncryptedEnvelope(encrypted, password)
+            val phrase = secret.toString(Charsets.UTF_8)
+            require(wallet.core.jni.Mnemonic.isValid(phrase)) {
+                "Encrypted backup does not contain a valid recovery phrase"
+            }
+            val derivedAddress = wallet.core.jni.HDWallet(phrase, "").getAddressForCoin(wallet.core.jni.CoinType.ETHEREUM)
+            check(isBscAddress(derivedAddress) && derivedAddress.equals(expectedAddress, ignoreCase = true)) {
+                "Recovered wallet address does not match the original wallet; import was rejected"
+            }
+            addressStore.write(derivedAddress)
+            return derivedAddress
+        } catch (error: Exception) {
+            // Never erase a previously existing wallet. This method starts only
+            // when hasWallet() is false; remove only the failed imported ciphertext.
+            if (passwordVault.exists() && addressStore.read() == null) passwordVault.delete()
+            throw error
+        } finally {
+            encrypted.fill(0)
+            secret?.fill(0)
+            password.fill(0.toChar())
+        }
+    }
+
+    /** Signs a plain native tBNB transfer locally after re-unlocking the existing password vault. */
+    fun signBscTestnetNativeTransfer(
+        password: CharArray,
+        chainId: Long,
+        expectedSender: String,
+        recipient: String,
+        nonce: java.math.BigInteger,
+        gasPriceWei: java.math.BigInteger,
+        gasLimit: Long,
+        amountWei: java.math.BigInteger
+    ): ByteArray {
+        val secret = loadOrMigrate(password)
+        try {
+            val phrase = secret.toString(Charsets.UTF_8)
+            val derivedAddress = HDWallet(phrase, "").getAddressForCoin(CoinType.ETHEREUM)
+            check(isBscAddress(derivedAddress)) { "Stored wallet did not derive a valid BNB address" }
+            val recordedAddress = addressStore.read()
+                ?: throw IllegalStateException("Wallet identity metadata is unavailable")
+            check(recordedAddress.equals(derivedAddress, ignoreCase = true)) {
+                "Wallet address metadata does not match the decrypted recovery phrase"
+            }
+            check(expectedSender.matches(Regex("^0x[0-9a-fA-F]{40}$")) &&
+                expectedSender.equals(derivedAddress, ignoreCase = true)) {
+                "The reviewed sender address does not match the unlocked wallet"
+            }
+            return BscTestnetTransactionSigner.signNativeTransfer(
+                phrase, chainId, recipient, nonce, gasPriceWei, gasLimit, amountWei
+            )
+        } finally { secret.fill(0); password.fill(0.toChar()) }
+    }
+
+    /** Signs a paymaster-sponsored testnet native or FUNDB transfer after password re-verification. */
+    @Synchronized
+    fun signSponsoredBscTestnetTransfer(
+        password: CharArray,
+        chainId: Long,
+        expectedSender: String,
+        recipient: String,
+        nonce: java.math.BigInteger,
+        gasLimit: Long,
+        amountRaw: java.math.BigInteger,
+        fundbToken: Boolean
+    ): ByteArray {
+        val secret = try {
+            loadOrMigrate(password)
+        } catch (error: Exception) {
+            password.fill(0.toChar())
+            throw error
+        }
+        try {
+            val phrase = secret.toString(Charsets.UTF_8)
+            val derivedAddress = HDWallet(phrase, "").getAddressForCoin(CoinType.ETHEREUM)
+            check(isBscAddress(derivedAddress)) { "Stored wallet did not derive a valid BNB address" }
+            val recordedAddress = addressStore.read()
+                ?: throw IllegalStateException("Wallet identity metadata is unavailable")
+            check(recordedAddress.equals(derivedAddress, ignoreCase = true)) {
+                "Wallet address metadata does not match the decrypted recovery phrase"
+            }
+            check(expectedSender.matches(Regex("^0x[0-9a-fA-F]{40}$")) &&
+                expectedSender.equals(derivedAddress, ignoreCase = true)) {
+                "The reviewed sender address does not match the unlocked wallet"
+            }
+            return if (fundbToken) {
+                BscTestnetTransactionSigner.signSponsoredFundbTransfer(
+                    phrase, chainId, recipient, nonce, gasLimit, amountRaw
+                )
+            } else {
+                BscTestnetTransactionSigner.signSponsoredNativeTransfer(
+                    phrase, chainId, recipient, nonce, gasLimit, amountRaw
+                )
+            }
+        } finally { secret.fill(0); password.fill(0.toChar()) }
+    }
+
     @Synchronized
     fun hasBiometricUnlock(): Boolean = biometricVault.exists()
 
@@ -186,6 +327,13 @@ internal class WalletKeyManager(private val context: Context) {
         biometricVault.delete()
     }
 
+    private companion object {
+        val BACKUP_MAGIC = byteArrayOf(0x46, 0x42, 0x57, 0x42) // "FBWB"
+        const val BACKUP_VERSION: Byte = 1
+        const val BACKUP_ADDRESS_BYTES = 42
+        const val BACKUP_HEADER_BYTES = 5
+    }
+
     private fun isBscAddress(address: String): Boolean =
         address.matches(Regex("^0x[0-9a-fA-F]{40}$"))
 }
@@ -194,37 +342,81 @@ internal class WalletKeyManager(private val context: Context) {
 internal object NativeWalletCore {
     init { System.loadLibrary("TrustWalletCore") }
 
-    fun create(context: Context): WalletKeyManager.CreatedWallet =
-        WalletKeyManager(context).prepareNewWallet()
+    private fun manager(context: Context): WalletKeyManager =
+        WalletKeyManager(context, WalletProfileStore(context).activeId())
 
-    fun hasWallet(context: Context): Boolean = WalletKeyManager(context).hasWallet()
+    fun hasWallet(context: Context, profileId: String): Boolean =
+        WalletKeyManager(context, profileId).hasWallet()
+
+    fun create(context: Context): WalletKeyManager.CreatedWallet =
+        manager(context).prepareNewWallet()
+
+    fun hasWallet(context: Context): Boolean = manager(context).hasWallet()
+
+    /** Returns public identity metadata only; never decrypts or exposes wallet secrets. */
+    fun savedAddress(context: Context): String? =
+        WalletAddressStore(context.applicationContext, WalletProfileStore(context).activeId()).read()
 
     fun save(context: Context, phrase: String, password: CharArray): String =
-        WalletKeyManager(context).saveRecoveryPhrase(phrase, password)
+        manager(context).saveRecoveryPhrase(phrase, password)
 
     fun unlock(context: Context, password: CharArray): String =
-        WalletKeyManager(context).address(password)
+        manager(context).address(password)
 
     fun resetPassword(context: Context, phrase: String, newPassword: CharArray): String =
-        WalletKeyManager(context).resetPasswordFromRecoveryPhrase(phrase, newPassword)
+        manager(context).resetPasswordFromRecoveryPhrase(phrase, newPassword)
+
+    fun exportEncryptedBackup(context: Context, password: CharArray): ByteArray =
+        manager(context).exportEncryptedBackup(password)
+
+    fun importEncryptedBackup(context: Context, backup: ByteArray, password: CharArray): String =
+        manager(context).importEncryptedBackup(backup, password)
+
+    fun signBscTestnetNativeTransfer(
+        context: Context,
+        password: CharArray,
+        chainId: Long,
+        expectedSender: String,
+        recipient: String,
+        nonce: java.math.BigInteger,
+        gasPriceWei: java.math.BigInteger,
+        gasLimit: Long,
+        amountWei: java.math.BigInteger
+    ): ByteArray = manager(context).signBscTestnetNativeTransfer(
+        password, chainId, expectedSender, recipient, nonce, gasPriceWei, gasLimit, amountWei
+    )
+
+    fun signSponsoredBscTestnetTransfer(
+        context: Context,
+        password: CharArray,
+        chainId: Long,
+        expectedSender: String,
+        recipient: String,
+        nonce: java.math.BigInteger,
+        gasLimit: Long,
+        amountRaw: java.math.BigInteger,
+        fundbToken: Boolean
+    ): ByteArray = manager(context).signSponsoredBscTestnetTransfer(
+        password, chainId, expectedSender, recipient, nonce, gasLimit, amountRaw, fundbToken
+    )
 
     fun hasBiometricUnlock(context: Context): Boolean =
-        WalletKeyManager(context).hasBiometricUnlock()
+        manager(context).hasBiometricUnlock()
 
     fun prepareBiometricUnlock(context: Context): BiometricSeedVault.Pending =
-        WalletKeyManager(context).prepareBiometricUnlock()
+        manager(context).prepareBiometricUnlock()
 
     fun completeBiometricUnlock(context: Context, pending: BiometricSeedVault.Pending, cipher: javax.crypto.Cipher): String =
-        WalletKeyManager(context).completeBiometricUnlock(pending, cipher)
+        manager(context).completeBiometricUnlock(pending, cipher)
 
     fun prepareBiometricEnrollment(context: Context, password: CharArray): BiometricSeedVault.Pending =
-        WalletKeyManager(context).prepareBiometricEnrollment(password)
+        manager(context).prepareBiometricEnrollment(password)
 
     fun completeBiometricEnrollment(context: Context, pending: BiometricSeedVault.Pending, cipher: javax.crypto.Cipher) =
-        WalletKeyManager(context).completeBiometricEnrollment(pending, cipher)
+        manager(context).completeBiometricEnrollment(pending, cipher)
 
     fun disableBiometricUnlock(context: Context) =
-        WalletKeyManager(context).disableBiometricUnlock()
+        manager(context).disableBiometricUnlock()
 
     fun validateAndDeriveAddress(phrase: String): String {
         val normalized = phrase.trim().lowercase().replace(Regex("\\s+"), " ")

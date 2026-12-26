@@ -1303,3 +1303,386 @@ Only report completion when the actual implementation and tests prove it.
 # SUPPLEMENTAL USER DESIGN DIRECTIVE — 22 DECEMBER 2026
 
 Go ahead and make sure all my instructions are well provided the FundB wallet section: add a world-class professional global design and background pictures; professionally design both the website and Android APK wallet sections; give each section its own icon, logo and picture, including a realistic, world-class professional FundB logo picture. Recommendations are welcome, but all existing project-preservation and security instructions remain mandatory.
+
+
+============================================================
+ORIGINAL USER-UPLOADED MASTER IMPLEMENTATION PROMPT V2.0 — VERBATIM
+============================================================
+
+# FUNDB GLOBAL WALLET — MASTER IMPLEMENTATION PROMPT V2.0
+## Full-Screen Security Gate, Native Android Authentication, Premium Wallet UI and Blockchain Integration
+
+**PROJECT:** FundB Mining & FundB Media  
+**CURRENT VERSION REFERENCE:** 2.6.2  
+**STAGING WEBSITE:** https://fundb-secure-mining-staging.fundb-mining-website.pages.dev/?fundb_native_wallet=1  
+**PLATFORM:** Android APK + Existing WebView Wallet  
+**BACKEND:** Existing Appwrite project `fundB`  
+**DATABASE:** Existing `fundB_database`  
+**BLOCKCHAIN:** BNB Smart Chain Testnet  
+**TESTNET CHAIN ID:** 97  
+**MAINNET CHAIN ID:** 56  
+**MAINNET TARGET:** 2028
+
+---
+
+# SECTION 1 — NON-NEGOTIABLE PROJECT PROTECTION
+
+This is an existing operational cryptocurrency project.
+
+Your task is to upgrade its existing native wallet without damaging any existing functionality, user records, wallet identities, mining balances, authentication, production deployments or backend services.
+
+Before writing or modifying code:
+
+1. Inspect the repository and current branch.
+2. Identify the active staging environment.
+3. Inspect the existing Android APK implementation.
+4. Inspect the WebView wallet interface.
+5. Inspect all existing `window.FundBNativeWallet` bridge methods.
+6. Inspect Android Keystore and encrypted wallet storage.
+7. Inspect existing biometric and PIN implementations.
+8. Inspect existing Appwrite integration.
+9. Inspect existing RPC configuration and blockchain services.
+10. Identify the existing tests and build workflows.
+
+Create a clear inventory of existing working components and their dependencies.
+
+## STRICT CHANGE BOUNDARIES
+
+- Work exclusively on the existing staging branch.
+- Never modify the production branch.
+- Never deploy directly to production.
+- Never delete or recreate Appwrite collections.
+- Never create another Appwrite database.
+- Never create unnecessary Appwrite functions.
+- Never reset mining records or user balances.
+- Never replace existing wallet identities.
+- Never regenerate existing wallet recovery phrases.
+- Never change the existing Android application signing identity.
+- Never overwrite existing Keystore aliases or encryption keys.
+- Never expose recovery phrases or private keys to Appwrite.
+- Never replace the existing FUNDB testnet contract.
+- Never activate mainnet transfers or withdrawals.
+- Never introduce unverified contracts, relayers or third-party signing services.
+
+Preserve existing working functionality.
+
+Use the smallest safe code changes possible.
+
+If a change requires migration of existing wallet data, stop and report the migration risk before proceeding.
+
+# SECTION 2 — FULL-SCREEN WALLET SECURITY GATE
+
+Implement a genuine full-screen wallet authentication boundary.
+
+The Wallet screen must not reveal wallet contents, balances, token lists, transaction history, wallet addresses or wallet controls before successful authentication.
+
+The security gate must cover:
+
+- Full available screen width.
+- Full available screen height.
+- Android WebView wallet content.
+- Wallet navigation.
+- Bottom application navigation.
+- Mine, Tasks, Play, Squad and Wallet navigation while wallet authentication is pending.
+
+The wallet must remain visually locked until authentication succeeds.
+
+## First-Time User Detection
+
+Use the existing native wallet storage to determine whether a wallet has been initialized.
+
+Do not rely solely on a JavaScript variable, URL parameter, localStorage flag or frontend state.
+
+Correctly distinguish:
+
+1. No wallet exists.
+2. Wallet exists and is locked.
+3. Wallet exists and is unlocked.
+4. Wallet exists but requires recovery.
+5. Wallet storage is unavailable or corrupted.
+
+Never treat an inaccessible Keystore as permission to create a replacement wallet.
+
+## FIRST-TIME SCREEN
+
+Use:
+
+Background: `#0B0D12`
+
+Brand emblem: FundB Shield & Key in `#F5B82E`
+
+Headline:
+
+Private and secure
+
+Subtext:
+
+Your recovery phrase stays encrypted on this device.
+
+Primary button:
+
+Create a new wallet
+
+Secondary button:
+
+I already have a wallet
+
+Both buttons must connect to real native wallet operations.
+
+Use a premium, responsive, accessible interface.
+
+## WALLET CREATION AND BACKUP
+
+When Create a new wallet is selected:
+
+1. Generate a valid cryptographically secure 12-word BIP-39 recovery phrase.
+2. Use the existing wallet generation implementation wherever possible.
+3. Protect secret material with the existing Android Keystore architecture.
+4. Display the words in a numbered two-column grid.
+5. Prevent screenshots where technically supported and appropriate.
+6. Never write the recovery phrase into application logs.
+7. Never send the recovery phrase to Appwrite.
+8. Never send the recovery phrase to analytics.
+9. Require confirmation of three randomly selected words.
+10. Block wallet entry until the verification succeeds.
+11. Persist the encrypted wallet through the existing native storage mechanism.
+
+Important: BIP-39 mnemonic generation and seed derivation must follow the correct cryptographic standard. Android Keystore protects encryption keys; do not incorrectly claim that a mnemonic itself is stored inside hardware Keystore.
+
+Do not overwrite an existing wallet during creation.
+
+## IMPORT WALLET
+
+Connect I already have a wallet to the existing recovery implementation.
+
+Requirements:
+
+- Validate the recovery phrase locally.
+- Support the existing compatible 12-word recovery format.
+- Derive and verify the public address.
+- Protect imported secret material.
+- Never send recovery words to Appwrite.
+- Never overwrite an existing wallet without explicit confirmation and verified backup procedures.
+
+# SECTION 3 — RETURNING USER AUTHENTICATION
+
+Whenever the user opens the Wallet tab after initial setup, require authentication before revealing wallet contents.
+
+Display:
+
+- FundB Gold Padlock emblem.
+- Heading: Unlock FundB Wallet.
+- Six-digit PIN entry.
+- Fingerprint authentication.
+- Face authentication where supported.
+- Secure authentication error handling.
+
+Use AndroidX BiometricPrompt through the native Android implementation.
+
+Use the existing PIN and encrypted storage architecture if available.
+
+If PIN functionality must be added:
+
+- Store a salted, securely derived PIN verifier.
+- Use Android Keystore-backed protection.
+- Never store the raw PIN.
+- Never store a plain unsalted SHA-256 PIN hash.
+- Implement retry throttling and lockout protections.
+- Require a recovery path that does not expose the existing wallet secrets.
+
+Do not rely on WebView-only authentication to secure the underlying wallet.
+
+Authentication must be enforced by the native Android application before wallet data is made available to the WebView.
+
+Support Android devices without biometric hardware through secure PIN fallback.
+
+# SECTION 4 — WORLD-CLASS FUNDB DESIGN SYSTEM
+
+Implement a consistent global-quality visual design.
+
+## Exact Color Palette
+
+| Element | Color |
+|---|---|
+| App background | #0B0D12 |
+| Card background | #141821 |
+| Card border | #232936 |
+| FundB Gold | #F5B82E |
+| Primary text | #FFFFFF |
+| Secondary text | #8E98A8 |
+| Confirmed status | #10B981 |
+| Testnet indicator | #F59E0B |
+
+Use restrained gold glow behind the balance hero.
+
+Use 16px rounded card corners.
+
+Use Inter or Plus Jakarta Sans where already available.
+
+Typography:
+
+- Main balance: 36px bold.
+- Section headings: 18–22px.
+- Body text: 14–16px.
+- Secondary labels: 14px.
+
+Maintain excellent readability on lower-resolution Android phones.
+
+Avoid excessive animations, unnecessary gradients and performance-heavy effects.
+
+# SECTION 5 — EXACT UNLOCKED WALLET LAYOUT
+
+After successful authentication, display the following six sections.
+
+## 1. TOP NAVIGATION
+
+Left:
+
+- Wallet selector pill.
+- Gold wallet icon.
+- Main Wallet 1 dropdown.
+- Truncated actual public address.
+- Copy address button.
+
+Right:
+
+- QR scanner.
+- Settings gear.
+
+Wallet selector must use actual wallet identities from native storage.
+
+Never hard-code one public address for all users.
+
+## 2. BALANCE HERO
+
+Display:
+
+- 36px bold portfolio balance.
+- Eye icon for hide/show.
+- Correct network badge.
+- Verified token balance.
+
+Default network badge:
+
+BNB Smart Chain · Testnet
+
+Only show mainnet after actual verified network configuration.
+
+Do not display invented fiat valuations.
+
+Show unavailable values as unavailable rather than zero if the RPC request has not succeeded.
+
+Distinguish cached balances from freshly verified balances.
+
+## 3. QUICK ACTIONS
+
+Display four 52px circular buttons:
+
+- Send.
+- Receive.
+- Swap.
+- History.
+
+Send must only become active when the relevant transaction path is fully implemented, authorized and safe.
+
+Swap must display Coming Soon until a real integration is available.
+
+Receive must display the user's actual wallet address.
+
+History must use verified transaction information.
+
+## 4. CRYPTO AND NFT TABS
+
+Default tab: Crypto.
+
+Secondary tab: NFTs.
+
+NFTs should be a future-compatible section for Guardian badges and Skill Passport credentials.
+
+Never fabricate ownership or balances.
+
+## 5. TOKEN ASSET LIST
+
+Asset 1:
+
+BNB / tBNB
+
+- Official BNB icon.
+- Testnet Gas label.
+- Actual native balance.
+- Appropriate explorer information.
+
+Asset 2:
+
+FundB / tFUNDB
+
+Contract:
+
+`0x6903A593920F9aA15D0673048A4D4eb40c5eE827`
+
+- FundB Gold token icon.
+- Actual ERC-20 balance.
+- Verified contract information.
+- 18 decimals.
+
+Both rows must open their own token detail screens.
+
+## 6. MANAGE CRYPTO FOOTER
+
+Display a centered Manage Crypto action.
+
+Users must be able to hide and restore supported token rows without deleting wallet information or altering blockchain balances.
+
+Preserve the existing main navigation:
+
+Mine | Tasks | Play | Squad | Wallet.
+
+# SECTION 6 — AUTOMATIC BLOCKCHAIN BALANCE VERIFICATION
+
+Fix the current problem where public balances initially display Not Checked.
+
+When wallet authentication succeeds:
+
+1. Retrieve the actual public wallet address.
+2. Connect to the configured BNB Smart Chain Testnet RPC.
+3. Verify the returned chain ID is 97.
+4. Retrieve the native tBNB balance using `eth_getBalance`.
+5. Retrieve the tFUNDB balance using ERC-20 `balanceOf(address)`.
+6. Validate the token contract address.
+7. Decode the returned balance using 18 decimals.
+8. Display the verified values.
+9. Cache the last successfully retrieved balances locally.
+10. Refresh balances on appropriate wallet lifecycle events.
+
+Use the existing trusted RPC configuration where possible.
+
+Do not assume an RPC endpoint works merely because it is configured.
+
+Verify connectivity, response validity and chain identity.
+
+If the RPC fails:
+
+- Show the last verified cached balance with a clear stale-data indicator.
+- Display a retry action.
+- Do not invent a new balance.
+- Do not silently switch to mainnet.
+- Do not display a fabricated successful verification.
+
+Prevent unnecessary repeated RPC calls and implement appropriate request timeouts and refresh controls.
+
+# SECTION 7 — SEND, SIGNING AND TRANSACTION SECURITY
+
+Inspect the existing native bridge and signing implementation.
+
+The reference signing method in the proposed design is:
+
+`window.FundBNativeWallet.signTransaction`
+
+First verify whether this method actually exists and what its signature supports.
+
+Do not invent or silently replace existing bridge methods.
+
+For any supported transaction:
+
+- Validate recipient addresses.
+- Validate chain ID.
