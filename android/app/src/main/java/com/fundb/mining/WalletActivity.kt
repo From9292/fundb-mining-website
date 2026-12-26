@@ -2392,6 +2392,7 @@ class WalletActivity : FragmentActivity() {
             contentDescription = "Six-digit PIN entry, empty"
         }
         val keypadButtons = mutableListOf<Button>()
+        var unlockDialog: AlertDialog? = null
         val body = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(8), dp(4), dp(8), dp(8))
@@ -2424,7 +2425,7 @@ class WalletActivity : FragmentActivity() {
                     if (isFinishing || isDestroyed) return@post
                     when {
                         outcome.isSuccess && outcome.getOrThrow() -> {
-                            dialog.dismiss()
+                            unlockDialog?.dismiss()
                             unlockedAddress = address
                             passwordGateShown = false
                             render()
@@ -2485,6 +2486,7 @@ class WalletActivity : FragmentActivity() {
             .setNegativeButton("Return to FundB") { _, _ -> finish() }
             .setNeutralButton("Forgot PIN?") { _, _ -> showFundbPinResetPassword(address) }
             .create()
+        unlockDialog = dialog
         dialog.setOnDismissListener { pinValue.setLength(0); refreshPinDisplay() }
         dialog.show()
     }
