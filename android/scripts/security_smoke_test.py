@@ -92,6 +92,14 @@ def main() -> int:
     require(wallet_path.is_file() and core_path.is_file() and tests_path.is_file(),
             "Native wallet UI, core, and instrumented tests must all exist")
     wallet = wallet_path.read_text(encoding="utf-8")
+    brand_logo_path = ROOT / "app/src/main/res/drawable-nodpi/fundb_brand_logo.png"
+    require(brand_logo_path.is_file(), "Official FundB dashboard logo must be reused in the native wallet")
+    for required in ("R.drawable.fundb_brand_logo", "Official FundB Mining dashboard logo",
+                     "FundB wallet dashboard background image",
+                     "photo-1563013544-824ae1b704d3", "loadWalletHeroImage(dashboardImage)",
+                     "heroImageExecutor.shutdownNow()", "connectTimeout = 4500", "readTimeout = 5000",
+                     "inSampleSize = 2", "Color.rgb(19, 42, 43)", "Color.rgb(49, 39, 22)"):
+        require(required in wallet, f"FundB dashboard visual identity missing from native wallet: {required}")
     require("Off-chain mining rewards" not in wallet and "currentMiningBalance" not in wallet,
             "Off-chain mining ledger balances must remain on the Mine dashboard, not the wallet UI")
     require('.setNeutralButton("Receive") { _, _ ->' in wallet and "showReceiveSheet(it)" in wallet,
