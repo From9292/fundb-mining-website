@@ -174,10 +174,10 @@ class WalletActivityUiInstrumentedTest {
         val expectedAddress = NativeWalletCore.validateAndDeriveAddress(phrase)
 
         scenario = ActivityScenario.launch(WalletActivity::class.java)
-        onView(withText("↑\nSend")).check(doesNotExist())
+        onView(withContentDescription("Send on BNB Smart Chain Testnet")).check(doesNotExist())
 
         restoreSyntheticWallet(phrase, password, expectedAddress)
-        onView(withText("↑\nSend")).perform(scrollTo()).check(matches(androidx.test.espresso.matcher.ViewMatchers.isEnabled())).perform(click())
+        onView(withContentDescription("Send on BNB Smart Chain Testnet")).perform(scrollTo()).check(matches(androidx.test.espresso.matcher.ViewMatchers.isEnabled())).perform(click())
 
         onView(withText("Choose asset to send")).inRoot(isDialog()).check(matches(isDisplayed()))
         onView(withText("tFUNDB · FundB token")).inRoot(isDialog()).perform(click())
