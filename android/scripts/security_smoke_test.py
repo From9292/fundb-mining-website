@@ -98,9 +98,12 @@ def main() -> int:
                      "FundB wallet dashboard background image",
                      "Color.rgb(30, 42, 43)", "Color.rgb(21, 33, 38)", "Color.rgb(54, 41, 22)",
                      "TRANSACTION HISTORY", "All assets", "tFUNDB TOKEN ACTIVITY",
-                     "private fun showFundbPinVerification", "Digit $digit", "Mining Rewards",
-                     "OFF-CHAIN MINING BALANCE", "FundbMiningLedgerService.read(jwt)"):
+                     "private fun showFundbPinVerification", "Digit $digit", "MINING BALANCE",
+                     "addMiningRewardsDisplay(this)", "refreshMiningRewardsDisplay",
+                     'BigDecimal("0.60")', "FundbMiningLedgerService.read(jwt)"):
         require(required in wallet, f"FundB dashboard visual identity missing from native wallet: {required}")
+    require("addMiningRewardsCard()" not in wallet,
+            "Mining balance must appear once in the wallet hero, not as a duplicate lower card")
     require("Off-chain mining rewards" not in wallet and "currentMiningBalance" not in wallet,
             "Off-chain mining ledger balances must remain on the Mine dashboard, not the wallet UI")
     require('.setNeutralButton("Receive") { _, _ ->' in wallet and "showReceiveSheet(it)" in wallet,
