@@ -120,7 +120,7 @@ internal object FundbMiningLedgerService {
                         verifiedBalance != null && verifiedBalance.signum() >= 0) {
                         return Snapshot(
                             balance = verifiedBalance.toPlainString(),
-                            consecutiveDays = (diagnostics.optInt("consecutiveDays", 0)).coerceAtLeast(0),
+                            consecutiveDays = (diagnostics?.optInt("consecutiveDays", 0) ?: 0).coerceAtLeast(0),
                             sessionSummary = "Session status requires review · duplicate active sessions detected",
                             sessionVerified = false
                         )
