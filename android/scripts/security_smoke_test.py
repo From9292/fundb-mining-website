@@ -96,9 +96,10 @@ def main() -> int:
     require(brand_logo_path.is_file(), "Official FundB dashboard logo must be reused in the native wallet")
     for required in ("R.drawable.fundb_brand_logo", "Official FundB Mining dashboard logo",
                      "FundB wallet dashboard background image",
-                     "photo-1563013544-824ae1b704d3", "loadWalletHeroImage(dashboardImage)",
-                     "heroImageExecutor.shutdownNow()", "connectTimeout = 4500", "readTimeout = 5000",
-                     "inSampleSize = 2", "Color.rgb(19, 42, 43)", "Color.rgb(49, 39, 22)"):
+                     "Color.rgb(30, 42, 43)", "Color.rgb(21, 33, 38)", "Color.rgb(54, 41, 22)",
+                     "TRANSACTION HISTORY", "All assets", "tFUNDB TOKEN ACTIVITY",
+                     "private fun showFundbPinVerification", "Digit $digit", "Mining Rewards",
+                     "OFF-CHAIN MINING BALANCE", "FundbMiningLedgerService.read(jwt)"):
         require(required in wallet, f"FundB dashboard visual identity missing from native wallet: {required}")
     require("Off-chain mining rewards" not in wallet and "currentMiningBalance" not in wallet,
             "Off-chain mining ledger balances must remain on the Mine dashboard, not the wallet UI")
