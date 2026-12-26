@@ -26,7 +26,7 @@ internal object TurnkeyReadOnlyService {
             setRequestProperty("Accept", "application/json")
             setRequestProperty("Cache-Control", "no-store")
         }
-        try {
+        return try {
             val requestBytes = REQUEST_BODY.toByteArray(Charsets.UTF_8)
             try { connection.outputStream.use { it.write(requestBytes) } }
             finally { requestBytes.fill(0) }
