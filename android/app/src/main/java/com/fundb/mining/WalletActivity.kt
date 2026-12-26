@@ -215,18 +215,6 @@ class WalletActivity : FragmentActivity() {
         network.addView(makeText("FUNDB testnet token · no market price or cash value", 13f, muted, false, 6))
         addCard(content, network, 20)
 
-        val scannerCard = makeCard()
-        scannerCard.addView(makeText("QR ADDRESS SCANNER", 11f, gold, true))
-        scannerCard.addView(makeText(
-            "Scan a QR code containing a plain BNB Smart Chain public address. FundB will only read and validate the address; it will not send funds or execute transaction data.",
-            13f, muted, false, 8
-        ))
-        val scanResult = makeText("No address QR scanned yet.", 12f, muted, false, 8)
-        scannerCard.addView(scanResult)
-        scannerCard.addView(makeButton("Scan wallet QR code") {
-            scanPublicAddress(scanResult)
-        }, buttonParams())
-        addCard(content, scannerCard, 14)
 
         // Distinguish an empty wallet from a decryption/Keystore failure. Never
         // offer a fresh wallet over unreadable existing wallet data.
@@ -251,48 +239,6 @@ class WalletActivity : FragmentActivity() {
         if (walletExists.isFailure) {
             // Fail closed; the diagnostic card above remains visible.
         } else if (savedAddress != null) {
-            val walletCard = makeCard()
-            walletCard.addView(makeText("WALLET READY", 11f, gold, true))
-            walletCard.addView(makeText("Your BSC receive address", 17f, white, true, 8))
-            walletCard.addView(makeText(savedAddress, 14f, white, false, 8).apply { setTextIsSelectable(true) })
-            // The QR encodes only the public address; it never contains recovery material.
-            runCatching {
-                val hints = mapOf(
-                    EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M,
-                    EncodeHintType.MARGIN to 2
-                )
-                val matrix = QRCodeWriter().encode(savedAddress, BarcodeFormat.QR_CODE, 720, 720, hints)
-                val qrBitmap = Bitmap.createBitmap(720, 720, Bitmap.Config.ARGB_8888)
-                for (y in 0 until 720) for (x in 0 until 720) {
-                    qrBitmap.setPixel(x, y, if (matrix[x, y]) Color.BLACK else Color.WHITE)
-                }
-                val qrImage = ImageView(this).apply {
-                    setImageBitmap(qrBitmap)
-                    contentDescription = "QR code containing only your public BNB Smart Chain receive address"
-                    setBackgroundColor(Color.WHITE)
-                    setPadding(dp(10), dp(10), dp(10), dp(10))
-                    scaleType = ImageView.ScaleType.FIT_CENTER
-                }
-                walletCard.addView(qrImage, LinearLayout.LayoutParams(dp(240), dp(240)).apply {
-                    gravity = Gravity.CENTER_HORIZONTAL
-                    topMargin = dp(14)
-                    bottomMargin = dp(8)
-                })
-                walletCard.addView(makeText("Scan to read this public receive address. Confirm the network before sending.", 12f, muted, false, 4))
-            }.onFailure {
-                walletCard.addView(makeText("QR display is unavailable on this device. You can still copy the public address below.", 12f, muted, false, 8))
-            }
-            val copy = makeButton("Copy receive address") {
-                val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("FundB BSC address", savedAddress))
-                Toast.makeText(this, "Public address copied", Toast.LENGTH_SHORT).show()
-            }
-            walletCard.addView(copy, buttonParams())
-            walletCard.addView(makeText(
-                "This is your public BSC address. Only send assets on the supported BNB Smart Chain network. Verify the chain and token contract before transferring.",
-                13f, muted, false, 10
-            ))
-            addCard(content, walletCard, 14)
             addSponsoredSendHistoryCard(savedAddress)
 
             val balanceCard = makeCard()
@@ -447,6 +393,7 @@ class WalletActivity : FragmentActivity() {
                 }, buttonParams(8))
             }, 14)
             addCloudWalletLinkCard(savedAddress)
+            addMiningRewardsCard()
             content.addView(makeButton("Lock wallet now") {
                 unlockedAddress = null
                 passwordGateShown = false
@@ -494,6 +441,86 @@ class WalletActivity : FragmentActivity() {
         // Technical limitations and programme disclosures live in the dedicated education panel.
 
         content.addView(makeButton("Return to FundB Mining") { finish() }, buttonParams(20))
+    }
+
+ 
+    /** Authenticated, read-only view of the existing off-chain mining ledger. */
+    private fun addMiningRewardsCard() {
+        val card = makeCard()
+        card.addView(makeText("Mining Rewards", 18f, white, true))
+        card.addView(makeText("OFF-CHAIN MINING BALANCE", 10f, gold, true, 5))
+        card.addView(makeText(
+            "This is separate from your on-chain tFUNDB wallet balance. No mining reward is transferred or credited here.",
+            12f, muted, false, 8
+        ))
+        val balance = makeText("Unavailable — awaiting authenticated verification", 19f, white, true, 10)
+        val session = makeText("Mining session: not verified", 12f, muted, false, 6)
+        val streak = makeText("Consecutive mining days: not verified", 12f, muted, false, 4)
+        val status = makeText(
+            if (appwriteWalletJwt.isNullOrBlank())
+                "Return to Mine, sign in to FundB, then reopen Wallet to provide an authenticated session."
+            else "Checking the authenticated FundB mining ledger…",
+            12f, muted, false, 8
+        )
+        card.addView(balance)
+        card.addView(session)
+        card.addView(streak)
+        card.addView(status)
+        val retry = makeButton("Retry ledger check") {}
+        val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        actions.addView(retry, LinearLayout.LayoutParams(0, dp(48), 1f).apply { rightMargin = dp(5) })
+        actions.addView(makeButton("View Mine") { finish() }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { leftMargin = dp(5) })
+        card.addView(actions, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
+        card.addView(makeText(
+            "Withdrawal eligibility and withdrawal actions remain authoritative in the Mine dashboard. This wallet card is read-only.",
+            11f, muted, false, 8
+        ))
+        addCard(content, card, 14)
+        retry.setOnClickListener {
+            refreshMiningRewards(balance, session, streak, status, retry)
+        }
+        if (!appwriteWalletJwt.isNullOrBlank()) {
+            refreshMiningRewards(balance, session, streak, status, retry)
+        }
+    }
+
+    private fun refreshMiningRewards(
+        balanceView: TextView,
+        sessionView: TextView,
+        streakView: TextView,
+        statusView: TextView,
+        retryButton: Button
+    ) {
+        val jwt = appwriteWalletJwt
+        if (jwt.isNullOrBlank()) {
+            balanceView.text = "Unavailable — no authenticated FundB session"
+            sessionView.text = "Mining session: not verified"
+            streakView.text = "Consecutive mining days: not verified"
+            statusView.text = "Return to Mine, sign in to FundB, then reopen Wallet. No ledger data has been assumed."
+            retryButton.isEnabled = false
+            return
+        }
+        retryButton.isEnabled = false
+        statusView.text = "Checking the authenticated FundB mining ledger…"
+        rpcExecutor.execute {
+            val result = runCatching { FundbMiningLedgerService.read(jwt) }
+            mainHandler.post {
+                if (isFinishing || isDestroyed) return@post
+                result.onSuccess { snapshot ->
+                    balanceView.text = "${snapshot.balance} tFUNDB"
+                    sessionView.text = "Mining session: ${snapshot.sessionSummary}"
+                    streakView.text = "Consecutive mining days: ${snapshot.consecutiveDays}"
+                    statusView.text = "Verified from your authenticated FundB mining ledger · off-chain only."
+                }.onFailure { error ->
+                    balanceView.text = "Unavailable — ledger not verified"
+                    sessionView.text = "Mining session: not verified"
+                    streakView.text = "Consecutive mining days: not verified"
+                    statusView.text = (error.message ?: "FundB could not verify the mining ledger.") +
+                        " No wallet balance or mining record was changed."
+                }
+                retryButton.isEnabled = true
+            }
+        }
     }
 
     /** Four 52dp circular wallet actions; Swap remains visibly disabled until a real provider exists. */
@@ -1441,8 +1468,7 @@ class WalletActivity : FragmentActivity() {
                     setStroke(dp(1), gold)
                 }
             }, LinearLayout.LayoutParams(dp(62), dp(62)).apply { bottomMargin = dp(12) })
-            addView(makeText("◈  FUNDB  /  GLOBAL SELF-CUSTODY", 11f, gold, true))
-            addView(makeText("Your assets. Your control.", 25f, white, true, 11))
+            addView(makeText("Wallet", 25f, white, true))
             val headerActions = LinearLayout(this@WalletActivity).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
@@ -1450,16 +1476,19 @@ class WalletActivity : FragmentActivity() {
             val identity = LinearLayout(this@WalletActivity).apply {
                 orientation = LinearLayout.VERTICAL
             }
+            val profileStore = WalletProfileStore(this@WalletActivity)
+            val activeProfile = profileStore.profiles().firstOrNull { it.id == profileStore.activeId() }
+            val activeProfileName = activeProfile?.name ?: "Wallet"
+            identity.addView(makeText("$activeProfileName  ▾", 13f, white, true))
             identity.addView(makeText(
-                if (unlockedAddress == null) "Main Wallet 1 · Secure wallet"
-                else "Main Wallet 1 · ${unlockedAddress!!.take(8)}…${unlockedAddress!!.takeLast(6)}",
-                12f, white, true
-            ))
-            identity.addView(makeText(
-                if (unlockedAddress == null) "Single local wallet · unlock to view address"
-                else "Your locally stored wallet identity",
+                unlockedAddress?.let { "${it.take(8)}…${it.takeLast(6)}" }
+                    ?: "Unlock to view your public address",
                 10f, muted, false, 3
             ))
+            identity.isClickable = true
+            identity.isFocusable = true
+            identity.contentDescription = "Switch wallet profile. Current profile: $activeProfileName"
+            identity.setOnClickListener { showWalletProfileSelector() }
             headerActions.addView(identity, LinearLayout.LayoutParams(0, -2, 1f))
             val copyAddress = makeButton("Copy") {
                 val address = unlockedAddress ?: return@makeButton
@@ -1502,7 +1531,7 @@ class WalletActivity : FragmentActivity() {
             )
             addView(heroTbnbBalanceView)
             val status = TextView(this@WalletActivity).apply {
-                text = "PREVIEW MODE  ·  READ-ONLY"
+                text = "BNB SMART CHAIN TESTNET  ·  CONDITIONAL SPONSORED SEND"
                 textSize = 10f
                 setTypeface(typeface, Typeface.BOLD)
                 setTextColor(Color.rgb(151, 218, 184))
@@ -1511,7 +1540,7 @@ class WalletActivity : FragmentActivity() {
             }
             addView(status, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(12) })
             addView(makeText(
-                "Balances and history are public BSC Testnet lookups. Sponsored tBNB/tFUNDB Send is conditional on live MegaFuel approval and explicit confirmation. Mining withdrawals are not enabled.",
+                "Chain ID 97 · testnet assets have no cash value. Sponsored Send is conditional on live MegaFuel approval and your explicit confirmation. Mining withdrawals remain in Mine.",
                 12f, muted, false, 10
             ))
         }
