@@ -247,7 +247,7 @@ def main() -> int:
         require(forbidden not in rpc, f"Read-only RPC client must never sign, send or access secrets: {forbidden}")
     require("BscTestnetReadOnlyRpc.getTbnbBalance" in wallet
             and "BscTestnetReadOnlyRpc.getFundbBalance" in wallet
-            and "READ-ONLY FUNDB TOKEN BALANCE" in wallet
+            and "tFUNDB · VERIFIED TESTNET BALANCE" in wallet
             and "18 decimals" in wallet
             and "testnet balance" in wallet.lower()
             and "BscTestnetReadOnlyRpc.getFundbTotalSupply()" in wallet
@@ -303,7 +303,7 @@ def main() -> int:
         require(forbidden not in rpc, f"Read-only RPC client must never sign, send or access secrets: {forbidden}")
     require("BscTestnetReadOnlyRpc.getTbnbBalance" in wallet
             and "BscTestnetReadOnlyRpc.getFundbBalance" in wallet
-            and "READ-ONLY FUNDB TOKEN BALANCE" in wallet
+            and "tFUNDB · VERIFIED TESTNET BALANCE" in wallet
             and "18 decimals" in wallet
             and "testnet balance" in wallet.lower()
             and "BscTestnetReadOnlyRpc.getFundbTotalSupply()" in wallet
