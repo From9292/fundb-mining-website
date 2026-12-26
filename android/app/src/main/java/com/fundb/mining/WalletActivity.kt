@@ -23,6 +23,7 @@ import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ImageView
+import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.ScrollView
 import android.widget.TextView
@@ -1465,7 +1466,7 @@ class WalletActivity : FragmentActivity() {
             setPadding(dp(20), dp(20), dp(20), dp(20))
             background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(7, 11, 13), Color.rgb(16, 35, 29), Color.rgb(17, 24, 32))
+                intArrayOf(Color.rgb(30, 42, 43), Color.rgb(21, 33, 38), Color.rgb(54, 41, 22))
             ).apply {
                 cornerRadius = dp(24).toFloat()
                 setStroke(dp(1), Color.rgb(157, 126, 61))
@@ -1487,7 +1488,18 @@ class WalletActivity : FragmentActivity() {
             addView(makeText("FUNDB  ·  PRIVATE  ·  SECURE", 10f, gold, true), LinearLayout.LayoutParams(-1, -2).apply {
                 bottomMargin = dp(9)
             })
-            addView(ImageView(this@WalletActivity).apply {
+            val brandArtwork = FrameLayout(this@WalletActivity)
+            val logoWatermark = ImageView(this@WalletActivity).apply {
+                setImageResource(R.drawable.fundb_brand_logo)
+                contentDescription = "FundB wallet dashboard background image"
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                alpha = 0.14f
+            }
+            brandArtwork.addView(
+                logoWatermark,
+                FrameLayout.LayoutParams(dp(108), dp(78), Gravity.END or Gravity.CENTER_VERTICAL)
+            )
+            val brandLogo = ImageView(this@WalletActivity).apply {
                 setImageResource(R.drawable.fundb_brand_logo)
                 contentDescription = "Official FundB Mining dashboard logo"
                 scaleType = ImageView.ScaleType.FIT_CENTER
@@ -1498,7 +1510,12 @@ class WalletActivity : FragmentActivity() {
                     setStroke(dp(1), Color.rgb(214, 170, 66))
                 }
                 elevation = dp(5).toFloat()
-            }, LinearLayout.LayoutParams(dp(62), dp(62)).apply { bottomMargin = dp(12) })
+            }
+            brandArtwork.addView(
+                brandLogo,
+                FrameLayout.LayoutParams(dp(62), dp(62), Gravity.START or Gravity.CENTER_VERTICAL)
+            )
+            addView(brandArtwork, LinearLayout.LayoutParams(-1, dp(78)).apply { bottomMargin = dp(12) })
             addView(makeText("Wallet", 25f, white, true))
             val headerActions = LinearLayout(this@WalletActivity).apply {
                 orientation = LinearLayout.HORIZONTAL
