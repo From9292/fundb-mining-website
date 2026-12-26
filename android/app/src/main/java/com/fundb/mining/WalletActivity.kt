@@ -200,17 +200,7 @@ class WalletActivity : FragmentActivity() {
             return
         }
 
-        content.addView(makeText("FUNDB  /  SECURE WALLET", 11f, gold, true))
-        content.addView(makeText(
-            if (existingWalletState.getOrNull() == false) "Private and secure" else "Your wallet space",
-            27f, white, true, 8
-        ))
-        content.addView(makeText(
-            if (existingWalletState.getOrNull() == false)
-                "Your private keys stay on this device. Create a wallet or restore an existing one securely."
-            else "A clear view of your wallet, network and verified on-chain activity.",
-            13f, muted, false, 4
-        ))
+        // The branded dashboard hero below is the single wallet title/intro.
         addDashboardHero()
         addDashboardNavigation()
         addWalletQuickActions()
@@ -492,7 +482,7 @@ class WalletActivity : FragmentActivity() {
     /** Authenticated, read-only view of the existing off-chain mining ledger. */
     private fun addMiningRewardsCard() {
         val card = makeCard()
-        card.addView(makeText("Mining Rewards", 18f, white, true))
+        card.addView(makeText("⛏  Mining Rewards", 18f, white, true))
         card.addView(makeText("OFF-CHAIN MINING BALANCE", 10f, gold, true, 5))
         card.addView(makeText(
             "This is separate from your on-chain tFUNDB wallet balance. No mining reward is transferred or credited here.",
@@ -503,7 +493,7 @@ class WalletActivity : FragmentActivity() {
         val streak = makeText("Consecutive mining days: not verified", 12f, muted, false, 4)
         val status = makeText(
             if (appwriteWalletJwt.isNullOrBlank())
-                "Return to Mine, sign in to FundB, then reopen Wallet to provide an authenticated session."
+                "Open Wallet from the signed-in FundB Mine dashboard to connect a short-lived, read-only account session."
             else "Checking the authenticated FundB mining ledger…",
             12f, muted, false, 8
         )
@@ -511,7 +501,8 @@ class WalletActivity : FragmentActivity() {
         card.addView(session)
         card.addView(streak)
         card.addView(status)
-        val retry = makeButton("Retry ledger check") {}
+        val hasMiningSession = !appwriteWalletJwt.isNullOrBlank()
+        val retry = makeButton(if (hasMiningSession) "Retry ledger check" else "Reconnect FundB account") {}
         val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         actions.addView(retry, LinearLayout.LayoutParams(0, dp(48), 1f).apply { rightMargin = dp(5) })
         actions.addView(makeButton("View Mine") { finish() }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { leftMargin = dp(5) })
@@ -522,7 +513,16 @@ class WalletActivity : FragmentActivity() {
         ))
         addCard(content, card, 14)
         retry.setOnClickListener {
-            refreshMiningRewards(balance, session, streak, status, retry)
+            if (appwriteWalletJwt.isNullOrBlank()) {
+                Toast.makeText(
+                    this,
+                    "Return to the signed-in Mine dashboard, then open Wallet again. Your existing wallet and mining records remain unchanged.",
+                    Toast.LENGTH_LONG
+                ).show()
+                finish()
+            } else {
+                refreshMiningRewards(balance, session, streak, status, retry)
+            }
         }
         if (!appwriteWalletJwt.isNullOrBlank()) {
             refreshMiningRewards(balance, session, streak, status, retry)
@@ -1794,7 +1794,7 @@ class WalletActivity : FragmentActivity() {
     /** Sync public addresses only; the Appwrite session comes from the FundB WebView cookie jar. */
     private fun addCloudWalletLinkCard(savedAddress: String) {
         val card = makeCard()
-        card.addView(makeText("FUNDB ACCOUNT WALLET SYNC", 11f, gold, true))
+        card.addView(makeText("☁  FUNDB ACCOUNT WALLET SYNC", 11f, gold, true))
         card.addView(makeText(
             "Link this device's public receive address to your signed-in FundB account. The same account can share a separately connected MetaMask, Trust Wallet or WalletConnect address with this app. Only public addresses are synchronized; recovery phrases and private keys never leave this device.",
             13f, muted, false, 8
