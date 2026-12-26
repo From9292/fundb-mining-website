@@ -187,20 +187,21 @@ def main() -> int:
     turnkey_path = ROOT / "app/src/main/java/com/fundb/mining/TurnkeyReadOnlyService.kt"
     require(turnkey_path.is_file(), "Native read-only Turnkey client must exist")
     turnkey = turnkey_path.read_text(encoding="utf-8")
-    for required in ("turnkey/verify-native", "Authorization", "Bearer $appwriteJwt",
-                     "connectTimeout = 10_000", "readTimeout = 12_000",
-                     'response.optBoolean("ok")', 'response.optBoolean("authenticated")',
-                     'response.optBoolean("readOnly")', "MAX_RESPONSE_BYTES"):
-        require(required in turnkey, f"Native Turnkey read-only authentication safeguard missing: {required}")
+    for required in ("turnkey/treasury-verify", "Authorization", "Bearer $appwriteJwt",
+                     "Origin", "connectTimeout = 10_000", "readTimeout = 25_000",
+                     "EXPECTED_TREASURY", 'response.optBoolean("ok")',
+                     'response.optBoolean("authenticated")', 'response.optBoolean("readOnly")',
+                     'response.optBoolean("payoutsEnabled", true)', 'response.optBoolean("treasuryVerified")',
+                     '"BSC testnet (chain 97)"', "MAX_RESPONSE_BYTES"):
+        require(required in turnkey, f"Native Turnkey treasury verification safeguard missing: {required}")
     for forbidden in ("unlockedAddress", "recoveryPhrase", "privateKey", "seedPhrase",
                       "eth_sendRawTransaction", "eth_sendTransaction", "personal_sign"):
         require(forbidden not in turnkey, f"Turnkey service client must not transmit wallet data or sign: {forbidden}")
-    require("TurnkeyReadOnlyService.verify(sessionJwt)" not in wallet and
-            "SECURE SERVICE CONNECTION" not in wallet and
-            "turnkeyExecutor" not in wallet,
-            "Read-only Turnkey developer diagnostics must not appear in the end-user wallet UI")
-    require("TurnkeyReadOnlyService" not in wallet,
-            "The wallet UI must not expose a standalone service diagnostic panel")
+    require("TurnkeyReadOnlyService.verifyTreasury(jwt)" in wallet and
+            "turnkeyTreasuryStatusView" in wallet and
+            "turnkeyVerificationStarted" in wallet and
+            "payouts remain disabled" in turnkey,
+            "Authenticated read-only treasury verification must be visible in the wallet without enabling payouts")
 
     for required in ("BNB Smart Chain Testnet", "Chain ID: 97", "Create new wallet",
                      "Import recovery phrase", "Copy receive address", "QRCodeWriter", "BarcodeFormat.QR_CODE", "FLAG_SECURE",
