@@ -218,7 +218,7 @@ class WalletActivity : FragmentActivity() {
         val walletExists = existingWalletState
         if (walletExists.isFailure) {
             val recoveryWarning = makeCard()
-            recoveryWarning.addView(makeText("WALLET STORAGE NEEDS ATTENTION", 11f, gold, true))
+            addBrandedSectionHeading(recoveryWarning, "WALLET STORAGE NEEDS ATTENTION", "⚠")
             recoveryWarning.addView(makeText(
                 "FundB could not safely inspect the wallet stored on this device. No create, import or reset action is offered. Do not uninstall the app, clear its storage or reset this device.",
                 13f, muted, false, 8
@@ -276,7 +276,7 @@ class WalletActivity : FragmentActivity() {
 
             val tbnbSection = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                addView(makeText("NATIVE tBNB ACTIVITY", 11f, gold, true, 12))
+                addBrandedSectionHeading(this, "NATIVE tBNB ACTIVITY", "B")
                 addView(makeText("Confirmed and failed BNB Smart Chain Testnet gas transfers", 13f, white, true, 5))
             }
             val nativeActivityStatus = makeText(
@@ -304,7 +304,7 @@ class WalletActivity : FragmentActivity() {
 
             val fundbSection = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                addView(makeText("tFUNDB TOKEN ACTIVITY", 11f, gold, true, 16))
+                addBrandedSectionHeading(this, "tFUNDB TOKEN ACTIVITY", "F")
                 addView(makeText("Confirmed FundB testnet token transfers", 13f, white, true, 5))
             }
             val activityStatus = makeText(
@@ -436,7 +436,7 @@ class WalletActivity : FragmentActivity() {
             }, buttonParams(16))
         } else {
             val status = makeCard()
-            status.addView(makeText("WALLET STATUS", 11f, gold, true))
+            addBrandedSectionHeading(status, "WALLET STATUS", "◉")
             status.addView(makeText("No wallet is saved on this device", 17f, white, true, 8))
             status.addView(makeText(
                 "Create a new wallet or restore one using your own recovery phrase. The phrase is handled only in this native Android screen and encrypted before it is stored.",
@@ -444,19 +444,19 @@ class WalletActivity : FragmentActivity() {
             ))
             addCard(content, status, 14)
             addCard(content, makeCard().apply {
-                addView(makeText("CREATE A WALLET", 11f, gold, true))
+                addBrandedSectionHeading(this, "CREATE A WALLET", "+")
                 addView(makeText("Generate a new 12-word recovery phrase and save it offline before continuing.", 13f, muted, false, 8))
                 addView(makeButton("Create new wallet") { createWallet() }, buttonParams())
             }, 14)
             addCard(content, makeCard().apply {
-                addView(makeText("TRANSFER AN EXISTING WALLET", 11f, gold, true))
+                addBrandedSectionHeading(this, "TRANSFER AN EXISTING WALLET", "⇄")
                 addView(makeText("Import a FundB encrypted backup created by another installation. Your original wallet stays in the old app. You must enter the same wallet password used when the backup was exported.", 12f, muted, false, 8))
                 addView(makeButton("Import encrypted wallet backup") {
                     importBackupLauncher.launch(arrayOf("application/octet-stream", "application/octet-stream", "*/*"))
                 }, buttonParams())
             }, 14)
             addCard(content, makeCard().apply {
-                addView(makeText("RESTORE A WALLET", 11f, gold, true))
+                addBrandedSectionHeading(this, "RESTORE A WALLET", "↺")
                 addView(makeText("Restore an existing BIP-39 recovery phrase on this device.", 13f, muted, false, 8))
                 addView(makeButton("Import recovery phrase") { importWallet() }, buttonParams())
             }, 14)
@@ -807,7 +807,7 @@ class WalletActivity : FragmentActivity() {
                 setStroke(dp(1), Color.rgb(157, 126, 61))
             }
         }
-        sheet.addView(makeText("FUNDB · RECEIVE", 11f, gold, true))
+        addBrandedSectionHeading(sheet, "FUNDB · RECEIVE", "↓")
         sheet.addView(makeText("Receive on BNB Smart Chain", 22f, white, true, 8))
         sheet.addView(makeText("Only send assets on BNB Smart Chain Testnet (chain ID 97) to this address. Do not send mainnet assets.", 12f, muted, false, 6))
         val qr = runCatching {
@@ -1439,7 +1439,7 @@ class WalletActivity : FragmentActivity() {
      */
     private fun addWalletMasterCoverageCard() {
         val card = makeCard()
-        card.addView(makeText("FUNDB WALLET · FEATURE GUIDE & AVAILABILITY", 11f, gold, true))
+        addBrandedSectionHeading(card, "FUNDB WALLET · FEATURE GUIDE & AVAILABILITY", "ⓘ")
         card.addView(makeText(
             "Your wallet tools, security boundaries and availability. Unavailable actions stay disabled until their real transaction flow is verified.",
             13f, muted, false, 8
@@ -1837,7 +1837,7 @@ class WalletActivity : FragmentActivity() {
     /** Sync public addresses only; the Appwrite session comes from the FundB WebView cookie jar. */
     private fun addCloudWalletLinkCard(savedAddress: String) {
         val card = makeCard()
-        card.addView(makeText("☁  FUNDB ACCOUNT WALLET SYNC", 11f, gold, true))
+        addBrandedSectionHeading(card, "FUNDB ACCOUNT WALLET SYNC", "☁")
         card.addView(makeText(
             "Link this device's public receive address to your signed-in FundB account. The same account can share a separately connected MetaMask, Trust Wallet or WalletConnect address with this app. Only public addresses are synchronized; recovery phrases and private keys never leave this device.",
             13f, muted, false, 8
