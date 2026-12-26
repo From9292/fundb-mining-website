@@ -1307,6 +1307,10 @@ class WalletActivity : FragmentActivity() {
                         WalletProfileStore(this).select(selected.id)
                         unlockedAddress = null
                         passwordGateShown = false
+                        currentTbnbBalance = "Not checked"
+                        currentFundbBalance = "Not checked"
+                        tbnbBalanceStale = false
+                        fundbBalanceStale = false
                         tbnbHistoryTransfers.clear()
                         historyTransfers.clear()
                         render()
