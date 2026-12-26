@@ -213,7 +213,7 @@ class WalletActivityUiInstrumentedTest {
         onView(withHint("Enter your six-digit FundB PIN")).inRoot(isDialog()).perform(typeText(TEST_WALLET_PIN))
         onView(withText("Unlock")).inRoot(isDialog()).perform(click())
         waitForWalletReady(expectedAddress)
-        onView(withText(expectedAddress)).check(matches(isDisplayed()))
+        onView(withText("${expectedAddress.take(8)}…${expectedAddress.takeLast(6)}")).check(matches(isDisplayed()))
         assertEquals(expectedAddress.lowercase(), NativeWalletCore.unlock(context, password.toCharArray()).lowercase())
     }
 
@@ -266,8 +266,8 @@ class WalletActivityUiInstrumentedTest {
         var lastError: Throwable? = null
         while (SystemClock.uptimeMillis() < deadline) {
             try {
-                onView(withText("WALLET READY")).perform(scrollTo()).check(matches(isDisplayed()))
-                onView(withText(address)).perform(scrollTo()).check(matches(isDisplayed()))
+                onView(withText("Wallet")).perform(scrollTo()).check(matches(isDisplayed()))
+                onView(withText("${address.take(8)}…${address.takeLast(6)}")).perform(scrollTo()).check(matches(isDisplayed()))
                 return
             } catch (error: Throwable) {
                 lastError = error
