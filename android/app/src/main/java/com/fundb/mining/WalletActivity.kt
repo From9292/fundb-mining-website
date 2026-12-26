@@ -8,6 +8,7 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import android.graphics.Color
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Typeface
 import android.os.Bundle
 import android.os.Handler
@@ -52,6 +53,7 @@ class WalletActivity : FragmentActivity() {
     private var passwordGateShown = false
     private var appwriteWalletJwt: String? = null
     private val rpcExecutor = Executors.newSingleThreadExecutor()
+    private val heroImageExecutor = Executors.newSingleThreadExecutor()
     private val walletCryptoExecutor = Executors.newSingleThreadExecutor()
     private val sponsoredSendInFlight = AtomicBoolean(false)
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -1457,6 +1459,23 @@ class WalletActivity : FragmentActivity() {
                 cornerRadius = dp(24).toFloat()
                 setStroke(dp(1), Color.rgb(157, 126, 61))
             }
+            val dashboardImage = ImageView(this@WalletActivity).apply {
+                contentDescription = "FundB wallet dashboard background image"
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                setImageAlpha(118)
+                background = android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                    intArrayOf(Color.rgb(19, 42, 43), Color.rgb(20, 30, 37), Color.rgb(49, 39, 22))
+                ).apply { cornerRadius = dp(17).toFloat() }
+                clipToOutline = true
+            }
+            addView(dashboardImage, LinearLayout.LayoutParams(-1, dp(108)).apply {
+                bottomMargin = dp(15)
+            })
+            loadWalletHeroImage(dashboardImage)
+            addView(makeText("FUNDB  ·  PRIVATE  ·  SECURE", 10f, gold, true), LinearLayout.LayoutParams(-1, -2).apply {
+                bottomMargin = dp(9)
+            })
             addView(ImageView(this@WalletActivity).apply {
                 setImageResource(R.drawable.fundb_brand_logo)
                 contentDescription = "Official FundB Mining dashboard logo"
@@ -1546,6 +1565,60 @@ class WalletActivity : FragmentActivity() {
             ))
         }
         addCard(content, hero, 14)
+    }
+
+    /**
+     * Loads the same wallet-hero photograph used by the FundB mining dashboard.
+     * This is a decorative, anonymous image request only; no wallet data is sent.
+     * The local gradient and official FundB logo remain available offline.
+     */
+    private fun loadWalletHeroImage(target: ImageView) {
+        heroImageExecutor.execute {
+            val bitmap = runCatching {
+                val connection = java.net.URL(
+                    "https://images.unsplash.com/photo-1563013544-824ae1b704d3?auto=format&fit=crop&w=1000&q=72"
+                ).openConnection() as java.net.HttpURLConnection
+                connection.connectTimeout = 4500
+                connection.readTimeout = 5000
+                connection.instanceFollowRedirects = true
+                connection.setRequestProperty("Accept", "image/*")
+                try {
+                    val bytes = connection.inputStream.use { input ->
+                        val output = java.io.ByteArrayOutputStream()
+                        val buffer = ByteArray(8192)
+                        var total = 0
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            total += count
+                            if (total > 1_500_000) {
+                                throw java.io.IOException("Wallet hero image exceeded the safe download limit")
+                            }
+                            output.write(buffer, 0, count)
+                        }
+                        output.toByteArray()
+                    }
+                    BitmapFactory.decodeByteArray(
+                        bytes, 0, bytes.size,
+                        BitmapFactory.Options().apply {
+                            inSampleSize = 2
+                            inPreferredConfig = Bitmap.Config.RGB_565
+                        }
+                    )
+                } finally {
+                    connection.disconnect()
+                }
+            }.getOrNull()
+            if (bitmap != null) {
+                mainHandler.post {
+                    if (!isFinishing && !isDestroyed && target.isAttachedToWindow) {
+                        target.setImageBitmap(bitmap)
+                    } else {
+                        bitmap.recycle()
+                    }
+                }
+            }
+        }
     }
 
     /** Quick navigation keeps the long-form wallet tools easy to reach on phones. */
@@ -2988,6 +3061,7 @@ class WalletActivity : FragmentActivity() {
         appwriteWalletJwt = null
         rpcExecutor.shutdownNow()
         walletCryptoExecutor.shutdownNow()
+        heroImageExecutor.shutdownNow()
         super.onDestroy()
     }
 }
