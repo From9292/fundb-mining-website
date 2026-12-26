@@ -356,6 +356,44 @@ class WalletActivity : FragmentActivity() {
             fundbFilter.setOnClickListener { applyHistoryFilter("fundb") }
             applyHistoryFilter("all")
             addCard(content, historyCard, 14)
+            val fundbCard = makeCard()
+            fundbCard.addView(makeText("READ-ONLY FUNDB TOKEN BALANCE", 11f, gold, true))
+            fundbCard.addView(makeText("Your FUNDB testnet tokens", 16f, white, true, 8))
+            fundbCard.addView(makeText("FUNDB TOKEN CONTRACT · BSC TESTNET", 11f, gold, true, 10))
+            fundbCard.addView(makeText(FundbEconomics.TOKEN_CONTRACT, 12f, white, false, 6).apply {
+                setTextIsSelectable(true)
+            })
+            fundbCard.addView(makeButton("Copy FUNDB token contract address") {
+                val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText(
+                    "FundB BSC Testnet token contract", FundbEconomics.TOKEN_CONTRACT
+                ))
+                Toast.makeText(this, "FUNDB token contract copied", Toast.LENGTH_SHORT).show()
+            }, buttonParams(4))
+            val fundbValue = makeText("Not checked", 23f, white, true, 8)
+            val fundbStatus = makeText(
+                "Selected FundB contract · BNB Smart Chain Testnet · 18 decimals. Testnet token only; no cash value.",
+                12f, muted, false, 6
+            )
+            fundbCard.addView(fundbValue)
+            fundbCard.addView(fundbStatus)
+            val supplyValue = makeText("Verified testnet contract supply: Not checked", 13f, white, true, 10)
+            val supplyStatus = makeText(
+                "Reads totalSupply() from the configured BSC Testnet contract only. This is not mainnet supply or proof of community allocation.",
+                12f, muted, false, 6
+            )
+            fundbCard.addView(supplyValue)
+            fundbCard.addView(supplyStatus)
+            val refreshFundb = makeButton("Refresh FUNDB token balance") {}
+            refreshFundb.setOnClickListener {
+                refreshFundbBalance(savedAddress, fundbValue, fundbStatus, refreshFundb)
+                refreshFundbSupply(supplyValue, supplyStatus)
+            }
+            fundbCard.addView(refreshFundb, buttonParams())
+            addCard(content, fundbCard, 14)
+            refreshFundbBalance(savedAddress, fundbValue, fundbStatus, refreshFundb)
+            refreshFundbSupply(supplyValue, supplyStatus)
+
             refreshTbnbHistory(savedAddress, nativeActivityStatus, nativeActivityList, loadOlderNativeActivity, refreshNativeActivity)
             refreshFundbTransfers(savedAddress, activityStatus, activityList, loadOlderActivity)
             addCard(content, makeCard().apply {
