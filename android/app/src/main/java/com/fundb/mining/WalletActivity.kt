@@ -525,7 +525,7 @@ class WalletActivity : FragmentActivity() {
     /** Authenticated, read-only view of the existing off-chain mining ledger. */
     private fun addMiningRewardsCard() {
         val card = makeCard()
-        addBrandedSectionHeading(card, "MINING REWARDS", "⛏")
+        addBrandedSectionHeading(card, "Mining Rewards", "⛏")
         card.addView(makeText("OFF-CHAIN MINING BALANCE", 10f, gold, true, 5))
         card.addView(makeText(
             "This is separate from your on-chain tFUNDB wallet balance. No mining reward is transferred or credited here.",
