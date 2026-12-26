@@ -207,7 +207,7 @@ class WalletActivity : FragmentActivity() {
         addWalletAssetShortcuts()
         // Keep implementation/diagnostic coverage details out of the customer wallet surface.
         val network = makeCard()
-        network.addView(makeText("NETWORK", 11f, gold, true))
+        addBrandedSectionHeading(network, "NETWORK", "◎")
         network.addView(makeText("BNB Smart Chain Testnet", 18f, white, true, 8))
         network.addView(makeText("FUNDB testnet token · no market price or cash value", 13f, muted, false, 6))
         addCard(content, network, 20)
@@ -239,7 +239,7 @@ class WalletActivity : FragmentActivity() {
             addSponsoredSendHistoryCard(savedAddress)
 
             val balanceCard = makeCard()
-            balanceCard.addView(makeText("READ-ONLY TESTNET BALANCE", 11f, gold, true))
+            addBrandedSectionHeading(balanceCard, "READ-ONLY TESTNET BALANCE", "◉")
             balanceCard.addView(makeText("Native BNB testnet funds", 16f, white, true, 8))
             val balanceValue = makeText("Not checked", 23f, white, true, 8)
             val balanceStatus = makeText(
@@ -257,7 +257,7 @@ class WalletActivity : FragmentActivity() {
             refreshTbnbBalance(savedAddress, balanceValue, balanceStatus, refreshBalance)
 
             val historyCard = makeCard()
-            historyCard.addView(makeText("TRANSACTION HISTORY", 11f, gold, true))
+            addBrandedSectionHeading(historyCard, "TRANSACTION HISTORY", "↻")
             historyCard.addView(makeText(
                 "One activity view for native tBNB and tFUNDB testnet transfers. Filter by asset without changing or deleting saved history.",
                 12f, muted, false, 6
@@ -347,7 +347,7 @@ class WalletActivity : FragmentActivity() {
             applyHistoryFilter("all")
             addCard(content, historyCard, 14)
             val fundbCard = makeCard()
-            fundbCard.addView(makeText("READ-ONLY FUNDB TOKEN BALANCE", 11f, gold, true))
+            addBrandedSectionHeading(fundbCard, "READ-ONLY FUNDB TOKEN BALANCE", "F")
             fundbCard.addView(makeText("Your FUNDB testnet tokens", 16f, white, true, 8))
             fundbCard.addView(makeText("FUNDB TOKEN CONTRACT · BSC TESTNET", 11f, gold, true, 10))
             fundbCard.addView(makeText(FundbEconomics.TOKEN_CONTRACT, 12f, white, false, 6).apply {
@@ -387,7 +387,7 @@ class WalletActivity : FragmentActivity() {
             refreshTbnbHistory(savedAddress, nativeActivityStatus, nativeActivityList, loadOlderNativeActivity, refreshNativeActivity)
             refreshFundbTransfers(savedAddress, activityStatus, activityList, loadOlderActivity)
             addCard(content, makeCard().apply {
-                addView(makeText("WALLET SECURITY", 11f, gold, true))
+                addBrandedSectionHeading(this, "WALLET SECURITY", "♙")
                 addView(makeText(
                     "Your recovery phrase is encrypted locally with PBKDF2-HMAC-SHA256 and AES-256-GCM. Your password is never stored or sent to FundB. The password remains your recovery fallback.",
                     13f, muted, false, 8
@@ -418,7 +418,7 @@ class WalletActivity : FragmentActivity() {
                 }
             }, 14)
             addCard(content, makeCard().apply {
-                addView(makeText("WALLET BACKUP & DEVICE TRANSFER", 11f, gold, true))
+                addBrandedSectionHeading(this, "WALLET BACKUP & DEVICE TRANSFER", "⇄")
                 addView(makeText(
                     "Move this wallet to another FundB app installation without exposing your recovery phrase. The backup contains password-encrypted wallet data only; the original app and wallet remain untouched.",
                     12f, muted, false, 8
@@ -479,10 +479,53 @@ class WalletActivity : FragmentActivity() {
     }
 
  
+    /** Official FundB logo and a section-specific glyph are visually bonded in every major section title. */
+    private fun addBrandedSectionHeading(container: LinearLayout, title: String, glyph: String) {
+        val heading = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(2), 0, dp(10))
+            contentDescription = title
+        }
+        val emblem = FrameLayout(this).apply {
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                cornerRadius = dp(12).toFloat()
+                setColor(Color.rgb(16, 28, 27))
+                setStroke(dp(1), Color.rgb(157, 126, 61))
+            }
+            elevation = dp(2).toFloat()
+        }
+        val logo = ImageView(this).apply {
+            setImageResource(R.drawable.fundb_brand_logo)
+            contentDescription = "Official FundB logo"
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            setPadding(dp(5), dp(5), dp(5), dp(5))
+        }
+        emblem.addView(logo, FrameLayout.LayoutParams(dp(34), dp(34), Gravity.CENTER))
+        val sectionGlyph = TextView(this).apply {
+            text = glyph
+            textSize = 9f
+            setTypeface(typeface, Typeface.BOLD)
+            gravity = Gravity.CENTER
+            setTextColor(Color.BLACK)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(gold)
+                setStroke(dp(1), Color.rgb(11, 13, 18))
+            }
+            contentDescription = "$title section icon"
+        }
+        emblem.addView(sectionGlyph, FrameLayout.LayoutParams(dp(17), dp(17), Gravity.BOTTOM or Gravity.END))
+        heading.addView(emblem, LinearLayout.LayoutParams(dp(42), dp(42)).apply { rightMargin = dp(11) })
+        heading.addView(makeText(title, 12f, gold, true), LinearLayout.LayoutParams(0, -2, 1f))
+        container.addView(heading, LinearLayout.LayoutParams(-1, -2))
+    }
+
     /** Authenticated, read-only view of the existing off-chain mining ledger. */
     private fun addMiningRewardsCard() {
         val card = makeCard()
-        card.addView(makeText("⛏  Mining Rewards", 18f, white, true))
+        addBrandedSectionHeading(card, "MINING REWARDS", "⛏")
         card.addView(makeText("OFF-CHAIN MINING BALANCE", 10f, gold, true, 5))
         card.addView(makeText(
             "This is separate from your on-chain tFUNDB wallet balance. No mining reward is transferred or credited here.",
@@ -571,7 +614,7 @@ class WalletActivity : FragmentActivity() {
     /** Four 52dp circular wallet actions; Swap remains visibly disabled until a real provider exists. */
     private fun addWalletQuickActions() {
         val card = makeCard()
-        card.addView(makeText("QUICK ACTIONS", 11f, gold, true))
+        addBrandedSectionHeading(card, "QUICK ACTIONS", "↗")
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
@@ -644,7 +687,7 @@ class WalletActivity : FragmentActivity() {
     /** Crypto/NFT switcher and non-destructive local asset visibility controls. */
     private fun addWalletAssetShortcuts() {
         val card = makeCard()
-        card.addView(makeText("YOUR ASSETS", 11f, gold, true))
+        addBrandedSectionHeading(card, "YOUR ASSETS", "◈")
         card.addView(makeText("BNB Smart Chain Testnet · chain ID 97", 12f, muted, false, 5))
         val tabs = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -1114,7 +1157,7 @@ class WalletActivity : FragmentActivity() {
 
     private fun addSponsoredSendHistoryCard(address: String) {
         val card = makeCard()
-        card.addView(makeText("SPONSORED SEND HISTORY", 11f, gold, true))
+        addBrandedSectionHeading(card, "SPONSORED SEND HISTORY", "↗")
         card.addView(makeText("Submitted testnet sends are saved locally with their public transaction hash and confirmation state.", 12f, muted, false, 6))
         val records = runCatching { SponsoredSendHistoryStore(this, address).read(address) }
         records.onFailure {
