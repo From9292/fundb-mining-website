@@ -96,8 +96,9 @@ def main() -> int:
             "Off-chain mining ledger balances must remain on the Mine dashboard, not the wallet UI")
     require('.setNeutralButton("Receive") { _, _ ->' in wallet and "showReceiveSheet(it)" in wallet,
             "Asset detail Receive action must open the actual local-address receive sheet")
-    require('val send = makeButton("↑\\nSend") { showSponsoredSendAssetChooser() }' in wallet
-            and "send.isEnabled = unlockedAddress != null" in wallet
+    require('actionColumn("↑", "Send"' in wallet
+            and ' "Send on BNB Smart Chain Testnet"' in wallet
+            and "unlockedAddress != null" in wallet
             and "private fun showSponsoredSendAssetChooser()" in wallet
             and "private fun submitSponsoredTransfer(" in wallet
             and "signSponsoredBscTestnetTransfer" in wallet
