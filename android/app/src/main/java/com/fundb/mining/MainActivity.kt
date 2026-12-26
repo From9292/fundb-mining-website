@@ -213,7 +213,22 @@ class MainActivity : Activity() {
 
     private fun handleWebNavigation(uri: Uri): Boolean {
         if (isNativeWalletUri(uri, appHost)) {
-            launchNativeWalletWithSession()
+            // Website cards and menu items can use the native deep link directly.
+            // If the PWA has not prepared its one-use Appwrite JWT yet, ask the
+            // existing authenticated PWA helper to prepare it before routing.
+            // The helper then navigates to this same URI a second time; at that
+            // point the JWT is ready and is consumed exactly once below.
+            webView.evaluateJavascript(
+                "(function(){if(typeof window.__fundbWalletLinkJwt==='string'&&window.__fundbWalletLinkJwt.length>=20)return 'ready';if(typeof window.__fundbPrepareNativeWalletOpen==='function')return 'prepare';return 'unavailable';})()"
+            ) { state ->
+                when (state) {
+                    "\"ready\"" -> launchNativeWalletWithSession()
+                    "\"prepare\"" -> webView.evaluateJavascript(
+                        "window.__fundbPrepareNativeWalletOpen()"
+                    ) { }
+                    else -> launchNativeWalletWithSession()
+                }
+            }
             return true
         }
         val isTrustedAppHttps = uri.scheme == "https" && uri.host == appHost
