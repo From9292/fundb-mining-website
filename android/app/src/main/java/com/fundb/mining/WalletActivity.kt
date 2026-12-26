@@ -428,7 +428,6 @@ class WalletActivity : FragmentActivity() {
                 }, buttonParams(8))
             }, 14)
             addCloudWalletLinkCard(savedAddress)
-            addMiningRewardsCard()
             content.addView(makeButton("Lock wallet now") {
                 unlockedAddress = null
                 passwordGateShown = false
@@ -522,53 +521,77 @@ class WalletActivity : FragmentActivity() {
         container.addView(heading, LinearLayout.LayoutParams(-1, -2))
     }
 
-    /** Authenticated, read-only view of the existing off-chain mining ledger. */
-    private fun addMiningRewardsCard() {
-        val card = makeCard()
-        addBrandedSectionHeading(card, "Mining Rewards", "⛏")
-        card.addView(makeText("OFF-CHAIN MINING BALANCE", 10f, gold, true, 5))
-        card.addView(makeText(
-            "This is separate from your on-chain tFUNDB wallet balance. No mining reward is transferred or credited here.",
-            12f, muted, false, 8
-        ))
-        val balance = makeText("Unavailable — awaiting authenticated verification", 19f, white, true, 10)
-        val session = makeText("Mining session: not verified", 12f, muted, false, 6)
-        val streak = makeText("Consecutive mining days: not verified", 12f, muted, false, 4)
-        val status = makeText(
-            if (appwriteWalletJwt.isNullOrBlank())
-                "Open Wallet from the signed-in FundB Mine dashboard to connect a short-lived, read-only account session."
-            else "Checking the authenticated FundB mining ledger…",
-            12f, muted, false, 8
-        )
-        card.addView(balance)
-        card.addView(session)
-        card.addView(streak)
-        card.addView(status)
-        val hasMiningSession = !appwriteWalletJwt.isNullOrBlank()
-        val retry = makeButton(if (hasMiningSession) "Retry ledger check" else "Reconnect FundB account") {}
-        val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        actions.addView(retry, LinearLayout.LayoutParams(0, dp(48), 1f).apply { rightMargin = dp(5) })
-        actions.addView(makeButton("View Mine") { finish() }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { leftMargin = dp(5) })
-        card.addView(actions, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
-        card.addView(makeText(
-            "Withdrawal eligibility and withdrawal actions remain authoritative in the Mine dashboard. This wallet card is read-only.",
-            11f, muted, false, 8
-        ))
-        addCard(content, card, 14)
-        retry.setOnClickListener {
-            if (appwriteWalletJwt.isNullOrBlank()) {
-                Toast.makeText(
-                    this,
-                    "Return to the signed-in Mine dashboard, then open Wallet again. Your existing wallet and mining records remain unchanged.",
-                    Toast.LENGTH_LONG
-                ).show()
-                finish()
-            } else {
-                refreshMiningRewards(balance, session, streak, status, retry)
+    /** Compact authenticated mining balance at the top of the wallet dashboard. */
+    private fun addMiningRewardsDisplay(container: LinearLayout) {
+        val section = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.rgb(12, 20, 18))
+                cornerRadius = dp(16).toFloat()
+                setStroke(dp(1), Color.rgb(157, 126, 61))
             }
+            isClickable = true
+            isFocusable = true
+            contentDescription = "Refresh authenticated FundB mining balance"
         }
-        if (!appwriteWalletJwt.isNullOrBlank()) {
-            refreshMiningRewards(balance, session, streak, status, retry)
+        section.addView(makeText("MINING BALANCE", 10f, gold, true, 5))
+        val balanceView = makeText(
+            if (balancesHidden) "••••••" else "— FUNDB",
+            25f, white, true, 2
+        )
+        val dollarView = makeText(
+            if (balancesHidden) "••••••" else "$—",
+            18f, Color.rgb(16, 185, 129), true, 0
+        )
+        section.addView(balanceView)
+        section.addView(dollarView)
+        section.setOnClickListener {
+            refreshMiningRewardsDisplay(balanceView, dollarView, section)
+        }
+        container.addView(section, LinearLayout.LayoutParams(-1, -2).apply {
+            topMargin = dp(13)
+            bottomMargin = dp(3)
+        })
+        refreshMiningRewardsDisplay(balanceView, dollarView, section)
+    }
+
+    private fun refreshMiningRewardsDisplay(
+        balanceView: TextView,
+        dollarView: TextView,
+        refreshSurface: View
+    ) {
+        val jwt = appwriteWalletJwt
+        if (jwt.isNullOrBlank()) {
+            balanceView.text = if (balancesHidden) "••••••" else "— FUNDB"
+            dollarView.text = if (balancesHidden) "••••••" else "$—"
+            return
+        }
+        if (!balancesHidden) {
+            balanceView.text = "Checking…"
+            dollarView.text = "$—"
+        }
+        refreshSurface.isEnabled = false
+        rpcExecutor.execute {
+            val result = runCatching { FundbMiningLedgerService.read(jwt) }
+            mainHandler.post {
+                if (isFinishing || isDestroyed || !balanceView.isAttachedToWindow) return@post
+                result.onSuccess { snapshot ->
+                    val amount = snapshot.balance.toBigDecimal()
+                    val targetUsd = amount.multiply(java.math.BigDecimal("0.60"))
+                        .setScale(2, java.math.RoundingMode.HALF_UP)
+                    balanceView.text = if (balancesHidden) "••••••"
+                        else "${amount.setScale(6, java.math.RoundingMode.DOWN).toPlainString()} FUNDB"
+                    dollarView.text = if (balancesHidden) "••••••"
+                        else "$" + targetUsd.toPlainString()
+                    balanceView.contentDescription = "Authenticated off-chain mining balance"
+                    dollarView.contentDescription = "Mining balance converted at the configured display rate"
+                }.onFailure {
+                    balanceView.text = if (balancesHidden) "••••••" else "— FUNDB"
+                    dollarView.text = if (balancesHidden) "••••••" else "$—"
+                }
+                refreshSurface.isEnabled = true
+            }
         }
     }
 
@@ -1645,6 +1668,7 @@ class WalletActivity : FragmentActivity() {
             settings.contentDescription = "Wallet settings"
             headerActions.addView(settings, LinearLayout.LayoutParams(dp(54), dp(44)).apply { leftMargin = dp(5) })
             addView(headerActions, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) })
+            addMiningRewardsDisplay(this)
             addView(makeText(
                 "A secure wallet experience with clear asset separation and transparent network information.",
                 13f, muted, false, 10
