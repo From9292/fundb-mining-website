@@ -1533,7 +1533,8 @@ class WalletActivity : FragmentActivity() {
             val brandArtwork = FrameLayout(this@WalletActivity)
             val logoWatermark = ImageView(this@WalletActivity).apply {
                 setImageResource(R.drawable.fundb_brand_logo)
-                contentDescription = "FundB wallet dashboard background image"
+                // Decorative watermark: keep it out of accessibility/test view matching.
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 scaleType = ImageView.ScaleType.FIT_CENTER
                 alpha = 0.14f
             }
