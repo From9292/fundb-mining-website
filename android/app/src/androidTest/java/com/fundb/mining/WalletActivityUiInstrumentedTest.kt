@@ -152,7 +152,7 @@ class WalletActivityUiInstrumentedTest {
     }
 
     @Test
-    fun historyQuickActionOffersBothSupportedAssetHistories() {
+    fun historyQuickActionOpensUnifiedHistoryWithAssetFilters() {
         val phrase = "ripple scissors kick mammal hire column oak again sun offer wealth tomorrow wagon turn fatal"
         val password = "test-only-wallet-passphrase-2026"
         val expectedAddress = NativeWalletCore.validateAndDeriveAddress(phrase)
@@ -161,10 +161,14 @@ class WalletActivityUiInstrumentedTest {
         restoreSyntheticWallet(phrase, password, expectedAddress)
 
         onView(withContentDescription("Wallet history")).perform(scrollTo(), click())
-        onView(withText("Wallet transaction history")).inRoot(isDialog()).check(matches(isDisplayed()))
-        onView(withText("FUNDB token activity")).inRoot(isDialog()).check(matches(isDisplayed()))
-        onView(withText("Native tBNB activity")).inRoot(isDialog()).perform(click())
-        onView(withText("RECENT NATIVE tBNB ACTIVITY")).perform(scrollTo()).check(matches(isDisplayed()))
+        onView(withText("TRANSACTION HISTORY")).perform(scrollTo()).check(matches(isDisplayed()))
+        onView(withContentDescription("All assets, selected filter")).perform(scrollTo()).check(matches(isDisplayed()))
+        onView(withContentDescription("tBNB, filter")).perform(scrollTo(), click())
+        onView(withText("NATIVE tBNB ACTIVITY")).perform(scrollTo()).check(matches(isDisplayed()))
+        onView(withText("tFUNDB TOKEN ACTIVITY")).check(doesNotExist())
+        onView(withContentDescription("All assets, filter")).perform(scrollTo(), click())
+        onView(withText("NATIVE tBNB ACTIVITY")).perform(scrollTo()).check(matches(isDisplayed()))
+        onView(withText("tFUNDB TOKEN ACTIVITY")).perform(scrollTo()).check(matches(isDisplayed()))
     }
 
     @Test
@@ -209,9 +213,10 @@ class WalletActivityUiInstrumentedTest {
         onView(withText("Unlock")).perform(click())
 
         // Password unlock is followed by the separate six-digit FundB PIN gate.
-        waitForDialogHint("Enter your six-digit FundB PIN")
-        onView(withHint("Enter your six-digit FundB PIN")).inRoot(isDialog()).perform(typeText(TEST_WALLET_PIN))
-        onView(withText("Unlock")).inRoot(isDialog()).perform(click())
+        waitForDialogTitle("Unlock FundB wallet")
+        TEST_WALLET_PIN.forEach { digit ->
+            onView(withContentDescription("Digit $digit")).inRoot(isDialog()).perform(click())
+        }
         waitForWalletReady(expectedAddress)
         onView(withText("${expectedAddress.take(8)}…${expectedAddress.takeLast(6)}")).check(matches(isDisplayed()))
         assertEquals(expectedAddress.lowercase(), NativeWalletCore.unlock(context, password.toCharArray()).lowercase())
@@ -244,6 +249,21 @@ class WalletActivityUiInstrumentedTest {
         onView(withHint("Confirm six-digit FundB PIN")).inRoot(isDialog()).perform(typeText(TEST_WALLET_PIN))
         onView(withText("Save PIN")).inRoot(isDialog()).perform(closeSoftKeyboard(), click())
         waitForWalletReady(expectedAddress)
+    }
+
+    private fun waitForDialogTitle(title: String) {
+        val deadline = SystemClock.uptimeMillis() + 30_000
+        var lastError: Throwable? = null
+        while (SystemClock.uptimeMillis() < deadline) {
+            try {
+                onView(withText(title)).inRoot(isDialog()).check(matches(isDisplayed()))
+                return
+            } catch (error: Throwable) {
+                lastError = error
+                SystemClock.sleep(200)
+            }
+        }
+        throw AssertionError("Timed out waiting for wallet dialog title: $title", lastError)
     }
 
     private fun waitForDialogHint(hint: String) {
