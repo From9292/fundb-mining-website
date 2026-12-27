@@ -800,6 +800,14 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
   <button class="secondary full" id="fundbTurnkeyVerifyButton" type="button">Verify secure service connection</button>
   <p class="muted" id="fundbTurnkeyVerifyStatus" role="status" aria-live="polite">Not checked. No wallet or account data has been sent.</p>
  </div>
+ 
+ <div class="card" id="fundbTreasuryVerificationCard">
+  <div class="wallet-section-heading"><h2>FundB testnet treasury verification</h2><span class="pill">READ-ONLY</span></div>
+  <p class="muted">Verify that the authenticated FundB staging Turnkey account contains the configured treasury wallet on BNB Smart Chain Testnet. This check does not access your native wallet keys, sign transactions, move tokens or enable withdrawals.</p>
+  <button class="secondary full" id="fundbTreasuryVerifyButton" type="button">Verify FundB treasury</button>
+  <p class="muted" id="fundbTreasuryVerifyStatus" role="status" aria-live="polite">Not checked. Sign in to your FundB account, then run the read-only treasury check.</p>
+  <button class="ghost full" id="fundbTreasuryCopyButton" type="button" disabled>Copy verification result</button>
+ </div>
  <details class="card" id="fundbWalletHowItWorks">
   <summary>How FundB Wallet Works & Tokenomics</summary>
   <p class="muted">FundB is a self-custody wallet. Recovery phrases, private keys, wallet passwords and decryption keys stay on the user's device. Appwrite is limited to authenticated public account metadata and authorized mining-ledger operations.</p>
@@ -4226,6 +4234,86 @@ import { Client, Account, Functions } from 'https://cdn.jsdelivr.net/npm/appwrit
       status.textContent = 'Not verified: ' + (error && error.message ? error.message : 'connection failed') + ' No wallet balance or mining record was changed.';
     } finally {
       button.disabled = false;
+    }
+  });
+})();
+</script>
+
+<script type="module">
+import { Client, Account } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+esm';
+(() => {
+  const button = document.getElementById('fundbTreasuryVerifyButton');
+  const status = document.getElementById('fundbTreasuryVerifyStatus');
+  const copy = document.getElementById('fundbTreasuryCopyButton');
+  if (!button || !status || !copy || button.dataset.bound === 'true') return;
+  button.dataset.bound = 'true';
+  const endpoint = 'https://fundbturnkeystaging.luckyutu9.workers.dev/turnkey/treasury-verify';
+  const expectedTreasury = '0x240D07198881c09Ec938680fDE83eC74B8853B2c';
+  const client = new Client().setEndpoint('https://nyc.cloud.appwrite.io/v1').setProject('6aedc1580001af2161b0');
+  const account = new Account(client);
+  let lastResult = '';
+  const show = (message, good = false) => {
+    lastResult = message;
+    status.textContent = message;
+    status.style.color = good ? '#97dab8' : '#d7b66c';
+    copy.disabled = !message;
+  };
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    copy.disabled = true;
+    show('Checking FundB sign-in and the staging treasury…');
+    try {
+      await account.get();
+      const session = await account.createJWT();
+      if (typeof session?.jwt !== 'string' || session.jwt.length < 20) {
+        throw new Error('Could not create a short-lived authenticated session. Sign in again and retry.');
+      }
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        mode: 'cors',
+        credentials: 'omit',
+        cache: 'no-store',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + session.jwt
+        },
+        body: JSON.stringify({ check: 'fundb-staging-turnkey-readonly' })
+      });
+      const result = await response.json();
+      if (!response.ok || result.ok !== true || result.authenticated !== true || result.readOnly !== true || result.payoutsEnabled !== false) {
+        throw new Error(result.message || result.error || 'The read-only treasury check was not confirmed.');
+      }
+      if (result.treasuryVerified === true &&
+          String(result.wallet?.address || '').toLowerCase() === expectedTreasury.toLowerCase() &&
+          result.network === 'BSC testnet (chain 97)') {
+        show('VERIFIED — FundB staging Turnkey contains the configured treasury on BSC Testnet (chain 97). Signing and payouts remain disabled.', true);
+      } else if (result.treasuryVerified === false) {
+        show('NOT VERIFIED — Turnkey authenticated successfully, but the configured treasury address was not found in the queried wallets. Payouts remain disabled.');
+      } else {
+        show('NOT VERIFIED — The returned treasury address or network did not match the required FundB testnet configuration. Payouts remain disabled.');
+      }
+    } catch (error) {
+      show('CHECK FAILED — ' + (error?.message || 'Could not complete the read-only treasury check.') + ' No wallet balance or mining record was changed.');
+    } finally {
+      button.disabled = false;
+    }
+  });
+  copy.addEventListener('click', async () => {
+    if (!lastResult) return;
+    try {
+      await navigator.clipboard.writeText(lastResult);
+      copy.textContent = 'Copied';
+    } catch (_) {
+      const area = document.createElement('textarea');
+      area.value = lastResult;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.appendChild(area);
+      area.select();
+      const copied = document.execCommand('copy');
+      area.remove();
+      copy.textContent = copied ? 'Copied' : 'Select the result text to copy';
     }
   });
 })();
