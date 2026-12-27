@@ -2612,7 +2612,7 @@ import { Client, Account } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+e
       const response = await fetch('https://fundbwithdrawalpreview.luckyutu9.workers.dev/withdrawal/preview', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + session.jwt },
-        body: JSON.stringify({ check: 'fundb-staging-withdrawal-preview' })
+        body: JSON.stringify({ action: 'withdrawalPreview', check: 'fundb-staging-withdrawal-preview' })
       });
       let data = {};
       try { data = await response.json(); }
