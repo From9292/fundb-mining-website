@@ -731,6 +731,16 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
   <p class="muted" id="fundbTreasuryVerifyStatus" role="status" aria-live="polite">Not checked. Sign in to your FundB account, then run the read-only treasury check.</p>
   <button class="ghost full" id="fundbTreasuryCopyButton" type="button" disabled>Copy verification result</button>
  </div>
+ <div class="card" id="fundbTreasuryBalanceCard">
+  <div class="wallet-section-heading"><h2>FundB testnet treasury balances</h2><span class="pill">READ-ONLY</span></div>
+  <p class="muted">Read the live tBNB gas balance and FUNDB token balance of the configured staging treasury directly from BSC Testnet (chain 97). This does not sign, send, reserve or move funds. It does not enable withdrawals.</p>
+  <div class="grid">
+   <div class="stat"><span class="eyebrow">TREASURY GAS</span><strong id="fundbTreasuryTbnbBalance">Not checked</strong><span class="muted">tBNB</span></div>
+   <div class="stat"><span class="eyebrow">TREASURY TOKEN</span><strong id="fundbTreasuryFundbBalance">Not checked</strong><span class="muted">FUNDB</span></div>
+  </div>
+  <button class="secondary full" id="fundbTreasuryBalanceButton" type="button">Check live testnet balances</button>
+  <p class="muted" id="fundbTreasuryBalanceStatus" role="status" aria-live="polite">Sign in, then check the read-only on-chain balances.</p>
+ </div>
  <div class="card">
   <div class="wallet-section-heading"><h2>Wallet capabilities</h2><span class="pill">HONEST STATUS</span></div>
   <div class="feature-list">
@@ -2727,6 +2737,47 @@ import { Client, Account } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+e
       const copied = document.execCommand('copy'); area.remove();
       copy.textContent = copied ? 'Copied' : 'Select the result text to copy';
     }
+  });
+})();
+</script>
+<script type="module">
+import { Client, Account } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+esm';
+(() => {
+  const button = document.getElementById('fundbTreasuryBalanceButton');
+  const status = document.getElementById('fundbTreasuryBalanceStatus');
+  const tBNB = document.getElementById('fundbTreasuryTbnbBalance');
+  const FUNDB = document.getElementById('fundbTreasuryFundbBalance');
+  if (!button || !status || !tBNB || !FUNDB || button.dataset.bound === 'true') return;
+  button.dataset.bound = 'true';
+  const client = new Client().setEndpoint('https://nyc.cloud.appwrite.io/v1').setProject('6aedc1580001af2161b0');
+  const account = new Account(client);
+  const endpoint = 'https://fundbturnkeystaging.luckyutu9.workers.dev/turnkey/balance-verify';
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    tBNB.textContent = 'Checking…'; FUNDB.textContent = 'Checking…';
+    status.textContent = 'Authenticating your FundB session and querying BSC Testnet. Read-only; no transaction will be sent.';
+    try {
+      await account.get();
+      const session = await account.createJWT();
+      if (typeof session?.jwt !== 'string' || session.jwt.length < 20) throw new Error('Could not create a short-lived authenticated session. Sign in again and retry.');
+      const response = await fetch(endpoint, {
+        method: 'POST', mode: 'cors', credentials: 'omit', cache: 'no-store',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + session.jwt },
+        body: JSON.stringify({ check: 'fundb-staging-turnkey-readonly' })
+      });
+      const result = await response.json();
+      if (!response.ok || result.ok !== true || result.authenticated !== true || result.readOnly !== true || result.payoutsEnabled !== false || result.network !== 'BSC testnet (chain 97)' || !result.balances) {
+        throw new Error(result.error || 'The BSC Testnet balance check was not confirmed.');
+      }
+      tBNB.textContent = result.balances.tBNB + ' tBNB';
+      FUNDB.textContent = result.balances.FUNDB + ' FUNDB';
+      status.textContent = 'VERIFIED — Live BSC Testnet balances read for ' + result.balances.treasuryAddress + ' at ' + new Date(result.balances.checkedAt).toLocaleString() + '. Read-only only; signing and withdrawals remain disabled.';
+      status.style.color = '#97dab8';
+    } catch (error) {
+      tBNB.textContent = 'Unavailable'; FUNDB.textContent = 'Unavailable';
+      status.textContent = 'CHECK FAILED — ' + (error?.message || 'Could not read BSC Testnet balances.') + ' No funds or mining records were changed.';
+      status.style.color = '#d7b66c';
+    } finally { button.disabled = false; }
   });
 })();
 </script>
