@@ -40,7 +40,7 @@ async function settleWithdrawal({ requestId, outcome, txHash = '', proof = null,
   const ledgerPath = rowsPath(databaseId, tableIds.ledger);
   const auditPath = rowsPath(databaseId, tableIds.audit);
   const withdrawal = await request(withdrawalsPath + '/' + encodeURIComponent(requestId), 'GET', headers);
-  const currentStatus = String(withdrawal.status || '');
+  const currentStatus = String(withdrawal.statusCode || withdrawal.status || '').toUpperCase();
   if (['CONFIRMED', 'FAILED', 'CANCELLED'].includes(currentStatus)) {
     if (currentStatus !== outcome) fail('WITHDRAWAL_ALREADY_SETTLED', 'This withdrawal has already reached a different terminal state.', 409);
     return { ok: true, idempotent: true, requestId, status: currentStatus };
@@ -53,7 +53,7 @@ async function settleWithdrawal({ requestId, outcome, txHash = '', proof = null,
   }
   const userId = String(withdrawal.userId || '');
   if (!userId) fail('WITHDRAWAL_OWNER_MISSING', 'The withdrawal owner is missing; no settlement was made.', 409);
-  const amountRaw = String(withdrawal.amountRaw || '');
+  const amountRaw = String(withdrawal.amountUnits || withdrawal.amountRaw || '');
   if (!/^\d{1,78}$/.test(amountRaw) || BigInt(amountRaw) <= 0n) fail('INVALID_WITHDRAWAL_AMOUNT', 'The saved withdrawal amount is invalid.', 409);
   const ledgerResult = await request(ledgerPath + '?' + qs([
     { method: 'equal', attribute: 'userId', values: [userId] },
@@ -65,7 +65,9 @@ async function settleWithdrawal({ requestId, outcome, txHash = '', proof = null,
   }
   const ledger = ledgers[0];
   const nowIso = new Date(now).toISOString();
-  const withdrawalUpdate = { status: outcome, updatedAt: nowIso };
+  // statusCode is the live 32-character lifecycle field. Keep the legacy
+  // status column synchronized with the short canonical state for old clients.
+  const withdrawalUpdate = { status: outcome, statusCode: outcome, updatedAt: nowIso };
   const ledgerUpdate = {};
 
   if (outcome === 'CONFIRMED') {
@@ -109,6 +111,7 @@ async function settleWithdrawal({ requestId, outcome, txHash = '', proof = null,
     { action: 'update', databaseId, tableId: tableIds.ledger, rowId: ledger.$id, data: ledgerUpdate },
     { action: 'create', databaseId, tableId: tableIds.audit, rowId: auditId,
       data: { userId, eventType, amount: Number(rules.formatTokenAmount(amountRaw)),
+        amountUnits: amountRaw, withdrawalRequestId: requestId,
         txHash: validTxHash(txHash) ? txHash : '', timestamp: nowIso } }
   ]);
   return { ok: true, idempotent: false, requestId, status: outcome };

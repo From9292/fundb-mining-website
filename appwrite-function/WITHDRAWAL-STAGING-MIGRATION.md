@@ -1,80 +1,72 @@
-# FundB secure withdrawal staging migration
+# FundB withdrawal safety and staging status
 
-This document describes the schema required by the isolated `fundb-secure-mining-staging` code. It is not an automatic migration and has not been applied to Appwrite.
+This document records the verified live Appwrite schema and the remaining work required before any BNB Smart Chain Testnet payout can be enabled.
 
-## Safety boundary
+## Protected configuration
 
-- The selected token is exactly `0x6903A593920F9aA15D0673048A4D4eb40c5eE827` on BNB Smart Chain Testnet (chain ID 97).
-- Do not deploy another token, mint tokens, move the main holder's supply, or use the main holder as an automated signer.
-- The existing Appwrite database is shared with the production function. Schema changes are not branch-isolated. Do not apply these changes until a separate maintenance window and rollback/export plan are approved.
-- The code checks for required columns and fails closed when they are absent.
-- No payout signer, private key, or transaction-submission path is included in this staging change.
+- Database: `fundB_database` (shared with the existing FundB API; do not create another database).
+- Token: `0x6903A593920F9aA15D0673048A4D4eb40c5eE827`.
+- Chain: BNB Smart Chain Testnet, chain ID `97`.
+- Treasury/sponsor public address: `0xeccfc01cbf7dcbfad98f87485361f70c8080e833`.
+- Preserve mining rows, claims, user balances, and production behavior.
 
-## Existing table changes required
+## Live schema observed (read-only inspection)
 
 ### `withdrawal_requests`
 
-Preserve every existing row and field. Increase the existing `status` string size from 20 to at least 32 characters. Add these fields as optional initially so existing rows remain valid:
+The existing table already contains these relevant fields:
 
-| Field | Type | Size / purpose |
-|---|---|---|
-| `amountRaw` | string | 78; exact 18-decimal token integer |
-| `idempotencyKeyHash` | string | 64; SHA-256 digest, never store the raw key |
-| `updatedAt` | datetime | status transition timestamp |
-| `reservedAt` | datetime | internal ledger reservation timestamp |
-| `attemptCount` | integer | retry counter, minimum 0 |
-| `failureCode` | string | 80; safe machine-readable failure reason |
-| `confirmedAt` | datetime | set only after verified chain confirmation |
-| `chainId` | integer | must be 97 for this staging contract |
-| `tokenContract` | string | must equal the selected contract address |
+- `userId`, `destinationAddress`, `amount`, `status`, `bscTestnetTxHash`, `createdAt`
+- `amountUnits` (exact 18-decimal integer string)
+- `idempotencyKey` (SHA-256 digest; never store the raw client key)
+- `chainId`, `tokenContract`
+- `statusCode` (32-character extended lifecycle status)
+- `updatedAt`, `failureCode`, `processingLeaseId`, `broadcastAt`, `confirmedAt`
 
-Keep `bscTestnetTxHash` optional. The status values are `PENDING`, `PENDING_SPONSOR_FUNDS`, `PROCESSING`, `CONFIRMED`, `FAILED`, and `CANCELLED`.
+The legacy `status` field is only 20 characters. Keep it synchronized with short states such as `PENDING`, `PROCESSING`, `CONFIRMED`, and `FAILED`; use `statusCode` for extended values such as `PENDING_SPONSOR_FUNDS`. Do not attempt to enlarge or replace the legacy column as part of this change.
 
-The staging API uses a deterministic row ID derived from the authenticated user and idempotency key. A retry with the same key and same immutable payload returns the original request. Reusing the key for a different payload is rejected.
+Indexes observed: `user_status_idx`, unique `idempotencyKey`, and `user_status_code_idx`.
+
+The API and settlement helpers in this branch are aligned to these actual column names. They do not require the obsolete `amountRaw`, `idempotencyKeyHash`, `reservedAt`, or `attemptCount` columns. The creation timestamp is the reservation timestamp for the existing atomic request transaction.
 
 ### `fundBusers_ledger`
 
-No schema change is required by the initial request API. The existing `testnetBalance` is a double and currently supports two-decimal mining balances. Accordingly, the staging request API rejects amounts requiring more than two decimal places and uses integer 18-decimal units internally for token amount validation. A future ledger migration should move reward accounting to exact integer strings before allowing fractional rewards beyond two decimal places.
+Existing fields include `testnetBalance`, `consecutiveDays`, `lastWeeklyWithdrawalAt`, `balanceUnits`, `reservedWithdrawalUnits`, `activeWithdrawalRequestId`, and `balanceMigrationStatus`.
 
-## Global payout control table — later stage, not created
+The live ledger is still a legacy double-based balance. The current request design must remain restricted to two-decimal ledger precision until an explicit, audited exact-unit migration is completed. Never infer an exact 18-decimal balance from a floating-point value.
 
-Before a payout worker can process requests, create one new table in the existing database named `fundb_payout_control`, with row-level security enabled and no public permissions. It must contain a single administrator-seeded control row; the initial allocation must be zero and payouts paused.
+### `mining_audit_log`
 
-Required fields:
+The existing audit table contains `userId`, `eventType`, `amount`, `txHash`, `timestamp`, `withdrawalRequestId`, `amountUnits`, and `eventDetails`. Settlement writes a deterministic audit row ID and records the withdrawal request ID.
 
-- `singletonKey` string 64, unique index; fixed row key `fundb-payout-control-v1`
-- `chainId` integer; 97
-- `tokenContract` string 42; selected contract only
-- `payoutWalletAddress` string 42
-- `allocatedTokenRaw`, `reservedTokenRaw`, `dailyLimitRaw`, `dailySpentRaw`, `weeklyLimitRaw`, `weeklySpentRaw`: string 78
-- `minimumGasReserveWei`, `lastObservedGasWei`: string 80
-- `paused` boolean; initially true
-- `pauseReason` string 160
-- `lastReconciledAt` datetime, optional
+### `fundb_withdrawal_treasury`
 
-The configured token allocation and spending limits must be set by an administrator after independently verifying the payout wallet's on-chain token balance. The allocation must never be inferred from total supply or the main holder's balance.
+The single control row was observed with `featureEnabled=false` and all allocation, paid, and reserved counters at zero. Keep it disabled until the complete worker and sponsor configuration are independently verified. Do not seed or increase an allocation based on total token supply or the main holder's balance.
 
-## Initial API behavior
+## Safety behavior in this branch
 
-The authenticated `withdrawalRequest` action:
-1. validates the user's destination, idempotency key, seven-day main-mining streak, weekly cooldown, 21 minimum, 105 maximum, and available internal balance;
-2. rejects another active pending request;
-3. atomically updates the user's available internal ledger balance, creates the pending request, and writes an audit event in one Appwrite TablesDB transaction;
-4. uses Appwrite transaction conflict detection to reject stale concurrent updates;
-5. does not submit a blockchain transaction.
+- Eligibility policy remains seven consecutive qualifying mining days, minimum 21 tFUNDB, maximum 105 tFUNDB, and a 168-hour interval between confirmed withdrawals.
+- The API's read-only eligibility preview uses the deployed schema's `statusCode` and `amountUnits` fields.
+- Withdrawal submission now fails closed at the server until a real sponsored payout worker is deployed. This is intentional: the earlier endpoint could reserve a user's internal balance even though no worker existed to send or settle the payout.
+- The existing settlement helper accepts the deployed schema aliases, requires exact verified chain/contract/recipient/amount/hash proof before confirmation, and only refunds a submitted transaction after a verified reverted receipt.
+- No Appwrite rows, ledger balances, treasury settings, or mining records were changed by this code update.
 
-A failed or cancelled request must be refunded exactly once in a separate atomic settlement operation. The internal `withdrawal-settlement.js` helper supports atomic confirmed settlement, verified failure refunds, and pre-submission cancellation refunds. It is not exposed as a client action and is not yet connected to an automated payout worker.
+## What is still required before enabling withdrawals
 
-## Remaining payout-worker prerequisites
+This repository currently contains a signer helper and a receipt verifier, but it does not yet contain a deployed, durable payout worker wired into the existing Appwrite function. The signer helper submits a transaction directly; it is not a durable transaction outbox and must not be treated as safe automatic settlement on its own.
 
-Do not enable automatic payouts until all of the following exist and pass review:
+Before removing the server-side fail-closed guard, implement and independently test:
 
-- A dedicated payout wallet with a limited FUNDB allocation, separate from the 10-billion-token holder.
-- A funded BNB gas reserve and configured minimum gas threshold.
-- A secure external signer (HSM/KMS or managed relayer) with narrowly scoped signing access. Never place private keys in GitHub, Appwrite non-secret variables, frontend code, or browser storage.
-- A worker with a single-claim queue protocol, transaction-hash persistence before confirmation polling, the read-only receipt verifier in `payout-sponsor.js`, confirmation depth, reorg reconciliation, and invocation of the internal idempotent settlement helper.
-- Atomic global reserve, daily cap, and weekly cap accounting.
-- A reconciliation job that checks actual token and native balances on chain and automatically pauses when the configured reserve or gas floor is breached.
-- Regression tests for simultaneous requests, duplicate worker delivery, RPC timeout, replaced/dropped transactions, reverted receipts, reorgs, sponsor depletion, and recovery.
+1. A secure sponsor/relayer signing service or managed relayer with narrowly scoped authority. Do not put a private key in source code, GitHub, browser storage, or ordinary Appwrite variables.
+2. Durable idempotent broadcast handling. Persist a recoverable transaction intent before broadcast; after timeouts or worker restarts, reconcile by sender/nonce/hash and never create a second payout for the same request.
+3. A single-claim worker lease, bounded retries, nonce management, receipt polling, confirmation depth, dropped/replaced transaction handling, and reorg reconciliation.
+4. Atomic global treasury allocation, daily/weekly caps, and reserve accounting, plus a hard pause when the tBNB gas reserve or FUNDB token reserve is insufficient.
+5. A verified failure/refund path and duplicate-delivery tests for every worker transition.
+6. Server-side Appwrite secret configuration and a signed/authorized worker invocation. No client action may call the privileged worker.
+7. A testnet end-to-end test with a dedicated low-balance test wallet, followed by read-only verification of the recipient balance and receipt.
 
-When the sponsor has zero gas, eligible requests remain `PENDING_SPONSOR_FUNDS`; no transfer is attempted and no user is asked to pay gas.
+The sponsor/relayer must pay all BSC Testnet gas. Users and the project owner must not be charged, and gas must never be deducted from mining rewards.
+
+## Deployment boundary
+
+This branch is isolated from production. The existing Appwrite database is shared across environments, and the current FundB Rewards API deployment is connected to a different branch. Do not apply schema writes or deploy this function until the shared-database and Appwrite deployment impact has been reviewed.
