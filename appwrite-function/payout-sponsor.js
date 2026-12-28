@@ -154,6 +154,13 @@ module.exports = { rpcRequest, inspectSponsor, addressWord, verifyTransferReceip
 // The private key must be configured as an encrypted Appwrite Function secret;
 // it is never accepted from a request, returned by an API, or logged.
 async function submitSponsoredTransfer({ destinationAddress, amountRaw, env = process.env, ethersLib }) {
+  // The legacy helper signs a direct EOA transfer; it is NOT a MegaFuel-sponsored
+  // withdrawal distributor and must never be used as a fallback. Keep all payout
+  // execution disabled until the SafePal allocation wallet is imported through
+  // Turnkey's encrypted user flow and the sponsored distributor is verified.
+  const blocked = new Error('Sponsored withdrawals are not configured. No transaction was signed or sent.');
+  blocked.code = 'SPONSORED_DISTRIBUTOR_NOT_CONFIGURED';
+  throw blocked;
   const ethers = ethersLib || require('ethers');
   const rpcUrl = String(env.FUNDB_BSC_TESTNET_RPC_URL || '').trim();
   const privateKey = String(env.FUNDB_TREASURY_PRIVATE_KEY || '').trim();
