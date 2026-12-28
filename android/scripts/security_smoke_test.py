@@ -223,7 +223,7 @@ def main() -> int:
     for forbidden in ("Log.d(", "Log.i(", "Log.e(", "Log.w(", '.put("recoveryPhrase"',
                       '.put("mnemonic"', "eth_sendRawTransaction", "eth_sendTransaction", "personal_sign"):
         require(forbidden not in import_service, f"Turnkey import client must not log secrets, send plaintext recovery material, or sign: {forbidden}")
-    require(import_service.find("encryptWalletToBundle") < import_service.find('post("/__allocation-import-complete"'),
+    require(import_service.find("encryptWalletToBundle") < import_service.find('"/__allocation-import-complete"'),
             "SafePal phrase must be encrypted before the completion request is sent")
     require('implementation("com.turnkey:crypto:1.0.2")' in (ROOT / "app/build.gradle.kts").read_text(encoding="utf-8"),
             "Turnkey's pinned client-side encryption library must be included")
