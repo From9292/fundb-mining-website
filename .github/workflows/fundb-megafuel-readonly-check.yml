@@ -56,7 +56,7 @@ jobs:
           const token = '0x6903A593920F9aA15D0673048A4D4eb40c5eE827';
           const treasury = '0x240D07198881c09Ec938680fDE83eC74B8853B2c';
           const rabbySupply = '0xeccfc01cbf7dcbfad98f87485361f70c8080e833';
-          const safePalAllocation = '0xeccfc01cbf7dcbfad98f87485361f70c8080e833';
+          const safePalAllocation = '0xD4B30732782754F64E52deF847586cffDfB7F115';
           const safePalGas = '0x96823AF694AC01Bdb22CA226BDaA64fDF00138Ab';
           // Read-only eligibility test uses only the capped SafePal allocation wallet
           // as sender. Rabby is a diagnostic recipient only, never a payout source.
