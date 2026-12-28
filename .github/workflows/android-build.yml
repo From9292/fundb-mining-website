@@ -147,7 +147,7 @@ jobs:
     # Only build this side-by-side migration package from secure staging pushes.
     # It never replaces the production application ID or modifies the old preview app.
     # The wallet-completion staging branch is manual-build only; no APK is built on pushes.
-    if: (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/fundb-wallet-completion-staging') || (github.event_name == 'push' && (github.ref == 'refs/heads/fundb-secure-mining-staging' || github.ref == 'refs/heads/fundb-wallet-completion-staging')) || (github.event_name == 'push' && github.ref == 'refs/heads/fundb-wallet-completion-staging' && contains(github.event.head_commit.message, '[build-secure-preview]')) || (github.event_name == 'pull_request' && github.head_ref == 'fundb-wallet-completion-staging' && github.base_ref == 'fundb-native-ledger-readonly-staging')
+    if: (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/fundb-wallet-completion-staging') || (github.event_name == 'push' && (github.ref == 'refs/heads/fundb-secure-mining-staging' || github.ref == 'refs/heads/fundb-wallet-completion-staging')) || (github.event_name == 'pull_request' && github.head_ref == 'fundb-wallet-completion-staging' && github.base_ref == 'fundb-native-ledger-readonly-staging') || (github.event_name == 'push' && github.ref == 'refs/heads/fundb-wallet-completion-staging' && contains(github.event.head_commit.message, '[build-secure-preview]')) || (github.event_name == 'pull_request' && github.head_ref == 'fundb-wallet-completion-staging' && github.base_ref == 'fundb-native-ledger-readonly-staging')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
