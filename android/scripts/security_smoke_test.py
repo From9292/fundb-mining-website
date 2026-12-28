@@ -212,6 +212,30 @@ def main() -> int:
             "FundBWalletRoles.SAFEPAL_SPONSOR_GAS" in wallet,
             "Wallet dashboard must clearly label the three distinct FundB wallet roles")
 
+    import_service_path = ROOT / "app/src/main/java/com/fundb/mining/TurnkeyAllocationImportService.kt"
+    require(import_service_path.is_file(), "Secure Turnkey allocation import client must exist")
+    import_service = import_service_path.read_text(encoding="utf-8")
+    for required in ("encryptWalletToBundle", "__allocation-import-init", "__allocation-import-complete",
+                     "FundBWalletRoles.SAFEPAL_ALLOCATION_PAYOUT", "encryptedBundle",
+                     "Authorization", "Cache-Control", "MAX_RESPONSE_BYTES",
+                     "payoutsEnabled", "signingEnabled"):
+        require(required in import_service, f"SafePal encrypted Turnkey import safeguard missing: {required}")
+    for forbidden in ("Log.d(", "Log.i(", "Log.e(", "Log.w(", '.put("recoveryPhrase"',
+                      '.put("mnemonic"', "eth_sendRawTransaction", "eth_sendTransaction", "personal_sign"):
+        require(forbidden not in import_service, f"Turnkey import client must not log secrets, send plaintext recovery material, or sign: {forbidden}")
+    require(import_service.find("encryptWalletToBundle") < import_service.find('post("/__allocation-import-complete"'),
+            "SafePal phrase must be encrypted before the completion request is sent")
+    require('implementation("com.turnkey:crypto:1.0.2")' in (ROOT / "app/build.gradle.kts").read_text(encoding="utf-8"),
+            "Turnkey's pinned client-side encryption library must be included")
+    register_method_start = wallet.find("private fun registerSafePalAllocationWithTurnkey()")
+    register_method_end = wallet.find("private fun startTurnkeyAuthProxyVerification()", register_method_start)
+    register_method = wallet[register_method_start:register_method_end]
+    require(register_method_start >= 0 and "NativeWalletCore.validateAndDeriveAddress(phrase)" in register_method and
+            "FundBWalletRoles.SAFEPAL_ALLOCATION_PAYOUT" in register_method and
+            "TurnkeyAllocationImportService.register(jwt, localPhrase)" in register_method and
+            'phraseInput.setText("")' in register_method,
+            "Only a locally address-matched SafePal allocation phrase may enter the encrypted Turnkey import flow")
+
     for required in ("BNB Smart Chain Testnet", "Chain ID: 97", "Create new wallet",
                      "Import recovery phrase", "Copy receive address", "QRCodeWriter", "BarcodeFormat.QR_CODE", "FLAG_SECURE",
                      "Wallet password", "Lock wallet now", "Show password", "Forgot password? Restore with recovery phrase", "How FundB Wallet Works & Tokenomics"):
