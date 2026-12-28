@@ -1,0 +1,105 @@
+name: FundB MegaFuel read-only sponsorship check
+
+on:
+  workflow_dispatch:
+    inputs:
+      recipient:
+        description: "BSC Testnet recipient address (no transaction will be sent)"
+        required: true
+        type: string
+      amount_tfundb:
+        description: "Test amount in tFUNDB (21 to 105)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  check-sponsorship:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Validate secrets and transaction inputs
+        env:
+          NODEREAL_API_KEY: ${{ secrets.NODEREAL_API_KEY }}
+          NODEREAL_MEGAFUEL_POLICY_UUID: ${{ secrets.NODEREAL_MEGAFUEL_POLICY_UUID }}
+          RECIPIENT: ${{ inputs.recipient }}
+          AMOUNT: ${{ inputs.amount_tfundb }}
+        run: |
+          node <<'NODE'
+          const key = process.env.NODEREAL_API_KEY || '';
+          const policy = process.env.NODEREAL_MEGAFUEL_POLICY_UUID || '';
+          const recipient = process.env.RECIPIENT || '';
+          const amount = process.env.AMOUNT || '';
+          if (!key || !policy) throw new Error('Required existing NodeReal repository secrets are missing.');
+          if (!/^[0-9a-fA-F]{40}$/.test(recipient.replace(/^0x/i, ''))) throw new Error('Recipient must be a 20-byte EVM address.');
+          if (!/^([0-9]+)(\\.[0-9]{1,18})?$/.test(amount)) throw new Error('Amount must be a positive decimal with at most 18 places.');
+          const n = Number(amount);
+          if (!Number.isFinite(n) || n < 21 || n > 105) throw new Error('Read-only test amount must be between 21 and 105 tFUNDB.');
+          console.log('Input validation passed; chain is fixed to BSC Testnet (97).');
+          NODE
+      - name: Query NodeReal MegaFuel sponsorship eligibility (read-only)
+        env:
+          NODEREAL_API_KEY: ${{ secrets.NODEREAL_API_KEY }}
+          NODEREAL_MEGAFUEL_POLICY_UUID: ${{ secrets.NODEREAL_MEGAFUEL_POLICY_UUID }}
+          RECIPIENT: ${{ inputs.recipient }}
+          AMOUNT: ${{ inputs.amount_tfundb }}
+        run: |
+          node <<'NODE'
+          const token = '0x6903A593920F9aA15D0673048A4D4eb40c5eE827';
+          const treasury = '0x240D07198881c09Ec938680fDE83eC74B8853B2c';
+          const recipient = process.env.RECIPIENT;
+          const amount = process.env.AMOUNT;
+          const apiKey = process.env.NODEREAL_API_KEY;
+          const policyUuid = process.env.NODEREAL_MEGAFUEL_POLICY_UUID;
+          const units = (value) => {
+            const [whole, fraction = ''] = value.split('.');
+            return (BigInt(whole) * 10n ** 18n + BigInt((fraction + '0'.repeat(18)).slice(0, 18))).toString(16);
+          };
+          const addr = recipient.replace(/^0x/i, '').toLowerCase();
+          const calldata = '0xa9059cbb' + addr.padStart(64, '0') + units(amount).padStart(64, '0');
+          const url = 'https://open-platform-ap.nodereal.io/' + encodeURIComponent(apiKey) + '/megafuel-testnet/97';
+          const body = {
+            jsonrpc: '2.0',
+            id: 1,
+            method: 'pm_isSponsorable',
+            params: [{
+              to: token,
+              from: treasury,
+              value: '0x0',
+              data: calldata,
+              gas: '0x30d40'
+            }]
+          };
+          const response = await fetch(url, {
+            method: 'POST',
+            headers: {
+              'content-type': 'application/json',
+              'accept': 'application/json',
+              'X-MegaFuel-Policy-Uuid': policyUuid
+            },
+            body: JSON.stringify(body),
+            signal: AbortSignal.timeout(20000)
+          });
+          if (!response.ok) throw new Error('NodeReal sponsorship check returned HTTP ' + response.status + '.');
+          const json = await response.json();
+          if (json.error) throw new Error('NodeReal returned a JSON-RPC error; sponsorship was not verified.');
+          const result = json.result;
+          const eligible = typeof result === 'boolean'
+            ? result
+            : result && typeof result === 'object'
+              ? (result.isSponsorable ?? result.sponsorable ?? result.is_sponsorable)
+              : undefined;
+          if (typeof eligible !== 'boolean') {
+            const keys = result && typeof result === 'object' ? Object.keys(result).join(', ') : typeof result;
+            throw new Error('NodeReal response schema was not recognized; fail-closed. Result type/keys: ' + keys);
+          }
+          console.log('BSC Testnet chain: 97');
+          console.log('FUNDB token contract: ' + token);
+          console.log('Treasury sender: ' + treasury);
+          console.log('Recipient input validated: yes');
+          console.log('NodeReal policy response: ' + (eligible ? 'SPONSORABLE' : 'NOT SPONSORABLE'));
+          if (!eligible) process.exitCode = 1;
+          console.log('Read-only check only: no signing, submission, transfer, or payout was performed.');
+          NODE
