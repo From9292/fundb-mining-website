@@ -100,7 +100,7 @@ class WalletActivity : FragmentActivity() {
     private var heroOnchainBalanceView: TextView? = null
     private var heroTbnbBalanceView: TextView? = null
     private var heroBalanceVerificationView: TextView? = null
-    private var turnkeyTreasuryStatusView: TextView? = null
+    private var turnkeyAllocationStatusView: TextView? = null
     private var turnkeyVerificationStarted = false
     private var turnkeyAuthProxyStatusView: TextView? = null
     private var turnkeyAuthProxyVerificationStarted = false
@@ -214,6 +214,19 @@ class WalletActivity : FragmentActivity() {
         network.addView(makeText("BNB Smart Chain Testnet", 18f, white, true, 8))
         network.addView(makeText("FUNDB testnet token · no market price or cash value", 13f, muted, false, 6))
         addCard(content, network, 20)
+
+        val walletRoles = makeCard()
+        addBrandedSectionHeading(walletRoles, "FUNDB WALLET ROLES", "⇄")
+        walletRoles.addView(makeText("Rabby · TOTAL FUNDB SUPPLY", 13f, gold, true, 5))
+        walletRoles.addView(makeText(FundBWalletRoles.RABBY_TOTAL_SUPPLY, 12f, white, false, 10))
+        walletRoles.addView(makeText("Rabby is the total-supply source wallet. It is not the community payout signer.", 12f, muted, false, 10))
+        walletRoles.addView(makeText("SafePal · COMMUNITY ALLOCATION PAYOUT", 13f, gold, true, 5))
+        walletRoles.addView(makeText(FundBWalletRoles.SAFEPAL_ALLOCATION_PAYOUT, 12f, white, false, 10))
+        walletRoles.addView(makeText("This is the only wallet eligible to become the FundB payout signer after Turnkey registration and verification.", 12f, muted, false, 10))
+        walletRoles.addView(makeText("SafePal · SPONSORED GAS ONLY", 13f, gold, true, 5))
+        walletRoles.addView(makeText(FundBWalletRoles.SAFEPAL_SPONSOR_GAS, 12f, white, false, 6))
+        walletRoles.addView(makeText("Separate gas-sponsorship funding only; never treated as the FUNDB allocation payout wallet.", 12f, muted, false, 4))
+        addCard(content, walletRoles, 14)
 
 
         // Distinguish an empty wallet from a decryption/Keystore failure. Never
@@ -1280,20 +1293,20 @@ class WalletActivity : FragmentActivity() {
         return "Last verified $whenVerified · stale until refreshed"
     }
 
-    private fun startTurnkeyTreasuryVerification() {
+    private fun startTurnkeyAllocationVerification() {
         if (turnkeyVerificationStarted) return
         turnkeyVerificationStarted = true
-        turnkeyTreasuryStatusView?.text = "SafePal allocation wallet: checking BSC Testnet registration…"
+        turnkeyAllocationStatusView?.text = "SafePal allocation wallet: checking BSC Testnet registration…"
         rpcExecutor.execute {
             val outcome = runCatching { TurnkeyReadOnlyService.verifyAllocationWallet() }
             mainHandler.post {
                 if (isFinishing || isDestroyed) return@post
                 outcome.onSuccess { result ->
-                    turnkeyTreasuryStatusView?.text = "SafePal allocation: $result"
-                    turnkeyTreasuryStatusView?.setTextColor(if (result.startsWith("VERIFIED")) Color.rgb(151, 218, 184) else gold)
+                    turnkeyAllocationStatusView?.text = "SafePal allocation: $result"
+                    turnkeyAllocationStatusView?.setTextColor(if (result.startsWith("VERIFIED")) Color.rgb(151, 218, 184) else gold)
                 }.onFailure { error ->
-                    turnkeyTreasuryStatusView?.text = "SafePal allocation: not verified — ${error.message ?: "verification failed"}"
-                    turnkeyTreasuryStatusView?.setTextColor(gold)
+                    turnkeyAllocationStatusView?.text = "SafePal allocation: not verified — ${error.message ?: "verification failed"}"
+                    turnkeyAllocationStatusView?.setTextColor(gold)
                     turnkeyVerificationStarted = false
                 }
             }
@@ -1716,11 +1729,11 @@ class WalletActivity : FragmentActivity() {
                 11f, muted, false, 6
             )
             addView(heroBalanceVerificationView)
-            turnkeyTreasuryStatusView = makeText("SafePal allocation: waiting for read-only verification", 11f, muted, false, 6)
-            addView(turnkeyTreasuryStatusView)
+            turnkeyAllocationStatusView = makeText("SafePal allocation: waiting for read-only verification", 11f, muted, false, 6)
+            addView(turnkeyAllocationStatusView)
             turnkeyAuthProxyStatusView = makeText("Turnkey Auth Proxy: checking configuration…", 11f, muted, false, 6)
             addView(turnkeyAuthProxyStatusView)
-            startTurnkeyTreasuryVerification()
+            startTurnkeyAllocationVerification()
             startTurnkeyAuthProxyVerification()
             updateHeroBalanceSummary()
             val status = TextView(this@WalletActivity).apply {
