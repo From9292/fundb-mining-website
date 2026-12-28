@@ -69,7 +69,7 @@ internal class WalletKeyManager(private val context: Context, private val profil
     /** Replaces only the encryption password after the recovery phrase matches the saved public address. */
     @Synchronized
     fun resetPasswordFromRecoveryPhrase(phraseInput: String, newPassword: CharArray): String {
-        val phrase = phraseInput.trim().lowercase().replace(Regex("\\s+"), " ")
+        val phrase = BIP39PhraseNormalizer.normalize(phraseInput)
         require(Mnemonic.isValid(phrase)) { "Recovery phrase is invalid" }
         val address = HDWallet(phrase, "").getAddressForCoin(CoinType.ETHEREUM)
         require(isBscAddress(address)) { "Recovery phrase did not derive a valid BNB address" }
