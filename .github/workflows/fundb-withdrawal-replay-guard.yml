@@ -22,5 +22,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Check Worker bridge module syntax
+        run: node --check cloudflare/fundb-withdrawal-bridge.js
+      - name: Run Worker bridge ticket tests
+        run: node --test cloudflare/fundb-withdrawal-bridge.test.js
       - name: Check Durable Object module syntax
         run: node --check cloudflare/fundb-withdrawal-replay-guard.js
