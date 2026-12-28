@@ -85,21 +85,27 @@ jobs:
           const policy = await rpc('pm_getPolicyByUuid', [policyUuid]);
           if (!policy || typeof policy !== 'object') throw new Error('NodeReal did not return readable policy details; fail-closed.');
           console.log('Policy network: ' + (policy.network ?? policy.chainID ?? 'not returned'));
+          console.log('Policy type: ' + (policy.type === 1 ? 'private' : policy.type === 0 ? 'public' : 'not returned'));
           console.log('Policy activated: ' + (policy.activated === true));
-          console.log('Policy ERC-4337 enabled: ' + (policy.enable4337 === true));
           console.log('Policy remaining balance present: ' + (Number(policy.remainingBalance ?? 0) > 0));
-          console.log('Policy validity window returned: ' + (policy.start !== undefined && policy.end !== undefined));
-          const whitelistTypes = ['FromAccountWhitelist','ToAccountWhitelist','ContractMethodSigWhitelist','BEP20ReceiverWhiteList'];
-          for (const type of whitelistTypes) {
-            const entries = await rpc('pm_getWhitelist', [{ policyUuid, whitelistType: type, offset: '0', limit: '1000' }]);
-            const values = Array.isArray(entries) ? entries : (entries && (entries.list || entries.values || entries.items)) || [];
-            const normalized = values.map(v => String(typeof v === 'string' ? v : (v.value ?? v.address ?? '')));
-            const expected = type === 'FromAccountWhitelist' ? treasury
-              : type === 'ToAccountWhitelist' ? token
-              : type === 'ContractMethodSigWhitelist' ? '0xa9059cbb'
-              : recipient;
-            console.log(type + ' contains expected value: ' + normalized.some(v => v.toLowerCase() === expected.toLowerCase()));
-          }
+          console.log('Policy ERC-4337 enabled (not required for legacy EOA flow): ' + (policy.enable4337 === true));
+          console.log('Policy gas cap present: ' + (policy.maxGasCost !== undefined));
+          const estimateResponse = await fetch('https://bsc-testnet-rpc.publicnode.com', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({
+              jsonrpc: '2.0', id: 2, method: 'eth_estimateGas',
+              params: [{ from: treasury, to: token, value: '0x0', data: calldata }]
+            }),
+            signal: AbortSignal.timeout(20000)
+          });
+          if (!estimateResponse.ok) throw new Error('BSC Testnet gas estimation returned HTTP ' + estimateResponse.status + '.');
+          const estimateJson = await estimateResponse.json();
+          if (estimateJson.error || !estimateJson.result) throw new Error('BSC Testnet could not estimate this token transfer; fail-closed.');
+          const estimatedGas = BigInt(estimateJson.result);
+          const gasLimit = (estimatedGas * 120n / 100n).toString(16);
+          console.log('BSC Testnet gas estimate obtained: yes');
+          console.log('Gas limit uses 20% safety margin: yes');
           const body = {
             jsonrpc: '2.0',
             id: 1,
@@ -109,7 +115,7 @@ jobs:
               from: treasury,
               value: '0x0',
               data: calldata,
-              gas: '0x30d40'
+              gas: '0x' + gasLimit
             }]
           };
           const response = await fetch(url, {
