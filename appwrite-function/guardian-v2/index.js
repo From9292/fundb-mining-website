@@ -3,6 +3,7 @@
 // Isolated Guardian v2 API. This function never imports or writes to FundB Rewards API.
 const https = require('https');
 const crypto = require('crypto');
+const { handleWithdrawalAction } = require('../withdrawal-api');
 const { URL } = require('url');
 
 const PROJECT_ID = process.env.APPWRITE_FUNCTION_PROJECT_ID || '';
@@ -219,6 +220,21 @@ function parseJsonText(text) {
   if (start < 0 || end <= start) throw new Error('Guardian could not prepare a valid task.');
   return JSON.parse(cleaned.slice(start, end + 1));
 }
+
+const WITHDRAWAL_DATABASE_ID = process.env.FUNDB_MINING_DATABASE_ID || '';
+const WITHDRAWAL_TABLE_IDS = Object.freeze({ ledger: 'fundBusers_ledger', withdrawals: 'withdrawal_requests', audit: 'mining_audit_log' });
+async function handleGuardianWithdrawal(action, body, userId, functionApiKey) {
+  if (!WITHDRAWAL_DATABASE_ID || !functionApiKey) {
+    const e = new Error('The staging withdrawal data service is not configured.');
+    e.code = 'WITHDRAWAL_BACKEND_NOT_CONFIGURED'; e.statusCode = 503; throw e;
+  }
+  const headers = { 'X-Appwrite-Project': PROJECT_ID, 'X-Appwrite-Key': functionApiKey };
+  const request = (path, method, requestHeaders, payload) =>
+    requestJson(API_ENDPOINT + path, method, { ...headers, ...(requestHeaders || {}) }, payload);
+  return handleWithdrawalAction({ action, userId, body, request, databaseId: WITHDRAWAL_DATABASE_ID,
+    headers, tableIds: WITHDRAWAL_TABLE_IDS, withdrawalRequestsEnabled: false });
+}
+
 function validCountry(value) { return typeof value === 'string' && /^[A-Z]{2}$/.test(value); }
 
 function countryDisplayName(country) {
@@ -772,6 +788,10 @@ module.exports = async context => {
       await saveGuardianChallenge(sentenceChallenge, sentenceChallengeToken, 'sentence', functionApiKey);
       result = { ok: true, word, sentenceChallengeToken };
     } else if (body.action === 'guardianVoiceToken') { stage = 'voice_token'; result = await createVoiceToken(account.$id, body); }
+    else if (['withdrawalPreview', 'withdrawalStatus', 'withdrawalRequest'].includes(body.action)) {
+      stage = 'withdrawal_' + body.action;
+      result = await handleGuardianWithdrawal(body.action, body, account.$id, functionApiKey);
+    }
     else return reply(res, 400, { ok: false, code: 'UNSUPPORTED_GUARDIAN_ACTION' }, origin);
     return reply(res, 200, result, origin);
   } catch (err) {
