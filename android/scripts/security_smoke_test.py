@@ -187,21 +187,30 @@ def main() -> int:
     turnkey_path = ROOT / "app/src/main/java/com/fundb/mining/TurnkeyReadOnlyService.kt"
     require(turnkey_path.is_file(), "Native read-only Turnkey client must exist")
     turnkey = turnkey_path.read_text(encoding="utf-8")
-    for required in ("turnkey/treasury-verify", "Authorization", "Bearer $appwriteJwt",
-                     "Origin", "connectTimeout = 10_000", "readTimeout = 25_000",
-                     "EXPECTED_TREASURY", 'response.optBoolean("ok")',
-                     'response.optBoolean("authenticated")', 'response.optBoolean("readOnly")',
-                     'response.optBoolean("payoutsEnabled", true)', 'response.optBoolean("treasuryVerified")',
-                     '"BSC testnet (chain 97)"', "MAX_RESPONSE_BYTES"):
-        require(required in turnkey, f"Native Turnkey treasury verification safeguard missing: {required}")
-    for forbidden in ("unlockedAddress", "recoveryPhrase", "privateKey", "seedPhrase",
+    for required in ("__allocation-wallet-check", "EXPECTED_ALLOCATION", "FundBWalletRoles.SAFEPAL_ALLOCATION_PAYOUT",
+                     "checkedAddresses", "matchedAddresses", "turnkeyManaged", "BSC testnet (chain 97)",
+                     "payoutsEnabled", "signingEnabled", "MAX_RESPONSE_BYTES"):
+        require(required in turnkey, f"SafePal allocation verification safeguard missing: {required}")
+    for forbidden in ("EXPECTED_TREASURY", "turnkey/treasury-verify", "appwriteJwt",
+                      "unlockedAddress", "recoveryPhrase", "privateKey", "seedPhrase",
                       "eth_sendRawTransaction", "eth_sendTransaction", "personal_sign"):
-        require(forbidden not in turnkey, f"Turnkey service client must not transmit wallet data or sign: {forbidden}")
-    require("TurnkeyReadOnlyService.verifyTreasury(jwt)" in wallet and
-            "turnkeyTreasuryStatusView" in wallet and
+        require(forbidden not in turnkey, f"Allocation verification must not use the old treasury, transmit wallet secrets or sign: {forbidden}")
+    require("TurnkeyReadOnlyService.verifyAllocationWallet()" in wallet and
+            "turnkeyAllocationStatusView" in wallet and
             "turnkeyVerificationStarted" in wallet and
             "payouts remain disabled" in turnkey,
-            "Authenticated read-only treasury verification must be visible in the wallet without enabling payouts")
+            "SafePal allocation verification must be read-only and must not enable payouts")
+    roles_path = ROOT / "app/src/main/java/com/fundb/mining/FundBWalletRoles.kt"
+    require(roles_path.is_file(), "Canonical FundB wallet-role configuration must exist")
+    roles = roles_path.read_text(encoding="utf-8")
+    require('RABBY_TOTAL_SUPPLY = "0xeccfc01cbf7dcbfad98f87485361f70c8080e833"' in roles and
+            'SAFEPAL_ALLOCATION_PAYOUT = "0xD4B30732782754F64E52deF847586cffDfB7F115"' in roles and
+            'SAFEPAL_SPONSOR_GAS = "0x96823AF694AC01Bdb22CA226BDaA64fDF00138Ab"' in roles,
+            "Rabby supply, SafePal allocation payout, and SafePal sponsor gas addresses must remain distinct")
+    require("FundBWalletRoles.RABBY_TOTAL_SUPPLY" in wallet and
+            "FundBWalletRoles.SAFEPAL_ALLOCATION_PAYOUT" in wallet and
+            "FundBWalletRoles.SAFEPAL_SPONSOR_GAS" in wallet,
+            "Wallet dashboard must clearly label the three distinct FundB wallet roles")
 
     for required in ("BNB Smart Chain Testnet", "Chain ID: 97", "Create new wallet",
                      "Import recovery phrase", "Copy receive address", "QRCodeWriter", "BarcodeFormat.QR_CODE", "FLAG_SECURE",
