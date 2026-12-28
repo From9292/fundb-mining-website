@@ -27,12 +27,12 @@ function fakeStore(status = 'PENDING') {
       state.operations.set(id, []);
       return { $id: id };
     }
-    const operationsMatch = path.match(/\\/transactions\\/(settlement-tx-\\d+)\\/operations$/);
+    const operationsMatch = path.match(/\/transactions\/(settlement-tx-\d+)\/operations$/);
     if (operationsMatch && method === 'POST') {
       state.operations.set(operationsMatch[1], body.operations);
       return { $id: operationsMatch[1] };
     }
-    const transactionMatch = path.match(/\\/transactions\\/(settlement-tx-\\d+)$/);
+    const transactionMatch = path.match(/\/transactions\/(settlement-tx-\d+)$/);
     if (transactionMatch && method === 'PATCH' && body.commit) {
       const operations = state.operations.get(transactionMatch[1]) || [];
       const auditCreate = operations.find(op => op.action === 'create' && op.tableId === tableIds.audit);
