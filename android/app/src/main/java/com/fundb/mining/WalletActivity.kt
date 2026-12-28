@@ -1282,22 +1282,17 @@ class WalletActivity : FragmentActivity() {
 
     private fun startTurnkeyTreasuryVerification() {
         if (turnkeyVerificationStarted) return
-        val jwt = appwriteWalletJwt
-        if (jwt.isNullOrBlank()) {
-            turnkeyTreasuryStatusView?.text = "Turnkey treasury: unavailable — FundB sign-in session not present"
-            return
-        }
         turnkeyVerificationStarted = true
-        turnkeyTreasuryStatusView?.text = "Turnkey treasury: checking authenticated read-only connection…"
+        turnkeyTreasuryStatusView?.text = "SafePal allocation wallet: checking BSC Testnet registration…"
         rpcExecutor.execute {
-            val outcome = runCatching { TurnkeyReadOnlyService.verifyTreasury(jwt) }
+            val outcome = runCatching { TurnkeyReadOnlyService.verifyAllocationWallet() }
             mainHandler.post {
                 if (isFinishing || isDestroyed) return@post
                 outcome.onSuccess { result ->
-                    turnkeyTreasuryStatusView?.text = "Turnkey treasury: $result"
+                    turnkeyTreasuryStatusView?.text = "SafePal allocation: $result"
                     turnkeyTreasuryStatusView?.setTextColor(if (result.startsWith("VERIFIED")) Color.rgb(151, 218, 184) else gold)
                 }.onFailure { error ->
-                    turnkeyTreasuryStatusView?.text = "Turnkey treasury: not verified — ${error.message ?: "verification failed"}"
+                    turnkeyTreasuryStatusView?.text = "SafePal allocation: not verified — ${error.message ?: "verification failed"}"
                     turnkeyTreasuryStatusView?.setTextColor(gold)
                     turnkeyVerificationStarted = false
                 }
@@ -1721,7 +1716,7 @@ class WalletActivity : FragmentActivity() {
                 11f, muted, false, 6
             )
             addView(heroBalanceVerificationView)
-            turnkeyTreasuryStatusView = makeText("Turnkey treasury: waiting for authenticated verification", 11f, muted, false, 6)
+            turnkeyTreasuryStatusView = makeText("SafePal allocation: waiting for read-only verification", 11f, muted, false, 6)
             addView(turnkeyTreasuryStatusView)
             turnkeyAuthProxyStatusView = makeText("Turnkey Auth Proxy: checking configuration…", 11f, muted, false, 6)
             addView(turnkeyAuthProxyStatusView)
