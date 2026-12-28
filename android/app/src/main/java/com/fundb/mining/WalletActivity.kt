@@ -95,7 +95,6 @@ class WalletActivity : FragmentActivity() {
     }
     private var balancesHidden = false
     private var hiddenAssets: Set<String> = emptySet()
-    private var selectedAssetTab = "crypto"
     private var currentTbnbBalance = "Not checked"
     private var currentFundbBalance = "Not checked"
     private var heroOnchainBalanceView: TextView? = null
@@ -642,7 +641,7 @@ class WalletActivity : FragmentActivity() {
         }
     }
 
-    /** Four 52dp circular wallet actions; Swap remains visibly disabled until a real provider exists. */
+    /** Three 52dp circular wallet actions for BSC Testnet: Send, Receive and History. */
     private fun addWalletQuickActions() {
         val card = makeCard()
         addBrandedSectionHeading(card, "QUICK ACTIONS", "↗")
@@ -695,17 +694,12 @@ class WalletActivity : FragmentActivity() {
                 ?: Toast.makeText(this, "Unlock your wallet to receive assets.", Toast.LENGTH_SHORT).show()
         }, LinearLayout.LayoutParams(0, -2, 1f))
         row.addView(actionColumn(
-            "↔", "Swap", "Swap coming soon; not enabled", false
-        ) {
-            Toast.makeText(this, "Swap is coming soon. No quote or transaction has been created.", Toast.LENGTH_LONG).show()
-        }, LinearLayout.LayoutParams(0, -2, 1f))
-        row.addView(actionColumn(
             "◷", "History", "Wallet history",
             unlockedAddress != null
         ) { showWalletHistoryChooser() }, LinearLayout.LayoutParams(0, -2, 1f))
         card.addView(row)
         card.addView(makeText(
-            "Receive displays your public address. Send checks live MegaFuel eligibility for tBNB or tFUNDB on BNB Smart Chain Testnet only. A transfer is signed locally only after your confirmation; if sponsorship is unavailable, nothing is sent and your tBNB is never used for gas. Swap remains disabled.",
+            "Receive displays your public address. Send checks live MegaFuel eligibility for tBNB or tFUNDB on BNB Smart Chain Testnet only. A transfer is signed locally only after your confirmation; if sponsorship is unavailable, nothing is sent and your tBNB is never used for gas. Swap and NFT ownership features are excluded from the BSC Testnet wallet.",
             11f, muted, false, 8
         ))
         addCard(content, card, 12)
@@ -715,23 +709,11 @@ class WalletActivity : FragmentActivity() {
         scrollToDashboardSection("TRANSACTION HISTORY")
     }
 
-    /** Crypto/NFT switcher and non-destructive local asset visibility controls. */
+    /** BSC Testnet crypto assets and non-destructive local visibility controls. */
     private fun addWalletAssetShortcuts() {
         val card = makeCard()
         addBrandedSectionHeading(card, "YOUR ASSETS", "◈")
         card.addView(makeText("BNB Smart Chain Testnet · chain ID 97", 12f, muted, false, 5))
-        val tabs = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-        }
-        val crypto = makeButton("◈  Crypto") { selectedAssetTab = "crypto"; render() }
-        val nfts = makeButton("◇  NFTs") { selectedAssetTab = "nfts"; render() }
-        crypto.isEnabled = selectedAssetTab != "crypto"
-        nfts.isEnabled = selectedAssetTab != "nfts"
-        tabs.addView(crypto, LinearLayout.LayoutParams(0, dp(46), 1f).apply { rightMargin = dp(5) })
-        tabs.addView(nfts, LinearLayout.LayoutParams(0, dp(46), 1f).apply { leftMargin = dp(5) })
-        card.addView(tabs)
-        if (selectedAssetTab == "crypto") {
             if ("tbnb" !in hiddenAssets) {
                 card.addView(makeButton("B  tBNB · Testnet gas  ·  ${if (balancesHidden) "••••••" else currentTbnbBalance}") {
                     showAssetDetails("tBNB", "BNB Smart Chain Testnet", "Native testnet gas asset", currentTbnbBalance, null)
@@ -745,14 +727,6 @@ class WalletActivity : FragmentActivity() {
             if ("tbnb" in hiddenAssets && "tfundb" in hiddenAssets) {
                 card.addView(makeText("Both supported assets are hidden. Use Manage Crypto to restore them.", 12f, muted, false, 8))
             }
-        } else {
-            card.addView(makeText("NFTs · Guardian Badges · Skill Passport", 15f, white, true, 12))
-            card.addView(makeText(
-                "Verified Guardian achievements and Skill Passport credentials will appear here when an authenticated ownership source is available. No NFT collection or ownership is fabricated.",
-                12f, muted, false, 6
-            ))
-            card.addView(makeText("No verified NFTs are currently connected.", 12f, muted, false, 8))
-        }
         val manage = makeButton("Manage Crypto") { showManageCrypto() }
         card.addView(manage, buttonParams(10))
         card.addView(makeText(
