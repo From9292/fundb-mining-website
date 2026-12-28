@@ -1337,6 +1337,7 @@ class WalletActivity : FragmentActivity() {
                 InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             minLines = 3
             maxLines = 5
+            isSaveEnabled = false
             setTextColor(white)
             setHintTextColor(muted)
         }
@@ -1377,11 +1378,15 @@ class WalletActivity : FragmentActivity() {
                 dialog.dismiss()
                 Toast.makeText(this, "Encrypting locally and registering the SafePal allocation wallet…", Toast.LENGTH_LONG).show()
                 walletCryptoExecutor.execute {
-                    val localPhrase = String(phraseChars)
-                    val outcome = runCatching {
-                        TurnkeyAllocationImportService.register(jwt, localPhrase)
+                    var localPhrase = String(phraseChars)
+                    val outcome = try {
+                        runCatching {
+                            TurnkeyAllocationImportService.register(jwt, localPhrase)
+                        }
+                    } finally {
+                        localPhrase = ""
+                        phraseChars.fill(Char.MIN_VALUE)
                     }
-                    phraseChars.fill(Char.MIN_VALUE)
                     mainHandler.post {
                         if (isFinishing || isDestroyed) return@post
                         outcome.onSuccess { result ->
