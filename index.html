@@ -2551,7 +2551,24 @@ load();renderQuiz();renderCommunityFeed();showTab('home');
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script>
 <script type="module">
-import { Client, Account, ID, Functions } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+esm';
+const { Client, Account, ID, Functions } = await (async () => {
+  const sources = [
+    'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+esm',
+    'https://esm.sh/appwrite@17.0.0'
+  ];
+  let lastError;
+  for (const source of sources) {
+    try {
+      const sdk = await Promise.race([
+        import(source),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('Appwrite SDK load timed out')), 10000))
+      ]);
+      if (sdk?.Client && sdk?.Account && sdk?.ID && sdk?.Functions) return sdk;
+      throw new Error('Appwrite SDK exports were incomplete');
+    } catch (error) { lastError = error; }
+  }
+  throw new Error('FundB secure sign-in service could not load. Check your connection and tap Retry. ' + (lastError?.message || ''));
+})();
 const APPWRITE_ENDPOINT = 'https://nyc.cloud.appwrite.io/v1';
 const APPWRITE_PROJECT_ID = '6aedc1580001af2161b0';
 const client = new Client().setEndpoint(APPWRITE_ENDPOINT).setProject(APPWRITE_PROJECT_ID);
@@ -3236,9 +3253,22 @@ byId('resetPasswordBtn').addEventListener('click', async()=>{
   const finishIntro = () => {
     if (finished || !window.fundbAuthResolutionComplete) return;
     finished = true;
+    clearTimeout(authWatchdog);
     intro.hidden = true;
     if (shell.hidden && !window.fundbGuardianGateActive) gate.hidden = false;
   };
+  // Never leave the loading cover permanently blocking the sign-in screen.
+  // This is a UI recovery only; it does not create, clear or alter an auth session.
+  const authWatchdog = setTimeout(() => {
+    if (finished) return;
+    intro.hidden = true;
+    if (shell.hidden && !window.fundbGuardianGateActive) gate.hidden = false;
+    const message = 'Secure sign-in is taking longer than expected. Check your internet connection, then tap Retry.';
+    const gateStatus = document.getElementById('gateAuthStatus');
+    if (gateStatus && !window.fundbAuthResolutionComplete) gateStatus.textContent = message;
+    const status = document.getElementById('authStatus');
+    if (status && !window.fundbAuthResolutionComplete) status.textContent = message;
+  }, 15000);
   const timer = setInterval(() => {
     value = Math.max(0, value - 1);
     count.textContent = String(value);
