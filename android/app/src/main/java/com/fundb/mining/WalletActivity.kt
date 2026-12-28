@@ -93,6 +93,24 @@ class WalletActivity : FragmentActivity() {
     ) { uri ->
         if (uri != null) promptEncryptedBackupPassword(uri)
     }
+
+    private var pendingSafeDiagnosticReport: String? = null
+    private val exportSafeDiagnosticsLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("text/plain")
+    ) { uri ->
+        val report = pendingSafeDiagnosticReport
+        pendingSafeDiagnosticReport = null
+        if (uri == null || report == null) return@registerForActivityResult
+        runCatching {
+            contentResolver.openOutputStream(uri, "wt")?.bufferedWriter(Charsets.UTF_8)?.use {
+                it.write(report)
+            } ?: throw java.io.IOException("Could not open the selected diagnostics destination")
+        }.onSuccess {
+            Toast.makeText(this, "Safe wallet diagnostics exported. Review the file before sharing it.", Toast.LENGTH_LONG).show()
+        }.onFailure {
+            Toast.makeText(this, "Diagnostics could not be exported. Your wallet remains unchanged.", Toast.LENGTH_LONG).show()
+        }
+    }
     private var balancesHidden = false
     private var hiddenAssets: Set<String> = emptySet()
     private var currentTbnbBalance = "Not checked"
@@ -1471,7 +1489,8 @@ class WalletActivity : FragmentActivity() {
             "Manage visible assets",
             "Automatic lock timeout",
             "Set or change six-digit FundB PIN",
-            "Switch or add wallet"
+            "Switch or add wallet",
+            "Export safe support diagnostics"
         )
         AlertDialog.Builder(this)
             .setTitle("FundB wallet settings")
@@ -1484,10 +1503,51 @@ class WalletActivity : FragmentActivity() {
                     4 -> showInactivityTimeoutSettings()
                     5 -> unlockedAddress?.let { showFundbPinResetPassword(it) }
                     6 -> showWalletProfileSelector()
+                    7 -> exportSafeSupportDiagnostics()
                 }
             }
             .setNegativeButton("Close", null)
             .show()
+    }
+
+    /**
+     * Exports only coarse, non-secret app health signals. Never include wallet
+     * addresses, balances, transaction data, recovery material, PINs, passwords,
+     * JWTs, private keys, raw server responses, or clipboard contents.
+     */
+    private fun exportSafeSupportDiagnostics() {
+        val walletStored = runCatching { NativeWalletCore.hasWallet(this) }
+        val secureFlagEnabled =
+            (window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE) != 0
+        val version = runCatching {
+            packageManager.getPackageInfo(packageName, 0).versionName ?: "unknown"
+        }.getOrDefault("unknown")
+        val walletState = when {
+            walletStored.isFailure -> "unreadable"
+            walletStored.getOrThrow() -> "present"
+            else -> "not set up"
+        }
+        val report = buildString {
+            appendLine("FundB Wallet — Safe Support Diagnostics")
+            appendLine("Generated: \${java.text.DateFormat.getDateTimeInstance().format(java.util.Date())}")
+            appendLine("App package: $packageName")
+            appendLine("App version: $version")
+            appendLine("Android API level: \${Build.VERSION.SDK_INT}")
+            appendLine("Network configured: BNB Smart Chain Testnet (chain 97)")
+            appendLine("Secure-screen protection enabled: $secureFlagEnabled")
+            appendLine("Local wallet state: $walletState")
+            appendLine("Wallet currently unlocked: \${unlockedAddress != null}")
+            appendLine("FundB sign-in session present: \${!appwriteWalletJwt.isNullOrBlank()}")
+            appendLine("Turnkey allocation verification attempted: $turnkeyVerificationStarted")
+            appendLine("Turnkey Auth Proxy verification attempted: $turnkeyAuthProxyVerificationStarted")
+            appendLine("Payout signing enabled by this app: false")
+            appendLine("Mainnet enabled by this app: false")
+            appendLine()
+            appendLine("Privacy: This report intentionally excludes wallet addresses, balances, transaction history, recovery phrases, private keys, PINs, passwords, authentication tokens, and raw server responses.")
+            appendLine("If reporting a problem, describe the screen and exact on-screen error separately. Never attach a recovery phrase or private key.")
+        }
+        pendingSafeDiagnosticReport = report
+        exportSafeDiagnosticsLauncher.launch("fundb-wallet-safe-diagnostics.txt")
     }
 
     private fun showWalletProfileSelector() {
