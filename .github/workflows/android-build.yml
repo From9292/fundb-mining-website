@@ -24,7 +24,7 @@ concurrency:
 jobs:
   debug-build:
     # Staging wallet changes must not produce APKs until the owner explicitly approves a build.
-    if: (github.event_name != 'push' || github.ref != 'refs/heads/fundb-wallet-completion-staging') && (github.event_name != 'pull_request' || github.base_ref != 'fundb-wallet-completion-staging')
+    if: (github.event_name != 'push' || github.ref != 'refs/heads/fundb-wallet-completion-staging') && (github.event_name != 'pull_request' || (github.base_ref != 'fundb-wallet-completion-staging' && github.base_ref != 'fundb-native-ledger-readonly-staging'))
     # Intel macOS provides Hypervisor.Framework for hardware-accelerated x86_64 Android emulation.
     # This avoids unstable software-only TCG emulation on standard Linux hosted runners.
     runs-on: macos-15-intel
