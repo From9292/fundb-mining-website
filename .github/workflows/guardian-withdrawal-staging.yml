@@ -30,13 +30,15 @@ jobs:
           node --check appwrite-function/withdrawal-settlement.js
           node --check appwrite-function/turnkey-sponsored-payout.js
           node --check appwrite-function/turnkey-withdrawal-receipt.js
+          node --check appwrite-function/withdrawal-bridge-ticket.js
       - name: Run withdrawal and payout safety regression tests
         run: |
           node --test \
             appwrite-function/withdrawal-api.test.js \
             appwrite-function/withdrawal-settlement.test.js \
             appwrite-function/turnkey-sponsored-payout.test.js \
-            appwrite-function/turnkey-withdrawal-receipt.test.js
+            appwrite-function/turnkey-withdrawal-receipt.test.js \
+            appwrite-function/withdrawal-bridge-ticket.test.js
       - name: Verify Guardian withdrawal actions remain fail-closed
         run: |
           node - <<'NODE'
