@@ -90,19 +90,23 @@ jobs:
           console.log('Policy remaining balance present: ' + (Number(policy.remainingBalance ?? 0) > 0));
           console.log('Policy ERC-4337 enabled (not required for legacy EOA flow): ' + (policy.enable4337 === true));
           console.log('Policy gas cap present: ' + (policy.maxGasCost !== undefined));
-          const estimateResponse = await fetch('https://bsc-testnet-rpc.publicnode.com', {
-            method: 'POST',
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({
-              jsonrpc: '2.0', id: 2, method: 'eth_estimateGas',
-              params: [{ from: treasury, to: token, value: '0x0', data: calldata }]
-            }),
-            signal: AbortSignal.timeout(20000)
-          });
-          if (!estimateResponse.ok) throw new Error('BSC Testnet gas estimation returned HTTP ' + estimateResponse.status + '.');
-          const estimateJson = await estimateResponse.json();
-          if (estimateJson.error || !estimateJson.result) throw new Error('BSC Testnet could not estimate this token transfer; fail-closed.');
-          const estimatedGas = BigInt(estimateJson.result);
+          const chainRpc = async (method, params) => {
+            const rpcResponse = await fetch('https://bsc-testnet.nodereal.io/v1/' + encodeURIComponent(apiKey), {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({ jsonrpc: '2.0', id: 3, method, params }),
+              signal: AbortSignal.timeout(20000)
+            });
+            if (!rpcResponse.ok) throw new Error('NodeReal BSC Testnet RPC returned HTTP ' + rpcResponse.status + '.');
+            const rpcJson = await rpcResponse.json();
+            if (rpcJson.error) throw new Error('NodeReal BSC Testnet RPC ' + method + ' failed: ' + String(rpcJson.error.message || 'RPC error').slice(0, 180));
+            return rpcJson.result;
+          };
+          const treasuryWord = treasury.replace(/^0x/i, '').toLowerCase().padStart(64, '0');
+          const rawBalance = BigInt(await chainRpc('eth_call', [{ to: token, data: '0x70a08231' + treasuryWord }, 'latest']));
+          console.log('Treasury tFUNDB balance: ' + (rawBalance / (10n ** 18n)).toString() + '.' + (rawBalance % (10n ** 18n)).toString().padStart(18, '0'));
+          const estimate = await chainRpc('eth_estimateGas', [{ from: treasury, to: token, value: '0x0', data: calldata }]);
+          const estimatedGas = BigInt(estimate);
           const gasLimit = (estimatedGas * 120n / 100n).toString(16);
           console.log('BSC Testnet gas estimate obtained: yes');
           console.log('Gas limit uses 20% safety margin: yes');
