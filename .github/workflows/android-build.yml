@@ -23,6 +23,8 @@ concurrency:
 
 jobs:
   debug-build:
+    # Staging wallet changes must not produce APKs until the owner explicitly approves a build.
+    if: github.event_name != 'push' || github.ref != 'refs/heads/fundb-wallet-completion-staging'
     # Intel macOS provides Hypervisor.Framework for hardware-accelerated x86_64 Android emulation.
     # This avoids unstable software-only TCG emulation on standard Linux hosted runners.
     runs-on: macos-15-intel
@@ -144,7 +146,8 @@ jobs:
   secure-preview-migration-build:
     # Only build this side-by-side migration package from secure staging pushes.
     # It never replaces the production application ID or modifies the old preview app.
-    if: (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/fundb-wallet-completion-staging') || (github.event_name == 'push' && (github.ref == 'refs/heads/fundb-secure-mining-staging' || github.ref == 'refs/heads/fundb-wallet-completion-staging'))
+    # The wallet-completion staging branch is manual-build only; no APK is built on pushes.
+    if: (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/fundb-wallet-completion-staging') || (github.event_name == 'push' && github.ref == 'refs/heads/fundb-secure-mining-staging')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
