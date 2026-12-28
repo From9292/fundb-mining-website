@@ -663,32 +663,16 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
  </div>
  <div class="card" id="fundbWalletQuickActions">
   <div class="wallet-section-heading"><h2>Quick actions</h2><span class="pill">SAFE STATUS</span></div>
-  <div class="wallet-action-row wallet-four-actions">
+  <div class="wallet-action-row" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">
    <button class="wallet-disabled-action" type="button" disabled aria-disabled="true">↑ Send · unavailable</button>
    <a class="wallet-secondary-action" href="#fundbExternalWalletCard">↓ Receive address</a>
-   <button class="wallet-disabled-action" type="button" disabled aria-disabled="true">↔ Swap · coming soon</button>
    <a class="wallet-secondary-action" href="#fundbWebHistoryCard">◷ History</a>
   </div>
-  <p class="muted">Send and Swap remain disabled until secure signing and verified transaction providers are available. Receive opens the connected public-address area; History opens confirmed read-only on-chain activity. No transaction is simulated.</p>
+  <p class="muted">Send remains unavailable until secure signing and a verified transaction provider are ready. Receive opens the connected public-address area; History opens confirmed read-only on-chain activity. No transaction is simulated.</p>
  </div>
  <div class="wallet-grid" aria-label="Wallet overview">
   <div class="wallet-tile"><span class="eyebrow">SELF-CUSTODY</span><h3>On-device keys</h3><p>Recovery material is encrypted locally in Android. This browser cannot read or export it.</p></div>
   <div class="wallet-tile"><span class="eyebrow">NETWORK</span><h3>BNB Testnet · 97</h3><p>Test assets only. No mainnet access, market price or cash value is represented here.</p></div>
- </div>
- <div class="card" id="fundbWalletContentSwitcher">
-  <div class="wallet-section-heading"><h2>Wallet content</h2><span class="pill">CRYPTO / NFTS</span></div>
-  <div role="tablist" aria-label="Wallet asset type" class="wallet-action-row">
-   <button type="button" id="fundbCryptoTab" class="wallet-primary-action" role="tab" aria-selected="true" aria-controls="fundbWalletAssetCard">Crypto</button>
-   <button type="button" id="fundbNftTab" class="wallet-secondary-action" role="tab" aria-selected="false" aria-controls="fundbWalletNftPanel">NFTs / Badges</button>
-  </div>
-  <div id="fundbWalletNftPanel" hidden>
-   <div class="wallet-tile" style="margin-top:12px">
-    <span class="eyebrow">FUTURE-COMPATIBLE COLLECTIBLES</span>
-    <h3>FundB Skill Passport & Guardian achievements</h3>
-    <p>Verified badges and genuine on-chain collectibles will appear here when ownership data is available. No NFT or achievement is fabricated.</p>
-    <span class="pill">NO VERIFIED NFT DATA YET</span>
-   </div>
-  </div>
  </div>
  <div class="card" id="fundbWalletAssetCard">
   <div class="wallet-section-heading"><h2>Assets</h2><span class="pill">READ-ONLY</span></div>
@@ -2168,25 +2152,6 @@ Go ahead and make sure all my instructions are well provided the FundB wallet se
   <button class="secondary full" id="viewTransactionsBtn" type="button">Refresh transaction history</button>
  </div>
 <script>
-(() => {
- const cryptoTab = document.getElementById('fundbCryptoTab');
- const nftTab = document.getElementById('fundbNftTab');
- const assets = document.getElementById('fundbWalletAssetCard');
- const nftPanel = document.getElementById('fundbWalletNftPanel');
- if (!cryptoTab || !nftTab || !assets || !nftPanel || cryptoTab.dataset.bound === 'true') return;
- const select = showCrypto => {
-  assets.hidden = !showCrypto;
-  nftPanel.hidden = showCrypto;
-  cryptoTab.setAttribute('aria-selected', String(showCrypto));
-  nftTab.setAttribute('aria-selected', String(!showCrypto));
-  cryptoTab.className = showCrypto ? 'wallet-primary-action' : 'wallet-secondary-action';
-  nftTab.className = showCrypto ? 'wallet-secondary-action' : 'wallet-primary-action';
- };
- cryptoTab.dataset.bound = 'true';
- cryptoTab.addEventListener('click', () => select(true));
- nftTab.addEventListener('click', () => select(false));
- select(true);
-})();
 (() => {
  const nativeMode = new URLSearchParams(window.location.search).get('fundb_native_wallet') === '1';
  if (nativeMode) {
