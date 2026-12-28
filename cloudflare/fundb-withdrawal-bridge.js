@@ -75,7 +75,8 @@ async function verifyWithdrawalTicket(ticket, secret, now = Date.now()) {
     chainId: CHAIN_ID,
     tokenContract: TOKEN,
     sender: SENDER,
-    expiresAt: value.expiresAt
+    expiresAt: value.expiresAt,
+    rawTicket: ticket
   });
 }
 async function claimWithdrawalReplay(env, ticket) {
