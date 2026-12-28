@@ -126,8 +126,7 @@ jobs:
             method: 'POST',
             headers: {
               'content-type': 'application/json',
-              'accept': 'application/json',
-              'X-MegaFuel-Policy-Uuid': policyUuid
+              'accept': 'application/json'
             },
             body: JSON.stringify(body),
             signal: AbortSignal.timeout(20000)
