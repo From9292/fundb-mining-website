@@ -38,3 +38,22 @@ test('rejects expired tickets and wrong chain/contract/sender', async () => {
 test('fails closed when bridge secret is missing or too short', async () => {
   await assert.rejects(() => verifyWithdrawalTicket(makeTicket(), 'short', 1700000001000), { code: 'WITHDRAWAL_BRIDGE_NOT_CONFIGURED' });
 });
+
+
+const { createExecutionTicket } = require('../appwrite-function/withdrawal-bridge-ticket');
+
+test('accepts the exact ticket produced by Guardian ticket issuer (cross-service contract)', async () => {
+  const issuedAt = 1700000000000;
+  const ticket = createExecutionTicket({
+    requestId: 'b'.repeat(32),
+    userId: 'user-test',
+    destinationAddress: '0x1111111111111111111111111111111111111111',
+    amountRaw: '21000000000000000000'
+  }, secret, issuedAt);
+  const result = await verifyWithdrawalTicket(ticket, secret, issuedAt + 1000);
+  assert.equal(result.requestId, 'b'.repeat(32));
+  assert.equal(result.userId, 'user-test');
+  assert.equal(result.destinationAddress.toLowerCase(), '0x1111111111111111111111111111111111111111');
+  assert.equal(result.amountRaw, '21000000000000000000');
+  assert.equal(result.sender, SENDER);
+});
