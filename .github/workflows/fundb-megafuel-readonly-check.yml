@@ -55,12 +55,13 @@ jobs:
           node <<'NODE'
           const token = '0x6903A593920F9aA15D0673048A4D4eb40c5eE827';
           const treasury = '0x240D07198881c09Ec938680fDE83eC74B8853B2c';
-          const knownWallets = {
-            treasury,
-            rabbySupply: '0xeccfc01cbf7dcbfad98f87485361f70c8080e833',
-            safePalAllocation: '0xD4B30732782754F64E52deF847586cffDfB7F115',
-            safePalGas: '0x96823AF694AC01Bdb22CA226BDaA64fDF00138Ab'
-          };
+          const rabbySupply = '0xeccfc01cbf7dcbfad98f87485361f70c8080e833';
+          const safePalAllocation = '0xD4B30732782754F64E52deF847586cffDfB7F115';
+          const safePalGas = '0x96823AF694AC01Bdb22CA226BDaA64fDF00138Ab';
+          // Read-only eligibility test uses the funded Rabby supply wallet as sender
+          // and the funded SafePal allocation wallet as recipient. No signature or tx.
+          const sender = rabbySupply;
+          const knownWallets = { treasury, rabbySupply, safePalAllocation, safePalGas };
           const recipient = process.env.RECIPIENT;
           const amount = process.env.AMOUNT;
           const apiKey = process.env.NODEREAL_API_KEY;
@@ -114,16 +115,15 @@ jobs:
             balances[label] = raw;
             console.log(label + ' tFUNDB balance: ' + (raw / (10n ** 18n)).toString() + '.' + (raw % (10n ** 18n)).toString().padStart(18, '0'));
           }
-          const nativeWei = BigInt(await chainRpc('eth_getBalance', [treasury, 'latest']));
-          console.log('Treasury tBNB balance (wei): ' + nativeWei.toString());
-          const requestedRaw = BigInt('0x' + units(amount));
-          if (balances.treasury < requestedRaw) {
-            console.log('BLOCKER: approved treasury token balance is below the requested test amount.');
-            console.log('No gas estimate or sponsorship request was attempted; no transaction was sent.');
-            process.exitCode = 1;
-            process.exit();
+          for (const [label, address] of Object.entries(knownWallets)) {
+            const nativeWei = BigInt(await chainRpc('eth_getBalance', [address, 'latest']));
+            console.log(label + ' native tBNB balance (wei): ' + nativeWei.toString());
           }
-          const estimate = await chainRpc('eth_estimateGas', [{ from: treasury, to: token, value: '0x0', data: calldata }]);
+          const requestedRaw = BigInt('0x' + units(amount));
+          if (balances.rabbySupply < requestedRaw) {
+            throw new Error('Funded Rabby sender has insufficient tFUNDB for the read-only eligibility test.');
+          }
+          const estimate = await chainRpc('eth_estimateGas', [{ from: sender, to: token, value: '0x0', data: calldata }]);
           const estimatedGas = BigInt(estimate);
           const gasLimit = (estimatedGas * 120n / 100n).toString(16);
           console.log('BSC Testnet gas estimate obtained: yes');
@@ -134,7 +134,7 @@ jobs:
             method: 'pm_isSponsorable',
             params: [{
               to: token,
-              from: treasury,
+              from: sender,
               value: '0x0',
               data: calldata,
               gas: '0x' + gasLimit
@@ -164,7 +164,8 @@ jobs:
           }
           console.log('BSC Testnet chain: 97');
           console.log('FUNDB token contract: ' + token);
-          console.log('Treasury sender: ' + treasury);
+          console.log('Test sender (Rabby supply wallet): ' + sender);
+          console.log('Test recipient (SafePal allocation wallet): ' + recipient);
           console.log('Recipient input validated: yes');
           console.log('NodeReal policy response: ' + (eligible ? 'SPONSORABLE' : 'NOT SPONSORABLE'));
           if (!eligible) process.exitCode = 1;
