@@ -34,7 +34,7 @@ jobs:
           const amount = process.env.AMOUNT || '';
           if (!key || !policy) throw new Error('Required existing NodeReal repository secrets are missing.');
           if (!/^[0-9a-fA-F]{40}$/.test(recipient.replace(/^0x/i, ''))) throw new Error('Recipient must be a 20-byte EVM address.');
-          if (!/^([0-9]+)(\\.[0-9]{1,18})?$/.test(amount)) throw new Error('Amount must be a positive decimal with at most 18 places.');
+          if (!/^([0-9]+)(\.[0-9]{1,18})?$/.test(amount)) throw new Error('Amount must be a positive decimal with at most 18 places.');
           const n = Number(amount);
           if (!Number.isFinite(n) || n < 21 || n > 105) throw new Error('Read-only test amount must be between 21 and 105 tFUNDB.');
           console.log('Input validation passed; chain is fixed to BSC Testnet (97).');
