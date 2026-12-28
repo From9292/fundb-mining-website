@@ -24,7 +24,7 @@ internal object TurnkeyAllocationImportService {
         val status: String
     )
 
-    fun register(context: android.content.Context, appwriteJwt: String, recoveryPhrase: String): RegistrationResult {
+    fun register(appwriteJwt: String, recoveryPhrase: String): RegistrationResult {
         require(appwriteJwt.length in 20..4096) { "FundB sign-in session is unavailable. Sign in again and retry." }
 
         val challenge = post("/__allocation-import-init", appwriteJwt, JSONObject().put("check", CHECK))
