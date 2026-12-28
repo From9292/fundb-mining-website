@@ -4111,14 +4111,14 @@ import { Client, Account, Functions } from 'https://cdn.jsdelivr.net/npm/appwrit
 })();
 </script>
 <script type="module">
-import { Client, Account, Functions } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+esm';
+import { Client, Account } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+esm';
 (() => {
   const endpoint = 'https://nyc.cloud.appwrite.io/v1';
   const project = '6aedc1580001af2161b0';
-  const functionId = 'FundBRewardsAPI';
+  const previewEndpoint = 'https://fundbwithdrawalpreview.luckyutu9.workers.dev/withdrawal/preview';
   const client = new Client().setEndpoint(endpoint).setProject(project);
   const account = new Account(client);
-  const functions = new Functions(client);
+
   const $ = id => document.getElementById(id);
   const button = $('fundbWithdrawalPreviewRefresh');
   if (!button || button.dataset.bound === 'true') return;
@@ -4166,15 +4166,22 @@ import { Client, Account, Functions } from 'https://cdn.jsdelivr.net/npm/appwrit
     fields.status.textContent = 'Requesting a read-only eligibility preview from FundB.';
     try {
       await account.get();
-      const execution = await functions.createExecution(
-        functionId,
-        JSON.stringify({ action: 'withdrawalPreview', clientOrigin: window.location.origin }),
-        false, '/', 'POST'
-      );
+      const sessionJwt = await account.createJWT();
+      const response = await fetch(previewEndpoint, {
+        method: 'POST',
+        mode: 'cors',
+        credentials: 'omit',
+        cache: 'no-store',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + sessionJwt.jwt
+        },
+        body: JSON.stringify({ check: 'fundb-staging-withdrawal-preview' })
+      });
       let data = {};
-      try { data = execution.responseBody ? JSON.parse(execution.responseBody) : {}; }
+      try { data = await response.json(); }
       catch (_) { throw new Error('The withdrawal preview returned an unreadable response.'); }
-      if (execution.responseStatusCode < 200 || execution.responseStatusCode >= 300 || !data.ok || !data.readOnly) {
+      if (!response.ok || !data.ok || !data.readOnly) {
         throw new Error(data.message || 'The backend could not verify withdrawal eligibility.');
       }
       preview = data;
