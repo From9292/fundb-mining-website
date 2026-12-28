@@ -1381,7 +1381,7 @@ class WalletActivity : FragmentActivity() {
                     val outcome = runCatching {
                         TurnkeyAllocationImportService.register(jwt, localPhrase)
                     }
-                    phraseChars.fill('\\u0000')
+                    phraseChars.fill(Char.MIN_VALUE)
                     mainHandler.post {
                         if (isFinishing || isDestroyed) return@post
                         outcome.onSuccess { result ->
