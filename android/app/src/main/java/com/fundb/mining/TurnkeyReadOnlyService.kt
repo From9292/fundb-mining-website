@@ -8,7 +8,7 @@ import java.net.URL
 /** Read-only verification of the designated SafePal allocation wallet on BSC Testnet. */
 internal object TurnkeyReadOnlyService {
     private const val ENDPOINT = "https://fundbturnkeystaging.luckyutu9.workers.dev/__allocation-wallet-check"
-    private const val EXPECTED_ALLOCATION = "0xD4B30732782754F64E52deF847586cffDfB7F115"
+    private const val EXPECTED_ALLOCATION = FundBWalletRoles.SAFEPAL_ALLOCATION_PAYOUT
     private const val MAX_RESPONSE_BYTES = 16 * 1024
 
     fun verifyAllocationWallet(): String {
