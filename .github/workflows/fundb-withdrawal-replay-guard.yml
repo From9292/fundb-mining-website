@@ -1,5 +1,6 @@
 name: FundB withdrawal replay guard syntax
 on:
+  workflow_dispatch:
   push:
     branches:
       - fundb-guardian-withdrawal-integration-staging
@@ -13,6 +14,8 @@ on:
       - fundb-guardian-withdrawal-integration-staging
     paths:
       - 'cloudflare/fundb-withdrawal-replay-guard.js'
+      - 'cloudflare/fundb-withdrawal-bridge.js'
+      - 'cloudflare/fundb-withdrawal-bridge.test.js'
       - '.github/workflows/fundb-withdrawal-replay-guard.yml'
 permissions:
   contents: read
