@@ -246,29 +246,19 @@ test('rejects receipt without the exact selected-token Transfer event', async ()
 });
 
 
-test('treasury signer fails closed when required server secrets or limits are absent', async () => {
+test('legacy direct treasury signer is blocked even when all configuration is present', async () => {
   const { submitSponsoredTransfer } = require('./payout-sponsor');
+  let ethersConstructed = false;
+  const ethersLib = { JsonRpcProvider: class { constructor() { ethersConstructed = true; } } };
   await assert.rejects(
-    submitSponsoredTransfer({ destinationAddress: WALLET, amountRaw: '1', env: {
-      FUNDB_BSC_TESTNET_RPC_URL: 'https://bsc-testnet-dataseed.bnbchain.org',
-      FUNDB_TREASURY_ADDRESS: WALLET,
-      FUNDB_PAYOUT_MAX_TRANSFER_RAW: '100',
-      FUNDB_MIN_TBNB_RESERVE_WEI: '1'
-    } }),
-    error => error.code === 'TREASURY_SIGNER_NOT_CONFIGURED'
-  );
-});
-
-test('treasury signer refuses a signing key that does not match the approved treasury address', async () => {
-  const { submitSponsoredTransfer } = require('./payout-sponsor');
-  await assert.rejects(
-    submitSponsoredTransfer({ destinationAddress: WALLET, amountRaw: '1', env: {
+    submitSponsoredTransfer({ destinationAddress: WALLET, amountRaw: '1', ethersLib, env: {
       FUNDB_BSC_TESTNET_RPC_URL: 'https://bsc-testnet-dataseed.bnbchain.org',
       FUNDB_TREASURY_PRIVATE_KEY: '0x' + '11'.repeat(32),
       FUNDB_TREASURY_ADDRESS: WALLET,
       FUNDB_PAYOUT_MAX_TRANSFER_RAW: '100',
       FUNDB_MIN_TBNB_RESERVE_WEI: '1'
     } }),
-    error => error.code === 'TREASURY_SIGNER_ADDRESS_MISMATCH'
+    error => error.code === 'SPONSORED_DISTRIBUTOR_NOT_CONFIGURED'
   );
+  assert.equal(ethersConstructed, false);
 });
