@@ -1,0 +1,26 @@
+name: FundB withdrawal replay guard syntax
+on:
+  push:
+    branches:
+      - fundb-guardian-withdrawal-integration-staging
+    paths:
+      - 'cloudflare/fundb-withdrawal-replay-guard.js'
+      - '.github/workflows/fundb-withdrawal-replay-guard.yml'
+  pull_request:
+    branches:
+      - fundb-guardian-withdrawal-integration-staging
+    paths:
+      - 'cloudflare/fundb-withdrawal-replay-guard.js'
+      - '.github/workflows/fundb-withdrawal-replay-guard.yml'
+permissions:
+  contents: read
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check Durable Object module syntax
+        run: node --check cloudflare/fundb-withdrawal-replay-guard.js
