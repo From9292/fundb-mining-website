@@ -38,6 +38,9 @@ async function submitSponsoredTransfer({
   if (!organizationId || typeof organizationId !== 'string') {
     throw Object.assign(new Error('Turnkey organization is not configured.'), { code: 'TURNKEY_ORGANIZATION_REQUIRED' });
   }
+  if (!Number.isInteger(pollAttempts) || pollAttempts < 0 || pollAttempts > 30) {
+    throw Object.assign(new TypeError('Invalid transaction polling limit.'), { code: 'INVALID_POLL_LIMIT' });
+  }
   const sender = rules.normalizeAddress(from);
   if (sender.toLowerCase() !== ALLOCATION_WALLET.toLowerCase()) {
     throw Object.assign(new Error('Only the registered SafePal allocation wallet may fund staging payouts.'), { code: 'PAYOUT_SENDER_NOT_ALLOWED' });
@@ -61,9 +64,6 @@ async function submitSponsoredTransfer({
 
   // Submission is not settlement. If polling is not explicitly requested, return
   // a pending status and let a separate reconciler verify the chain receipt.
-  if (!Number.isInteger(pollAttempts) || pollAttempts < 0 || pollAttempts > 30) {
-    throw Object.assign(new TypeError('Invalid transaction polling limit.'), { code: 'INVALID_POLL_LIMIT' });
-  }
   let status = null;
   for (let attempt = 0; attempt < pollAttempts; attempt++) {
     if (attempt) await sleep(pollIntervalMs);
