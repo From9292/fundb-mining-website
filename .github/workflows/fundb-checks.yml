@@ -501,3 +501,36 @@ jobs:
               raise SystemExit("Terms must clearly disclose that live wallet and token services are unavailable.")
           print("Privacy and terms files exist and are linked from the app source.")
           PY
+
+  android-staging-compile-only:
+    # Compile and run static wallet safety checks without assembling or uploading any APK.
+    if: github.ref == 'refs/heads/fundb-wallet-completion-staging' || github.base_ref == 'fundb-wallet-completion-staging'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out staging source
+        uses: actions/checkout@v4
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - name: Install Android platform and build tools
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Verify Android wallet security invariants
+        working-directory: android
+        run: python3 scripts/security_smoke_test.py
+      - name: Compile Android wallet Kotlin only (no APK)
+        working-directory: android
+        env:
+          TRUST_WALLET_PACKAGES_TOKEN: ${{ secrets.TRUST_WALLET_PACKAGES_TOKEN }}
+          TRUST_WALLET_PACKAGES_USERNAME: From9292
+        run: gradle --no-daemon :app:compileDebugKotlin
