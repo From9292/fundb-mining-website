@@ -27,7 +27,7 @@ test('accepts an authentic, unexpired ticket bound to BSC testnet FUNDB and Safe
 });
 test('rejects a changed signature', async () => {
   const ticket = makeTicket();
-  await assert.rejects(() => verifyWithdrawalTicket((ticket[0] === 'A' ? 'B' : 'A') + ticket.slice(1), secret, 1700000001000), { code: 'INVALID_WITHDRAWAL_TICKET_SIGNATURE' });
+  await assert.rejects(() => verifyWithdrawalTicket(ticket.split('.')[0] + '.' + (ticket.split('.')[1][0] === 'A' ? 'B' : 'A') + ticket.split('.')[1].slice(1), secret, 1700000001000), { code: 'INVALID_WITHDRAWAL_TICKET_SIGNATURE' });
 });
 test('rejects expired tickets and wrong chain/contract/sender', async () => {
   await assert.rejects(() => verifyWithdrawalTicket(makeTicket(), secret, 1700000060000), { code: 'EXPIRED_OR_INVALID_WITHDRAWAL_TICKET' });
