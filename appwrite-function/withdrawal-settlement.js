@@ -107,16 +107,31 @@ async function settleWithdrawal({ requestId, outcome, txHash = '', proof = null,
   }
 
   const eventType = 'WITHDRAWAL_' + outcome;
+  // One deterministic audit-row ID arbitrates every terminal outcome for this
+  // request. Appwrite's unique row ID makes concurrent terminal transactions
+  // mutually exclusive, preventing duplicate refunds or competing outcomes.
   const auditId = crypto.createHash('sha256')
-    .update('fundb-withdrawal-settlement:' + requestId + ':' + outcome)
+    .update('fundb-withdrawal-settlement:' + requestId)
     .digest('hex').slice(0, 32);
-  await transact(request, headers, [
-    { action: 'update', databaseId, tableId: tableIds.withdrawals, rowId: requestId, data: withdrawalUpdate },
-    { action: 'update', databaseId, tableId: tableIds.ledger, rowId: ledger.$id, data: ledgerUpdate },
-    { action: 'create', databaseId, tableId: tableIds.audit, rowId: auditId,
-      data: { userId, eventType, amount: Number(rules.formatTokenAmount(amountRaw)),
-        txHash: validTxHash(txHash) ? txHash : '', timestamp: nowIso } }
-  ]);
+  try {
+    await transact(request, headers, [
+      { action: 'update', databaseId, tableId: tableIds.withdrawals, rowId: requestId, data: withdrawalUpdate },
+      { action: 'update', databaseId, tableId: tableIds.ledger, rowId: ledger.$id, data: ledgerUpdate },
+      { action: 'create', databaseId, tableId: tableIds.audit, rowId: auditId,
+        data: { userId, eventType, amount: Number(rules.formatTokenAmount(amountRaw)),
+          txHash: validTxHash(txHash) ? txHash : '', timestamp: nowIso } }
+    ]);
+  } catch (error) {
+    // A competing settlement may have committed the same deterministic audit
+    // row first. Re-read state before deciding whether this is a safe retry.
+    const latest = await request(withdrawalsPath + '/' + encodeURIComponent(requestId), 'GET', headers).catch(() => null);
+    const latestStatus = String(latest && (latest.statusCode || latest.status) || '').toUpperCase();
+    if (['CONFIRMED', 'FAILED', 'CANCELLED'].includes(latestStatus)) {
+      if (latestStatus === outcome) return { ok: true, idempotent: true, requestId, status: latestStatus };
+      fail('WITHDRAWAL_ALREADY_SETTLED', 'A concurrent settlement already committed a different terminal state.', 409);
+    }
+    throw error;
+  }
   return { ok: true, idempotent: false, requestId, status: outcome };
 }
 
