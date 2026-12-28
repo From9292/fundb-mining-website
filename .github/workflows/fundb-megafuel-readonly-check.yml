@@ -1,15 +1,21 @@
 name: FundB MegaFuel read-only sponsorship check
 
 on:
+  push:
+    branches: [fundb-wallet-completion-staging]
+    paths:
+      - ".github/workflows/fundb-megafuel-readonly-check.yml"
   workflow_dispatch:
     inputs:
       recipient:
         description: "BSC Testnet recipient address (no transaction will be sent)"
-        required: true
+        required: false
+        default: "0xD4B30732782754F64E52deF847586cffDfB7F115"
         type: string
       amount_tfundb:
         description: "Test amount in tFUNDB (21 to 105)"
-        required: true
+        required: false
+        default: "21"
         type: string
 
 permissions:
@@ -24,8 +30,8 @@ jobs:
         env:
           NODEREAL_API_KEY: ${{ secrets.NODEREAL_API_KEY }}
           NODEREAL_MEGAFUEL_POLICY_UUID: ${{ secrets.NODEREAL_MEGAFUEL_POLICY_UUID }}
-          RECIPIENT: ${{ inputs.recipient }}
-          AMOUNT: ${{ inputs.amount_tfundb }}
+          RECIPIENT: ${{ inputs.recipient || '0xD4B30732782754F64E52deF847586cffDfB7F115' }}
+          AMOUNT: ${{ inputs.amount_tfundb || '21' }}
         run: |
           node <<'NODE'
           const key = process.env.NODEREAL_API_KEY || '';
@@ -43,8 +49,8 @@ jobs:
         env:
           NODEREAL_API_KEY: ${{ secrets.NODEREAL_API_KEY }}
           NODEREAL_MEGAFUEL_POLICY_UUID: ${{ secrets.NODEREAL_MEGAFUEL_POLICY_UUID }}
-          RECIPIENT: ${{ inputs.recipient }}
-          AMOUNT: ${{ inputs.amount_tfundb }}
+          RECIPIENT: ${{ inputs.recipient || '0xD4B30732782754F64E52deF847586cffDfB7F115' }}
+          AMOUNT: ${{ inputs.amount_tfundb || '21' }}
         run: |
           node <<'NODE'
           const token = '0x6903A593920F9aA15D0673048A4D4eb40c5eE827';
