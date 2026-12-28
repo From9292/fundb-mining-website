@@ -75,6 +75,8 @@ kotlin {
 }
 
 dependencies {
+    // Turnkey HPKE import encryption; plaintext SafePal recovery words never leave the Android process.
+    implementation("com.turnkey:crypto:1.0.2")
     implementation("androidx.biometric:biometric:1.1.0")
     // Keep Activity Result APIs compatible with the FragmentActivity lint contract.
     implementation("androidx.fragment:fragment-ktx:1.8.6")
