@@ -55,6 +55,12 @@ jobs:
           node <<'NODE'
           const token = '0x6903A593920F9aA15D0673048A4D4eb40c5eE827';
           const treasury = '0x240D07198881c09Ec938680fDE83eC74B8853B2c';
+          const knownWallets = {
+            treasury,
+            rabbySupply: '0xeccfc01cbf7dcbfad98f87485361f70c8080e833',
+            safePalAllocation: '0xD4B30732782754F64E52deF847586cffDfB7F115',
+            safePalGas: '0x96823AF694AC01Bdb22CA226BDaA64fDF00138Ab'
+          };
           const recipient = process.env.RECIPIENT;
           const amount = process.env.AMOUNT;
           const apiKey = process.env.NODEREAL_API_KEY;
@@ -101,9 +107,22 @@ jobs:
             if (rpcJson.error) throw new Error('NodeReal BSC Testnet RPC ' + method + ' failed: ' + String(rpcJson.error.message || 'RPC error').slice(0, 180));
             return rpcJson.result;
           };
-          const treasuryWord = treasury.replace(/^0x/i, '').toLowerCase().padStart(64, '0');
-          const rawBalance = BigInt(await chainRpc('eth_call', [{ to: token, data: '0x70a08231' + treasuryWord }, 'latest']));
-          console.log('Treasury tFUNDB balance: ' + (rawBalance / (10n ** 18n)).toString() + '.' + (rawBalance % (10n ** 18n)).toString().padStart(18, '0'));
+          const balances = {};
+          for (const [label, address] of Object.entries(knownWallets)) {
+            const word = address.replace(/^0x/i, '').toLowerCase().padStart(64, '0');
+            const raw = BigInt(await chainRpc('eth_call', [{ to: token, data: '0x70a08231' + word }, 'latest']));
+            balances[label] = raw;
+            console.log(label + ' tFUNDB balance: ' + (raw / (10n ** 18n)).toString() + '.' + (raw % (10n ** 18n)).toString().padStart(18, '0'));
+          }
+          const nativeWei = BigInt(await chainRpc('eth_getBalance', [treasury, 'latest']));
+          console.log('Treasury tBNB balance (wei): ' + nativeWei.toString());
+          const requestedRaw = BigInt('0x' + units(amount));
+          if (balances.treasury < requestedRaw) {
+            console.log('BLOCKER: approved treasury token balance is below the requested test amount.');
+            console.log('No gas estimate or sponsorship request was attempted; no transaction was sent.');
+            process.exitCode = 1;
+            process.exit();
+          }
           const estimate = await chainRpc('eth_estimateGas', [{ from: treasury, to: token, value: '0x0', data: calldata }]);
           const estimatedGas = BigInt(estimate);
           const gasLimit = (estimatedGas * 120n / 100n).toString(16);
