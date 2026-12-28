@@ -13,9 +13,15 @@ test('encodes an exact ERC-20 transfer call using integer base units', () => {
   assert.equal(BigInt('0x' + data.slice(74)), BigInt(AMOUNT));
 });
 
-test('rejects invalid amounts and destinations before contacting Turnkey', () => {
-  assert.throws(() => encodeTransfer(DESTINATION, '0'));
-  assert.throws(() => encodeTransfer(DESTINATION, '-1'));
+test('accepts decimal-digit base-unit amounts and canonicalizes leading zeroes', () => {
+  const data = encodeTransfer(DESTINATION, '00021');
+  assert.equal(BigInt('0x' + data.slice(74)), 21n);
+});
+
+test('rejects invalid, zero, negative, non-decimal and over-uint256 amounts', () => {
+  for (const amount of ['0', '-1', '1.5', ' 21', 'abc', (1n << 256n).toString()]) {
+    assert.throws(() => encodeTransfer(DESTINATION, amount), { code: 'INVALID_PAYOUT_AMOUNT' });
+  }
   assert.throws(() => encodeTransfer('bad-address', AMOUNT));
 });
 
@@ -87,13 +93,17 @@ test('returns an included transaction hash but does not claim receipt verificati
   assert.equal(result.status, 'INCLUDED');
 });
 
-test('rejects an invalid poll limit before any transaction submission', async () => {
+test('rejects invalid polling settings before any transaction submission', async () => {
   let called = false;
-  await assert.rejects(submitSponsoredTransfer({
-    enabled: true, pollAttempts: 31,
-    turnkey: { ethSendTransaction: async () => { called = true; return 'x'; }, getSendTransactionStatus: async () => ({}) },
-    organizationId: 'org', from: ALLOCATION_WALLET,
-    destinationAddress: DESTINATION, amountRaw: AMOUNT
-  }), { code: 'INVALID_POLL_LIMIT' });
+  const turnkey = {
+    ethSendTransaction: async () => { called = true; return 'x'; },
+    getSendTransactionStatus: async () => ({})
+  };
+  for (const config of [{ pollAttempts: 31 }, { pollIntervalMs: -1 }, { pollIntervalMs: 30001 }]) {
+    await assert.rejects(submitSponsoredTransfer({
+      enabled: true, ...config, turnkey, organizationId: 'org', from: ALLOCATION_WALLET,
+      destinationAddress: DESTINATION, amountRaw: AMOUNT
+    }), { code: 'INVALID_POLL_LIMIT' });
+  }
   assert.equal(called, false);
 });
