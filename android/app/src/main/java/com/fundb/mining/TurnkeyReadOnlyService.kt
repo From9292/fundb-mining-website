@@ -49,6 +49,10 @@ internal object TurnkeyReadOnlyService {
                 check(response.optString("network") == "BSC testnet (chain 97)") {
                     "Allocation wallet network did not match BSC Testnet"
                 }
+                check(!response.optBoolean("payoutsEnabled", true) &&
+                    !response.optBoolean("signingEnabled", true)) {
+                    "Turnkey verification must remain read-only; signing and payouts are disabled."
+                }
                 val checked = response.optJSONArray("checkedAddresses")
                 val addressWasChecked = checked != null && (0 until checked.length()).any {
                     checked.optString(it).equals(EXPECTED_ALLOCATION, ignoreCase = true)
