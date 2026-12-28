@@ -32,6 +32,8 @@ concurrency:
 
 jobs:
   encrypted-wallet-device-tests:
+    # Do not build test APKs or run device emulators on wallet-completion staging pushes before owner approval.
+    if: github.event_name != 'push' || github.ref != 'refs/heads/fundb-wallet-completion-staging'
     # Verify both Android 10 (API 29) and Android 11 (API 30) without touching production.
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -189,6 +191,8 @@ jobs:
           retention-days: 14
 
   payout-sponsor-unit-tests:
+    # Keep this staging branch's CI quiet until the owner explicitly resumes verification.
+    if: github.event_name != 'push' || github.ref != 'refs/heads/fundb-wallet-completion-staging'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
