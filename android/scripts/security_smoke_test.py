@@ -527,8 +527,12 @@ def main() -> int:
                      "VERIFIED TESTNET CONTRACT TOTAL SUPPLY",
                      "walletMiningStreakDays"):
         require(required in wallet_section, f"Trust-style wallet overview or security disclosure is incomplete: {required}")
-    require("action: 'withdrawalPreview'" in website,
-            "Withdrawal eligibility calculator must use the authenticated backend preview action")
+    for required in ("https://fundbwithdrawalpreview.luckyutu9.workers.dev/withdrawal/preview",
+                     "await account.get()", "await account.createJWT()",
+                     "'Authorization': 'Bearer ' + sessionJwt.jwt",
+                     "data.ok", "data.readOnly", "withdrawal submission is disabled"):
+        require(required in website,
+                f"Withdrawal eligibility calculator must use the authenticated read-only backend preview: {required}")
     require("No live wallet, deposit address, custody, transfer, swap or withdrawal service is enabled." not in wallet_section,
             "Do not incorrectly describe the native Android testnet receive wallet as unavailable.")
 
