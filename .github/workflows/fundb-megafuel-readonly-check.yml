@@ -72,7 +72,6 @@ jobs:
               headers: {
                 'content-type': 'application/json',
                 'accept': 'application/json',
-                'X-MegaFuel-Policy-Uuid': policyUuid
               },
               body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
               signal: AbortSignal.timeout(20000)
