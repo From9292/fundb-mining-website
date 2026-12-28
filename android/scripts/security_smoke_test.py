@@ -138,8 +138,7 @@ def main() -> int:
                      'tokenContract = "0x6903A593920F9aA15D0673048A4D4eb40c5eE827"',
                      "privateKeyBytes.fill(0)"):
         require(required in sponsor_signer, f"Zero-gas local sponsored signer safeguard missing: {required}")
-    require("Swap, bridge, staking & Buy" not in wallet and
-            "NFTs, Badges & Skill Passport" not in wallet and
+    require(not re.search(r"\b(?:swap|nfts?)\b", wallet, re.I) and
             "private fun showSwap" not in wallet and "createSwapQuote" not in wallet and
             "private fun showNftOwnership" not in wallet,
             "Swap and NFT ownership must be removed from the BSC Testnet wallet UI")
