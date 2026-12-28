@@ -226,6 +226,13 @@ class WalletActivity : FragmentActivity() {
         walletRoles.addView(makeText("SafePal · SPONSORED GAS ONLY", 13f, gold, true, 5))
         walletRoles.addView(makeText(FundBWalletRoles.SAFEPAL_SPONSOR_GAS, 12f, white, false, 6))
         walletRoles.addView(makeText("Separate gas-sponsorship funding only; never treated as the FUNDB allocation payout wallet.", 12f, muted, false, 4))
+        walletRoles.addView(makeText(
+            "Turnkey registration imports only the SafePal allocation key. The recovery phrase is checked against the SafePal address locally and encrypted on this device before any network request. No tokens move and payouts remain disabled.",
+            12f, muted, false, 10
+        ))
+        walletRoles.addView(makeButton("Register SafePal allocation with Turnkey") {
+            registerSafePalAllocationWithTurnkey()
+        }, buttonParams(8))
         addCard(content, walletRoles, 14)
 
 
@@ -1311,6 +1318,92 @@ class WalletActivity : FragmentActivity() {
                 }
             }
         }
+    }
+
+    /**
+     * Registers only the SafePal allocation payout wallet. The phrase is validated
+     * against the exact public address locally, then encrypted to Turnkey's enclave
+     * before the encrypted bundle is sent through the existing staging Worker.
+     */
+    private fun registerSafePalAllocationWithTurnkey() {
+        val jwt = appwriteWalletJwt?.trim().orEmpty()
+        if (jwt.isBlank()) {
+            Toast.makeText(this, "Sign in to FundB first, then retry SafePal registration.", Toast.LENGTH_LONG).show()
+            return
+        }
+        val phraseInput = EditText(this).apply {
+            hint = "Enter the SafePal allocation wallet recovery phrase"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or
+                InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            minLines = 3
+            maxLines = 5
+            setTextColor(white)
+            setHintTextColor(muted)
+        }
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(makeText(
+                "This is only for your SafePal community allocation payout wallet. Do not enter your Rabby total-supply recovery phrase or the separate SafePal gas-wallet phrase. FundB checks the derived address on this device and encrypts the phrase to Turnkey before sending anything.",
+                13f, muted, false, 10
+            ))
+            addView(phraseInput, LinearLayout.LayoutParams(-1, dp(112)).apply { topMargin = dp(8) })
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Register SafePal allocation wallet")
+            .setView(body)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Encrypt & register", null)
+            .create()
+        dialog.setOnDismissListener { phraseInput.setText("") }
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val phrase = phraseInput.text.toString().trim().lowercase().replace(Regex("\\s+"), " ")
+                if (phrase.isBlank()) {
+                    Toast.makeText(this, "Enter the SafePal allocation recovery phrase on this device.", Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
+                val derived = runCatching { NativeWalletCore.validateAndDeriveAddress(phrase) }.getOrElse {
+                    Toast.makeText(this, "The recovery phrase is invalid. Nothing was sent.", Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
+                if (!derived.equals(FundBWalletRoles.SAFEPAL_ALLOCATION_PAYOUT, ignoreCase = true)) {
+                    phraseInput.setText("")
+                    Toast.makeText(this, "That phrase does not derive the designated SafePal allocation payout address. Nothing was sent.", Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
+                phraseInput.setText("")
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
+                dialog.dismiss()
+                Toast.makeText(this, "Encrypting locally and registering the SafePal allocation wallet…", Toast.LENGTH_LONG).show()
+                walletCryptoExecutor.execute {
+                    var localPhrase = phrase
+                    val outcome = runCatching {
+                        TurnkeyAllocationImportService.register(jwt, localPhrase)
+                    }
+                    localPhrase = ""
+                    mainHandler.post {
+                        if (isFinishing || isDestroyed) return@post
+                        outcome.onSuccess { result ->
+                            if (result.registered &&
+                                result.address.equals(FundBWalletRoles.SAFEPAL_ALLOCATION_PAYOUT, ignoreCase = true)) {
+                                Toast.makeText(this, "SafePal allocation address registered in Turnkey. Payouts remain disabled pending separate signing and transfer verification.", Toast.LENGTH_LONG).show()
+                                turnkeyVerificationStarted = false
+                                startTurnkeyAllocationVerification()
+                            } else {
+                                Toast.makeText(this, "SafePal allocation registration was not confirmed. Payouts remain disabled.", Toast.LENGTH_LONG).show()
+                            }
+                        }.onFailure { error ->
+                            Toast.makeText(
+                                this,
+                                error.message?.take(180) ?: "SafePal allocation registration failed. No payout was enabled.",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
+                    }
+                }
+            }
+        }
+        dialog.show()
     }
 
     /** Read-only check that the supplied public Auth Proxy ID resolves successfully. */
