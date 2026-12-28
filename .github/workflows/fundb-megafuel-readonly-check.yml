@@ -66,6 +66,40 @@ jobs:
           const addr = recipient.replace(/^0x/i, '').toLowerCase();
           const calldata = '0xa9059cbb' + addr.padStart(64, '0') + units(amount).padStart(64, '0');
           const url = 'https://open-platform-ap.nodereal.io/' + encodeURIComponent(apiKey) + '/megafuel-testnet/97';
+          const rpc = async (method, params) => {
+            const response = await fetch(url, {
+              method: 'POST',
+              headers: {
+                'content-type': 'application/json',
+                'accept': 'application/json',
+                'X-MegaFuel-Policy-Uuid': policyUuid
+              },
+              body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+              signal: AbortSignal.timeout(20000)
+            });
+            if (!response.ok) throw new Error('NodeReal policy diagnostic returned HTTP ' + response.status + '.');
+            const json = await response.json();
+            if (json.error) throw new Error('NodeReal policy diagnostic returned a JSON-RPC error.');
+            return json.result;
+          };
+          const policy = await rpc('pm_getPolicyByUuid', [policyUuid]);
+          if (!policy || typeof policy !== 'object') throw new Error('NodeReal did not return readable policy details; fail-closed.');
+          console.log('Policy network: ' + (policy.network ?? policy.chainID ?? 'not returned'));
+          console.log('Policy activated: ' + (policy.activated === true));
+          console.log('Policy ERC-4337 enabled: ' + (policy.enable4337 === true));
+          console.log('Policy remaining balance present: ' + (Number(policy.remainingBalance ?? 0) > 0));
+          console.log('Policy validity window returned: ' + (policy.start !== undefined && policy.end !== undefined));
+          const whitelistTypes = ['FromAccountWhitelist','ToAccountWhitelist','ContractMethodSigWhitelist','BEP20ReceiverWhiteList'];
+          for (const type of whitelistTypes) {
+            const entries = await rpc('pm_getWhitelist', [{ policyUuid, whitelistType: type, offset: '0', limit: '1000' }]);
+            const values = Array.isArray(entries) ? entries : (entries && (entries.list || entries.values || entries.items)) || [];
+            const normalized = values.map(v => String(typeof v === 'string' ? v : (v.value ?? v.address ?? '')));
+            const expected = type === 'FromAccountWhitelist' ? treasury
+              : type === 'ToAccountWhitelist' ? token
+              : type === 'ContractMethodSigWhitelist' ? '0xa9059cbb'
+              : recipient;
+            console.log(type + ' contains expected value: ' + normalized.some(v => v.toLowerCase() === expected.toLowerCase()));
+          }
           const body = {
             jsonrpc: '2.0',
             id: 1,
