@@ -628,6 +628,24 @@ def main() -> int:
                      "wallet-connectors.mjs"):
         require(required in website, f"Wallet connector UI integration missing: {required}")
 
+
+    require("FLAG_SECURE" in wallet and "window.setFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE" in wallet,
+            "Native wallet screenshot and non-secure-display protection must remain enabled")
+    require("exportSafeSupportDiagnostics()" in wallet and
+            'ActivityResultContracts.CreateDocument("text/plain")' in wallet and
+            "fundb-wallet-safe-diagnostics.txt" in wallet,
+            "Wallet must provide a user-initiated safe support diagnostics export")
+    diagnostics_start = wallet.find("private fun exportSafeSupportDiagnostics()")
+    diagnostics_end = wallet.find("private fun showWalletProfileSelector()", diagnostics_start)
+    diagnostics = wallet[diagnostics_start:diagnostics_end]
+    require(diagnostics_start >= 0 and diagnostics_end > diagnostics_start,
+            "Safe support diagnostics export implementation must exist")
+    for forbidden in ("recoveryPhrase", "privateKey", "seedPhrase", "mnemonic",
+                      "currentFundbBalance", "currentTbnbBalance", "transactionHash",
+                      "FundBWalletRoles.", "encryptedBundle", "importBundle"):
+        require(forbidden not in diagnostics,
+                f"Safe diagnostics must not export sensitive wallet material or balances: {forbidden}")
+
     print("FundB Android static safety checks: PASS")
     print("Scope: manifest, WebView isolation, Android Keystore vault, native testnet wallet onboarding, PWA preview disclosure, test ads")
     print("Note: static checks do not replace emulator/device tests or an independent security review.")
