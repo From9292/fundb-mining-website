@@ -719,7 +719,7 @@ class WalletActivity : FragmentActivity() {
         ) { showWalletHistoryChooser() }, LinearLayout.LayoutParams(0, -2, 1f))
         card.addView(row)
         card.addView(makeText(
-            "Receive displays your public address. Send checks live MegaFuel eligibility for tBNB or tFUNDB on BNB Smart Chain Testnet only. A transfer is signed locally only after your confirmation; if sponsorship is unavailable, nothing is sent and your tBNB is never used for gas. Swap and NFT ownership features are excluded from the BSC Testnet wallet.",
+            "Receive displays your public address. Send checks live MegaFuel eligibility for tBNB or tFUNDB on BNB Smart Chain Testnet only. A transfer is signed locally only after your confirmation; if sponsorship is unavailable, nothing is sent and your tBNB is never used for gas.",
             11f, muted, false, 8
         ))
         addCard(content, card, 12)
