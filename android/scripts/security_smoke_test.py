@@ -138,10 +138,11 @@ def main() -> int:
                      'tokenContract = "0x6903A593920F9aA15D0673048A4D4eb40c5eE827"',
                      "privateKeyBytes.fill(0)"):
         require(required in sponsor_signer, f"Zero-gas local sponsored signer safeguard missing: {required}")
-    require('"↔", "Swap",' not in wallet and 'Triple("↔", "Swap",' not in wallet and
+    require("Swap, bridge, staking & Buy" not in wallet and
+            "NFTs, Badges & Skill Passport" not in wallet and
             "private fun showSwap" not in wallet and "createSwapQuote" not in wallet and
-            '"NFTs", "NFTs",' not in wallet and "private fun showNftOwnership" not in wallet,
-            "Swap execution and NFT ownership controls must remain absent from the BSC Testnet wallet")
+            "private fun showNftOwnership" not in wallet,
+            "Swap and NFT ownership must be removed from the BSC Testnet wallet UI")
     require('Triple("↓", "Receive", "QUICK ACTIONS")' in wallet
             and "scrollToDashboardSection(heading)" in wallet,
             "Wallet quick navigation must retain its real Receive destination")
