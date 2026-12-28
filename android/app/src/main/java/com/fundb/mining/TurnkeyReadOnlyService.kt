@@ -5,39 +5,26 @@ import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 
-/** Read-only Turnkey treasury verification using the active FundB Appwrite session. */
+/** Read-only verification of the designated SafePal allocation wallet on BSC Testnet. */
 internal object TurnkeyReadOnlyService {
-    private const val ENDPOINT = "https://fundbturnkeystaging.luckyutu9.workers.dev/turnkey/treasury-verify"
-    private const val REQUEST_BODY = """{"check":"fundb-staging-turnkey-readonly"}"""
-    private const val EXPECTED_TREASURY = "0x240D07198881c09Ec938680fDE83eC74B8853B2c"
-    private const val MAX_RESPONSE_BYTES = 8 * 1024
+    private const val ENDPOINT = "https://fundbturnkeystaging.luckyutu9.workers.dev/__allocation-wallet-check"
+    private const val EXPECTED_ALLOCATION = "0xD4B30732782754F64E52deF847586cffDfB7F115"
+    private const val MAX_RESPONSE_BYTES = 16 * 1024
 
-    fun verifyTreasury(appwriteJwt: String): String {
-        require(appwriteJwt.length in 20..4096) { "A valid FundB sign-in session is required" }
+    fun verifyAllocationWallet(): String {
         val connection = (URL(ENDPOINT).openConnection() as HttpURLConnection).apply {
-            requestMethod = "POST"
+            requestMethod = "GET"
             connectTimeout = 10_000
             readTimeout = 25_000
             instanceFollowRedirects = false
-            doOutput = true
-            setRequestProperty("Authorization", "Bearer $appwriteJwt")
             setRequestProperty("Origin", "https://fundb-secure-mining-staging.fundb-mining-website.pages.dev")
-            setRequestProperty("Content-Type", "application/json")
             setRequestProperty("Accept", "application/json")
             setRequestProperty("Cache-Control", "no-store")
         }
         return try {
-            val requestBytes = REQUEST_BODY.toByteArray(Charsets.UTF_8)
-            try { connection.outputStream.use { it.write(requestBytes) } }
-            finally { requestBytes.fill(0) }
-
             val status = connection.responseCode
             if (status !in 200..299) {
-                throw IllegalStateException(
-                    if (status == 401) "FundB sign-in session is invalid or expired"
-                    else if (status == 403) "Staging origin verification was rejected"
-                    else "Turnkey treasury verification failed (HTTP $status)"
-                )
+                throw IllegalStateException("SafePal allocation verification failed (HTTP $status)")
             }
             val responseBytes = connection.inputStream.use { input ->
                 val output = ByteArrayOutputStream()
@@ -47,7 +34,7 @@ internal object TurnkeyReadOnlyService {
                         val count = input.read(buffer)
                         if (count < 0) break
                         if (output.size() + count > MAX_RESPONSE_BYTES) {
-                            throw IllegalStateException("Turnkey response is too large")
+                            throw IllegalStateException("Allocation verification response is too large")
                         }
                         output.write(buffer, 0, count)
                     }
@@ -56,21 +43,40 @@ internal object TurnkeyReadOnlyService {
             }
             try {
                 val response = JSONObject(responseBytes.toString(Charsets.UTF_8))
-                check(response.optBoolean("ok") && response.optBoolean("authenticated") &&
-                    response.optBoolean("readOnly") && !response.optBoolean("payoutsEnabled", true)) {
-                    response.optString("error").ifBlank { "Turnkey read-only verification was not confirmed" }
+                check(response.optBoolean("ok") && response.optBoolean("readOnly")) {
+                    response.optString("error").ifBlank { "Read-only allocation check was not confirmed" }
                 }
-                if (response.optBoolean("treasuryVerified")) {
-                    val wallet = response.optJSONObject("wallet")
-                    check(wallet?.optString("address").equals(EXPECTED_TREASURY, ignoreCase = true)) {
-                        "Turnkey returned a different treasury address; verification rejected"
+                check(response.optString("network") == "BSC testnet (chain 97)") {
+                    "Allocation wallet network did not match BSC Testnet"
+                }
+                val checked = response.optJSONArray("checkedAddresses")
+                val addressWasChecked = checked != null && (0 until checked.length()).any {
+                    checked.optString(it).equals(EXPECTED_ALLOCATION, ignoreCase = true)
+                }
+                check(addressWasChecked) { "The designated SafePal allocation address was not checked" }
+
+                val matched = response.optJSONArray("matchedAddresses")
+                val isManaged = response.optBoolean("turnkeyManaged") && matched != null &&
+                    (0 until matched.length()).any {
+                        matched.optString(it).equals(EXPECTED_ALLOCATION, ignoreCase = true)
                     }
-                    check(response.optString("network") == "BSC testnet (chain 97)") {
-                        "Turnkey treasury network did not match BSC testnet"
-                    }
-                    "VERIFIED · FundB testnet treasury address and chain 97 match. Signing and payouts remain disabled."
+                if (isManaged) {
+                    "VERIFIED · SafePal allocation address is present in Turnkey on BSC Testnet. Signing and payouts remain disabled pending a separate controlled transfer test."
                 } else {
-                    "Authenticated · read-only · treasury address not found in queried Turnkey wallets. Payouts remain disabled."
+                    val balances = response.optJSONArray("balances")
+                    var tokenBalance: String? = null
+                    if (balances != null) {
+                        for (index in 0 until balances.length()) {
+                            val item = balances.optJSONObject(index) ?: continue
+                            if (item.optString("address").equals(EXPECTED_ALLOCATION, ignoreCase = true)) {
+                                tokenBalance = item.optString("tFUNDB").takeIf { it.isNotBlank() }
+                                break
+                            }
+                        }
+                    }
+                    "NOT REGISTERED · SafePal allocation address checked on BSC Testnet" +
+                        (tokenBalance?.let { " · on-chain balance $it tFUNDB" } ?: "") +
+                        " · no signing or payouts enabled."
                 }
             } finally { responseBytes.fill(0) }
         } finally { connection.disconnect() }
