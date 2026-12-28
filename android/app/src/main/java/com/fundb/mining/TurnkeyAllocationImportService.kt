@@ -117,11 +117,15 @@ internal object TurnkeyAllocationImportService {
             try {
                 val response = JSONObject(responseBytes.toString(Charsets.UTF_8))
                 if (status !in 200..299 || !response.optBoolean("ok")) {
-                    throw IllegalStateException(
-                        response.optString("error").ifBlank {
-                            "SafePal allocation registration was not completed (HTTP $status)."
-                        }
-                    )
+                    val message = response.optString("error").ifBlank {
+                        "SafePal allocation registration was not completed (HTTP $status)."
+                    }
+                    val activityStatus = response.optString("status")
+                    val approvalNote = if (response.optBoolean("pending")) {
+                        " Turnkey approval is still required" +
+                            activityStatus.takeIf { it.isNotBlank() }?.let { " ($it)." }.orEmpty()
+                    } else ""
+                    throw IllegalStateException(message + approvalNote)
                 }
                 response
             } finally {
