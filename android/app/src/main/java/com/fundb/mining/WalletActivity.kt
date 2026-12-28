@@ -103,6 +103,8 @@ class WalletActivity : FragmentActivity() {
     private var heroBalanceVerificationView: TextView? = null
     private var turnkeyTreasuryStatusView: TextView? = null
     private var turnkeyVerificationStarted = false
+    private var turnkeyAuthProxyStatusView: TextView? = null
+    private var turnkeyAuthProxyVerificationStarted = false
     private var fundbBalanceStale = false
     private var tbnbBalanceStale = false
 
@@ -1329,6 +1331,27 @@ class WalletActivity : FragmentActivity() {
         }
     }
 
+    /** Read-only check that the supplied public Auth Proxy ID resolves successfully. */
+    private fun startTurnkeyAuthProxyVerification() {
+        if (turnkeyAuthProxyVerificationStarted) return
+        turnkeyAuthProxyVerificationStarted = true
+        turnkeyAuthProxyStatusView?.text = "Turnkey Auth Proxy: checking public configuration…"
+        rpcExecutor.execute {
+            val outcome = runCatching { TurnkeyAuthProxyConfigService.verifyConfiguration() }
+            mainHandler.post {
+                if (isFinishing || isDestroyed) return@post
+                outcome.onSuccess { result ->
+                    turnkeyAuthProxyStatusView?.text = "Turnkey Auth Proxy: " + result
+                    turnkeyAuthProxyStatusView?.setTextColor(Color.rgb(151, 218, 184))
+                }.onFailure { error ->
+                    turnkeyAuthProxyStatusView?.text = "Turnkey Auth Proxy: not verified — " + (error.message ?: "configuration check failed")
+                    turnkeyAuthProxyStatusView?.setTextColor(gold)
+                    turnkeyAuthProxyVerificationStarted = false
+                }
+            }
+        }
+    }
+
     private fun updateHeroBalanceSummary() {
         heroOnchainBalanceView?.text = if (balancesHidden) "••••••" else currentFundbBalance
         heroTbnbBalanceView?.text =
@@ -1726,7 +1749,10 @@ class WalletActivity : FragmentActivity() {
             addView(heroBalanceVerificationView)
             turnkeyTreasuryStatusView = makeText("Turnkey treasury: waiting for authenticated verification", 11f, muted, false, 6)
             addView(turnkeyTreasuryStatusView)
+            turnkeyAuthProxyStatusView = makeText("Turnkey Auth Proxy: checking configuration…", 11f, muted, false, 6)
+            addView(turnkeyAuthProxyStatusView)
             startTurnkeyTreasuryVerification()
+            startTurnkeyAuthProxyVerification()
             updateHeroBalanceSummary()
             val status = TextView(this@WalletActivity).apply {
                 text = "BNB SMART CHAIN TESTNET  ·  CONDITIONAL SPONSORED SEND"
