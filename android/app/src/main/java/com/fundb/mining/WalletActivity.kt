@@ -1376,7 +1376,7 @@ class WalletActivity : FragmentActivity() {
         dialog.setOnDismissListener { phraseInput.setText("") }
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val phrase = phraseInput.text.toString().trim().lowercase().replace(Regex("\\s+"), " ")
+                val phrase = BIP39PhraseNormalizer.normalize(phraseInput.text.toString())
                 if (phrase.isBlank()) {
                     Toast.makeText(this, "Enter the SafePal allocation recovery phrase on this device.", Toast.LENGTH_LONG).show()
                     return@setOnClickListener
@@ -2316,7 +2316,7 @@ class WalletActivity : FragmentActivity() {
         }
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val phrase = input.text.toString().trim().lowercase().replace(Regex("\\s+"), " ")
+                val phrase = BIP39PhraseNormalizer.normalize(input.text.toString())
                 try {
                     val pass = password.text.toString()
                     val confirm = confirmPassword.text.toString()
