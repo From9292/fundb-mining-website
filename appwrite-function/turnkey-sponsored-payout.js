@@ -72,7 +72,7 @@ async function submitSponsoredTransfer({
     if (state === 'INCLUDED' || state === 'COMPLETED' || state === 'FAILED') break;
   }
   const txStatus = String(status && status.txStatus && status.txStatus.status || 'INITIALIZED').toUpperCase();
-  const transactionHash = status && status.txStatus && status.txStatus.eth && status.txStatus.eth.txHash;
+  const transactionHash = status && ((status.eth && status.eth.txHash) || (status.txStatus && status.txStatus.eth && status.txStatus.eth.txHash));
   return {
     submitted: true,
     pending: !['INCLUDED', 'COMPLETED', 'FAILED'].includes(txStatus),
