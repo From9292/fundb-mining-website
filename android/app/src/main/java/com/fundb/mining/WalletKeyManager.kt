@@ -4,6 +4,23 @@ import android.content.Context
 import wallet.core.jni.CoinType
 import wallet.core.jni.HDWallet
 import wallet.core.jni.Mnemonic
+import java.text.Normalizer
+import java.util.Locale
+
+
+/**
+ * BIP-39 requires NFKD normalization. Clipboard text can contain Unicode
+ * separators (including non-breaking spaces) that ordinary \\s handling misses.
+ * Remove only invisible clipboard separators, normalize compatibility forms,
+ * then collapse all Unicode separators to one ASCII space.
+ */
+internal object BIP39PhraseNormalizer {
+    fun normalize(input: String): String =
+        Normalizer.normalize(input.replace("\uFEFF", "").replace("\u200B", "").replace("\u2060", ""), Normalizer.Form.NFKD)
+            .lowercase(Locale.ROOT)
+            .replace(Regex("[\\p{Z}\\s]+"), " ")
+            .trim()
+}
 
 /** Native-only BIP-39 / BIP-44 lifecycle for BNB Smart Chain-compatible accounts. */
 internal class WalletKeyManager(private val context: Context, private val profileId: String = "primary") {
@@ -33,7 +50,7 @@ internal class WalletKeyManager(private val context: Context, private val profil
     @Synchronized
     fun saveRecoveryPhrase(phraseInput: String, password: CharArray): String {
         check(!hasWallet()) { "A wallet already exists on this device" }
-        val phrase = phraseInput.trim().lowercase().replace(Regex("\\s+"), " ")
+        val phrase = BIP39PhraseNormalizer.normalize(phraseInput)
         require(Mnemonic.isValid(phrase)) { "Recovery phrase is invalid. Check all words and their order." }
         val wallet = HDWallet(phrase, "")
         val address = wallet.getAddressForCoin(CoinType.ETHEREUM)
@@ -419,7 +436,7 @@ internal object NativeWalletCore {
         manager(context).disableBiometricUnlock()
 
     fun validateAndDeriveAddress(phrase: String): String {
-        val normalized = phrase.trim().lowercase().replace(Regex("\\s+"), " ")
+        val normalized = BIP39PhraseNormalizer.normalize(phrase)
         require(Mnemonic.isValid(normalized)) { "Invalid BIP-39 recovery phrase" }
         val wallet = HDWallet(normalized, "")
         val address = wallet.getAddressForCoin(CoinType.ETHEREUM)
