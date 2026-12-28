@@ -1371,16 +1371,17 @@ class WalletActivity : FragmentActivity() {
                     Toast.makeText(this, "That phrase does not derive the designated SafePal allocation payout address. Nothing was sent.", Toast.LENGTH_LONG).show()
                     return@setOnClickListener
                 }
+                val phraseChars = phrase.toCharArray()
                 phraseInput.setText("")
                 dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
                 dialog.dismiss()
                 Toast.makeText(this, "Encrypting locally and registering the SafePal allocation wallet…", Toast.LENGTH_LONG).show()
                 walletCryptoExecutor.execute {
-                    var localPhrase = phrase
+                    val localPhrase = String(phraseChars)
                     val outcome = runCatching {
                         TurnkeyAllocationImportService.register(jwt, localPhrase)
                     }
-                    localPhrase = ""
+                    phraseChars.fill('\\u0000')
                     mainHandler.post {
                         if (isFinishing || isDestroyed) return@post
                         outcome.onSuccess { result ->
