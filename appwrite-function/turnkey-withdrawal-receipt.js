@@ -15,7 +15,7 @@ function wordAddress(topic) {
   return '0x' + topic.slice(-40).toLowerCase();
 }
 function rpcResult(payload, method) {
-  if (!payload || payload.error || payload.result === undefined || payload.result === null) {
+  if (!payload || payload.error || payload.result === undefined) {
     reject('BSC_RPC_INVALID_RESPONSE', 'The BSC Testnet RPC did not return a valid ' + method + ' result.');
   }
   return payload.result;
