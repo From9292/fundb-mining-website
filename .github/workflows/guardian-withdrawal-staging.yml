@@ -1,0 +1,56 @@
+name: FundB Guardian withdrawal staging checks
+
+on:
+  push:
+    branches:
+      - fundb-guardian-withdrawal-integration-staging
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  withdrawal-staging:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out staging branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install function dependencies
+        run: npm install --prefix appwrite-function --ignore-scripts --no-audit --no-fund
+      - name: Check withdrawal module syntax
+        run: |
+          node --check appwrite-function/guardian-entry.js
+          node --check appwrite-function/guardian-v2/index.js
+          node --check appwrite-function/withdrawal-api.js
+          node --check appwrite-function/withdrawal-rules.js
+          node --check appwrite-function/withdrawal-settlement.js
+          node --check appwrite-function/turnkey-sponsored-payout.js
+          node --check appwrite-function/turnkey-withdrawal-receipt.js
+      - name: Run withdrawal and payout safety regression tests
+        run: |
+          node --test \
+            appwrite-function/withdrawal-api.test.js \
+            appwrite-function/withdrawal-settlement.test.js \
+            appwrite-function/turnkey-sponsored-payout.test.js \
+            appwrite-function/turnkey-withdrawal-receipt.test.js
+      - name: Verify Guardian withdrawal actions remain fail-closed
+        run: |
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const source = fs.readFileSync('appwrite-function/guardian-v2/index.js', 'utf8');
+          for (const required of [
+            "require('../withdrawal-api')",
+            "handleGuardianWithdrawal",
+            "withdrawalPreview",
+            "withdrawalStatus",
+            "withdrawalRequest",
+            "withdrawalRequestsEnabled: false"
+          ]) {
+            if (!source.includes(required)) throw new Error('Missing Guardian staging safety requirement: ' + required);
+          }
+          console.log('Guardian withdrawal preview/status routing is present; request submission remains disabled.');
+          NODE
