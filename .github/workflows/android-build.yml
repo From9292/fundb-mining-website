@@ -13,6 +13,7 @@ on:
       - fundb-secure-mining-staging
       - fundb-wallet-directive-integration
       - fundb-wallet-completion-staging
+      - fundb-withdrawal-completion-staging
 
 permissions:
   contents: read
