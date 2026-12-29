@@ -89,3 +89,5 @@ jobs:
 # Re-run validation after worker flag assertion correction.
 
 # Validate inline page JavaScript syntax.
+
+# Re-run inline JavaScript syntax checks after regex fix.
