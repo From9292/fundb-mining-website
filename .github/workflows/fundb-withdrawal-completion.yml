@@ -68,12 +68,12 @@ jobs:
           const fs = require('node:fs');
           const { execFileSync } = require('node:child_process');
           const html = fs.readFileSync('index.html', 'utf8');
-          const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
+          const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
           let checked = 0;
           for (const match of scripts) {
             const attrs = match[1] || '';
             const type = (attrs.match(/type=["']([^"']+)["']/i) || [])[1] || 'text/javascript';
-            if (!/(?:javascript|module)/i.test(type) || /\\bsrc\\s*=/i.test(attrs)) continue;
+            if (!/(?:javascript|module)/i.test(type) || /\bsrc\s*=/i.test(attrs)) continue;
             const source = match[2] || '';
             if (!source.trim()) continue;
             const file = '/tmp/fundb-inline-' + checked + '.mjs';
