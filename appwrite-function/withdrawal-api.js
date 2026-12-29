@@ -7,7 +7,7 @@ const UNIT_2DP = 10n ** 16n;
 const MAX_UINT256 = (1n << 256n) - 1n;
 function exactUnits(value, code = 'EXACT_BALANCE_INVALID') {
   const raw = String(value == null ? '' : value);
-  if (!/^\\d{1,78}$/.test(raw) || BigInt(raw) > MAX_UINT256) fail(code, 'The exact FUNDB ledger balance is not valid. No withdrawal was changed.', 409);
+  if (!/^\d{1,78}$/.test(raw) || BigInt(raw) > MAX_UINT256) fail(code, 'The exact FUNDB ledger balance is not valid. No withdrawal was changed.', 409);
   return BigInt(raw);
 }
 function requireVerifiedExactBalance(ledger) {
