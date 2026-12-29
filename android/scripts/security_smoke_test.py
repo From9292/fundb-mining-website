@@ -560,12 +560,32 @@ def main() -> int:
                      "VERIFIED TESTNET CONTRACT TOTAL SUPPLY",
                      "walletMiningStreakDays"):
         require(required in wallet_section, f"Trust-style wallet overview or security disclosure is incomplete: {required}")
-    for required in ("https://fundbwithdrawalpreview.luckyutu9.workers.dev/withdrawal/preview",
-                     "await account.get()", "await account.createJWT()",
-                     "'Authorization': 'Bearer ' + sessionJwt.jwt",
-                     "data.ok", "data.readOnly", "withdrawal submission is disabled"):
+    # The wallet preview uses the authenticated Appwrite Guardian Function,
+    # not the retired standalone Cloudflare preview URL. Keep the browser call
+    # account-scoped and ensure the server preview path performs reads only.
+    for required in ("const functionId = 'FundBGuardianStagingAPI'",
+                     "await account.get()",
+                     "functions.createExecution(functionId",
+                     "execute('withdrawalPreview')",
+                     "execution.responseStatusCode",
+                     "preview.readOnly" if "preview.readOnly" in website else "readOnly: true",
+                     "preview.withdrawalEnabled === true && preview.policyEligible === true"):
         require(required in website,
-                f"Withdrawal eligibility calculator must use the authenticated read-only backend preview: {required}")
+                f"Withdrawal eligibility calculator must use the authenticated read-only Guardian preview: {required}")
+    withdrawal_api_path = ROOT.parent / "appwrite-function/withdrawal-api.js"
+    require(withdrawal_api_path.is_file(), "Authenticated withdrawal API module must exist")
+    withdrawal_api = withdrawal_api_path.read_text(encoding="utf-8")
+    preview_start = withdrawal_api.find("if (action === 'withdrawalPreview') {")
+    preview_end = withdrawal_api.find("\n  if (action === 'withdrawalStatus')", preview_start)
+    require(preview_start >= 0 and preview_end > preview_start,
+            "Authenticated withdrawal preview handler must remain isolated")
+    preview_handler = withdrawal_api[preview_start:preview_end]
+    for required in ("requireSchema(", "listRows(", "readOnly: true",
+                     "withdrawal submission remains disabled"):
+        require(required in preview_handler,
+                f"Withdrawal preview must remain authenticated and read-only: {required}")
+    require("transact(" not in preview_handler and "request(.*'POST'" not in preview_handler,
+            "Withdrawal preview must never create transactions or mutate Appwrite rows")
     require("No live wallet, deposit address, custody, transfer, swap or withdrawal service is enabled." not in wallet_section,
             "Do not incorrectly describe the native Android testnet receive wallet as unavailable.")
 
