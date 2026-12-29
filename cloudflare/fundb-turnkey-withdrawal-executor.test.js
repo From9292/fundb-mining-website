@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
-  encodeTransfer, extractStatusId, submitSponsoredFundBTransfer
+  encodeTransfer, extractStatusId, submitSponsoredFundBTransfer, reconcileFundBTransfer
 } = require('./fundb-turnkey-withdrawal-executor');
 
 const secret = 'test-secret-with-at-least-thirty-two-bytes';
@@ -76,4 +76,24 @@ test('never submits if replay claim is not newly acquired', async () => {
     recordSubmission: async () => {}
   }), { code: 'WITHDRAWAL_REPLAY_ALREADY_CLAIMED' });
   assert.equal(sent, false);
+});
+
+test('reconciles Turnkey inclusion and records the transaction hash idempotently', async () => {
+  let recorded;
+  const result = await reconcileFundBTransfer({
+    organizationId: 'test-org',
+    sendTransactionStatusId: 'status-id-12345678',
+    turnkeyPost: async (path, body) => {
+      assert.equal(path, 'query/get_send_transaction_status');
+      assert.equal(body.organizationId, 'test-org');
+      return { sendTransactionStatus: {
+        txStatus: { status: 'INCLUDED' },
+        eth: { txHash: '0x' + 'a'.repeat(64) }
+      } };
+    },
+    recordTransactionHash: async (statusId, txHash) => { recorded = { statusId, txHash }; }
+  });
+  assert.equal(result.included, true);
+  assert.equal(result.transactionHash, '0x' + 'a'.repeat(64));
+  assert.equal(recorded.statusId, 'status-id-12345678');
 });
