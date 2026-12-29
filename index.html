@@ -740,7 +740,7 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
   <div id="walletMiningStreakDays" class="grid" aria-label="Seven-day qualifying mining progress"></div>
   <button class="secondary full" id="walletMiningLedgerRefresh" type="button">Refresh mining rewards</button>
  </div>
- <div class="card" id="fundbWithdrawalPreviewCard" hidden>
+ <div class="card" id="fundbWithdrawalPreviewCard">
   <div class="wallet-section-heading"><h2>Withdrawal eligibility & calculator</h2><span class="pill">BACKEND PREVIEW</span></div>
   <p class="muted">This calculator reads your authenticated FundB ledger and withdrawal records. It cannot change balances or submit a payout.</p>
   <div class="grid">
@@ -751,12 +751,15 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
    <div class="stat"><span class="eyebrow">FAILED / CANCELLED</span><strong id="fundbPreviewFailed">—</strong></div>
    <div class="stat"><span class="eyebrow">NEXT WITHDRAWAL WINDOW</span><strong id="fundbPreviewNextWindow">—</strong></div>
   </div>
+  <label for="fundbWithdrawalDestination">Payout destination · BSC Testnet address</label>
+  <input id="fundbWithdrawalDestination" type="text" inputmode="text" autocomplete="off" spellcheck="false" maxlength="42" placeholder="0x… receiving wallet address">
   <label for="fundbWithdrawalAmountPreview">Amount to calculate · tFUNDB</label>
   <input id="fundbWithdrawalAmountPreview" type="number" min="21" max="105" step="0.01" inputmode="decimal" placeholder="21.00">
   <p class="muted" id="fundbWithdrawalCalculatorResult" role="status" aria-live="polite">Check your eligibility to load the authoritative backend values.</p>
   <p class="muted" id="fundbWithdrawalPreviewStatus" role="status" aria-live="polite">No eligibility preview loaded.</p>
   <button class="secondary full" id="fundbWithdrawalPreviewRefresh" type="button">Check withdrawal eligibility</button>
-  <button class="wallet-disabled-action full" type="button" disabled aria-disabled="true">Withdraw tFUNDB · disabled pending sponsored distributor verification</button>
+  <button class="primary full" id="fundbWithdrawalSubmit" type="button" disabled>Submit sponsored withdrawal</button>
+  <button class="secondary full" id="fundbWithdrawalStatusRefresh" type="button" disabled>Refresh withdrawal status</button>
  </div>
  <div class="card" id="fundbExternalWalletCard">
   <div class="wallet-section-heading"><h2>Connected wallets</h2><span class="pill">BSC TESTNET ONLY</span></div>
@@ -2551,6 +2554,548 @@ load();renderQuiz();renderCommunityFeed();showTab('home');
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script>
 <script type="module">
+import { Client, Account, Functions } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+esm';
+(() => {
+  const endpoint = 'https://nyc.cloud.appwrite.io/v1';
+  const project = '6aedc1580001af2161b0';
+  const functionId = 'FundBGuardianStagingAPI';
+  const client = new Client().setEndpoint(endpoint).setProject(project);
+  const account = new Account(client);
+  const functions = new Functions(client);
+  const $ = id => document.getElementById(id);
+  const button = $('walletMiningLedgerRefresh');
+  if (!button || button.dataset.bound === 'true') return;
+  button.dataset.bound = 'true';
+  const balance = $('walletMiningLedgerBalance');
+  const status = $('walletMiningLedgerStatus');
+  const days = $('walletMiningLedgerDays');
+  const session = $('walletMiningLedgerSession');
+  const streakProgress = $('walletMiningStreakProgress');
+  const streakDays = $('walletMiningStreakDays');
+  if (streakDays && !streakDays.dataset.initialized) {
+    for (let day = 1; day <= 7; day++) {
+      const item = document.createElement('div');
+      item.className = 'stat';
+      item.dataset.streakDay = String(day);
+      item.setAttribute('aria-label', 'Day ' + day + ' pending backend verification');
+      item.innerHTML = '<span class="eyebrow">DAY ' + day + '</span><strong>—</strong>';
+      streakDays.appendChild(item);
+    }
+    streakDays.dataset.initialized = 'true';
+  }
+  const renderStreak = value => {
+    const count = Math.max(0, Math.min(7, Math.floor(value)));
+    if (streakProgress) streakProgress.textContent = count + ' / 7 qualifying mining days reported by the authenticated backend.';
+    if (streakDays) Array.from(streakDays.children).forEach((item, index) => {
+      const complete = index < count;
+      const label = complete ? 'Verified qualifying day ' + (index + 1) : 'Day ' + (index + 1) + ' not yet verified';
+      item.setAttribute('aria-label', label);
+      const valueNode = item.querySelector('strong');
+      if (valueNode) valueNode.textContent = complete ? 'Complete' : 'Pending';
+      item.style.borderColor = complete ? '#5e946f' : '#303943';
+    });
+  };
+  const refresh = async () => {
+    button.disabled = true;
+    button.textContent = 'Verifying account…';
+    status.textContent = 'Checking your signed-in FundB account and requesting a read-only mining status…';
+    try {
+      await account.get();
+      button.textContent = 'Reading ledger…';
+      const execution = await functions.createExecution(
+        functionId,
+        JSON.stringify({ action: 'miningStatus', clientOrigin: window.location.origin }),
+        false, '/', 'POST'
+      );
+      let data = {};
+      try { data = execution.responseBody ? JSON.parse(execution.responseBody) : {}; }
+      catch (_) { throw new Error('The mining service returned an unreadable response.'); }
+      if (execution.responseStatusCode < 200 || execution.responseStatusCode >= 300 || !data.ok) {
+        throw new Error(data.message || 'The mining ledger could not be verified. No balance was changed.');
+      }
+      const amount = Number(data.balance);
+      const streak = Number(data.consecutiveDays);
+      if (!Number.isFinite(amount) || amount < 0 || !Number.isFinite(streak) || streak < 0) {
+        throw new Error('The mining service returned invalid balance data. No balance was displayed.');
+      }
+      balance.textContent = amount.toFixed(2) + ' tFUNDB';
+      days.textContent = String(Math.floor(streak));
+      renderStreak(streak);
+      if (data.session && data.session.claimable) session.textContent = 'Claim ready';
+      else if (data.session) session.textContent = 'Active';
+      else session.textContent = 'Not active';
+      status.textContent = 'Verified from your authenticated FundB mining ledger at ' +
+        new Date(data.serverTime).toLocaleString() +
+        '. Read-only check completed; no mining record or balance was changed.';
+    } catch (error) {
+      balance.textContent = 'Unavailable';
+      days.textContent = '—';
+      renderStreak(0);
+      if (streakProgress) streakProgress.textContent = 'Unable to verify your seven-day progress. Sign in and retry.';
+      if (streakDays) Array.from(streakDays.children).forEach((item,index) => {
+        item.setAttribute('aria-label', 'Day ' + (index + 1) + ' not verified');
+        const valueNode = item.querySelector('strong');
+        if (valueNode) valueNode.textContent = '—';
+        item.style.borderColor = '#303943';
+      });
+      session.textContent = '—';
+      status.textContent = error && error.message === 'User (role: guests) missing scope (account)'
+        ? 'Sign in to FundB to view your mining rewards.'
+        : (error && error.message ? error.message : 'Could not verify your mining ledger. Retry when connected.');
+    } finally {
+      button.disabled = false;
+      button.textContent = 'Refresh mining rewards';
+    }
+  };
+  button.addEventListener('click', refresh);
+  window.addEventListener('fundb-auth-ready', () => { refresh(); });
+})();
+</script>
+<script type="module" src="./wallet-connectors.mjs"></script>
+<script>
+(() => {
+  const button = document.getElementById('fundbTurnkeyVerifyButton');
+  const status = document.getElementById('fundbTurnkeyVerifyStatus');
+  if (!button || !status) return;
+  const endpoint = 'https://fundbturnkeystaging.luckyutu9.workers.dev/turnkey/verify';
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    status.textContent = 'Checking the staging service…';
+    try {
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        mode: 'cors',
+        credentials: 'omit',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ check: 'fundb-staging-turnkey-readonly' })
+      });
+      const result = await response.json();
+      if (!response.ok || result.authenticated !== true) {
+        throw new Error(result.message || result.error || 'The service could not confirm its credentials.');
+      }
+      status.textContent = 'Verified: FundB staging service credentials are authenticated. Read-only check only; signing, transfers and payouts remain disabled.';
+    } catch (error) {
+      status.textContent = 'Not verified: ' + (error && error.message ? error.message : 'connection failed') + ' No wallet balance or mining record was changed.';
+    } finally {
+      button.disabled = false;
+    }
+  });
+})();
+</script>
+
+<script type="module">
+import { Client, Account } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+esm';
+(() => {
+  const button = document.getElementById('fundbTreasuryVerifyButton');
+  const status = document.getElementById('fundbTreasuryVerifyStatus');
+  const copy = document.getElementById('fundbTreasuryCopyButton');
+  if (!button || !status || !copy || button.dataset.bound === 'true') return;
+  button.dataset.bound = 'true';
+  const endpoint = 'https://fundbturnkeystaging.luckyutu9.workers.dev/turnkey/treasury-verify';
+  const expectedTreasury = '0x240D07198881c09Ec938680fDE83eC74B8853B2c';
+  const client = new Client().setEndpoint('https://nyc.cloud.appwrite.io/v1').setProject('6aedc1580001af2161b0');
+  const account = new Account(client);
+  let lastResult = '';
+  const show = (message, good = false) => {
+    lastResult = message;
+    status.textContent = message;
+    status.style.color = good ? '#97dab8' : '#d7b66c';
+    copy.disabled = !message;
+  };
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    copy.disabled = true;
+    show('Checking FundB sign-in and the staging treasury…');
+    try {
+      await account.get();
+      const session = await account.createJWT();
+      if (typeof session?.jwt !== 'string' || session.jwt.length < 20) {
+        throw new Error('Could not create a short-lived authenticated session. Sign in again and retry.');
+      }
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        mode: 'cors',
+        credentials: 'omit',
+        cache: 'no-store',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + session.jwt
+        },
+        body: JSON.stringify({ check: 'fundb-staging-turnkey-readonly' })
+      });
+      const result = await response.json();
+      if (!response.ok || result.ok !== true || result.authenticated !== true || result.readOnly !== true || result.payoutsEnabled !== false) {
+        throw new Error(result.message || result.error || 'The read-only treasury check was not confirmed.');
+      }
+      if (result.treasuryVerified === true &&
+          String(result.wallet?.address || '').toLowerCase() === expectedTreasury.toLowerCase() &&
+          result.network === 'BSC testnet (chain 97)') {
+        show('VERIFIED — FundB staging Turnkey contains the configured treasury on BSC Testnet (chain 97). Signing and payouts remain disabled.', true);
+      } else if (result.treasuryVerified === false) {
+        show('NOT VERIFIED — Turnkey authenticated successfully, but the configured treasury address was not found in the queried wallets. Payouts remain disabled.');
+      } else {
+        show('NOT VERIFIED — The returned treasury address or network did not match the required FundB testnet configuration. Payouts remain disabled.');
+      }
+    } catch (error) {
+      show('CHECK FAILED — ' + (error?.message || 'Could not complete the read-only treasury check.') + ' No wallet balance or mining record was changed.');
+    } finally {
+      button.disabled = false;
+    }
+  });
+  copy.addEventListener('click', async () => {
+    if (!lastResult) return;
+    try {
+      await navigator.clipboard.writeText(lastResult);
+      copy.textContent = 'Copied';
+    } catch (_) {
+      const area = document.createElement('textarea');
+      area.value = lastResult;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.appendChild(area);
+      area.select();
+      const copied = document.execCommand('copy');
+      area.remove();
+      copy.textContent = copied ? 'Copied' : 'Select the result text to copy';
+    }
+  });
+})();
+</script>
+</body></html})();
+</script>
+</section>
+
+<section id="tasks" hidden>
+<div class="page-hero tasks-hero"><div class="hero-copy"><span class="eyebrow">YOUR NEXT STEP</span><h1>Tasks & participation</h1><p>One guided task is available in this preview. More tasks will open as they are ready.</p></div><div class="hero-mark" aria-hidden="true">✦</div></div>
+<div class="card"><div class="row"><h2>Guardian · Community readiness</h2><span class="pill">ACTIVE TASK</span></div><p class="muted">Complete the guided country, current-affairs and writing steps. This is a community onboarding activity, not identity verification. It does not ask for documents or payment.</p></div>
+<section id="guardianGate" hidden>
+<div class="guardian-shell">
+<div class="card">
+  <div class="row"><span class="pill" style="color:#78e6a2;border-color:#34794d">FREE ONBOARDING</span><span class="eyebrow">FUNDB ONBOARDING · START HERE</span></div>
+  <h2>Guardian community-readiness task</h2>
+   <p class="muted">Complete this guided community-readiness activity inside FundB. It is not identity verification and does not check your address. You can type every answer; a microphone is optional.</p>
+   <div class="notice" role="note"><b>THREE SHORT STEPS</b><ol><li><b>Choose a country.</b> Pick a country to receive relevant questions. This is your choice; it does not check where you live.</li><li><b>Answer 2 questions.</b> Read each question, review any sources shown, type your answer and tap <b>SUBMIT ANSWER</b>. If it is not accepted, you can try a new question.</li><li><b>Write 1 sentence.</b> Use the word shown on screen in a clear sentence. Tap <b>CHECK MY SENTENCE</b>, then continue to your dashboard when it passes.</li></ol><b>There is no timer and no fee.</b> If your connection drops, reconnect and try again. Refreshing or closing this page may restart the steps. Keep your password and security codes private.</div>
+  <p id="guardianStatus" class="muted" role="status" aria-live="polite">Choose your country to begin.</p>
+  <div id="guardianSpeechText" class="guardian-speech" role="status" aria-live="polite">Welcome to FundB. This short onboarding is free and has no time limit. First, choose your country.</div>
+  <div class="row" style="margin-top:10px"><button class="secondary" id="guardianCountryReplay" type="button">🔊 Play country confirmation</button><button class="ghost" id="guardianVoiceStart" type="button" hidden disabled>Live voice (not available yet)</button><button class="ghost" id="guardianVoiceStop" type="button" hidden>Stop voice</button></div>
+  <p class="muted">Use the Play buttons to hear instructions if your browser supports speech playback. Speech-to-text is optional and may not be available in every country, browser or device. Typing is always an accepted way to answer.</p>
+  <p class="muted">Need help or want to leave onboarding? <a href="mailto:support@fundb.network">Contact FundB support</a>. Sign out is available in My FundB Profile.</p>
+  <button id="guardianSignOutBtn" type="button" hidden aria-hidden="true" tabindex="-1"></button>
+  
+  <p id="guardianVoiceTranscript" class="muted" aria-live="polite" hidden></p>
+</div>
+<div id="guardianCountryStep" class="card">
+  <h3>STEP 1 · CHOOSE YOUR COUNTRY</h3><p class="muted">Choose a country for your questions. You do not need to live there, and this choice does not verify your identity or address.</p>
+  <label for="guardianCountry">Choose your country</label>
+  <select id="guardianCountry" style="width:100%;padding:12px;background:#090909;border:1px solid #504329;border-radius:10px;color:white;margin:8px 0 14px">
+    <option value="">Choose your country</option>
+    <option value="NG">Nigeria</option><option value="GH">Ghana</option><option value="KE">Kenya</option><option value="ZA">South Africa</option><option value="UG">Uganda</option><option value="TZ">Tanzania</option><option value="US">United States</option><option value="GB">United Kingdom</option><option value="CA">Canada</option><option value="IN">India</option><option value="AU">Australia</option>
+  </select>
+
+  <button class="primary" id="guardianConfirmCountry">CONFIRM COUNTRY</button>
+  <button class="secondary" id="guardianStartBtn" hidden>START MY QUESTIONS</button>
+</div>
+<div id="guardianCurrentStep" class="card" hidden>
+  <div class="row"><h3>STEP 2 · ANSWER 2 QUESTIONS</h3><span class="pill" id="guardianTaskNumber">Question 1 of 2</span></div>
+  <p class="muted" id="guardianQuestionTopic"></p>
+  <p id="guardianQuestionText" role="heading" aria-level="4" aria-live="polite" style="font-size:18px;font-weight:900;line-height:1.6;color:#78e6a2;background:#10251a;border:1px solid #34794d;border-radius:12px;padding:14px;margin:12px 0;white-space:normal;overflow-wrap:anywhere"></p><button class="secondary" id="guardianQuestionReplay" type="button">🔊 Play question aloud</button>
+  <div id="guardianQuestionSources" class="muted"></div>
+  <label for="guardianCurrentAnswer">YOUR ANSWER · TYPE OR SPEAK</label>
+  <textarea id="guardianCurrentAnswer" maxlength="1200" rows="3" placeholder="Type your answer in your own words..." ></textarea>
+  <div class="row"><button class="secondary" id="guardianCurrentSpeak">USE SPEECH INPUT</button><button class="primary" id="guardianCurrentSubmit">Submit answer</button></div>
+  <div id="guardianCurrentResult" hidden>
+    <p class="pill" id="guardianCurrentVerdict"></p>
+    <p class="muted" id="guardianCurrentFindings"></p>
+    <p class="muted" id="guardianCurrentCorrection"></p>
+    <div id="guardianAnswerSources"></div>
+  </div>
+  <button class="primary" id="guardianCurrentContinue" hidden>Continue to sentence task</button>
+</div>
+<div id="guardianSentenceStep" class="card" hidden>
+  <h3>STEP 3 · WRITE ONE SENTENCE</h3>
+  <p id="guardianSentenceInstruction" style="font-size:18px;font-weight:900;line-height:1.6;color:#78e6a2;background:#10251a;border:1px solid #34794d;border-radius:12px;padding:14px;margin:12px 0">YOUR TASK: Write one clear sentence using the exact word shown below. Type your sentence, then tap CHECK MY SENTENCE. There is no time limit.</p><button class="secondary" id="guardianSentenceReplay" type="button">🔊 Play sentence instructions</button>
+  <p id="guardianRequiredWord" role="heading" aria-level="4" aria-live="polite" style="font-size:26px;font-weight:900;color:#78e6a2;background:#10251a;border:1px solid #34794d;border-radius:12px;padding:14px;margin:12px 0;overflow-wrap:anywhere"></p>
+  <label for="guardianSentenceInput">Your sentence</label>
+  <textarea id="guardianSentenceInput" maxlength="700" rows="3" placeholder="Write a meaningful sentence..."></textarea>
+  <div class="row"><button class="secondary" id="guardianSentenceSpeak">USE SPEECH INPUT</button><button class="primary" id="guardianSentenceSubmit">Check sentence</button></div>
+  <div id="guardianSentenceResult" hidden><p class="pill" id="guardianSentenceVerdict"></p><p class="muted" id="guardianSentenceFeedback"></p></div>
+  <button class="secondary" id="guardianSentenceRetryBtn" hidden>TRY ANOTHER WORD</button>
+  <button class="primary" id="guardianFinishBtn" hidden>FINISH ONBOARDING</button>
+</div>
+<div id="guardianCompleteStep" class="card" hidden>
+  <h3>YOU HAVE COMPLETED THE FUNDB TASKS</h3>
+  <button class="primary" id="guardianRestartBtn">START AGAIN</button>
+</div>
+
+</div>
+</section>
+
+</section>
+
+
+
+<section id="support" hidden><div class="page-hero"><div class="hero-copy"><span class="eyebrow">WE ARE HERE TO HELP</span><h1>FundB Support</h1><p>Send a question or share feedback with the team.</p></div><div class="hero-mark" aria-hidden="true">?</div></div><div class="card"><label for="supportEmail">Your email (optional)</label><input id="supportEmail" type="email" placeholder="you@example.com"><label for="supportTopic">Subject</label><input id="supportTopic" placeholder="How can we help?"><label for="supportMsg">Message</label><textarea id="supportMsg" placeholder="Write your question or feedback"></textarea><button class="primary full" onclick="sendSupportEmail()">Contact FundB support</button><p class="muted">Official support: <a href="mailto:support@fundb.network">support@fundb.network</a> · <a href="./privacy.html">Privacy</a> · <a href="./terms.html">Terms</a></p><a class="btn secondary full" href="https://t.me/fundBminingofficial" target="_blank" rel="noopener">FundB community channel</a></div></section>
+
+<section id="referral" hidden><div class="page-hero"><div class="hero-copy"><span class="eyebrow">GROW TOGETHER</span><h1>Invite your community</h1><p>Share FundB with people who want to learn and participate.</p></div><div class="hero-mark" aria-hidden="true">↗</div></div><div class="card"><span class="eyebrow">YOUR INVITATION CODE</span><div class="balance" style="font-size:28px" id="refCode">FUNDB----</div><button class="primary full" id="copyBtn" disabled>Sign in to load your invitation code</button><p class="muted">Referral attribution is available for eligible registrations. Referral bonuses are not active and no reward is promised.</p></div></section>
+
+<section id="how" hidden><div class="page-hero"><div class="hero-copy"><span class="eyebrow">GETTING STARTED</span><h1>How FundB works</h1><p>A simple guide to the FundB preview.</p></div><div class="hero-mark" aria-hidden="true">i</div></div><div class="card"><div class="feature-list"><div class="feature-row"><span class="feature-icon">01</span><span><b>Create your free account</b><small>Use your own email and keep your password private.</small></span></div><div class="feature-row"><span class="feature-icon">02</span><span><b>Complete the Guardian task</b><small>One guided community-readiness task is available.</small></span></div><div class="feature-row"><span class="feature-icon">03</span><span><b>Explore FundB</b><small>Mining is in preview; other services are coming soon.</small></span></div></div><p class="muted">The proposed FUNDB token launch target remains December 2028. It is a target, not a guarantee of launch, price or financial return.</p></div></section>
+
+<section id="whitepaper" hidden aria-hidden="true"></section>
+<section id="trust" hidden aria-hidden="true"></section>
+
+
+
+<section id="stats" hidden aria-hidden="true"></section>
+<section id="rankings" hidden aria-hidden="true"></section>
+<section id="passport" hidden aria-hidden="true"></section>
+<section id="inbox" hidden aria-hidden="true"></section>
+
+<section id="communityHub" hidden><div class="page-hero"><div class="hero-copy"><span class="eyebrow">FUNDB COMMUNITY</span><h1>Community Hub</h1><p>A single home for community overview, global participation and your learning passport.</p></div><div class="hero-mark" aria-hidden="true">🌐</div></div><div class="community-hub-grid"><article class="community-hub-tile"><span class="coming-icon">▥</span><b>Community overview</b><p>Verified participation statistics will appear when a trusted data source is connected.</p><span class="pill">DATA NOT CONNECTED</span></article><article class="community-hub-tile"><span class="coming-icon">♛</span><b>Global community</b><p>Member discovery and rankings will use verified activity and privacy-conscious display names.</p><span class="pill">IN PREPARATION</span></article><article class="community-hub-tile"><span class="coming-icon">◇</span><b>Skill passport</b><p>Verified learning milestones can be displayed here when the assessment service is ready.</p><span class="pill">IN PREPARATION</span></article><article class="community-hub-tile"><span class="coming-icon">🤝</span><b>Grow your Squad</b><p>Invite people to learn and participate with you. Referral bonuses are not active.</p><span class="pill">OPEN TO INVITE</span><button class="secondary full" type="button" data-page-target="referral" onclick="showTab('referral')">Open Squad</button></article></div></section><section id="games" hidden>
+<div class="page-hero games-hero"><div class="hero-copy"><span class="eyebrow">FUNDB GAMES</span><h1>Play. Focus. Have fun.</h1><p>Two free mini-games. No token rewards, purchases or gambling.</p></div><div class="hero-mark">🎮</div></div>
+<div class="game-panel card"><div class="row"><div><span class="eyebrow">GAME 01</span><h2>Tap the Signal</h2></div><span class="pill">PLAYABLE</span></div><p class="muted">Tap the glowing target as many times as you can before the 20-second round ends.</p><canvas id="signalGameCanvas" width="640" height="360" aria-label="Tap the Signal game area"></canvas><div class="row game-score-row"><strong>Score: <span id="signalScore">0</span></strong><span id="signalTime">20 seconds</span></div><button class="primary full" id="signalStartBtn" type="button">Start game</button><p id="signalStatus" class="muted" role="status">Ready when you are.</p></div>
+<div class="game-panel card"><div class="row"><div><span class="eyebrow">GAME 02</span><h2>Memory Grid</h2></div><span class="pill">PLAYABLE</span></div><p class="muted">Find all matching pairs. Tap two tiles at a time and remember their positions.</p><canvas id="memoryGameCanvas" width="640" height="440" aria-label="Memory Grid game board"></canvas><div class="row game-score-row"><strong>Moves: <span id="memoryMoves">0</span></strong><span id="memoryMatches">0 / 8 pairs</span></div><button class="secondary full" id="memoryStartBtn" type="button">New memory game</button><p id="memoryStatus" class="muted" role="status">Start a new board to play.</p></div>
+</section>
+<section id="wifi" hidden>
+<div class="page-hero wifi-hero"><div class="hero-copy"><span class="eyebrow">FUNDB CONNECT</span><h1>Community connectivity</h1><p>Connectivity options for the FundB community.</p></div><div class="hero-mark">⌁</div></div>
+<div class="card"><span class="pill">COMING SOON</span><h2>FundB Connect is being prepared</h2><p class="muted">Wi-Fi access is not active yet. Availability will be announced here when a verified network service is ready.</p></div>
+</section>
+<section id="assistant" hidden>
+<div class="page-hero assistant-hero"><div class="hero-copy"><span class="eyebrow">FUNDB ASSISTANT</span><h1>Help when you need it.</h1><p>Guidance for your account, tasks and FundB features.</p></div><div class="hero-mark">✧</div></div>
+<div class="card"><span class="pill">COMING SOON</span><h2>FundB AI assistant</h2><p class="muted">The customer AI assistant is not connected in this preview. For help now, use the Support page or email support@fundb.network. Guardian remains available inside Tasks for the community-readiness activity.</p><button class="secondary full" onclick="showTab('support')">Contact support</button></div>
+</section>
+<section id="profile" hidden>
+<div class="page-hero profile-hero"><div class="hero-copy"><span class="eyebrow">YOUR ACCOUNT</span><h1>My FundB profile</h1><p>Manage your display details and view your saved referral information.</p></div><div class="hero-mark">◎</div></div>
+<div class="card profile-card"><div class="profile-photo-row"><img id="profileAvatarPreview" alt="Profile picture preview" hidden><div id="profileAvatarPlaceholder" class="profile-avatar-large">F</div><div><b>Profile picture</b><p class="muted">Choose a photo from this device. It is stored only in this browser, not uploaded to Appwrite.</p><label class="secondary upload-label" for="profileAvatarFile">Upload photo</label><input id="profileAvatarFile" type="file" accept="image/png,image/jpeg,image/webp" hidden><button class="ghost" id="profileAvatarRemove" type="button">Remove photo</button></div></div>
+<label for="profileRealName">Display name</label><input id="profileRealName" maxlength="40" autocomplete="name" placeholder="Your real name or display name">
+<label for="profileUsername">Username</label><input id="profileUsername" maxlength="20" autocomplete="username" placeholder="Choose a username (3–20 characters)">
+<button class="primary full" id="profileSaveBtn" type="button">Save profile details</button><p id="profileSaveStatus" class="muted" role="status">Your display name is linked to your FundB account. Your username is saved in your Appwrite account preferences.</p>
+</div>
+<div class="card"><h2>Your referral overview</h2><div class="grid"><div class="stat"><span class="eyebrow">INVITATION CODE</span><strong id="profileReferralCode">—</strong></div><div class="stat"><span class="eyebrow">TOTAL REFERRALS</span><strong id="profileReferralCount">—</strong></div></div><p class="muted">Referral attribution is supported. Referral bonuses are not active and no reward is promised.</p><button class="secondary full" onclick="showTab('referral')">Open referral page</button><button class="secondary full settings-entry" onclick="showTab('settings')">⚙ Settings</button></div>
+<div class="card"><h2>Account security</h2><p id="profileAccountDetails" class="muted">Sign in to view your account details.</p><button class="secondary full" id="profilePasswordResetBtn" type="button">Send password reset email</button><button class="ghost full" id="profileLogoutBtn" type="button">Sign out of FundB</button></div>
+</section>
+<section id="settings" hidden>
+<div class="page-hero settings-hero"><div class="hero-copy"><span class="eyebrow">PREFERENCES</span><h1>FundB settings</h1><p>Manage the preferences currently supported by this preview.</p></div><div class="hero-mark">⚙</div></div>
+<div class="card"><h2>Language</h2><label for="fundbLanguage">App language</label><select id="fundbLanguage"><option value="en">English · available</option><option value="fr" disabled>French · coming soon</option><option value="ha" disabled>Hausa · coming soon</option><option value="yo" disabled>Yoruba · coming soon</option><option value="ig" disabled>Igbo · coming soon</option><option value="pt" disabled>Portuguese · coming soon</option><option value="es" disabled>Spanish · coming soon</option><option value="ar" disabled>Arabic · coming soon</option></select><p class="muted" id="languageStatus">English is the currently supported app language.</p></div>
+<div class="card"><h2>Appearance</h2><p class="muted">FundB uses one consistent dark charcoal and gold theme across the app. Additional theme switches are not enabled.</p><span class="pill">FUNDB GOLD · CHARCOAL</span></div>
+<div class="card"><h2>Privacy & security</h2><p class="muted">Never share your password, one-time code, private key or recovery phrase. Profile photos are stored locally on this device in the current preview.</p><a href="./privacy.html">Privacy notice</a> · <a href="./terms.html">Terms of use</a> · <a href="./trust.html">Trust Centre</a></div>
+<button class="secondary full" onclick="showTab('profile')">Back to profile</button>
+</section>
+<section id="account" class="legacy-auth-compat" hidden aria-hidden="true"><div class="card"><h2>FundB account</h2><p class="muted">Secure email/password account powered by Appwrite. Use an email address you can access. Never share your password or verification code.</p><div id="authStatus" class="notice" role="status">Checking account connection…</div><div id="authForm" hidden aria-hidden="true"><label for="authName">Display name (for new accounts)</label><input id="authName" maxlength="40" autocomplete="name" placeholder="Your display name"><label for="authEmail">Email address</label><input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com"><label for="authPassword">Password</label><input id="authPassword" type="password" autocomplete="current-password" minlength="8" placeholder="At least 8 characters"><label for="signupReferralCode">Referral code (optional)</label><input id="signupReferralCode" maxlength="10" autocomplete="off" placeholder="Enter inviter code, if you have one"><button class="primary" id="registerBtn" type="button" style="width:100%">Create account</button><button class="secondary" id="loginBtn" type="button" style="width:100%;margin-top:9px">Sign in</button><button class="ghost" id="resetPasswordBtn" type="button" style="width:100%;margin-top:9px">Send password reset email</button></div><div id="signedInPanel" hidden><p id="accountDetails" class="muted"></p><label for="existingReferralCode">Apply an invitation code to this account (only if not already linked)</label><input id="existingReferralCode" maxlength="10" autocomplete="off" placeholder="FB12345678"><button class="secondary" id="applyReferralBtn" type="button" style="width:100%">Link my account to inviter</button><p class="muted">Use this only if this account was created through an invitation but its inviter was not linked. Existing inviter links cannot be changed.</p><button class="secondary" id="logoutBtn" type="button" style="width:100%">Sign out</button></div><p class="muted">Account registration and sign-in use Appwrite authentication. Your saved profile is available from the main FundB dashboard after sign-in.</p></div>
+<div id="dashboardProfilePanels" hidden><div class="card"><h2>Saved FundB cloud profile</h2><p class="muted">This information is loaded from your existing Appwrite profile after sign-in. Your private participation records remain stored securely and are not displayed here.</p><div class="eyebrow">FUNDB Balance</div><div class="balance" id="cloudPoints">—</div><div class="grid"><div class="stat"><span class="eyebrow">Referral code</span><strong id="cloudReferral">—</strong></div><div class="stat"><span class="eyebrow">Total referrals</span><strong id="cloudReferrals">—</strong></div></div><p class="muted" id="cloudReferralStatus" role="status">Referral status: —</p><p class="muted" id="cloudProfileStatus" role="status">Sign in to load your saved profile.</p><p class="muted" id="deviceStatus" role="status">Device security status will appear here after sign-in.</p><button class="secondary" id="refreshCloudProfileBtn" type="button" style="width:100%">Refresh saved profile</button></div></div></div>
+</section>
+<div class="footer">FundB Mining · Mine. Participate. Grow. · <a href="./trust.html">Trust centre</a> · <a href="./privacy.html">Privacy notice</a> · <a href="./terms.html">Terms of use</a></div>
+</main>
+<nav class="bottom-nav" hidden aria-label="Primary navigation"><button type="button" data-tab="home" class="active"><span class="nav-icon">◉</span><span>Mine</span></button><button type="button" data-tab="tasks"><span class="nav-icon">✦</span><span>Tasks</span></button><button type="button" data-tab="games"><span class="nav-icon">▶</span><span>Play</span></button><button type="button" data-tab="referral"><span class="nav-icon">♧</span><span>Squad</span></button><button type="button" data-tab="wallet"><span class="nav-icon">◇</span><span>Wallet</span></button></nav>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+const KEY='fundb_points_v3',SESSION=86400000,RATE=1,$=id=>document.getElementById(id);
+const newCode=()=>'FUNDB-'+Math.random().toString(36).slice(2,7).toUpperCase();
+function fresh(){return{points:0,today:0,day:new Date().toDateString(),start:0,end:0,claimed:'',streak:0,code:newCode(),name:'',adCount:0}}
+let state;
+function save(){localStorage.setItem(KEY,JSON.stringify(state))}
+function load(){try{state=JSON.parse(localStorage.getItem(KEY))||fresh()}catch{state=fresh()}state.adCount=0; if(!state.code)state.code=newCode();if(state.day!==new Date().toDateString()){state.day=new Date().toDateString();state.today=0}save()}
+function toast(s){let t=$('toast');t.textContent=s;t.style.display='block';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.style.display='none',2600)}
+function active(){return false}
+function accrued(){return 0}
+function settle(){if(state.start){state.start=0;state.end=0;save()}}
+const fundbPageStack=[];
+let fundbCurrentPage='home';
+function showTab(id,options={}){
+// Android WebView builds predating the FundBAndroidApp user-agent marker still
+// expose the standard Android WebView `; wv)` token. Route their Wallet menu
+// directly to the native activity through MainActivity's existing URL handler.
+const fundbUa = navigator.userAgent || '';
+const isFundBAndroidWebView = fundbUa.includes('FundBAndroidApp') || /;\s*wv\)/i.test(fundbUa);
+if(id==='wallet' && isFundBAndroidWebView){
+ if(typeof window.__fundbPrepareNativeWalletOpen === 'function'){
+  window.__fundbPrepareNativeWalletOpen();
+ }else{
+  window.location.href='fundb-wallet://open';
+ }
+ return;
+}
+if(id==='whitepaper'||id==='trust'){
+ const documentUrl=id==='whitepaper'?'./whitepaper.html':'./trust.html';
+ window.open(documentUrl,'_blank','noopener,noreferrer');
+ return;
+}
+if(id==='account'){
+ const gate=document.getElementById('authGate');
+ const app=document.getElementById('appShell');
+ if(gate&&app&&!app.hidden){gate.hidden=false;app.hidden=true;return;}
+}
+const shell=document.getElementById('appShell');
+const quickNav=shell?.querySelector('.bottom-nav');
+// Notifications are presented in the accessible modal wired to the header bell.
+// Route the directory item to that same real interface instead of an empty page.
+if(id==='inbox'){
+ const notificationBell=document.getElementById('notificationBell');
+ if(notificationBell){notificationBell.click();return;}
+}
+if(id==='mining') id='home';
+const routeAliases={stats:'communityHub',rankings:'communityHub',passport:'communityHub'};
+id=routeAliases[id]||id;
+const destination=document.getElementById(id);
+if(!destination || !destination.matches('main > section')) return;
+window.fundbGuardianGateActive = false;
+if(!shell||shell.hidden||document.getElementById('authGate')?.hidden===false){if(quickNav)quickNav.hidden=true;return;}
+if(id!==fundbCurrentPage){
+ if(options.back){ /* caller has already moved the stack */ }
+ else if(options.replace){ /* preserve current history */ }
+ else fundbPageStack.push(fundbCurrentPage);
+ fundbCurrentPage=id;
+}
+if(quickNav)quickNav.hidden=true;
+document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));
+document.querySelectorAll('main > section').forEach(section=>{section.classList.add('app-view');const active=section.id===id;section.hidden=!active;section.classList.toggle('active',active);});
+const activePage=destination;
+if(activePage && id!=='home' && id!=='guardianGate'){
+ let returnControl=activePage.querySelector(':scope > .return-to-mining-control');
+ if(!returnControl){
+  returnControl=document.createElement('button');
+  returnControl.type='button';
+  returnControl.className='return-to-mining-control';
+  returnControl.innerHTML='<span aria-hidden="true">＋</span><span class="return-to-mining-label">Back</span>';
+  returnControl.setAttribute('aria-label','Go back to the previous page');
+  returnControl.title='Go back to the previous page';
+  returnControl.addEventListener('click',goBackFundBPage);
+  activePage.insertBefore(returnControl,activePage.firstChild);
+ }
+}
+if(id==='profile') window.dispatchEvent(new Event('fundb-profile-open'));
+window.scrollTo({top:0,behavior:'smooth'});
+}
+function goBackFundBPage(){
+ const previous=fundbPageStack.pop()||'home';
+ showTab(previous,{back:true});
+}
+window.goBackFundBPage=goBackFundBPage;
+window.showTab=showTab;
+(() => {
+ const drawer=document.getElementById('fundbDrawer');
+ const toggle=document.getElementById('fundbMenuToggle');
+ const close=document.getElementById('fundbMenuClose');
+ const target=document.getElementById('fundbDrawerNav');
+ if(!drawer||!toggle||!target) return;
+ const directory=[
+  ['wallet','FundB Wallet','◇','BALANCE & ACTIVITY','View your FundB wallet preview and activity status','gold'],
+  ['referral','Referral Centre','🤝','INVITE & GROW','Invite friends and view referral details','gold'],
+  ['communityHub','Community Hub','🌐','COMMUNITY SPACE','Overview, global community and skill passport','green'],
+  ['assistant','AI Assistant','✦','SMART SUPPORT','Get help and guidance from FundB','violet'],
+  ['inbox','Notifications','♢','UPDATES','Check your FundB notifications','orange'],
+  ['support','Support','?','HELP CENTRE','Find support and contact options','rose'],
+  ['how','How FundB Works','◉','GET STARTED','Learn how the platform works','gold'],
+  ['whitepaper','Whitepaper','▧','PROJECT DOCUMENT','Read the FundB project whitepaper','blue'],
+  ['trust','Trust Centre','⬡','SAFETY & TRANSPARENCY','Read safety and platform information','green'],
+  ['profile','My Profile','◎','ACCOUNT','Manage your profile and preferences','violet']
+ ];
+ target.replaceChildren();
+ directory.forEach(([tab,label,icon,kicker,description,tone])=>{
+  const button=document.createElement('button');
+  button.type='button';button.className='directory-card tone-'+tone;button.dataset.directoryTab=tab;
+  button.innerHTML='<span class="directory-icon" aria-hidden="true">'+icon+'</span><span class="directory-copy"><small>'+kicker+'</small><b>'+label+'</b><span>'+description+'</span></span><span class="directory-arrow" aria-hidden="true">↗</span>';
+  target.append(button);
+ });
+ const setDrawer=open=>{
+  drawer.hidden=!open;
+  toggle.textContent=open?'×':'＋';
+  toggle.setAttribute('aria-expanded',String(open));
+  toggle.setAttribute('aria-label',open?'Close FundB page directory':'Open FundB page directory');
+  document.body.classList.toggle('drawer-open',open);
+  if(open){drawer.setAttribute('aria-modal','true');close?.focus();}
+  else{drawer.removeAttribute('aria-modal');toggle.focus();}
+ };
+ window.openFundBDirectory=()=>setDrawer(true);
+ window.fundbToggleDirectory=()=>setDrawer(drawer.hidden);
+ window.fundbCloseDirectory=()=>setDrawer(false);
+ // Header button calls the direct global toggle handler.
+ // Close button calls the direct global close handler.
+ target.addEventListener('click',event=>{
+  const item=event.target.closest('[data-directory-tab]');
+  if(!item)return;
+  const tab=item.dataset.directoryTab;
+  setDrawer(false);
+  if(tab==='whitepaper'||tab==='trust'){
+   const documentUrl=tab==='whitepaper'?'./whitepaper.html':'./trust.html';
+   window.open(documentUrl,'_blank','noopener,noreferrer');
+   return;
+  }
+  showTab(tab);
+ });
+ drawer.addEventListener('click',event=>{if(event.target.closest('[data-drawer-close]'))setDrawer(false);});
+ document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!drawer.hidden)setDrawer(false);});
+})()
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
+function render(){
+ // Mining state is owned exclusively by the authenticated Appwrite mining controller.
+ // The legacy local-storage renderer must never overwrite its button, timer or progress.
+}
+$('copyBtn').onclick=async()=>{const code=$('refCode').textContent.trim();if(!$('copyBtn').disabled && /^FB[A-Z0-9]{8}$/.test(code)){const link=location.origin+location.pathname+'?ref='+encodeURIComponent(code);try{await navigator.clipboard.writeText(link);toast('FundB invite link copied')}catch{toast('Share this invite link: '+link)}}else{toast('Sign in and load your cloud profile first.')}};
+// Display-name saving is handled by the authenticated Appwrite account flow below.
+
+
+function sendSupportEmail(){const topic=$('supportTopic').value.trim()||'FundB support request';const msg=$('supportMsg').value.trim();const from=$('supportEmail').value.trim();const body=(from?'My email: '+from+'\n\n':'')+msg+'\n\nSent from FundB Mining';location.href='mailto:support@fundb.network?subject='+encodeURIComponent(topic)+'&body='+encodeURIComponent(body)}
+function enterMedia(){const v=$('mediaLanguage').value;if(!v){$('mediaLanguageStatus').textContent='Please choose your language before entering FundB Media.';$('mediaLanguage').focus();return}try{localStorage.setItem('fundb_media_language',v)}catch(e){}$('chosenLanguage').textContent=v;$('mediaInside').hidden=false;$('mediaLanguageStatus').textContent='Language selected: '+v;$('mediaInside').scrollIntoView({behavior:'smooth',block:'start'});toast('Welcome to FundB Media')}
+const FUNDB_COMMUNITY_STORAGE_KEY='fundb_local_community_posts_v1';
+function renderCommunityFeed(){
+ const feed=$('communityFeed');if(!feed)return;feed.replaceChildren();
+ let posts=[];try{const parsed=JSON.parse(localStorage.getItem(FUNDB_COMMUNITY_STORAGE_KEY)||'[]');if(Array.isArray(parsed))posts=parsed.filter(p=>p&&typeof p.text==='string'&&p.text.trim()).slice(0,50)}catch(e){}
+ if(!posts.length){const empty=document.createElement('p');empty.className='muted';empty.textContent='No local posts yet. Introduce yourself or share a learning tip.';feed.append(empty);return}
+ posts.forEach(post=>{const item=document.createElement('div');item.className='item media-feed';const message=document.createElement('p');message.textContent=post.text;item.append(message);if(post.createdAt){const stamp=document.createElement('small');stamp.className='muted';const date=new Date(post.createdAt);stamp.textContent=Number.isNaN(date.getTime())?'Saved on this device':date.toLocaleString();item.append(stamp)}feed.append(item)});
+}
+function postCommunity(){
+ const box=$('communityPost'),value=box.value.trim(),status=$('communityPostStatus');if(!value)return;
+ if(value.length>1000){if(status)status.textContent='Please keep each local post under 1,000 characters.';return}
+ try{let posts=JSON.parse(localStorage.getItem(FUNDB_COMMUNITY_STORAGE_KEY)||'[]');if(!Array.isArray(posts))posts=[];posts.unshift({text:value,createdAt:new Date().toISOString()});localStorage.setItem(FUNDB_COMMUNITY_STORAGE_KEY,JSON.stringify(posts.slice(0,50)));box.value='';renderCommunityFeed();if(status)status.textContent='Saved in this browser on this device only. Other members cannot see this post.';toast('Saved locally on this device')}
+ catch(e){if(status)status.textContent='This browser could not save the post. Check device storage settings and try again.'}
+}
+const fundbQuizQuestions=[
+{q:'What should you do with your wallet recovery phrase?',a:['Share it with support','Keep it private and offline','Post it in a group'],c:1,why:'A recovery phrase gives control of the wallet. Never share it.'},
+{q:'Which link is safest to use for an app?',a:['A link from an unknown message','A shortened link from a stranger','The verified official website or app store listing'],c:2,why:'Use official sources and check the exact domain before signing in.'},
+{q:'What does a BNB Smart Chain testnet token represent?',a:['A test asset with no guaranteed cash value','Guaranteed mainnet funds','A bank deposit'],c:0,why:'Testnet assets are for development and testing, not guaranteed money.'},
+{q:'What should you do if someone asks for your one-time login code?',a:['Send it quickly','Never share it','Publish it in your profile'],c:1,why:'One-time codes are private authentication credentials.'},
+{q:'Can a displayed FUNDB preview balance automatically be treated as cash?',a:['Yes, always','Only if a website says so','No, unless a real redemption system and terms exist'],c:2,why:'A preview balance is not cash unless a valid, functioning redemption arrangement exists.'},
+{q:'What is a common sign of a crypto scam?',a:['Clear independent verification','Guaranteed high returns with urgency','A published risk disclosure'],c:1,why:'Guaranteed returns and pressure to act quickly are major warning signs.'},
+{q:'Why should you verify the blockchain network before sending tokens?',a:['Networks are interchangeable','To avoid sending assets to an unsupported network','It makes gas free'],c:1,why:'The receiving wallet must support the exact network and token.'},
+{q:'What makes a password safer?',a:['Reuse the same short password','Use a unique long password','Send it to a friend for backup'],c:1,why:'Use a unique password and a password manager where possible.'},
+{q:'What should you check before approving a wallet transaction?',a:['The destination, network and requested permissions','Only the logo','Nothing if it looks familiar'],c:0,why:'Read the transaction details and permissions before signing.'},
+{q:'What should you do if an earning app requests an upfront deposit to unlock a guaranteed payout?',a:['Pay immediately','Borrow to pay','Stop and independently verify the service'],c:2,why:'Upfront-payment promises are a common fraud pattern.'}
+];
+let quizLevel=0,quizAnswered=false;
+try{quizLevel=Math.max(0,Math.min(fundbQuizQuestions.length,Number(localStorage.getItem('fundb_quiz_progress_v1')||0)))}catch(e){}
+function renderQuiz(){
+ const q=fundbQuizQuestions[quizLevel],answers=$('quizAnswers'),next=$('quizNextBtn');
+ $('quizBar').style.width=(quizLevel/fundbQuizQuestions.length*100)+'%';
+ $('quizLevel').textContent=quizLevel>=fundbQuizQuestions.length?'Completed · 10 of 10':'Question '+(quizLevel+1)+' of '+fundbQuizQuestions.length;
+ answers.replaceChildren();quizAnswered=false;next.disabled=true;
+ if(!q){$('quizQuestion').textContent='You completed the FundB starter learning quiz.';$('quizStatus').textContent='Excellent work. Your completion is saved on this device only; no tokens or financial rewards are issued.';next.textContent='Quiz completed';next.disabled=true;return}
+ $('quizQuestion').textContent=q.q;next.textContent='Next question';
+ q.a.forEach((answer,index)=>{const button=document.createElement('button');button.type='button';button.className='secondary';button.textContent=answer;button.addEventListener('click',()=>answerQuiz(index));answers.append(button)});
+ $('quizStatus').textContent='Choose one answer. Correct answers unlock the next question.';
+}
+function answerQuiz(index){
+ if(quizAnswered)return;const q=fundbQuizQuestions[quizLevel];if(!q)return;
+ if(index===q.c){quizAnswered=true;$('quizStatus').textContent='Correct. '+q.why;$('quizNextBtn').disabled=false;[...$('quizAnswers').children].forEach(b=>b.disabled=true)}
+ else $('quizStatus').textContent='Not quite. Try another answer. Hint: '+q.why;
+}
+function nextQuiz(){
+ if(quizLevel>=fundbQuizQuestions.length||!quizAnswered)return;
+ quizLevel++;try{localStorage.setItem('fundb_quiz_progress_v1',String(quizLevel))}catch(e){}
+ renderQuiz();
+}
+
+try{const savedLanguage=localStorage.getItem('fundb_media_language');if(savedLanguage){$('mediaLanguage').value=savedLanguage;$('chosenLanguage').textContent=savedLanguage;$('mediaInside').hidden=false;$('mediaLanguageStatus').textContent='Saved language: '+savedLanguage}}catch(e){}
+
+
+load();renderQuiz();renderCommunityFeed();showTab('home');
+;
+
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+<script type="module">
 const { Client, Account, ID, Functions } = await (async () => {
   const sources = [
     'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+esm',
@@ -2594,6 +3139,7 @@ window.__fundbPrepareNativeWalletOpen = async () => {
   }
 };
 const FUNDB_FUNCTION_ID = 'FundBRewardsAPI';
+const FUNDB_MINING_FUNCTION_ID = 'FundBGuardianStagingAPI';
 // The Client SDK forwards the currently signed-in session automatically.
 // Appwrite injects x-appwrite-user-jwt into the function execution; never
 // accept a user ID or JWT from page input or try to override Appwrite's header.
@@ -3021,7 +3567,7 @@ const fundBMiningUI = (() => {
  const set=(id,value)=>{const el=byId(id);if(el)el.textContent=value;};
  function topStatus(state){const el=byId('miningTopStatus');if(!el)return;el.classList.remove('status-active','status-error');if(state==='active'){el.textContent='● MINING ACTIVE';el.classList.add('status-active');}else if(state==='claim'){el.textContent='● CLAIM READY';el.classList.add('status-active');}else if(state==='error'){el.textContent='● STATUS UNAVAILABLE';el.classList.add('status-error');}else{el.textContent='● MINING LOCKED';}}
  async function call(action){
-  const ex=await functions.createExecution(FUNDB_FUNCTION_ID,JSON.stringify({action,clientOrigin:window.location.origin}),false,'/','POST');
+  const ex=await functions.createExecution(FUNDB_MINING_FUNCTION_ID,JSON.stringify({action,clientOrigin:window.location.origin}),false,'/','POST');
   let data={};try{data=ex.responseBody?JSON.parse(ex.responseBody):{};}catch(_){throw new Error('Unreadable mining response.');}
   if(ex.responseStatusCode<200||ex.responseStatusCode>=300||!data.ok){
    let message=data.message||'Mining service unavailable.';
@@ -4012,7 +4558,7 @@ import { Client, Account, Functions } from 'https://cdn.jsdelivr.net/npm/appwrit
 (() => {
   const endpoint = 'https://nyc.cloud.appwrite.io/v1';
   const project = '6aedc1580001af2161b0';
-  const functionId = 'FundBRewardsAPI';
+  const functionId = 'FundBGuardianStagingAPI';
   const client = new Client().setEndpoint(endpoint).setProject(project);
   const account = new Account(client);
   const functions = new Functions(client);
@@ -4106,104 +4652,148 @@ import { Client, Account, Functions } from 'https://cdn.jsdelivr.net/npm/appwrit
 })();
 </script>
 <script type="module">
-import { Client, Account } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+esm';
+import { Client, Account, Functions } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+esm';
 (() => {
   const endpoint = 'https://nyc.cloud.appwrite.io/v1';
   const project = '6aedc1580001af2161b0';
-  const previewEndpoint = 'https://fundbwithdrawalpreview.luckyutu9.workers.dev/withdrawal/preview';
+  const functionId = 'FundBGuardianStagingAPI';
   const client = new Client().setEndpoint(endpoint).setProject(project);
   const account = new Account(client);
-
+  const functions = new Functions(client);
   const $ = id => document.getElementById(id);
   const button = $('fundbWithdrawalPreviewRefresh');
   if (!button || button.dataset.bound === 'true') return;
   button.dataset.bound = 'true';
   const fields = {
-    ledger: $('fundbPreviewLedgerBalance'),
-    available: $('fundbPreviewAvailable'),
-    pending: $('fundbPreviewPending'),
-    distributed: $('fundbPreviewDistributed'),
-    failed: $('fundbPreviewFailed'),
-    next: $('fundbPreviewNextWindow'),
-    status: $('fundbWithdrawalPreviewStatus'),
-    result: $('fundbWithdrawalCalculatorResult'),
-    amount: $('fundbWithdrawalAmountPreview')
+    ledger: $('fundbPreviewLedgerBalance'), available: $('fundbPreviewAvailable'),
+    pending: $('fundbPreviewPending'), distributed: $('fundbPreviewDistributed'),
+    failed: $('fundbPreviewFailed'), next: $('fundbPreviewNextWindow'),
+    status: $('fundbWithdrawalPreviewStatus'), result: $('fundbWithdrawalCalculatorResult'),
+    amount: $('fundbWithdrawalAmountPreview'), destination: $('fundbWithdrawalDestination'),
+    submit: $('fundbWithdrawalSubmit'), refreshStatus: $('fundbWithdrawalStatusRefresh')
   };
-  let preview = null;
+  const REQUEST_KEY = 'fundb_staging_withdrawal_request_v1';
+  let preview = null, activeRequestId = '';
+  try { activeRequestId = sessionStorage.getItem(REQUEST_KEY) || ''; } catch (_) {}
+  if (fields.refreshStatus) fields.refreshStatus.disabled = !/^[a-f0-9]{32}$/.test(activeRequestId);
+  const execute = async (action, payload = {}) => {
+    await account.get();
+    const execution = await functions.createExecution(functionId,
+      JSON.stringify({ action, clientOrigin: window.location.origin, ...payload }), false, '/', 'POST');
+    let data = {};
+    try { data = execution.responseBody ? JSON.parse(execution.responseBody) : {}; }
+    catch (_) { throw new Error('FundB returned an unreadable withdrawal response.'); }
+    if (execution.responseStatusCode < 200 || execution.responseStatusCode >= 300 || !data.ok) {
+      throw new Error(data.message || data.code || 'The authenticated withdrawal service rejected the request.');
+    }
+    return data;
+  };
   const showAmountEstimate = () => {
     if (!preview || !fields.amount || !fields.result) return;
     const raw = String(fields.amount.value || '').trim();
-    if (!raw) { fields.result.textContent = 'Enter an amount to see how it compares with the verified limits.'; return; }
+    if (!raw) { fields.result.textContent = 'Enter an amount to compare it with the verified withdrawal limits.'; return; }
     if (!/^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/.test(raw)) {
       fields.result.textContent = 'Enter a positive amount with no more than two decimal places.';
       return;
     }
-    const amount = Number(raw);
-    const minimum = Number(preview.minimumWithdrawal);
-    const maximum = Number(preview.maximumWithdrawal);
-    const available = Number(preview.availableWithdrawalBalance);
-    if (!Number.isFinite(amount) || amount < minimum) {
-      fields.result.textContent = 'The backend minimum is ' + preview.minimumWithdrawal + ' tFUNDB.';
-    } else if (amount > maximum) {
-      fields.result.textContent = 'The backend maximum is ' + preview.maximumWithdrawal + ' tFUNDB per eligible window.';
-    } else if (amount > available) {
-      fields.result.textContent = 'Your verified available balance is below this amount.';
-    } else if (!preview.policyEligible) {
-      fields.result.textContent = 'The amount is within the numerical limits, but your account does not currently meet all backend eligibility conditions.';
-    } else {
-      fields.result.textContent = 'The amount is within the verified numerical limits. Final authorization remains server-side; withdrawal submission is disabled until sponsored distribution is verified.';
-    }
+    const amount = Number(raw), minimum = Number(preview.minimumWithdrawal);
+    const maximum = Number(preview.maximumWithdrawal), available = Number(preview.availableWithdrawalBalance);
+    if (!Number.isFinite(amount) || amount < minimum) fields.result.textContent = 'The backend minimum is ' + preview.minimumWithdrawal + ' tFUNDB.';
+    else if (amount > maximum) fields.result.textContent = 'The backend maximum is ' + preview.maximumWithdrawal + ' tFUNDB per eligible window.';
+    else if (amount > available) fields.result.textContent = 'Your verified available balance is below this amount.';
+    else if (!preview.policyEligible) fields.result.textContent = 'Your account does not currently meet every backend eligibility condition.';
+    else fields.result.textContent = preview.withdrawalEnabled
+      ? 'The backend permits a request. Final payout still requires sponsored execution and receipt verification.'
+      : 'Eligibility may pass, but sponsored withdrawal execution is still disabled by the backend.';
   };
-  fields.amount?.addEventListener('input', showAmountEstimate);
   const refresh = async () => {
-    button.disabled = true;
-    button.textContent = 'Checking authenticated ledger…';
-    fields.status.textContent = 'Requesting a read-only eligibility preview from FundB.';
+    button.disabled = true; button.textContent = 'Checking authenticated ledger…';
+    fields.status.textContent = 'Reading your signed-in FundB mining ledger and withdrawal records…';
     try {
-      await account.get();
-      const sessionJwt = await account.createJWT();
-      const response = await fetch(previewEndpoint, {
-        method: 'POST',
-        mode: 'cors',
-        credentials: 'omit',
-        cache: 'no-store',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer ' + sessionJwt.jwt
-        },
-        body: JSON.stringify({ check: 'fundb-staging-withdrawal-preview' })
-      });
-      let data = {};
-      try { data = await response.json(); }
-      catch (_) { throw new Error('The withdrawal preview returned an unreadable response.'); }
-      if (!response.ok || !data.ok || !data.readOnly) {
-        throw new Error(data.message || 'The backend could not verify withdrawal eligibility.');
-      }
-      preview = data;
-      fields.ledger.textContent = data.confirmedLedgerBalance + ' tFUNDB';
-      fields.available.textContent = data.availableWithdrawalBalance + ' tFUNDB';
-      fields.pending.textContent = data.pendingWithdrawalAmount + ' tFUNDB';
-      fields.distributed.textContent = data.confirmedOnChainDistributedAmount + ' tFUNDB';
-      fields.failed.textContent = data.failedOrCancelledWithdrawalAmount + ' tFUNDB';
-      fields.next.textContent = data.nextWithdrawalAt
-        ? new Date(data.nextWithdrawalAt).toLocaleString()
-        : (data.cooldownActive ? 'Unavailable' : 'No prior confirmed withdrawal');
-      fields.status.textContent = data.policyEligible
-        ? 'Backend policy checks currently pass. This is not a payout approval; withdrawal submission remains disabled pending the separate sponsored distributor flow.'
-        : 'Not currently eligible: ' + (Array.isArray(data.policyReasons) ? data.policyReasons.join(', ') : 'backend policy requirements not met') + '.';
+      preview = await execute('withdrawalPreview');
+      fields.ledger.textContent = preview.confirmedLedgerBalance + ' tFUNDB';
+      fields.available.textContent = preview.availableWithdrawalBalance + ' tFUNDB';
+      fields.pending.textContent = preview.pendingWithdrawalAmount + ' tFUNDB';
+      fields.distributed.textContent = preview.confirmedOnChainDistributedAmount + ' tFUNDB';
+      fields.failed.textContent = preview.failedOrCancelledWithdrawalAmount + ' tFUNDB';
+      fields.next.textContent = preview.nextWithdrawalAt
+        ? new Date(preview.nextWithdrawalAt).toLocaleString()
+        : (preview.cooldownActive ? 'Unavailable' : 'No prior confirmed withdrawal');
+      fields.status.textContent = preview.policyEligible
+        ? (preview.withdrawalEnabled ? 'Backend eligibility passed and request submission is enabled.' :
+          'Eligibility checks pass, but payout execution remains disabled until the staging sponsor, funded reserve and signer are verified.')
+        : 'Not eligible: ' + (Array.isArray(preview.policyReasons) ? preview.policyReasons.join(', ') : 'backend policy requirements not met') + '.';
+      if (preview.migrationStatus === 'UNVERIFIED') fields.status.textContent += preview.safeMigrationAvailable
+        ? ' A one-time exact-balance migration can be committed atomically with the first eligible request.'
+        : ' Existing withdrawal history requires manual exact-balance reconciliation.';
+      fields.submit.disabled = !(preview.withdrawalEnabled === true && preview.policyEligible === true);
       showAmountEstimate();
     } catch (error) {
       preview = null;
-      Object.values(fields).forEach(field => {
-        if (field && ['ledger','available','pending','distributed','failed','next'].some(key => fields[key] === field)) field.textContent = 'Unavailable';
-      });
+      for (const key of ['ledger','available','pending','distributed','failed','next']) fields[key].textContent = 'Unavailable';
       fields.status.textContent = error?.message || 'Could not verify withdrawal eligibility. No balance was changed.';
-      fields.result.textContent = 'Calculator unavailable until the backend preview succeeds.';
+      fields.result.textContent = 'Calculator unavailable until the authenticated Guardian API responds.';
+      fields.submit.disabled = true;
     } finally {
-      button.disabled = false;
-      button.textContent = 'Check withdrawal eligibility';
+      button.disabled = false; button.textContent = 'Check withdrawal eligibility';
     }
   };
+  const submit = async () => {
+    if (!preview || preview.withdrawalEnabled !== true || preview.policyEligible !== true) {
+      fields.status.textContent = 'The backend has not enabled withdrawal submission. No request was created.';
+      return;
+    }
+    const amount = String(fields.amount.value || '').trim();
+    const destinationAddress = String(fields.destination.value || '').trim();
+    if (!/^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/.test(amount) || !/^0x[a-fA-F0-9]{40}$/.test(destinationAddress)) {
+      fields.status.textContent = 'Enter a valid amount and a BSC Testnet receiving address.';
+      return;
+    }
+    fields.submit.disabled = true; fields.status.textContent = 'Creating the authenticated withdrawal request…';
+    try {
+      const request = await execute('withdrawalRequest', {
+        amount, destinationAddress, idempotencyKey: crypto.randomUUID()
+      });
+      activeRequestId = request.requestId;
+      try { sessionStorage.setItem(REQUEST_KEY, activeRequestId); } catch (_) {}
+      fields.refreshStatus.disabled = false;
+      if (request.status === 'PENDING') {
+        fields.status.textContent = 'The exact ledger reservation was created. Starting the protected Turnkey submission…';
+        const sent = await execute('withdrawalExecutionSubmit', { requestId: activeRequestId });
+        fields.status.textContent = 'Withdrawal submitted to Turnkey and awaiting BSC Testnet confirmation. Request: ' + sent.requestId;
+      } else {
+        fields.status.textContent = 'Existing withdrawal request found. Refresh its status; no second payout was submitted.';
+      }
+    } catch (error) {
+      fields.status.textContent = (error?.message || 'Withdrawal request could not be submitted.') + ' Do not retry with a new request key until the request status has been checked.';
+    } finally {
+      fields.submit.disabled = !(preview && preview.withdrawalEnabled === true && preview.policyEligible === true);
+    }
+  };
+  const refreshStatus = async () => {
+    if (!/^[a-f0-9]{32}$/.test(activeRequestId)) return;
+    fields.refreshStatus.disabled = true; fields.status.textContent = 'Reconciling Turnkey status and BSC Testnet receipt…';
+    try {
+      const result = await execute('withdrawalExecutionReconcile', { requestId: activeRequestId });
+      if (result.status === 'CONFIRMED') {
+        fields.status.textContent = 'Withdrawal confirmed on BSC Testnet. Transaction: ' + (result.transactionHash || 'verified');
+        activeRequestId = ''; try { sessionStorage.removeItem(REQUEST_KEY); } catch (_) {}
+      } else if (result.status === 'FAILED' || result.status === 'CANCELLED') {
+        fields.status.textContent = 'Withdrawal reached terminal status: ' + result.status + '. The ledger reservation has been reconciled.';
+        activeRequestId = ''; try { sessionStorage.removeItem(REQUEST_KEY); } catch (_) {}
+      } else {
+        fields.status.textContent = 'Withdrawal remains pending provider or on-chain confirmation. No duplicate transfer was submitted.';
+      }
+      await refresh();
+    } catch (error) {
+      fields.status.textContent = error?.message || 'Status reconciliation is temporarily unavailable. Do not submit another request.';
+    } finally {
+      fields.refreshStatus.disabled = !/^[a-f0-9]{32}$/.test(activeRequestId);
+    }
+  };
+  fields.amount?.addEventListener('input', showAmountEstimate);
+  fields.submit?.addEventListener('click', submit);
+  fields.refreshStatus?.addEventListener('click', refreshStatus);
   button.addEventListener('click', refresh);
   window.addEventListener('fundb-auth-ready', refresh);
 })();
