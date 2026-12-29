@@ -111,14 +111,30 @@ test('same idempotency key returns the original request without a second debit',
   assert.equal(store.state.withdrawals.size, 1);
 });
 
-test('unverified exact-balance migration fails closed before any reservation', async () => {
+test('unverified exact balance migrates only inside the same atomic reservation when there is no withdrawal history', async () => {
   const store = fakeStore();
   store.state.ledger.balanceMigrationStatus = 'UNVERIFIED';
-  await assert.rejects(() => base(store, { amount: '21', destinationAddress: DEST, idempotencyKey: 'request-key-unverified' }),
-    { code: 'EXACT_BALANCE_MIGRATION_REQUIRED' });
+  const result = await base(store, { amount: '21', destinationAddress: DEST, idempotencyKey: 'request-key-migrate-0001' });
+  assert.equal(result.ok, true);
+  assert.equal(store.state.committed, true);
+  assert.equal(store.state.ledger.balanceMigrationStatus, 'VERIFIED');
+  assert.equal(store.state.ledger.balanceUnits, (60n * 10n ** 18n).toString());
+  assert.equal(store.state.ledger.reservedWithdrawalUnits, (21n * 10n ** 18n).toString());
+  assert.equal(store.state.ledger.testnetBalance, 39);
+});
+
+test('unverified exact balance with any previous withdrawal history requires manual review', async () => {
+  const store = fakeStore();
+  store.state.ledger.balanceMigrationStatus = 'UNVERIFIED';
+  store.state.withdrawals.set('previous-failed', {
+    $id: 'previous-failed', userId: USER, status: 'FAILED', statusCode: 'FAILED',
+    amountUnits: (3n * 10n ** 18n).toString()
+  });
+  await assert.rejects(() => base(store, { amount: '21', destinationAddress: DEST, idempotencyKey: 'request-key-migrate-history' }),
+    { code: 'EXACT_BALANCE_HISTORY_REVIEW_REQUIRED' });
   assert.equal(store.state.committed, false);
   assert.equal(store.state.ledger.testnetBalance, 60);
-  assert.equal(store.state.withdrawals.size, 0);
+  assert.equal(store.state.ledger.balanceMigrationStatus, 'UNVERIFIED');
 });
 
 test('exact balance mismatch fails closed before any reservation', async () => {
