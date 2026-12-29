@@ -93,3 +93,5 @@ jobs:
 # Re-run inline JavaScript syntax checks after regex fix.
 
 # Re-run inline JavaScript syntax validation after regex correction.
+
+# Validate funded treasury gate integration.
