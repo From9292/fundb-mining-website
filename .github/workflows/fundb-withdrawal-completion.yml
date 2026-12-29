@@ -49,7 +49,7 @@ jobs:
             appwrite-function/withdrawal-execution-ticket.test.js \
             appwrite-function/withdrawal-bridge-ticket.test.js \
             appwrite-function/turnkey-withdrawal-receipt.test.js \
-            appwrite-function/turnkey-sponsored-payout.test.js \\
+            appwrite-function/turnkey-sponsored-payout.test.js \
             appwrite-function/withdrawal-treasury-control.test.js
       - name: Check Cloudflare Worker modules
         run: |
