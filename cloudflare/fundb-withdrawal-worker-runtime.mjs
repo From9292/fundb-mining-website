@@ -158,13 +158,14 @@ export async function reconcileFundBWithdrawal(request, env, deps) {
   let body;
   try { body = await request.json(); } catch { error('INVALID_JSON', 400); }
   const requestId = String(body.requestId || '');
-  const statusId = String(body.sendTransactionStatusId || '');
-  if (!REQUEST_ID.test(requestId) || !/^[A-Za-z0-9_-]{8,256}$/.test(statusId)) {
+  const suppliedStatusId = String(body.sendTransactionStatusId || '');
+  if (!REQUEST_ID.test(requestId) || (suppliedStatusId && !/^[A-Za-z0-9_-]{8,256}$/.test(suppliedStatusId))) {
     error('INVALID_WITHDRAWAL_RECONCILIATION_REQUEST', 400);
   }
   const record = await callReplay(env, requestId, { action: 'get', requestId });
-  if (!record.record || record.record.state !== 'SUBMITTED' ||
-      record.record.send_transaction_status_id !== statusId) {
+  const statusId = String(record.record?.send_transaction_status_id || '');
+  if (!record.record || record.record.state !== 'SUBMITTED' || !/^[A-Za-z0-9_-]{8,256}$/.test(statusId) ||
+      (suppliedStatusId && record.record.send_transaction_status_id !== suppliedStatusId)) {
     error('WITHDRAWAL_RECONCILIATION_IDENTITY_MISMATCH', 409);
   }
   const identity = await deps.resolveTurnkeyIdentity(env);
