@@ -4,6 +4,25 @@ const crypto = require('node:crypto');
 const rules = require('./withdrawal-rules');
 
 const UNIT_2DP = 10n ** 16n;
+const MAX_UINT256 = (1n << 256n) - 1n;
+function exactUnits(value, code = 'EXACT_BALANCE_INVALID') {
+  const raw = String(value == null ? '' : value);
+  if (!/^\\d{1,78}$/.test(raw) || BigInt(raw) > MAX_UINT256) fail(code, 'The exact FUNDB ledger balance is not valid. No withdrawal was changed.', 409);
+  return BigInt(raw);
+}
+function requireVerifiedExactBalance(ledger) {
+  if (String(ledger.balanceMigrationStatus || '').toUpperCase() !== 'VERIFIED') {
+    fail('EXACT_BALANCE_MIGRATION_REQUIRED', 'The exact 18-decimal balance has not been reconciled with the mining ledger. Withdrawals remain safely disabled.', 503);
+  }
+  const total = exactUnits(ledger.balanceUnits);
+  const reserved = exactUnits(ledger.reservedWithdrawalUnits == null ? '0' : ledger.reservedWithdrawalUnits);
+  if (reserved > total) fail('EXACT_BALANCE_RESERVATION_MISMATCH', 'The reserved FUNDB amount exceeds the exact ledger balance.', 409);
+  const legacy = toLedgerRaw(ledger.testnetBalance);
+  if (total % UNIT_2DP !== 0n || legacy !== total.toString()) {
+    fail('EXACT_BALANCE_LEGACY_MISMATCH', 'The exact balance and legacy mining balance do not reconcile. No withdrawal was changed.', 409);
+  }
+  return { total, reserved, available: total - reserved };
+}
 const COOLDOWN_MS = rules.WITHDRAWAL_COOLDOWN_HOURS * 60 * 60 * 1000;
 
 function fail(code, message, statusCode = 400) {
@@ -89,7 +108,7 @@ async function requireSchema(request, headers, databaseId, ledgerTableId, withdr
   const ledger = new Map((ledgerColumns.columns || []).map(c => [c.key, c]));
   const withdrawal = new Map((withdrawalColumns.columns || []).map(c => [c.key, c]));
   const missing = [];
-  for (const key of ['userId', 'testnetBalance', 'consecutiveDays', 'lastWeeklyWithdrawalAt']) {
+  for (const key of ['userId', 'testnetBalance', 'consecutiveDays', 'lastWeeklyWithdrawalAt', 'balanceUnits', 'reservedWithdrawalUnits', 'activeWithdrawalRequestId', 'balanceMigrationStatus']) {
     if (!ledger.has(key)) missing.push('ledger.' + key);
   }
   for (const key of ['userId', 'destinationAddress', 'amount', 'status', 'bscTestnetTxHash',
@@ -130,7 +149,17 @@ async function handleWithdrawalAction({ action, userId, body, request, databaseI
       fail('MINING_LEDGER_NOT_UNIQUE', 'Exactly one mining ledger is required before withdrawal eligibility can be checked.', 409);
     }
     const ledger = ledgerRows[0];
-    const balanceRaw = toLedgerRaw(ledger.testnetBalance);
+    let exact;
+    try { exact = requireVerifiedExactBalance(ledger); }
+    catch (error) {
+      if (error.code === 'EXACT_BALANCE_MIGRATION_REQUIRED') {
+        return { ok: true, readOnly: true, withdrawalEnabled: false, policyEligible: false,
+          policyReasons: ['EXACT_BALANCE_MIGRATION_REQUIRED'], migrationStatus: 'UNVERIFIED',
+          message: 'Exact FUNDB balance reconciliation is required before withdrawals can be enabled.' };
+      }
+      throw error;
+    }
+    const balanceRaw = exact.available.toString();
     const statusOf = rowStatus;
     const sumRows = rows => rows.reduce((total, row) => {
       const raw = rowAmountRaw(row);
@@ -156,7 +185,7 @@ async function handleWithdrawalAction({ action, userId, body, request, databaseI
       ? null : new Date(previousMs + cooldownMs).toISOString();
     const cooldownActive = previousMs !== null &&
       (!Number.isFinite(previousMs) || previousMs > nowMs || nowMs - previousMs < cooldownMs);
-    const available = BigInt(balanceRaw);
+    const available = exact.available;
     const policyReasons = [];
     if (days < rules.REQUIRED_CONSECUTIVE_MINING_DAYS) policyReasons.push('SEVEN_DAY_MINING_STREAK_REQUIRED');
     if (available < rules.MIN_WITHDRAWAL) policyReasons.push('WITHDRAWAL_BELOW_MINIMUM');
@@ -229,7 +258,11 @@ async function handleWithdrawalAction({ action, userId, body, request, databaseI
   const ledger = ledgerRows[0];
   const hasPending = userWithdrawals.some(row =>
     ['PENDING', 'PENDING_SPONSOR_FUNDS', 'PROCESSING'].includes(rowStatus(row)));
-  const balanceRaw = toLedgerRaw(ledger.testnetBalance);
+  const exact = requireVerifiedExactBalance(ledger);
+  if (exact.reserved !== 0n || String(ledger.activeWithdrawalRequestId || '')) {
+    fail('WITHDRAWAL_RESERVATION_MISMATCH', 'An existing exact-balance reservation must be reconciled before another withdrawal.', 409);
+  }
+  const balanceRaw = exact.available.toString();
   const decision = rules.validateWithdrawal({
     amount: String(body.amount), balanceRaw,
     consecutiveDays: Number(ledger.consecutiveDays || 0),
@@ -253,7 +286,7 @@ async function handleWithdrawalAction({ action, userId, body, request, databaseI
   const nowIso = new Date(now).toISOString();
   const operations = [
     { action: 'update', databaseId, tableId: tableIds.ledger, rowId: ledger.$id,
-      data: { testnetBalance: nextBalance } },
+      data: { testnetBalance: nextBalance, reservedWithdrawalUnits: amountRaw, activeWithdrawalRequestId: requestId } },
     { action: 'create', databaseId, tableId: tableIds.withdrawals, rowId: requestId,
       data: {
         userId, destinationAddress: destination, amount: amountNumber,
@@ -290,4 +323,4 @@ async function handleWithdrawalAction({ action, userId, body, request, databaseI
   };
 }
 
-module.exports = { handleWithdrawalAction, toLedgerRaw, toLedgerNumber, requireSchema };
+module.exports = { handleWithdrawalAction, toLedgerRaw, toLedgerNumber, requireSchema, exactUnits, requireVerifiedExactBalance };
