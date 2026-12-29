@@ -95,3 +95,5 @@ jobs:
 # Re-run inline JavaScript syntax validation after regex correction.
 
 # Validate funded treasury gate integration.
+
+# Re-run treasury gate tests after shell continuation fix.
