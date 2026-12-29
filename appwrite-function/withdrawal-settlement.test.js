@@ -100,6 +100,39 @@ test('rejects unverified confirmation without touching the ledger', async () => 
   assert.equal(store.state.committed, false);
 });
 
+test('releases a submitted reservation after authoritative terminal Turnkey failure with no transaction hash', async () => {
+  const store = fakeStore('PROCESSING');
+  const proof = { providerTerminalFailure: true, status: 'FAILED', requestId: ID,
+    sendTransactionStatusId: 'status-id-12345678' };
+  const result = await call(store, { outcome: 'FAILED', proof });
+  assert.equal(result.status, 'FAILED');
+  assert.equal(store.state.ledger.testnetBalance, 60);
+  assert.equal(store.state.ledger.balanceUnits, (60n * 10n ** 18n).toString());
+  assert.equal(store.state.ledger.reservedWithdrawalUnits, '0');
+  assert.equal(store.state.withdrawal.failureCode, 'TURNKEY_TERMINAL_FAILURE');
+});
+
+test('rejects a provider failure proof without the exact request and status identity', async () => {
+  const store = fakeStore('PROCESSING');
+  await assert.rejects(() => call(store, { outcome: 'FAILED', proof: {
+    providerTerminalFailure: true, status: 'FAILED', requestId: 'b'.repeat(32),
+    sendTransactionStatusId: 'status-id-12345678'
+  } }), { code: 'UNVERIFIED_WITHDRAWAL_FAILURE' });
+  assert.equal(store.state.ledger.testnetBalance, 39);
+  assert.equal(store.state.committed, false);
+});
+
+test('releases reservation only after an exact on-chain reverted transfer receipt', async () => {
+  const store = fakeStore('PROCESSING');
+  const proof = { verified: true, failed: true, receiptFailed: true, chainId: 97,
+    tokenContract: CONTRACT, sender: '0xd4b30732782754f64e52def847586cffdfb7f115',
+    destinationAddress: DEST, amountRaw: (21n * 10n ** 18n).toString(), transactionHash: HASH };
+  const result = await call(store, { outcome: 'FAILED', txHash: HASH, proof });
+  assert.equal(result.status, 'FAILED');
+  assert.equal(store.state.ledger.testnetBalance, 60);
+  assert.equal(store.state.withdrawal.bscTestnetTxHash, HASH);
+});
+
 test('does not refund a submitted transaction without a verified reverted receipt', async () => {
   const store = fakeStore('PROCESSING');
   await assert.rejects(() => call(store, { outcome: 'FAILED' }), { code: 'UNVERIFIED_WITHDRAWAL_FAILURE' });
