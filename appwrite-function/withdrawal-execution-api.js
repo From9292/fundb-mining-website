@@ -141,7 +141,7 @@ async function submitReservedWithdrawal({
   const result = await callWorker(workerUrl, '/withdrawal/execute', { ticket: ticket.ticket }, fetchImpl);
   await recordSubmission({
     request, databaseId, headers, tableIds, requestId, userId,
-    amountRaw: ticket.amountRaw, sendTransactionStatusId: result.sendTransactionStatusId, transactionHash: provider.transactionHash || '', now
+    amountRaw: ticket.amountRaw, sendTransactionStatusId: result.sendTransactionStatusId, now
   });
   return { ok: true, submitted: true, pending: true, requestId,
     sendTransactionStatusId: result.sendTransactionStatusId, status: 'PROCESSING' };
