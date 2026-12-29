@@ -159,6 +159,9 @@ test('claim uses a deterministic per-session audit row as an idempotency barrier
   assert.equal(result.amount, 3);
   assert.equal(result.asset, 'tFUNDB');
   const operations = store.calls.find(call => call.path.endsWith('/operations')).body.operations;
+  const ledgerUpdate = operations.find(operation => operation.action === 'update' && operation.tableId === 'fundBusers_ledger');
+  assert.equal(ledgerUpdate.data.balanceUnits, (3n * 10n ** 18n).toString());
+  assert.equal(ledgerUpdate.data.balanceMigrationStatus, 'UNVERIFIED');
   const audit = operations.find(operation => operation.tableId === 'mining_audit_log');
   const expectedId = crypto.createHash('sha256').update('fundb-session-claim:session-claim-1').digest('hex').slice(0, 32);
   assert.equal(audit.rowId, expectedId);
@@ -205,4 +208,25 @@ test('new mining can start with expired active legacy rows and leaves them uncha
   const ops = store.calls.find(call => call.path.endsWith('/operations')).body.operations;
   assert.ok(ops.some(op => op.tableId === 'mining_sessions' && op.action === 'create'));
   assert.equal(ops.some(op => op.action === 'update' && ['legacy-a','legacy-b'].includes(op.rowId)), false);
+});
+
+test('verified exact mining balance increases by the reward while preserving an outstanding reservation', async () => {
+  const crypto = require('node:crypto');
+  const start = new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString();
+  const end = new Date(Date.parse(start) + 24 * 60 * 60 * 1000).toISOString();
+  const store = mockStore({
+    sessions: [{ $id:'session-exact-claim', user_id:'user-1', start_time:start, end_time:end, status:'active' }],
+    ledgers: [{ $id:'ledger-exact', userId:'user-1', testnetBalance:39, balanceUnits:(60n*10n**18n).toString(),
+      reservedWithdrawalUnits:(21n*10n**18n).toString(), activeWithdrawalRequestId:'a'.repeat(32),
+      balanceMigrationStatus:'VERIFIED', consecutiveDays:6, sessionStartTime:start, sessionEndTime:end }]
+  });
+  const result = await handleMiningAction({ action:'miningClaim', userId:'user-1', request:store.request,
+    databaseId:'fundB_database', headers:{}, tableIds:{sessions:'mining_sessions',ledger:'fundBusers_ledger',audit:'mining_audit_log'} });
+  assert.equal(result.balance, 42);
+  const operations = store.calls.find(call => call.path.endsWith('/operations')).body.operations;
+  const ledgerUpdate = operations.find(operation => operation.action === 'update' && operation.tableId === 'fundBusers_ledger');
+  assert.equal(ledgerUpdate.data.balanceUnits, (63n*10n**18n).toString());
+  assert.equal(ledgerUpdate.data.reservedWithdrawalUnits, (21n*10n**18n).toString());
+  assert.equal(ledgerUpdate.data.activeWithdrawalRequestId, 'a'.repeat(32));
+  assert.equal(ledgerUpdate.data.balanceMigrationStatus, undefined);
 });
