@@ -1,7 +1,7 @@
 'use strict';
 
 const rules = require('./withdrawal-rules');
-const { ALLOCATION_WALLET } = require('./turnkey-sponsored-payout');
+const { ALLOCATION_WALLET, encodeTransfer } = require('./turnkey-sponsored-payout');
 
 const TRANSFER_TOPIC = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
 const DEFAULT_CONFIRMATIONS = 12;
@@ -50,15 +50,28 @@ async function verifyTransferReceipt({
       };
       const chainId = BigInt(await call('eth_chainId', []));
       if (chainId !== BigInt(rules.CHAIN_ID)) reject('WRONG_BLOCKCHAIN', 'Receipt verification is restricted to BSC Testnet (chain 97).');
-      const receipt = await call('eth_getTransactionReceipt', [transactionHash]);
-      if (!receipt) return { verified: false, pending: true, reason: 'RECEIPT_NOT_AVAILABLE' };
-      if (String(receipt.status || '').toLowerCase() !== '0x1') {
-        return { verified: false, failed: String(receipt.status || '').toLowerCase() === '0x0', reason: 'TRANSACTION_NOT_SUCCESSFUL' };
-      }
+      const [receipt, transaction] = await Promise.all([
+        call('eth_getTransactionReceipt', [transactionHash]),
+        call('eth_getTransactionByHash', [transactionHash])
+      ]);
+      if (!receipt || !transaction) return { verified: false, pending: true, reason: 'RECEIPT_NOT_AVAILABLE' };
+      const expectedInput = encodeTransfer(destination, amountRaw).toLowerCase();
       if (String(receipt.to || '').toLowerCase() !== rules.CONTRACT_ADDRESS.toLowerCase() ||
-          String(receipt.from || '').toLowerCase() !== ALLOCATION_WALLET.toLowerCase()) {
-        reject('RECEIPT_SENDER_OR_CONTRACT_MISMATCH', 'The receipt sender or token contract does not match the approved payout route.');
+          String(receipt.from || '').toLowerCase() !== ALLOCATION_WALLET.toLowerCase() ||
+          String(transaction.to || '').toLowerCase() !== rules.CONTRACT_ADDRESS.toLowerCase() ||
+          String(transaction.from || '').toLowerCase() !== ALLOCATION_WALLET.toLowerCase() ||
+          BigInt(transaction.value || '0x0') !== 0n ||
+          String(transaction.input || transaction.data || '').toLowerCase() !== expectedInput) {
+        reject('RECEIPT_SENDER_OR_CONTRACT_MISMATCH', 'The transaction does not match the approved SafePal-to-FUNDB transfer.');
       }
+      const receiptStatus = String(receipt.status || '').toLowerCase();
+      if (receiptStatus === '0x0') {
+        return { verified: true, failed: true, receiptFailed: true, chainId: rules.CHAIN_ID,
+          tokenContract: rules.CONTRACT_ADDRESS, sender: ALLOCATION_WALLET,
+          destinationAddress: destination, amountRaw: BigInt(amountRaw).toString(), transactionHash,
+          reason: 'TRANSACTION_REVERTED' };
+      }
+      if (receiptStatus !== '0x1') return { verified: false, pending: true, reason: 'TRANSACTION_STATUS_PENDING' };
       const matches = (Array.isArray(receipt.logs) ? receipt.logs : []).filter(log =>
         String(log.address || '').toLowerCase() === rules.CONTRACT_ADDRESS.toLowerCase() &&
         Array.isArray(log.topics) && String(log.topics[0] || '').toLowerCase() === TRANSFER_TOPIC &&
