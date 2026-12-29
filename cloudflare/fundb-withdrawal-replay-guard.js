@@ -62,7 +62,7 @@ export class FundBWithdrawalReplayGuard {
         requestId, digest, now, now
       );
       const rows = this.ctx.storage.sql.exec(
-        'SELECT request_id,ticket_digest,state,tx_hash FROM withdrawal_execution WHERE request_id=?',
+        'SELECT request_id,ticket_digest,state,tx_hash,send_transaction_status_id FROM withdrawal_execution WHERE request_id=?',
         requestId
       ).toArray();
       const row = rows[0];
@@ -96,6 +96,30 @@ export class FundBWithdrawalReplayGuard {
       const row = rows[0];
       if (row && row.state === 'SUBMITTED' && ((txHash && String(row.tx_hash).toLowerCase() === txHash.toLowerCase()) || (statusId && row.send_transaction_status_id === statusId))) {
         return response({ ok: true, idempotent: true, state: 'SUBMITTED', transactionHash: row.tx_hash || null, sendTransactionStatusId: row.send_transaction_status_id || null });
+      }
+      return response({ ok: false, error: 'INVALID_EXECUTION_STATE' }, 409);
+    }
+
+    if (action === 'hash') {
+      const txHash = String(input.transactionHash || '');
+      const statusId = String(input.sendTransactionStatusId || '');
+      if (!TX_HASH.test(txHash) || !/^[A-Za-z0-9_-]{8,256}$/.test(statusId)) {
+        return response({ ok: false, error: 'INVALID_TRANSACTION_STATUS_UPDATE' }, 400);
+      }
+      const result = this.ctx.storage.sql.exec(
+        `UPDATE withdrawal_execution SET tx_hash=?,updated_at=?
+         WHERE request_id=? AND state='SUBMITTED' AND send_transaction_status_id=? AND tx_hash IS NULL`,
+        txHash, now, requestId, statusId
+      );
+      if (result.rowsWritten === 1) return response({ ok: true, state: 'SUBMITTED', transactionHash: txHash });
+      const rows = this.ctx.storage.sql.exec(
+        'SELECT state,tx_hash,send_transaction_status_id FROM withdrawal_execution WHERE request_id=?', requestId
+      ).toArray();
+      const row = rows[0];
+      if (row && row.state === 'SUBMITTED' &&
+          row.send_transaction_status_id === statusId &&
+          String(row.tx_hash || '').toLowerCase() === txHash.toLowerCase()) {
+        return response({ ok: true, idempotent: true, state: 'SUBMITTED', transactionHash: row.tx_hash });
       }
       return response({ ok: false, error: 'INVALID_EXECUTION_STATE' }, 409);
     }
