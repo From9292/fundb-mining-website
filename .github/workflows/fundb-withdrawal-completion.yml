@@ -83,3 +83,5 @@ jobs:
           NODE
 
 # CI trigger commit for the staging-only integration branch; no deployment or merge.
+
+# Re-run validation after staging test fixes.
