@@ -124,6 +124,27 @@ export class FundBWithdrawalReplayGuard {
       return response({ ok: false, error: 'INVALID_EXECUTION_STATE' }, 409);
     }
 
+    if (action === 'provider-failed') {
+      const statusId = String(input.sendTransactionStatusId || '');
+      if (!/^[A-Za-z0-9_-]{8,256}$/.test(statusId)) {
+        return response({ ok: false, error: 'INVALID_SEND_TRANSACTION_STATUS_ID' }, 400);
+      }
+      const result = this.ctx.storage.sql.exec(
+        `UPDATE withdrawal_execution SET state='FAILED',updated_at=?
+         WHERE request_id=? AND state='SUBMITTED' AND send_transaction_status_id=? AND tx_hash IS NULL`,
+        now, requestId, statusId
+      );
+      if (result.rowsWritten === 1) return response({ ok: true, state: 'FAILED', providerTerminal: true });
+      const rows = this.ctx.storage.sql.exec(
+        'SELECT state,send_transaction_status_id,tx_hash FROM withdrawal_execution WHERE request_id=?', requestId
+      ).toArray();
+      const row = rows[0];
+      if (row && row.state === 'FAILED' && row.send_transaction_status_id === statusId && !row.tx_hash) {
+        return response({ ok: true, idempotent: true, state: 'FAILED', providerTerminal: true });
+      }
+      return response({ ok: false, error: 'INVALID_EXECUTION_STATE' }, 409);
+    }
+
     if (action === 'terminal') {
       const outcome = String(input.outcome || '');
       const txHash = String(input.transactionHash || '');
