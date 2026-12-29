@@ -151,4 +151,42 @@ export async function executeFundBWithdrawal(request, env, deps) {
   }, { headers: { 'cache-control': 'no-store' } });
 }
 
+
+export async function reconcileFundBWithdrawal(request, env, deps) {
+  if (env.FUNDB_WITHDRAWAL_EXECUTION_ENABLED !== 'true') error('WITHDRAWAL_EXECUTION_DISABLED', 503);
+  if (request.method !== 'POST') error('METHOD_NOT_ALLOWED', 405);
+  let body;
+  try { body = await request.json(); } catch { error('INVALID_JSON', 400); }
+  const requestId = String(body.requestId || '');
+  const statusId = String(body.sendTransactionStatusId || '');
+  if (!REQUEST_ID.test(requestId) || !/^[A-Za-z0-9_-]{8,256}$/.test(statusId)) {
+    error('INVALID_WITHDRAWAL_RECONCILIATION_REQUEST', 400);
+  }
+  const record = await callReplay(env, requestId, { action: 'get', requestId });
+  if (!record.record || record.record.state !== 'SUBMITTED' ||
+      record.record.send_transaction_status_id !== statusId) {
+    error('WITHDRAWAL_RECONCILIATION_IDENTITY_MISMATCH', 409);
+  }
+  const identity = await deps.resolveTurnkeyIdentity(env);
+  const result = await deps.turnkeyPost('query/get_send_transaction_status', {
+    organizationId: identity.organizationId,
+    sendTransactionStatusId: statusId
+  }, env);
+  const status = String(result.txStatus || '').toUpperCase();
+  const transactionHash = result.eth?.txHash || null;
+  if (transactionHash) {
+    if (!/^0x[a-fA-F0-9]{64}$/.test(transactionHash)) error('TURNKEY_INVALID_TRANSACTION_HASH', 502);
+    await callReplay(env, requestId, {
+      action: 'hash', requestId, sendTransactionStatusId: statusId, transactionHash
+    });
+  }
+  return Response.json({
+    ok: true, requestId, sendTransactionStatusId: statusId,
+    status, transactionHash,
+    terminal: ['INCLUDED', 'FAILED'].includes(status),
+    pending: !['INCLUDED', 'FAILED'].includes(status),
+    txError: typeof result.txError === 'string' ? result.txError.slice(0, 240) : null
+  }, { headers: { 'cache-control': 'no-store' } });
+}
+
 export { FundBWithdrawalReplayGuard, verifyExecutionTicket, encodeTransfer };
