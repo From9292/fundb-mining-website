@@ -8,13 +8,13 @@ const NOW = new Date('2026-12-15T09:00:00.000Z');
 const databaseId = 'fundB_database';
 const tableIds = { ledger: 'fundBusers_ledger', withdrawals: 'withdrawal_requests', audit: 'mining_audit_log' };
 const headers = { 'X-Appwrite-Project': 'test-project', 'X-Appwrite-Key': 'test-key' };
-const ledgerColumns = ['userId','testnetBalance','consecutiveDays','lastWeeklyWithdrawalAt'];
+const ledgerColumns = ['userId','testnetBalance','consecutiveDays','lastWeeklyWithdrawalAt','balanceUnits','reservedWithdrawalUnits','activeWithdrawalRequestId','balanceMigrationStatus'];
 const withdrawalColumns = ['userId','destinationAddress','amount','status','bscTestnetTxHash','createdAt',
   'amountUnits','idempotencyKey','statusCode','updatedAt','failureCode','confirmedAt','chainId','tokenContract'];
 
 function fakeStore({ schemaReady = true, balance = 60, days = 7 } = {}) {
   const state = {
-    ledger: { $id: 'ledger-row-1', userId: USER, testnetBalance: balance, consecutiveDays: days, lastWeeklyWithdrawalAt: null },
+    ledger: { $id: 'ledger-row-1', userId: USER, testnetBalance: balance, consecutiveDays: days, lastWeeklyWithdrawalAt: null, balanceUnits: (BigInt(Math.round(balance * 100)) * 10n ** 16n).toString(), reservedWithdrawalUnits: '0', activeWithdrawalRequestId: '', balanceMigrationStatus: 'VERIFIED' },
     withdrawals: new Map(), audit: new Map(), operations: [], committed: false
   };
   const request = async (path, method, _headers, body) => {
@@ -85,6 +85,9 @@ test('withdrawal request atomically reserves balance, creates request and writes
   assert.equal(result.tokenContract, '0x6903A593920F9aA15D0673048A4D4eb40c5eE827');
   assert.equal(result.chainId, 97);
   assert.equal(store.state.ledger.testnetBalance, 39);
+  assert.equal(store.state.ledger.balanceUnits, (60n * 10n ** 18n).toString());
+  assert.equal(store.state.ledger.reservedWithdrawalUnits, (21n * 10n ** 18n).toString());
+  assert.equal(store.state.ledger.activeWithdrawalRequestId, result.requestId);
   assert.equal(store.state.withdrawals.size, 1);
   assert.equal(store.state.audit.size, 1);
   const saved = [...store.state.withdrawals.values()][0];
@@ -106,6 +109,24 @@ test('same idempotency key returns the original request without a second debit',
   assert.equal(second.requestId, first.requestId);
   assert.equal(store.state.ledger.testnetBalance, 39);
   assert.equal(store.state.withdrawals.size, 1);
+});
+
+test('unverified exact-balance migration fails closed before any reservation', async () => {
+  const store = fakeStore();
+  store.state.ledger.balanceMigrationStatus = 'UNVERIFIED';
+  await assert.rejects(() => base(store, { amount: '21', destinationAddress: DEST, idempotencyKey: 'request-key-unverified' }),
+    { code: 'EXACT_BALANCE_MIGRATION_REQUIRED' });
+  assert.equal(store.state.committed, false);
+  assert.equal(store.state.ledger.testnetBalance, 60);
+  assert.equal(store.state.withdrawals.size, 0);
+});
+
+test('exact balance mismatch fails closed before any reservation', async () => {
+  const store = fakeStore();
+  store.state.ledger.balanceUnits = (61n * 10n ** 18n).toString();
+  await assert.rejects(() => base(store, { amount: '21', destinationAddress: DEST, idempotencyKey: 'request-key-mismatch' }),
+    { code: 'EXACT_BALANCE_LEGACY_MISMATCH' });
+  assert.equal(store.state.committed, false);
 });
 
 test('schema mismatch fails closed before any transaction or ledger write', async () => {
@@ -159,6 +180,9 @@ const preview = store => handleWithdrawalAction({
 
 test('read-only withdrawal preview reports separate ledger and withdrawal states', async () => {
   const store = fakeStore({ balance: 60, days: 7 });
+  store.state.ledger.balanceUnits = (63n * 10n ** 18n).toString();
+  store.state.ledger.reservedWithdrawalUnits = (3n * 10n ** 18n).toString();
+  store.state.ledger.activeWithdrawalRequestId = 'pending-1';
   store.state.withdrawals.set('pending-1', {
     $id: 'pending-1', userId: USER, status: 'PENDING', statusCode: 'PENDING',
     amountUnits: (3n * 10n ** 18n).toString(), createdAt: NOW.toISOString()
