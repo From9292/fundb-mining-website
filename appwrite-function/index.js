@@ -399,7 +399,11 @@ module.exports = async ({ req, res, log, error }) => {
             ledger: process.env.FUNDB_MINING_LEDGER_TABLE_ID || 'fundBusers_ledger',
             withdrawals: process.env.FUNDB_WITHDRAWAL_TABLE_ID || 'withdrawal_requests',
             audit: process.env.FUNDB_MINING_AUDIT_TABLE_ID || 'mining_audit_log'
-          }
+          },
+          // The request handler defaults to disabled. Pass the explicit staging
+          // request gate instead of silently leaving every request permanently off.
+          // The independent execution gate remains enforced by the Turnkey Worker.
+          withdrawalRequestsEnabled: process.env.FUNDB_WITHDRAWAL_REQUESTS_ENABLED === 'true'
         });
         return json(res, 200, withdrawalResult, origin);
       } catch (withdrawalError) {
