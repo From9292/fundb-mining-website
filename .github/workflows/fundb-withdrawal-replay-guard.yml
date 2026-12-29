@@ -8,6 +8,8 @@ on:
       - 'cloudflare/fundb-withdrawal-replay-guard.js'
       - 'cloudflare/fundb-withdrawal-bridge.js'
       - 'cloudflare/fundb-withdrawal-bridge.test.js'
+      - 'cloudflare/fundb-turnkey-withdrawal-executor.js'
+      - 'cloudflare/fundb-turnkey-withdrawal-executor.test.js'
       - '.github/workflows/fundb-withdrawal-replay-guard.yml'
   pull_request:
     branches:
@@ -31,5 +33,9 @@ jobs:
         run: node --check cloudflare/fundb-withdrawal-bridge.js
       - name: Run Worker bridge ticket tests
         run: node --test cloudflare/fundb-withdrawal-bridge.test.js
+      - name: Check Turnkey withdrawal executor syntax
+        run: node --check cloudflare/fundb-turnkey-withdrawal-executor.js
+      - name: Run Turnkey withdrawal executor tests
+        run: node --test cloudflare/fundb-turnkey-withdrawal-executor.test.js
       - name: Check Durable Object module syntax
         run: node --check cloudflare/fundb-withdrawal-replay-guard.js
