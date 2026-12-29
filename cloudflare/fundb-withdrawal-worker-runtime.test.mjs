@@ -124,7 +124,7 @@ test('reconciles the exact stored Turnkey status ID and persists its transaction
   };
   const request = new Request('https://worker.test/withdrawal/reconcile', {
     method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ requestId: 'a'.repeat(32), sendTransactionStatusId: 'status-id-12345678' })
+    body: JSON.stringify({ requestId: 'a'.repeat(32) })
   });
   const response = await reconcileFundBWithdrawal(request, {
     FUNDB_WITHDRAWAL_EXECUTION_ENABLED: 'true', WITHDRAWAL_REPLAY_GUARD: namespace
