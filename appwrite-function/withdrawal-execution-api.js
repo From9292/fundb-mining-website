@@ -50,12 +50,13 @@ async function readSubmissionAudit({ request, databaseId, headers, tableIds, req
   if (!/^[A-Za-z0-9_-]{8,256}$/.test(String(details.sendTransactionStatusId || ''))) {
     fail('WITHDRAWAL_SUBMISSION_AUDIT_INVALID', 'The Turnkey submission identifier is missing from the audit record.', 503);
   }
-  return { row, sendTransactionStatusId: details.sendTransactionStatusId };
+  return { row, details, sendTransactionStatusId: details.sendTransactionStatusId };
 }
-async function recordSubmission({ request, databaseId, headers, tableIds, requestId, userId, amountRaw, sendTransactionStatusId, now = new Date() }) {
+async function recordSubmission({ request, databaseId, headers, tableIds, requestId, userId, amountRaw, sendTransactionStatusId, transactionHash = '', now = new Date() }) {
   if (!/^[A-Za-z0-9_-]{8,256}$/.test(String(sendTransactionStatusId || ''))) {
     fail('TURNKEY_STATUS_ID_INVALID', 'Turnkey did not return a valid submission identifier.', 502);
   }
+  if (transactionHash && !/^0x[a-fA-F0-9]{64}$/.test(transactionHash)) fail('TURNKEY_TRANSACTION_HASH_INVALID', 'Turnkey returned an invalid transaction hash.', 502);
   const withdrawalsPath = rowsPath(databaseId, tableIds.withdrawals);
   const auditPath = rowsPath(databaseId, tableIds.audit);
   const [withdrawal, existingAudit] = await Promise.all([
@@ -71,6 +72,19 @@ async function recordSubmission({ request, databaseId, headers, tableIds, reques
     if (!saved || saved.sendTransactionStatusId !== sendTransactionStatusId) {
       fail('WITHDRAWAL_SUBMISSION_AUDIT_CONFLICT', 'A different Turnkey submission is already recorded for this withdrawal.', 409);
     }
+    if (transactionHash && saved.row.txHash && String(saved.row.txHash).toLowerCase() !== transactionHash.toLowerCase()) {
+      fail('WITHDRAWAL_TRANSACTION_HASH_CONFLICT', 'A different transaction hash is already recorded for this withdrawal.', 409);
+    }
+    if (transactionHash && !saved.row.txHash) {
+      const nowIso = new Date(now).toISOString();
+      const eventDetails = JSON.stringify({ ...saved.details, transactionHash });
+      await transact(request, headers, [
+        { action: 'update', databaseId, tableId: tableIds.withdrawals, rowId: requestId,
+          data: { bscTestnetTxHash: transactionHash, broadcastAt: nowIso, updatedAt: nowIso } },
+        { action: 'update', databaseId, tableId: tableIds.audit, rowId: statusRowId(requestId),
+          data: { txHash: transactionHash, eventDetails, timestamp: nowIso } }
+      ]);
+    }
     return { ok: true, idempotent: true, status: 'PROCESSING', requestId };
   }
   const currentStatus = String(withdrawal.statusCode || withdrawal.status || '').toUpperCase();
@@ -83,11 +97,12 @@ async function recordSubmission({ request, databaseId, headers, tableIds, reques
   const operations = [
     { action: 'update', databaseId, tableId: tableIds.withdrawals, rowId: requestId,
       data: { status: 'PROCESSING', statusCode: 'PROCESSING', updatedAt: nowIso,
-        broadcastAt: nowIso, processingLeaseId: leaseId(sendTransactionStatusId) } },
+        ...(transactionHash ? { bscTestnetTxHash: transactionHash, broadcastAt: nowIso } : {}),
+        processingLeaseId: leaseId(sendTransactionStatusId) } },
     { action: 'create', databaseId, tableId: tableIds.audit, rowId: statusRowId(requestId),
       data: { userId, eventType: 'WITHDRAWAL_SUBMITTED', withdrawalRequestId: requestId,
         amount: Number(rules.formatTokenAmount(amountRaw)), amountUnits: String(amountRaw),
-        txHash: '', eventDetails, timestamp: nowIso } }
+        txHash: transactionHash || '', eventDetails, timestamp: nowIso } }
   ];
   try { await transact(request, headers, operations); }
   catch (error) {
@@ -126,7 +141,7 @@ async function submitReservedWithdrawal({
   const result = await callWorker(workerUrl, '/withdrawal/execute', { ticket: ticket.ticket }, fetchImpl);
   await recordSubmission({
     request, databaseId, headers, tableIds, requestId, userId,
-    amountRaw: ticket.amountRaw, sendTransactionStatusId: result.sendTransactionStatusId, now
+    amountRaw: ticket.amountRaw, sendTransactionStatusId: result.sendTransactionStatusId, transactionHash: provider.transactionHash || '', now
   });
   return { ok: true, submitted: true, pending: true, requestId,
     sendTransactionStatusId: result.sendTransactionStatusId, status: 'PROCESSING' };
