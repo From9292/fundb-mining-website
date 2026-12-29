@@ -153,10 +153,39 @@ async function handleWithdrawalAction({ action, userId, body, request, databaseI
     try { exact = requireVerifiedExactBalance(ledger); }
     catch (error) {
       if (error.code === 'EXACT_BALANCE_MIGRATION_REQUIRED') {
-        return { ok: true, readOnly: true, withdrawalEnabled: false, policyEligible: false,
-          policyReasons: ['EXACT_BALANCE_MIGRATION_REQUIRED'], migrationStatus: 'UNVERIFIED',
-          safeMigrationAvailable: userWithdrawals.length === 0 && exactUnits(ledger.reservedWithdrawalUnits == null ? '0' : ledger.reservedWithdrawalUnits) === 0n && !String(ledger.activeWithdrawalRequestId || ''),
-          message: 'A one-time exact-balance reconciliation is available only when this account has no prior withdrawal requests or outstanding reservations.' };
+        const safeMigrationAvailable = userWithdrawals.length === 0 &&
+          exactUnits(ledger.reservedWithdrawalUnits == null ? '0' : ledger.reservedWithdrawalUnits) === 0n &&
+          !String(ledger.activeWithdrawalRequestId || '');
+        const legacyRaw = safeMigrationAvailable ? toLedgerRaw(ledger.testnetBalance) : '0';
+        const legacyAvailable = BigInt(legacyRaw);
+        const days = Math.max(0, Math.min(rules.REQUIRED_CONSECUTIVE_MINING_DAYS, Math.floor(Number(ledger.consecutiveDays || 0))));
+        const nowMs = new Date(now).getTime();
+        const previousMs = ledger.lastWeeklyWithdrawalAt ? new Date(ledger.lastWeeklyWithdrawalAt).getTime() : null;
+        const nextWithdrawalAt = previousMs === null || !Number.isFinite(previousMs)
+          ? null : new Date(previousMs + COOLDOWN_MS).toISOString();
+        const cooldownActive = previousMs !== null &&
+          (!Number.isFinite(previousMs) || previousMs > nowMs || nowMs - previousMs < COOLDOWN_MS);
+        const policyReasons = [];
+        if (!safeMigrationAvailable) policyReasons.push('EXACT_BALANCE_HISTORY_REVIEW_REQUIRED');
+        if (days < rules.REQUIRED_CONSECUTIVE_MINING_DAYS) policyReasons.push('SEVEN_DAY_MINING_STREAK_REQUIRED');
+        if (legacyAvailable < rules.MIN_WITHDRAWAL) policyReasons.push('WITHDRAWAL_BELOW_MINIMUM');
+        if (cooldownActive) policyReasons.push('WEEKLY_WITHDRAWAL_COOLDOWN');
+        return {
+          ok: true, readOnly: true, withdrawalEnabled: withdrawalRequestsEnabled === true,
+          policyEligible: policyReasons.length === 0, policyReasons,
+          migrationStatus: 'UNVERIFIED', safeMigrationAvailable,
+          confirmedLedgerBalance: rules.formatTokenAmount(legacyRaw),
+          availableWithdrawalBalance: rules.formatTokenAmount(legacyRaw),
+          pendingWithdrawalAmount: '0', confirmedOnChainDistributedAmount: '0',
+          failedOrCancelledWithdrawalAmount: '0', consecutiveQualifyingDays: days,
+          requiredQualifyingDays: rules.REQUIRED_CONSECUTIVE_MINING_DAYS,
+          minimumWithdrawal: rules.formatTokenAmount(rules.MIN_WITHDRAWAL),
+          maximumWithdrawal: rules.formatTokenAmount(rules.MAX_WITHDRAWAL),
+          cooldownHours: rules.WITHDRAWAL_COOLDOWN_HOURS, nextWithdrawalAt, cooldownActive,
+          pendingWithdrawalCount: userWithdrawals.length,
+          sponsorStatus: 'HANDLED_SEPARATELY',
+          message: 'The existing ledger can be migrated atomically with the first withdrawal only when no previous withdrawal history or reservation exists.'
+        };
       }
       throw error;
     }
@@ -195,7 +224,7 @@ async function handleWithdrawalAction({ action, userId, body, request, databaseI
     return {
       ok: true,
       readOnly: true,
-      withdrawalEnabled: false,
+      withdrawalEnabled: withdrawalRequestsEnabled === true,
       policyEligible: policyReasons.length === 0,
       policyReasons,
       confirmedLedgerBalance: rules.formatTokenAmount(confirmedLedgerRaw),
