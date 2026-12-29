@@ -127,7 +127,7 @@ test('reconciles the exact stored Turnkey status ID and persists its transaction
     body: JSON.stringify({ requestId: 'a'.repeat(32) })
   });
   const response = await reconcileFundBWithdrawal(request, {
-    FUNDB_WITHDRAWAL_EXECUTION_ENABLED: 'true', WITHDRAWAL_REPLAY_GUARD: namespace
+    WITHDRAWAL_REPLAY_GUARD: namespace
   }, {
     resolveTurnkeyIdentity: async () => ({ organizationId: 'test-org' }),
     turnkeyPost: async (path, body) => {
@@ -155,7 +155,7 @@ test('refuses reconciliation when the caller supplies a different Turnkey status
     body: JSON.stringify({ requestId: 'a'.repeat(32), sendTransactionStatusId: 'status-id-forged' })
   });
   await assert.rejects(() => reconcileFundBWithdrawal(request, {
-    FUNDB_WITHDRAWAL_EXECUTION_ENABLED: 'true', WITHDRAWAL_REPLAY_GUARD: namespace
+    WITHDRAWAL_REPLAY_GUARD: namespace
   }, {
     resolveTurnkeyIdentity: async () => ({ organizationId: 'test-org' }),
     turnkeyPost: async () => { queried = true; return {}; }
