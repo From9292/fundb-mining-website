@@ -178,8 +178,10 @@ export async function reconcileFundBWithdrawal(request, env, deps) {
     organizationId: identity.organizationId,
     sendTransactionStatusId: statusId
   }, env);
-  const status = String(result.txStatus || '').toUpperCase();
-  const transactionHash = result.eth?.txHash || null;
+  const statusRecord = result.sendTransactionStatus || result.result?.sendTransactionStatus || result;
+  const rawStatus = statusRecord.txStatus?.status || statusRecord.txStatus || statusRecord.status || 'UNKNOWN';
+  const status = String(rawStatus).toUpperCase();
+  const transactionHash = statusRecord.eth?.txHash || statusRecord.txStatus?.eth?.txHash || statusRecord.transactionHash || null;
   if (status === 'FAILED' && !transactionHash) {
     await callReplay(env, requestId, { action: 'provider-failed', requestId, sendTransactionStatusId: statusId });
   }
@@ -194,7 +196,7 @@ export async function reconcileFundBWithdrawal(request, env, deps) {
     status, transactionHash, providerTerminalFailure: status === 'FAILED' && !transactionHash,
     terminal: ['INCLUDED', 'FAILED'].includes(status),
     pending: !['INCLUDED', 'FAILED'].includes(status),
-    txError: typeof result.txError === 'string' ? result.txError.slice(0, 240) : null
+    txError: typeof (statusRecord.txError || statusRecord.error) === 'string' ? String(statusRecord.txError || statusRecord.error).slice(0, 240) : null
   }, { headers: { 'cache-control': 'no-store' } });
 }
 
