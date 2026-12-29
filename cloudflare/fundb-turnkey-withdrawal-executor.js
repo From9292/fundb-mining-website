@@ -105,7 +105,35 @@ function extractTransactionStatus(response) {
     null;
 }
 
+
+async function reconcileFundBTransfer({
+  organizationId, sendTransactionStatusId, turnkeyPost, recordTransactionHash
+}) {
+  if (!organizationId || !/^[A-Za-z0-9_-]{8,256}$/.test(String(sendTransactionStatusId || '')) ||
+      typeof turnkeyPost !== 'function' || typeof recordTransactionHash !== 'function') {
+    fail('INVALID_TURNKEY_STATUS_QUERY', 400);
+  }
+  const response = await turnkeyPost('query/get_send_transaction_status', {
+    organizationId, sendTransactionStatusId
+  });
+  const status = extractTransactionStatus(response) || response;
+  const state = String(status?.txStatus?.status || status?.status || 'UNKNOWN').toUpperCase();
+  const transactionHash = status?.eth?.txHash ||
+    status?.txStatus?.eth?.txHash || status?.transactionHash || null;
+  if (transactionHash) {
+    if (!/^0x[a-fA-F0-9]{64}$/.test(transactionHash)) fail('TURNKEY_RETURNED_INVALID_TRANSACTION_HASH', 502);
+    await recordTransactionHash(sendTransactionStatusId, transactionHash);
+  }
+  return {
+    state,
+    transactionHash,
+    included: ['INCLUDED', 'COMPLETED'].includes(state),
+    failed: state === 'FAILED',
+    pending: !['INCLUDED', 'COMPLETED', 'FAILED'].includes(state)
+  };
+}
+
 module.exports = {
   TOKEN, SENDER, CHAIN, encodeTransfer, extractStatusId,
-  extractTransactionStatus, submitSponsoredFundBTransfer
+  extractTransactionStatus, submitSponsoredFundBTransfer, reconcileFundBTransfer
 };
