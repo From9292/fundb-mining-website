@@ -10,6 +10,10 @@ on:
       - 'cloudflare/fundb-withdrawal-bridge.test.js'
       - 'cloudflare/fundb-turnkey-withdrawal-executor.js'
       - 'cloudflare/fundb-turnkey-withdrawal-executor.test.js'
+      - 'appwrite-function/withdrawal-execution-ticket.js'
+      - 'appwrite-function/withdrawal-execution-ticket.test.js'
+      - 'appwrite-function/withdrawal-bridge-ticket.js'
+      - 'appwrite-function/guardian-v2/index.js'
       - '.github/workflows/fundb-withdrawal-replay-guard.yml'
   pull_request:
     branches:
@@ -37,5 +41,9 @@ jobs:
         run: node --check cloudflare/fundb-turnkey-withdrawal-executor.js
       - name: Run Turnkey withdrawal executor tests
         run: node --test cloudflare/fundb-turnkey-withdrawal-executor.test.js
+      - name: Check Guardian ticket issuer integration syntax
+        run: node --check appwrite-function/withdrawal-execution-ticket.js && node --check appwrite-function/guardian-v2/index.js
+      - name: Run Guardian execution ticket tests
+        run: node --test appwrite-function/withdrawal-execution-ticket.test.js
       - name: Check Durable Object module syntax
         run: node --check cloudflare/fundb-withdrawal-replay-guard.js
