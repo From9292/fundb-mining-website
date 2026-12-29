@@ -8,6 +8,35 @@ const rules = require('./mining-rules');
 
 const SESSION_REWARD = 3;
 const DAY_MS = 24 * 60 * 60 * 1000;
+const FUNDB_UNIT = 10n ** 18n;
+const TWO_DECIMAL_UNIT = 10n ** 16n;
+function legacyBalanceToUnits(value) {
+  const amount = Number(value);
+  if (!Number.isFinite(amount) || amount < 0) fail('INVALID_MINING_BALANCE', 'The saved mining balance is invalid; no reward was issued.', 409);
+  const cents = Math.round(amount * 100);
+  if (!Number.isSafeInteger(cents) || Math.abs(amount - cents / 100) > 1e-8) {
+    fail('MINING_BALANCE_PRECISION_INVALID', 'The legacy mining balance cannot be represented exactly in base units.', 409);
+  }
+  return (BigInt(cents) * TWO_DECIMAL_UNIT).toString();
+}
+function exactBalanceAfterMiningClaim(ledger, nextBalance) {
+  const nextAvailable = BigInt(legacyBalanceToUnits(nextBalance));
+  if (String(ledger.balanceMigrationStatus || '').toUpperCase() !== 'VERIFIED') {
+    // Keep an unverified shadow value current, but never mark an old ledger
+    // verified here. Withdrawal request performs the guarded one-time migration.
+    return { balanceUnits: nextAvailable.toString(), balanceMigrationStatus: 'UNVERIFIED' };
+  }
+  const totalRaw = String(ledger.balanceUnits || '');
+  const reservedRaw = String(ledger.reservedWithdrawalUnits == null ? '0' : ledger.reservedWithdrawalUnits);
+  if (!/^\\d{1,78}$/.test(totalRaw) || !/^\\d{1,78}$/.test(reservedRaw)) {
+    fail('EXACT_MINING_BALANCE_INVALID', 'The exact FUNDB balance is invalid; no mining reward was issued.', 409);
+  }
+  const total = BigInt(totalRaw), reserved = BigInt(reservedRaw);
+  if (reserved > total || BigInt(legacyBalanceToUnits(ledger.testnetBalance)) !== total - reserved) {
+    fail('EXACT_MINING_BALANCE_MISMATCH', 'The exact FUNDB balance does not reconcile with the available mining balance. No reward was issued.', 409);
+  }
+  return { balanceUnits: (total + 3n * FUNDB_UNIT).toString() };
+}
 
 function fail(code, message, statusCode = 400, diagnostics = null) {
   const error = new Error(message);
@@ -298,7 +327,7 @@ async function handleMiningAction({ action, userId, request, databaseId, headers
     } else {
       ledger = { $id: stableLedgerId(userId) };
       operations.push({ action: 'create', databaseId, tableId: tableIds.ledger, rowId: ledger.$id,
-        data: { userId, testnetBalance: 0, consecutiveDays: 0, totalQualifiedCycles: 0, adCompletionsToday: 0, ...ledgerData } });
+        data: { userId, testnetBalance: 0, balanceUnits: '0', reservedWithdrawalUnits: '0', activeWithdrawalRequestId: '', balanceMigrationStatus: 'VERIFIED', consecutiveDays: 0, totalQualifiedCycles: 0, adCompletionsToday: 0, ...ledgerData } });
     }
     operations.push({ action: 'create', databaseId, tableId: tableIds.sessions, rowId: sessionId,
       data: { user_id: userId, start_time: startTime, end_time: endTime, status: 'active', reward_points: 0, duration_hours: 24 } });
@@ -360,7 +389,7 @@ async function handleMiningAction({ action, userId, request, databaseId, headers
       { action: 'update', databaseId, tableId: tableIds.sessions, rowId: activeSession.$id,
         data: { status: 'completed', reward_points: SESSION_REWARD } },
       { action: 'update', databaseId, tableId: tableIds.ledger, rowId: ledger.$id,
-        data: { testnetBalance: nextBalance, consecutiveDays: decision.consecutiveDays,
+        data: { testnetBalance: nextBalance, ...exactBalanceAfterMiningClaim(ledger, nextBalance), consecutiveDays: decision.consecutiveDays,
           totalQualifiedCycles: Number(ledger.totalQualifiedCycles || 0) + 1, lastClaimAt: nowIso } },
       // Deterministic per-session audit row ID is the durable idempotency
       // barrier: concurrent/retried claims must contend on the same unique row.
@@ -375,4 +404,4 @@ async function handleMiningAction({ action, userId, request, databaseId, headers
   }
   fail('UNSUPPORTED_ACTION', 'This FundB mining action is not available.');
 }
-module.exports = { handleMiningAction };
+module.exports = { handleMiningAction, legacyBalanceToUnits, exactBalanceAfterMiningClaim };
