@@ -226,9 +226,20 @@ export default{async fetch(req,env){let origin=req.headers.get("Origin")||"",h=c
    const orgData=await orgResponse.json().catch(()=>null);
    const configs=orgData?.configs||{};
    authorizationAudit.organizationQueryOk=orgResponse.ok&&!!orgData;
-   const quorum=configs.quorum||{};
+   const orgQueryBody=JSON.stringify({organizationId});
+   const orgQueryStamp=await stamp(orgQueryBody,env);
+   const orgQueryResponse=await fetch("https://api.turnkey.com/public/v1/query/get_organization",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json","X-Stamp":orgQueryStamp},body:orgQueryBody,signal:AbortSignal.timeout(8000)});
+   const orgQueryData=await orgQueryResponse.json().catch(()=>null);
+   const organization=orgQueryData?.organization||orgQueryData?.result?.organization||{};
+   const quorum=configs.quorum||organization.rootQuorum||{};
    if(quorum&&typeof quorum==="object")authorizationAudit.rootQuorum={threshold:Number(quorum.threshold)||null,userCount:Array.isArray(quorum.userIds)?quorum.userIds.length:null,apiIdentityIsRoot:Array.isArray(quorum.userIds)?quorum.userIds.includes((await resolveTurnkeyIdentity(env)).userId):null};
    authorizationAudit.organizationKeys=Object.keys(configs).slice(0,40);
+   authorizationAudit.configResponseKeys=Object.keys(orgData||{}).slice(0,20);
+   authorizationAudit.configHttpStatus=orgResponse.status;
+   authorizationAudit.configError=String(orgData?.message||orgData?.error||orgData?.code||"").slice(0,160);
+   authorizationAudit.organizationResponseKeys=Object.keys(orgQueryData||{}).slice(0,20);
+   authorizationAudit.organizationHttpStatus=orgQueryResponse.status;
+   authorizationAudit.organizationError=String(orgQueryData?.message||orgQueryData?.error||orgQueryData?.code||"").slice(0,160);
   }catch(_){}
   // Read-only activity audit: expose only import status and public derived addresses,
   // never encrypted bundles, request payloads, or private material.
