@@ -195,6 +195,41 @@ export default{async fetch(req,env){let origin=req.headers.get("Origin")||"",h=c
     break;
    }catch(_){}
   }
+  // Read-only Turnkey authorization diagnostics. Never return credentials, secrets, private keys, or full activity payloads.
+  let authorizationAudit={userQueryOk:false,apiKeyMatchesIdentity:false,rootQuorum:null,policiesQueryOk:false,importPolicyMatches:[],organizationQueryOk:false};
+  try{
+   const identity=await resolveTurnkeyIdentity(env);
+   const userBody=JSON.stringify({organizationId,userId:identity.userId});
+   const userStamp=await stamp(userBody,env);
+   const userResponse=await fetch("https://api.turnkey.com/public/v1/query/get_user",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json","X-Stamp":userStamp},body:userBody,signal:AbortSignal.timeout(8000)});
+   const userData=await userResponse.json().catch(()=>null);
+   const user=userData?.user||{};
+   const apiKeys=Array.isArray(user.apiKeys)?user.apiKeys:[];
+   authorizationAudit.userQueryOk=userResponse.ok&&!!user.userId;
+   authorizationAudit.apiKeyMatchesIdentity=apiKeys.some(k=>String(k?.credential?.publicKey||"").toLowerCase()===String(env.TURNKEY_API_PUBLIC_KEY||"").toLowerCase());
+   authorizationAudit.user={apiKeyCount:apiKeys.length,matchingApiKeyCount:apiKeys.filter(k=>String(k?.credential?.publicKey||"").toLowerCase()===String(env.TURNKEY_API_PUBLIC_KEY||"").toLowerCase()).length,authenticatorCount:Array.isArray(user.authenticators)?user.authenticators.length:0,userTagCount:Array.isArray(user.userTags)?user.userTags.length:0,mfaPolicyCount:Array.isArray(user.mfaPolicies)?user.mfaPolicies.length:0,walletAuthenticatorCount:Array.isArray(user.walletAuthenticators)?user.walletAuthenticators.length:0};
+  }catch(_){}
+  try{
+   const policyBody=JSON.stringify({organizationId});
+   const policyStamp=await stamp(policyBody,env);
+   const policyResponse=await fetch("https://api.turnkey.com/public/v1/query/list_policies",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json","X-Stamp":policyStamp},body:policyBody,signal:AbortSignal.timeout(8000)});
+   const policyData=await policyResponse.json().catch(()=>null);
+   const policies=Array.isArray(policyData?.policies)?policyData.policies:[];
+   authorizationAudit.policiesQueryOk=policyResponse.ok&&Array.isArray(policyData?.policies);
+   authorizationAudit.policyCount=policies.length;
+   authorizationAudit.importPolicyMatches=policies.filter(p=>/IMPORT_WALLET/.test(String(p?.condition||""))).map(p=>({name:String(p?.policyName||"").slice(0,100),effect:String(p?.effect||""),condition:String(p?.condition||"").slice(0,500),consensus:String(p?.consensus||"").slice(0,300)})).slice(0,12);
+  }catch(_){}
+  try{
+   const orgBody=JSON.stringify({organizationId});
+   const orgStamp=await stamp(orgBody,env);
+   const orgResponse=await fetch("https://api.turnkey.com/public/v1/query/get_organization",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json","X-Stamp":orgStamp},body:orgBody,signal:AbortSignal.timeout(8000)});
+   const orgData=await orgResponse.json().catch(()=>null);
+   const org=orgData?.organization||{};
+   authorizationAudit.organizationQueryOk=orgResponse.ok&&!!orgData;
+   const quorum=org.rootQuorum||org.rootQuorumDetails||{};
+   if(quorum&&typeof quorum==="object")authorizationAudit.rootQuorum={threshold:Number(quorum.threshold)||null,userCount:Array.isArray(quorum.userIds)?quorum.userIds.length:null,apiIdentityIsRoot:Array.isArray(quorum.userIds)?quorum.userIds.includes((await resolveTurnkeyIdentity(env)).userId):null};
+   authorizationAudit.organizationKeys=Object.keys(org).slice(0,40);
+  }catch(_){}
   // Read-only activity audit: expose only import status and public derived addresses,
   // never encrypted bundles, request payloads, or private material.
   let recentImportActivities=[];
@@ -229,7 +264,7 @@ export default{async fetch(req,env){let origin=req.headers.get("Origin")||"",h=c
     };
    }));
   }catch(_){}
-  return json({ok:true,readOnly:true,turnkeyManaged:foundAddresses.length>0,matchedAddresses:foundAddresses,turnkeyOrganizationScopesChecked:foundOrganizations.length,turnkeyWalletCount:Array.isArray(listData?.wallets)?listData.wallets.length:0,turnkeyPrivateKeyCount:Array.isArray(privateKeyData?.privateKeys)?privateKeyData.privateKeys.length:0,turnkeySuborgCount:Array.isArray(allSuborgData?.organizationIds)?allSuborgData.organizationIds.length:0,recentImportActivities,checkedAddresses:candidates,network:"BSC testnet (chain 97)",tokenContract:"0x6903A593920F9aA15D0673048A4D4eb40c5eE827",balances,payoutsEnabled:false,signingEnabled:false,reason:"ADDRESS_AND_BALANCE_CHECK_ONLY_NO_PAYOUT"},200,h);
+  return json({ok:true,readOnly:true,turnkeyManaged:foundAddresses.length>0,matchedAddresses:foundAddresses,turnkeyOrganizationScopesChecked:foundOrganizations.length,turnkeyWalletCount:Array.isArray(listData?.wallets)?listData.wallets.length:0,turnkeyPrivateKeyCount:Array.isArray(privateKeyData?.privateKeys)?privateKeyData.privateKeys.length:0,turnkeySuborgCount:Array.isArray(allSuborgData?.organizationIds)?allSuborgData.organizationIds.length:0,recentImportActivities,authorizationAudit,checkedAddresses:candidates,network:"BSC testnet (chain 97)",tokenContract:"0x6903A593920F9aA15D0673048A4D4eb40c5eE827",balances,payoutsEnabled:false,signingEnabled:false,reason:"ADDRESS_AND_BALANCE_CHECK_ONLY_NO_PAYOUT"},200,h);
  }catch(_){return json({ok:false,readOnly:true,turnkeyManaged:false,payoutsEnabled:false,reason:"ALLOCATION_WALLET_CHECK_FAILED"},502,h)}
 }
 let now=Date.now();if(now-windowStart>60000){windowStart=now;requestCount=0}if(++requestCount>8)return json({error:"Rate limit exceeded"},429,h);let input;try{input=await req.json()}catch{return json({error:"Invalid request"},400,h)}if(allocationImportInit||allocationImportComplete){ if(!input||input.check!=="fundb-staging-turnkey-allocation-import")return json({ok:false,error:"Invalid allocation import request"},400,h); if(!(await verifyFundBAppwriteSession(req)))return json({ok:false,error:"A valid FundB sign-in session is required"},401,h); try{  const identity=await resolveTurnkeyIdentity(env);  const existing=await findAllocationWallet(identity.organizationId,env);  if(existing)return json({ok:true,registered:true,alreadyRegistered:true,readOnly:true,role:"SAFEPAL_ALLOCATION_PAYOUT",address:existing.address,payoutsEnabled:false,signingEnabled:false},200,h);  if(allocationImportInit){   const body={type:"ACTIVITY_TYPE_INIT_IMPORT_WALLET",timestampMs:String(Date.now()),organizationId:identity.organizationId,parameters:{userId:identity.userId}};   const submitted=await turnkeyPost("submit/init_import_wallet",body,env);   const activity=await waitTurnkeyActivity(identity.organizationId,submitted?.activity,env);   const importBundle=activity?.result?.initImportWalletResult?.importBundle;   if(activity?.status!=="ACTIVITY_STATUS_COMPLETED"||typeof importBundle!=="string"||!importBundle)return json({ok:false,pending:activity?.status==="ACTIVITY_STATUS_CONSENSUS_NEEDED"||activity?.status==="ACTIVITY_STATUS_PENDING",error:"Turnkey did not complete secure import preparation",status:String(activity?.status||"UNKNOWN")},409,h);   return json({ok:true,readOnly:true,role:"SAFEPAL_ALLOCATION_PAYOUT",organizationId:identity.organizationId,userId:identity.userId,importBundle,expectedAddress:"0xD4B30732782754F64E52deF847586cffDfB7F115",network:"BSC testnet (chain 97)",payoutsEnabled:false,signingEnabled:false},200,h);  }  const encryptedBundle=typeof input.encryptedBundle==="string"?input.encryptedBundle:"";  if(encryptedBundle.length<100||encryptedBundle.length>20000)return json({ok:false,error:"Encrypted import bundle is missing or invalid"},400,h);  const derivationPath="m/44'/60'/0'/0/0";  const body={type:"ACTIVITY_TYPE_IMPORT_WALLET",timestampMs:String(Date.now()),organizationId:identity.organizationId,parameters:{userId:identity.userId,walletName:"FundB SafePal Allocation Payout",encryptedBundle,accounts:[{addressFormat:"ADDRESS_FORMAT_ETHEREUM",curve:"CURVE_SECP256K1",path:derivationPath,pathFormat:"PATH_FORMAT_BIP32"}]}};  const submitted=await turnkeyPost("submit/import_wallet",body,env);  const activity=await waitTurnkeyActivity(identity.organizationId,submitted?.activity,env);  if(activity?.status!=="ACTIVITY_STATUS_COMPLETED")return json({ok:false,pending:activity?.status==="ACTIVITY_STATUS_CONSENSUS_NEEDED"||activity?.status==="ACTIVITY_STATUS_PENDING"||activity?.status==="ACTIVITY_STATUS_AUTHENTICATORS_NEEDED",error:"Turnkey has not completed the allocation wallet import",status:String(activity?.status||"UNKNOWN")},409,h);  // Independently query the resulting Turnkey wallet; do not assume a particular shape for the activity result's addresses field.
