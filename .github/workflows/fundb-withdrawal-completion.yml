@@ -1,0 +1,83 @@
+name: FundB withdrawal completion staging checks
+
+on:
+  push:
+    branches: [fundb-withdrawal-completion-staging]
+    paths:
+      - 'appwrite-function/**'
+      - 'cloudflare/**'
+      - 'index.html'
+      - '.github/workflows/fundb-withdrawal-completion.yml'
+  pull_request:
+    branches: [fundb-withdrawal-completion-staging]
+    paths:
+      - 'appwrite-function/**'
+      - 'cloudflare/**'
+      - 'index.html'
+      - '.github/workflows/fundb-withdrawal-completion.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  staging-withdrawal-safety:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check Appwrite Guardian and withdrawal modules
+        run: |
+          node --check appwrite-function/guardian-v2/index.js
+          node --check appwrite-function/mining-api.js
+          node --check appwrite-function/withdrawal-api.js
+          node --check appwrite-function/withdrawal-settlement.js
+          node --check appwrite-function/withdrawal-execution-api.js
+          node --check appwrite-function/withdrawal-execution-ticket.js
+          node --check appwrite-function/turnkey-withdrawal-receipt.js
+          node --check appwrite-function/turnkey-sponsored-payout.js
+      - name: Test mining, exact balance, ticket, receipt and settlement safeguards
+        run: |
+          node --test \
+            appwrite-function/mining-api.test.js \
+            appwrite-function/withdrawal-api.test.js \
+            appwrite-function/withdrawal-settlement.test.js \
+            appwrite-function/withdrawal-execution-api.test.js \
+            appwrite-function/withdrawal-execution-ticket.test.js \
+            appwrite-function/withdrawal-bridge-ticket.test.js \
+            appwrite-function/turnkey-withdrawal-receipt.test.js \
+            appwrite-function/turnkey-sponsored-payout.test.js
+      - name: Check Cloudflare Worker modules
+        run: |
+          node --check cloudflare/fundb-withdrawal-bridge.js
+          node --check cloudflare/fundb-withdrawal-replay-guard.js
+          node --check cloudflare/fundb-withdrawal-worker-runtime.mjs
+          node --check cloudflare/fundbturnkeystaging.mjs
+          node --check cloudflare/fundb-turnkey-withdrawal-executor.js
+      - name: Test Worker ticket, Turnkey and replay integration
+        run: |
+          node --test \
+            cloudflare/fundb-withdrawal-bridge.test.js \
+            cloudflare/fundb-withdrawal-worker-runtime.test.mjs \
+            cloudflare/fundb-turnkey-withdrawal-executor.test.js
+      - name: Verify staging gates and frontend routing
+        run: |
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const assert = require('node:assert/strict');
+          const guardian = fs.readFileSync('appwrite-function/guardian-v2/index.js', 'utf8');
+          const html = fs.readFileSync('index.html', 'utf8');
+          const worker = fs.readFileSync('cloudflare/fundbturnkeystaging.mjs', 'utf8');
+          assert.match(guardian, /FUNDB_WITHDRAWAL_REQUESTS_ENABLED === 'true'/);
+          assert.match(guardian, /FUNDB_WITHDRAWAL_EXECUTION_ENABLED === 'true'/);
+          assert.match(guardian, /withdrawalExecutionSubmit/);
+          assert.match(guardian, /withdrawalExecutionReconcile/);
+          assert.match(html, /FUNDB_MINING_FUNCTION_ID = 'FundBGuardianStagingAPI'/);
+          assert.match(html, /withdrawalExecutionSubmit/);
+          assert.match(worker, /\/withdrawal\/execute/);
+          assert.match(worker, /\/withdrawal\/reconcile/);
+          assert.match(worker, /FUNDB_WITHDRAWAL_EXECUTION_ENABLED === "true"/);
+          console.log('Staging-only routing and fail-closed payout gates verified.');
+          NODE
