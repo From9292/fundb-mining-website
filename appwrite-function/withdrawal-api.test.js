@@ -111,7 +111,25 @@ test('same idempotency key returns the original request without a second debit',
   assert.equal(store.state.withdrawals.size, 1);
 });
 
-test('unverified exact-balance migration fails closed before any reservation', async () => {\n  const store = fakeStore();\n  store.state.ledger.balanceMigrationStatus = 'UNVERIFIED';\n  await assert.rejects(() => base(store, { amount: '21', destinationAddress: DEST, idempotencyKey: 'request-key-unverified' }),\n    { code: 'EXACT_BALANCE_MIGRATION_REQUIRED' });\n  assert.equal(store.state.committed, false);\n  assert.equal(store.state.ledger.testnetBalance, 60);\n  assert.equal(store.state.withdrawals.size, 0);\n});\n\ntest('exact balance mismatch fails closed before any reservation', async () => {\n  const store = fakeStore();\n  store.state.ledger.balanceUnits = (61n * 10n ** 18n).toString();\n  await assert.rejects(() => base(store, { amount: '21', destinationAddress: DEST, idempotencyKey: 'request-key-mismatch' }),\n    { code: 'EXACT_BALANCE_LEGACY_MISMATCH' });\n  assert.equal(store.state.committed, false);\n});\n\ntest('schema mismatch fails closed before any transaction or ledger write', async () => {
+test('unverified exact-balance migration fails closed before any reservation', async () => {
+  const store = fakeStore();
+  store.state.ledger.balanceMigrationStatus = 'UNVERIFIED';
+  await assert.rejects(() => base(store, { amount: '21', destinationAddress: DEST, idempotencyKey: 'request-key-unverified' }),
+    { code: 'EXACT_BALANCE_MIGRATION_REQUIRED' });
+  assert.equal(store.state.committed, false);
+  assert.equal(store.state.ledger.testnetBalance, 60);
+  assert.equal(store.state.withdrawals.size, 0);
+});
+
+test('exact balance mismatch fails closed before any reservation', async () => {
+  const store = fakeStore();
+  store.state.ledger.balanceUnits = (61n * 10n ** 18n).toString();
+  await assert.rejects(() => base(store, { amount: '21', destinationAddress: DEST, idempotencyKey: 'request-key-mismatch' }),
+    { code: 'EXACT_BALANCE_LEGACY_MISMATCH' });
+  assert.equal(store.state.committed, false);
+});
+
+test('schema mismatch fails closed before any transaction or ledger write', async () => {
   const store = fakeStore({ schemaReady: false });
   await assert.rejects(
     () => base(store, { amount: '21', destinationAddress: DEST, idempotencyKey: 'request-key-000003' }),
@@ -162,7 +180,10 @@ const preview = store => handleWithdrawalAction({
 
 test('read-only withdrawal preview reports separate ledger and withdrawal states', async () => {
   const store = fakeStore({ balance: 60, days: 7 });
-  store.state.ledger.balanceUnits = (63n * 10n ** 18n).toString();\n  store.state.ledger.reservedWithdrawalUnits = (3n * 10n ** 18n).toString();\n  store.state.ledger.activeWithdrawalRequestId = 'pending-1';\n  store.state.withdrawals.set('pending-1', {
+  store.state.ledger.balanceUnits = (63n * 10n ** 18n).toString();
+  store.state.ledger.reservedWithdrawalUnits = (3n * 10n ** 18n).toString();
+  store.state.ledger.activeWithdrawalRequestId = 'pending-1';
+  store.state.withdrawals.set('pending-1', {
     $id: 'pending-1', userId: USER, status: 'PENDING', statusCode: 'PENDING',
     amountUnits: (3n * 10n ** 18n).toString(), createdAt: NOW.toISOString()
   });
