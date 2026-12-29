@@ -40,6 +40,7 @@ async function issueReservedWithdrawalTicket({
     ok: true,
     requestId,
     ticket,
+    amountRaw,
     expiresAt: Number(now) + 60000,
     chainId: rules.CHAIN_ID,
     tokenContract: rules.CONTRACT_ADDRESS,
