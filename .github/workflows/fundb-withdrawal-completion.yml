@@ -81,3 +81,5 @@ jobs:
           assert.match(worker, /FUNDB_WITHDRAWAL_EXECUTION_ENABLED === "true"/);
           console.log('Staging-only routing and fail-closed payout gates verified.');
           NODE
+
+# CI trigger commit for the staging-only integration branch; no deployment or merge.
