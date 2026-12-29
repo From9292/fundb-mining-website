@@ -204,7 +204,10 @@ export default{async fetch(req,env){let origin=req.headers.get("Origin")||"",h=c
      status:String(detail?.status||a?.status||"UNKNOWN"),
      type:String(detail?.type||a?.type||""),
      failureCode:String(failure?.code||failure?.failureCode||"").slice(0,100),
-     failureMessage:String(failure?.message||failure?.description||"").slice(0,240),
+     failureMessage:String(failure?.message||failure?.description||detail?.statusDetails||"").slice(0,240),
+     statusDetails:String(detail?.statusDetails||"").slice(0,240),
+     activityResultKeys:Object.keys(detail?.result||{}).slice(0,12),
+     policyEvaluation:(await (async()=>{try{const pbody=JSON.stringify({organizationId,activityId:String(detail?.id||a?.id||"")});const pstamp=await stamp(pbody,env);const pr=await fetch("https://api.turnkey.com/public/v1/query/get_policy_evaluations",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json","X-Stamp":pstamp},body:pbody,signal:AbortSignal.timeout(8000)});const pd=await pr.json().catch(()=>null);return {ok:pr.ok,keys:Object.keys(pd||{}),evaluations:Array.isArray(pd?.evaluations)?pd.evaluations.slice(0,5).map(v=>({result:String(v?.result||""),policyName:String(v?.policyName||""),failure:String(v?.failure||v?.message||"").slice(0,200)})):[]}}catch(_){return {ok:false}}})()),
      addresses:Array.isArray(detail?.result?.importWalletResult?.addresses)?detail.result.importWalletResult.addresses.map(v=>String(v?.address||v||"")).filter(v=>/^0x[0-9a-fA-F]{40}$/.test(v)).slice(0,5):[],
      walletId:String(detail?.result?.importWalletResult?.walletId||"")
     };
