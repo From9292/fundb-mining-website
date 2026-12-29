@@ -580,7 +580,8 @@ def main() -> int:
             "Authenticated withdrawal preview handler must remain isolated")
     preview_handler = withdrawal_api[preview_start:preview_end]
     for required in ("requireSchema(", "listRows(", "readOnly: true",
-                     "withdrawal submission remains disabled"):
+                     "read-only eligibility preview",
+                     "separate sponsored-distributor flow is verified"):
         require(required in preview_handler,
                 f"Withdrawal preview must remain authenticated and read-only: {required}")
     require("transact(" not in preview_handler and "'POST'" not in preview_handler,
