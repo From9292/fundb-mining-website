@@ -30,16 +30,25 @@ async function resolveTurnkeyIdentity(env){
  if(!userId||String(who?.organizationId||"")!==organizationId)throw Error("TURNKEY_API_IDENTITY_MISMATCH");
  return {organizationId,userId};
 }
+function unwrapTurnkeyActivity(payload){
+ let current=payload?.activity||payload;
+ for(let depth=0;depth<4;depth++){
+  const nested=current?.result?.activity;
+  if(!nested||typeof nested!=="object")break;
+  current=nested;
+ }
+ return current;
+}
 async function waitTurnkeyActivity(organizationId,activity,env){
- let current=activity;
- // Allow a realistic completion window for Turnkey's enclave import operation.
+ let current=unwrapTurnkeyActivity(activity);
+ // Turnkey query/submit responses can wrap the actual activity inside result.activity.
  for(let attempt=0;attempt<20;attempt++){
   const status=String(current?.status||"");
   if(status==="ACTIVITY_STATUS_COMPLETED"||status==="ACTIVITY_STATUS_FAILED"||status==="ACTIVITY_STATUS_REJECTED"||status==="ACTIVITY_STATUS_CONSENSUS_NEEDED"||status==="ACTIVITY_STATUS_AUTHENTICATORS_NEEDED")return current;
   if(!current?.id)return current;
   await new Promise(resolve=>setTimeout(resolve,500));
   const response=await turnkeyPost("query/get_activity",{organizationId,activityId:current.id},env);
-  current=response?.activity||current;
+  current=unwrapTurnkeyActivity(response)||current;
  }
  return current;
 }
@@ -197,12 +206,17 @@ export default{async fetch(req,env){let origin=req.headers.get("Origin")||"",h=c
    const activities=Array.isArray(activityData?.activities)?activityData.activities:[];
    recentImportActivities=await Promise.all(activities.filter(a=>String(a?.type||"").includes("IMPORT_WALLET")).slice(0,8).map(async a=>{
     let detail=a;
-    if(a?.id){try{const detailBody=JSON.stringify({organizationId,activityId:a.id});const detailStamp=await stamp(detailBody,env);const detailResponse=await fetch("https://api.turnkey.com/public/v1/query/get_activity",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json","X-Stamp":detailStamp},body:detailBody,signal:AbortSignal.timeout(8000)});const detailData=await detailResponse.json().catch(()=>null);detail=detailData?.activity||a}catch(_){}}
+    if(a?.id){try{const detailBody=JSON.stringify({organizationId,activityId:a.id});const detailStamp=await stamp(detailBody,env);const detailResponse=await fetch("https://api.turnkey.com/public/v1/query/get_activity",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json","X-Stamp":detailStamp},body:detailBody,signal:AbortSignal.timeout(8000)});const detailData=await detailResponse.json().catch(()=>null);detail=unwrapTurnkeyActivity(detailData)||a}catch(_){}}
     const failure=detail?.failure||detail?.error||{};
+    const intent=detail?.intent?.initImportWalletIntent||detail?.intent||{};
+    const votes=Array.isArray(detail?.votes)?detail.votes:[];
     return {
      id:String(detail?.id||a?.id||""),
      status:String(detail?.status||a?.status||"UNKNOWN"),
      type:String(detail?.type||a?.type||""),
+     targetUserIdPresent:!!intent?.userId,
+     targetUserIdMatchesApiIdentity:!!intent?.userId&&String(intent.userId)===String((await resolveTurnkeyIdentity(env)).userId),
+     voteSummary:votes.slice(0,8).map(v=>({status:String(v?.status||""),type:String(v?.type||""),activityId:String(v?.activityId||"")})),
      failureCode:String(failure?.code||failure?.failureCode||"").slice(0,100),
      failureMessage:String(failure?.message||failure?.description||detail?.statusDetails||"").slice(0,240),
      statusDetails:JSON.stringify(detail?.statusDetails||null).slice(0,300),
