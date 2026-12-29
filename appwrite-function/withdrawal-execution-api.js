@@ -170,7 +170,8 @@ async function reconcileReservedWithdrawal({
   await recordSubmission({
     request, databaseId, headers, tableIds, requestId, userId,
     amountRaw: String(withdrawal.amountUnits || ''),
-    sendTransactionStatusId: provider.sendTransactionStatusId, now
+    sendTransactionStatusId: provider.sendTransactionStatusId,
+    transactionHash: provider.transactionHash || '', now
   });
   if (provider.pending || !provider.terminal) {
     return { ok: true, requestId, status: 'PROCESSING', pending: true,
