@@ -46,7 +46,7 @@ jobs:
             appwrite-function/withdrawal-bridge-ticket.test.js \
             appwrite-function/withdrawal-execution-ticket.test.js \
             cloudflare/fundb-turnkey-withdrawal-executor.test.js \
-            cloudflare/fundb-withdrawal-bridge.test.js \\
+            cloudflare/fundb-withdrawal-bridge.test.js \
             cloudflare/fundb-withdrawal-worker-runtime.test.mjs
       - name: Verify Guardian withdrawal actions remain fail-closed
         run: |
