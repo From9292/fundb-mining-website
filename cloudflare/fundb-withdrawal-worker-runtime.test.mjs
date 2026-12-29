@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { webcrypto } from 'node:crypto';
-import { executeFundBWithdrawal, verifyExecutionTicket, encodeTransfer } from './fundb-withdrawal-worker-runtime.mjs';
+import { executeFundBWithdrawal, reconcileFundBWithdrawal, verifyExecutionTicket, encodeTransfer } from './fundb-withdrawal-worker-runtime.mjs';
 
 globalThis.crypto ||= webcrypto;
 const secret = 'fundb-staging-ticket-secret-at-least-32-bytes';
@@ -103,4 +103,62 @@ test('submits only one approved sponsored FUNDB transfer and records replay stat
     to: token, value: '0', data: encodeTransfer(destination, amountRaw)
   }]);
   assert.deepEqual(namespace.actions.map(x => x.action), ['claim', 'submitted']);
+});
+
+test('reconciles the exact stored Turnkey status ID and persists its transaction hash', async () => {
+  const actions = [];
+  const namespace = {
+    idFromName: name => ({ name }),
+    get: () => ({
+      fetch: async (_url, options) => {
+        const body = JSON.parse(options.body);
+        actions.push(body);
+        if (body.action === 'get') return Response.json({
+          ok: true, record: { request_id: body.requestId, state: 'SUBMITTED',
+            send_transaction_status_id: 'status-id-12345678', tx_hash: null }
+        });
+        if (body.action === 'hash') return Response.json({ ok: true, state: 'SUBMITTED', transactionHash: body.transactionHash });
+        return Response.json({ ok: false });
+      }
+    })
+  };
+  const request = new Request('https://worker.test/withdrawal/reconcile', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ requestId: 'a'.repeat(32), sendTransactionStatusId: 'status-id-12345678' })
+  });
+  const response = await reconcileFundBWithdrawal(request, {
+    FUNDB_WITHDRAWAL_EXECUTION_ENABLED: 'true', WITHDRAWAL_REPLAY_GUARD: namespace
+  }, {
+    resolveTurnkeyIdentity: async () => ({ organizationId: 'test-org' }),
+    turnkeyPost: async (path, body) => {
+      assert.equal(path, 'query/get_send_transaction_status');
+      assert.equal(body.organizationId, 'test-org');
+      return { txStatus: 'INCLUDED', eth: { txHash: '0x' + 'a'.repeat(64) } };
+    }
+  });
+  const result = await response.json();
+  assert.equal(result.status, 'INCLUDED');
+  assert.equal(result.transactionHash, '0x' + 'a'.repeat(64));
+  assert.deepEqual(actions.map(x => x.action), ['get', 'hash']);
+});
+
+test('refuses reconciliation when the caller supplies a different Turnkey status ID', async () => {
+  let queried = false;
+  const namespace = {
+    idFromName: name => ({ name }),
+    get: () => ({ fetch: async () => Response.json({
+      ok: true, record: { state: 'SUBMITTED', send_transaction_status_id: 'status-id-real' }
+    }) })
+  };
+  const request = new Request('https://worker.test/withdrawal/reconcile', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ requestId: 'a'.repeat(32), sendTransactionStatusId: 'status-id-forged' })
+  });
+  await assert.rejects(() => reconcileFundBWithdrawal(request, {
+    FUNDB_WITHDRAWAL_EXECUTION_ENABLED: 'true', WITHDRAWAL_REPLAY_GUARD: namespace
+  }, {
+    resolveTurnkeyIdentity: async () => ({ organizationId: 'test-org' }),
+    turnkeyPost: async () => { queried = true; return {}; }
+  }), { code: 'WITHDRAWAL_RECONCILIATION_IDENTITY_MISMATCH' });
+  assert.equal(queried, false);
 });
