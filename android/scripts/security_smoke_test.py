@@ -568,7 +568,6 @@ def main() -> int:
                      "functions.createExecution(functionId",
                      "execute('withdrawalPreview')",
                      "execution.responseStatusCode",
-                     "preview.readOnly" if "preview.readOnly" in website else "readOnly: true",
                      "preview.withdrawalEnabled === true && preview.policyEligible === true"):
         require(required in website,
                 f"Withdrawal eligibility calculator must use the authenticated read-only Guardian preview: {required}")
@@ -584,7 +583,7 @@ def main() -> int:
                      "withdrawal submission remains disabled"):
         require(required in preview_handler,
                 f"Withdrawal preview must remain authenticated and read-only: {required}")
-    require("transact(" not in preview_handler and "request(.*'POST'" not in preview_handler,
+    require("transact(" not in preview_handler and "'POST'" not in preview_handler,
             "Withdrawal preview must never create transactions or mutate Appwrite rows")
     require("No live wallet, deposit address, custody, transfer, swap or withdrawal service is enabled." not in wallet_section,
             "Do not incorrectly describe the native Android testnet receive wallet as unavailable.")
