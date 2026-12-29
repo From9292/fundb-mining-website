@@ -228,5 +228,5 @@ test('verified exact mining balance increases by the reward while preserving an 
   assert.equal(ledgerUpdate.data.balanceUnits, (63n*10n**18n).toString());
   assert.equal(ledgerUpdate.data.reservedWithdrawalUnits, (21n*10n**18n).toString());
   assert.equal(ledgerUpdate.data.activeWithdrawalRequestId, 'a'.repeat(32));
-  assert.equal(ledgerUpdate.data.balanceMigrationStatus, undefined);
+  assert.equal(ledgerUpdate.data.balanceMigrationStatus, 'VERIFIED');
 });
