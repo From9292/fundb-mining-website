@@ -824,7 +824,7 @@ module.exports = async context => {
       await saveGuardianChallenge(sentenceChallenge, sentenceChallengeToken, 'sentence', functionApiKey);
       result = { ok: true, word, sentenceChallengeToken };
     } else if (body.action === 'guardianVoiceToken') { stage = 'voice_token'; result = await createVoiceToken(account.$id, body); }
-    else return reply(res, 400, { ok: false, code: 'UNSUPPORTED_GUARDIAN_ACTION' }, origin);
+    else if (!result) return reply(res, 400, { ok: false, code: 'UNSUPPORTED_GUARDIAN_ACTION' }, origin);
     return reply(res, 200, result, origin);
   } catch (err) {
     // Staging diagnostics: record only a short, sanitized error class/detail.
