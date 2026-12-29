@@ -2,7 +2,7 @@
 
 const crypto = require('node:crypto');
 const rules = require('./withdrawal-rules');
-const { toLedgerRaw, toLedgerNumber } = require('./withdrawal-api');
+const { toLedgerNumber, requireVerifiedExactBalance } = require('./withdrawal-api');
 
 function fail(code, message, statusCode = 409) {
   const error = new Error(message);
@@ -64,6 +64,10 @@ async function settleWithdrawal({ requestId, outcome, txHash = '', proof = null,
     fail('MINING_LEDGER_NOT_UNIQUE', 'Exactly one matching mining ledger is required for settlement.', 409);
   }
   const ledger = ledgers[0];
+  const exact = requireVerifiedExactBalance(ledger);
+  if (String(ledger.activeWithdrawalRequestId || '') !== requestId || exact.reserved !== BigInt(amountRaw)) {
+    fail('WITHDRAWAL_EXACT_RESERVATION_MISMATCH', 'The exact ledger reservation does not match this withdrawal. No settlement was made.', 409);
+  }
   const nowIso = new Date(now).toISOString();
   const withdrawalUpdate = {
     // The deployed legacy status column is only 20 characters; keep its value
@@ -85,6 +89,11 @@ async function settleWithdrawal({ requestId, outcome, txHash = '', proof = null,
     }
     withdrawalUpdate.bscTestnetTxHash = txHash;
     withdrawalUpdate.confirmedAt = nowIso;
+    const remaining = exact.total - BigInt(amountRaw);
+    ledgerUpdate.balanceUnits = remaining.toString();
+    ledgerUpdate.reservedWithdrawalUnits = '0';
+    ledgerUpdate.activeWithdrawalRequestId = '';
+    ledgerUpdate.testnetBalance = toLedgerNumber(remaining.toString());
     ledgerUpdate.lastWeeklyWithdrawalAt = nowIso;
     ledgerUpdate.consecutiveDays = 0;
   } else {
@@ -101,9 +110,12 @@ async function settleWithdrawal({ requestId, outcome, txHash = '', proof = null,
     if (verifiedRevert) withdrawalUpdate.bscTestnetTxHash = txHash;
     withdrawalUpdate.failureCode = outcome === 'CANCELLED' ? 'USER_CANCELLED_BEFORE_SUBMISSION' :
       (verifiedRevert ? 'ONCHAIN_TRANSACTION_REVERTED' : 'PAYOUT_NOT_SUBMITTED');
-    const currentBalanceRaw = toLedgerRaw(ledger.testnetBalance);
-    const refundedRaw = (BigInt(currentBalanceRaw) + BigInt(amountRaw)).toString();
-    ledgerUpdate.testnetBalance = toLedgerNumber(refundedRaw);
+    // The exact total balance was not debited when the request was reserved;
+    // release the reservation rather than crediting the amount a second time.
+    ledgerUpdate.balanceUnits = exact.total.toString();
+    ledgerUpdate.reservedWithdrawalUnits = '0';
+    ledgerUpdate.activeWithdrawalRequestId = '';
+    ledgerUpdate.testnetBalance = toLedgerNumber(exact.total.toString());
   }
 
   const eventType = 'WITHDRAWAL_' + outcome;
