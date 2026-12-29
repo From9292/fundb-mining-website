@@ -821,8 +821,8 @@ module.exports = async context => {
     const tableRequest = (path, method, _headers, payload) =>
       requestJson(API_ENDPOINT + path, method, tableHeaders, payload);
     const walletUserId = () => resolveMiningStorageUserId(account.$id, origin, body.clientOrigin);
-    const requestFlagsEnabled = process.env.FUNDB_WITHDRAWAL_REQUESTS_ENABLED === 'true' &&
-      process.env.FUNDB_WITHDRAWAL_EXECUTION_ENABLED === 'true';
+    const requestFlagEnabled = process.env.FUNDB_WITHDRAWAL_REQUESTS_ENABLED === 'true';
+    const executionFlagEnabled = process.env.FUNDB_WITHDRAWAL_EXECUTION_ENABLED === 'true';
     let treasuryControl = { ready:false, blockers:['TREASURY_CONTROL_NOT_CHECKED'] };
     if (['withdrawalPreview', 'withdrawalRequest', 'withdrawalExecutionTicket', 'withdrawalExecutionSubmit'].includes(body.action)) {
       try {
@@ -833,7 +833,11 @@ module.exports = async context => {
         treasuryControl = { ready:false, blockers:['TREASURY_CONTROL_UNAVAILABLE'] };
       }
     }
-    const withdrawalsEnabled = requestFlagsEnabled && treasuryControl.ready;
+    // Request reservation and payout execution are separate controls. A request may
+    // be accepted only when the explicit request flag and treasury controls are ready.
+    // Signing/submission additionally requires the execution flag.
+    const withdrawalsEnabled = requestFlagEnabled && treasuryControl.ready;
+    const withdrawalExecutionEnabled = withdrawalsEnabled && executionFlagEnabled;
     const workerUrl = process.env.FUNDB_WITHDRAWAL_WORKER_URL ||
       'https://fundbturnkeystaging.luckyutu9.workers.dev';
     if (['miningStatus', 'miningStart', 'miningClaim'].includes(body.action)) {
@@ -854,14 +858,14 @@ module.exports = async context => {
       }
     } else if (body.action === 'withdrawalExecutionTicket') {
       stage = 'withdrawal_execution_ticket';
-      if (!withdrawalsEnabled) throw Object.assign(new Error('Staging withdrawal execution is disabled until the payout path is verified.'), { code: 'WITHDRAWAL_EXECUTION_DISABLED', statusCode: 503 });
+      if (!withdrawalExecutionEnabled) throw Object.assign(new Error('Staging withdrawal execution is disabled until the payout path is verified.'), { code: 'WITHDRAWAL_EXECUTION_DISABLED', statusCode: 503 });
       result = await issueReservedWithdrawalTicket({ requestId: String(body.requestId || ''),
         userId: walletUserId(), request: tableRequest, databaseId: MINING_DATABASE_ID,
         withdrawalsTableId: MINING_TABLE_IDS.withdrawals,
         secret: process.env.FUNDB_WITHDRAWAL_BRIDGE_SECRET || '' });
     } else if (body.action === 'withdrawalExecutionSubmit') {
       stage = 'withdrawal_execution_submit';
-      if (!withdrawalsEnabled) throw Object.assign(new Error('Staging withdrawal execution is disabled until the payout path is verified.'), { code: 'WITHDRAWAL_EXECUTION_DISABLED', statusCode: 503 });
+      if (!withdrawalExecutionEnabled) throw Object.assign(new Error('Staging withdrawal execution is disabled until the payout path is verified.'), { code: 'WITHDRAWAL_EXECUTION_DISABLED', statusCode: 503 });
       result = await submitReservedWithdrawal({ requestId: String(body.requestId || ''),
         userId: walletUserId(), request: tableRequest, databaseId: MINING_DATABASE_ID,
         headers: tableHeaders, tableIds: MINING_TABLE_IDS,
