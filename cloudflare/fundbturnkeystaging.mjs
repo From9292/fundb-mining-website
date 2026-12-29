@@ -195,12 +195,19 @@ export default{async fetch(req,env){let origin=req.headers.get("Origin")||"",h=c
    const activityResponse=await fetch("https://api.turnkey.com/public/v1/query/list_activities",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json","X-Stamp":activityStamp},body:activityBody,signal:AbortSignal.timeout(10000)});
    const activityData=await activityResponse.json().catch(()=>null);
    const activities=Array.isArray(activityData?.activities)?activityData.activities:[];
-   recentImportActivities=activities.filter(a=>String(a?.type||"").includes("IMPORT_WALLET")).slice(0,8).map(a=>({
-    status:String(a?.status||"UNKNOWN"),
-    type:String(a?.type||""),
-    createdAt:String(a?.createdAt||a?.timestampMs||""),
-    addresses:Array.isArray(a?.result?.importWalletResult?.addresses)?a.result.importWalletResult.addresses.map(v=>String(v?.address||v||"")).filter(v=>/^0x[0-9a-fA-F]{40}$/.test(v)).slice(0,5):[],
-    walletId:String(a?.result?.importWalletResult?.walletId||"")
+   recentImportActivities=await Promise.all(activities.filter(a=>String(a?.type||"").includes("IMPORT_WALLET")).slice(0,8).map(async a=>{
+    let detail=a;
+    if(a?.id){try{const detailBody=JSON.stringify({organizationId,activityId:a.id});const detailStamp=await stamp(detailBody,env);const detailResponse=await fetch("https://api.turnkey.com/public/v1/query/get_activity",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json","X-Stamp":detailStamp},body:detailBody,signal:AbortSignal.timeout(8000)});const detailData=await detailResponse.json().catch(()=>null);detail=detailData?.activity||a}catch(_){}}
+    const failure=detail?.failure||detail?.error||{};
+    return {
+     id:String(detail?.id||a?.id||""),
+     status:String(detail?.status||a?.status||"UNKNOWN"),
+     type:String(detail?.type||a?.type||""),
+     failureCode:String(failure?.code||failure?.failureCode||"").slice(0,100),
+     failureMessage:String(failure?.message||failure?.description||"").slice(0,240),
+     addresses:Array.isArray(detail?.result?.importWalletResult?.addresses)?detail.result.importWalletResult.addresses.map(v=>String(v?.address||v||"")).filter(v=>/^0x[0-9a-fA-F]{40}$/.test(v)).slice(0,5):[],
+     walletId:String(detail?.result?.importWalletResult?.walletId||"")
+    };
    }));
   }catch(_){}
   return json({ok:true,readOnly:true,turnkeyManaged:foundAddresses.length>0,matchedAddresses:foundAddresses,turnkeyOrganizationScopesChecked:foundOrganizations.length,turnkeyWalletCount:Array.isArray(listData?.wallets)?listData.wallets.length:0,turnkeyPrivateKeyCount:Array.isArray(privateKeyData?.privateKeys)?privateKeyData.privateKeys.length:0,turnkeySuborgCount:Array.isArray(allSuborgData?.organizationIds)?allSuborgData.organizationIds.length:0,recentImportActivities,checkedAddresses:candidates,network:"BSC testnet (chain 97)",tokenContract:"0x6903A593920F9aA15D0673048A4D4eb40c5eE827",balances,payoutsEnabled:false,signingEnabled:false,reason:"ADDRESS_AND_BALANCE_CHECK_ONLY_NO_PAYOUT"},200,h);
