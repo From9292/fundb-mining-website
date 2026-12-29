@@ -14,7 +14,7 @@ const headers = { 'X-Appwrite-Project': 'test-project', 'X-Appwrite-Key': 'test-
 
 function fakeStore(status = 'PENDING') {
   const state = {
-    ledger: { $id: 'ledger-row-1', userId: USER, testnetBalance: 39, consecutiveDays: 7, lastWeeklyWithdrawalAt: null },
+    ledger: { $id: 'ledger-row-1', userId: USER, testnetBalance: 39, consecutiveDays: 7, lastWeeklyWithdrawalAt: null, balanceUnits: (60n * 10n ** 18n).toString(), reservedWithdrawalUnits: (21n * 10n ** 18n).toString(), activeWithdrawalRequestId: ID, balanceMigrationStatus: 'VERIFIED' },
     withdrawal: { $id: ID, userId: USER, destinationAddress: DEST, amount: 21,
       amountUnits: (21n * 10n ** 18n).toString(), status, statusCode: status, bscTestnetTxHash: '' },
     audit: new Map(), operations: new Map(), committed: false, nextTx: 0
