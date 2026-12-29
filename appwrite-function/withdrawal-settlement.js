@@ -99,17 +99,25 @@ async function settleWithdrawal({ requestId, outcome, txHash = '', proof = null,
   } else {
     const preSubmission = ['PENDING', 'PENDING_SPONSOR_FUNDS'].includes(currentStatus);
     const verifiedRevert = currentStatus === 'PROCESSING' && proof &&
-      proof.receiptFailed === true && validTxHash(txHash) &&
+      proof.verified === true && proof.failed === true && proof.receiptFailed === true &&
+      Number(proof.chainId) === rules.CHAIN_ID &&
+      String(proof.tokenContract || '').toLowerCase() === rules.CONTRACT_ADDRESS.toLowerCase() &&
+      String(proof.sender || '').toLowerCase() === '0xd4b30732782754f64e52def847586cffdfb7f115' &&
+      String(proof.destinationAddress || '').toLowerCase() === String(withdrawal.destinationAddress || '').toLowerCase() &&
+      String(proof.amountRaw || '') === amountRaw && validTxHash(txHash) &&
       String(proof.transactionHash || '').toLowerCase() === txHash.toLowerCase();
+    const verifiedProviderFailure = currentStatus === 'PROCESSING' && proof &&
+      proof.providerTerminalFailure === true && proof.status === 'FAILED' &&
+      proof.requestId === requestId && /^[A-Za-z0-9_-]{8,256}$/.test(String(proof.sendTransactionStatusId || ''));
     if (outcome === 'CANCELLED' && !preSubmission) {
       fail('CANNOT_CANCEL_SUBMITTED_WITHDRAWAL', 'A submitted transaction cannot be cancelled until its chain outcome is reconciled.', 409);
     }
-    if (outcome === 'FAILED' && !preSubmission && !verifiedRevert) {
+    if (outcome === 'FAILED' && !preSubmission && !verifiedRevert && !verifiedProviderFailure) {
       fail('UNVERIFIED_WITHDRAWAL_FAILURE', 'A submitted payout can only be refunded after its failed receipt is verified.', 409);
     }
     if (verifiedRevert) withdrawalUpdate.bscTestnetTxHash = txHash;
     withdrawalUpdate.failureCode = outcome === 'CANCELLED' ? 'USER_CANCELLED_BEFORE_SUBMISSION' :
-      (verifiedRevert ? 'ONCHAIN_TRANSACTION_REVERTED' : 'PAYOUT_NOT_SUBMITTED');
+      (verifiedRevert ? 'ONCHAIN_TRANSACTION_REVERTED' : verifiedProviderFailure ? 'TURNKEY_TERMINAL_FAILURE' : 'PAYOUT_NOT_SUBMITTED');
     // The exact total balance was not debited when the request was reserved;
     // release the reservation rather than crediting the amount a second time.
     ledgerUpdate.balanceUnits = exact.total.toString();
