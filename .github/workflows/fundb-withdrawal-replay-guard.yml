@@ -14,6 +14,14 @@ on:
       - 'appwrite-function/withdrawal-execution-ticket.test.js'
       - 'appwrite-function/withdrawal-bridge-ticket.js'
       - 'appwrite-function/guardian-v2/index.js'
+      - 'cloudflare/fundb-withdrawal-worker-runtime.mjs'
+      - 'cloudflare/fundb-withdrawal-worker-runtime.test.mjs'
+      - 'cloudflare/fundbturnkeystaging.mjs'
+      - 'cloudflare/wrangler.toml'
+      - 'appwrite-function/withdrawal-api.js'
+      - 'appwrite-function/withdrawal-api.test.js'
+      - 'appwrite-function/withdrawal-settlement.js'
+      - 'appwrite-function/withdrawal-settlement.test.js'
       - '.github/workflows/fundb-withdrawal-replay-guard.yml'
   pull_request:
     branches:
@@ -45,5 +53,7 @@ jobs:
         run: node --check appwrite-function/withdrawal-execution-ticket.js && node --check appwrite-function/guardian-v2/index.js
       - name: Run Guardian execution ticket tests
         run: node --test appwrite-function/withdrawal-execution-ticket.test.js
-      - name: Check Durable Object module syntax
-        run: node --check cloudflare/fundb-withdrawal-replay-guard.js
+      - name: Check Durable Object and Worker runtime syntax
+        run: node --check cloudflare/fundb-withdrawal-replay-guard.js && node --check cloudflare/fundb-withdrawal-worker-runtime.mjs && node --check cloudflare/fundbturnkeystaging.mjs
+      - name: Run integrated Worker runtime tests
+        run: node --test cloudflare/fundb-withdrawal-worker-runtime.test.mjs
