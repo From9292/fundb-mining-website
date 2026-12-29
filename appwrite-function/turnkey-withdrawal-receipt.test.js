@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { TRANSFER_TOPIC, verifyTransferReceipt } = require('./turnkey-withdrawal-receipt');
-const { ALLOCATION_WALLET } = require('./turnkey-sponsored-payout');
+const { ALLOCATION_WALLET, encodeTransfer } = require('./turnkey-sponsored-payout');
 const rules = require('./withdrawal-rules');
 
 const DESTINATION = '0x1111111111111111111111111111111111111111';
@@ -9,7 +9,8 @@ const AMOUNT = (21n * 10n ** 18n).toString();
 const hash = '0x' + 'a'.repeat(64);
 const topicAddress = address => '0x' + address.toLowerCase().replace(/^0x/, '').padStart(64, '0');
 function response(result) { return { ok: true, json: async () => ({ jsonrpc: '2.0', id: 1, result }) }; }
-function mockFetch({ chain = '0x61', receipt, head = '0x70' } = {}) {
+function validTransaction(overrides = {}) { return { from: ALLOCATION_WALLET, to: rules.CONTRACT_ADDRESS, value: '0x0', input: encodeTransfer(DESTINATION, AMOUNT), ...overrides }; }
+function mockFetch({ chain = '0x61', receipt, transaction = validTransaction(), head = '0x70' } = {}) {
   const calls = [];
   return {
     calls,
@@ -17,6 +18,7 @@ function mockFetch({ chain = '0x61', receipt, head = '0x70' } = {}) {
       const body = JSON.parse(init.body); calls.push(body.method);
       if (body.method === 'eth_chainId') return response(chain);
       if (body.method === 'eth_getTransactionReceipt') return response(receipt);
+      if (body.method === 'eth_getTransactionByHash') return response(transaction);
       if (body.method === 'eth_blockNumber') return response(head);
       throw new Error('Unexpected RPC method');
     }
@@ -75,7 +77,8 @@ test('does not verify a missing or reverted receipt', async () => {
     fetchImpl: reverted.fetch, rpcUrls: ['https://test-rpc.invalid']
   });
   assert.equal(failed.failed, true);
-  assert.equal(failed.verified, false);
+  assert.equal(failed.verified, true);
+  assert.equal(failed.receiptFailed, true);
 });
 
 test('rejects wrong chain, sender, contract, recipient, amount and duplicate transfer events', async () => {
@@ -83,6 +86,7 @@ test('rejects wrong chain, sender, contract, recipient, amount and duplicate tra
     { chain: '0x1', receipt: validReceipt(), code: 'WRONG_BLOCKCHAIN' },
     { receipt: validReceipt({ from: DESTINATION }), code: 'RECEIPT_SENDER_OR_CONTRACT_MISMATCH' },
     { receipt: validReceipt({ to: DESTINATION }), code: 'RECEIPT_SENDER_OR_CONTRACT_MISMATCH' },
+    { receipt: validReceipt(), transaction: validTransaction({ input: '0x1234' }), code: 'RECEIPT_SENDER_OR_CONTRACT_MISMATCH' },
     { receipt: validReceipt({ logs: [] }), code: 'TRANSFER_EVENT_MISMATCH' },
     { receipt: validReceipt({ logs: [validReceipt().logs[0], validReceipt().logs[0]] }), code: 'TRANSFER_EVENT_MISMATCH' },
     { receipt: validReceipt({ logs: [{ ...validReceipt().logs[0], data: '0x' + '0'.repeat(63) + '1' }] }), code: 'TRANSFER_EVENT_MISMATCH' }
