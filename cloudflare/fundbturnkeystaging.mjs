@@ -216,7 +216,7 @@ export default{async fetch(req,env){let origin=req.headers.get("Origin")||"",h=c
      type:String(detail?.type||a?.type||""),
      targetUserIdPresent:!!intent?.userId,
      targetUserIdMatchesApiIdentity:!!intent?.userId&&String(intent.userId)===String((await resolveTurnkeyIdentity(env)).userId),
-     voteSummary:votes.slice(0,8).map(v=>({status:String(v?.status||""),type:String(v?.type||""),activityId:String(v?.activityId||"")})),
+     voteSummary:votes.slice(0,8).map(v=>({fieldNames:Object.keys(v||{}).slice(0,20),status:String(v?.status||v?.voteStatus||""),type:String(v?.type||v?.voteType||""),decision:String(v?.decision||v?.vote||""),rejectionReason:String(v?.rejectionReason||v?.reason||"").slice(0,160),hasUserId:!!(v?.userId||v?.voterUserId),activityId:String(v?.activityId||"")})),
      failureCode:String(failure?.code||failure?.failureCode||"").slice(0,100),
      failureMessage:String(failure?.message||failure?.description||detail?.statusDetails||"").slice(0,240),
      statusDetails:JSON.stringify(detail?.statusDetails||null).slice(0,300),
