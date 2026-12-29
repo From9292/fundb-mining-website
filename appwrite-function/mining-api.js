@@ -35,7 +35,7 @@ function exactBalanceAfterMiningClaim(ledger, nextBalance) {
   if (reserved > total || BigInt(legacyBalanceToUnits(ledger.testnetBalance)) !== total - reserved) {
     fail('EXACT_MINING_BALANCE_MISMATCH', 'The exact FUNDB balance does not reconcile with the available mining balance. No reward was issued.', 409);
   }
-  return { balanceUnits: (total + 3n * FUNDB_UNIT).toString() };
+  return { balanceUnits: (total + 3n * FUNDB_UNIT).toString(), reservedWithdrawalUnits: reserved.toString(), activeWithdrawalRequestId: String(ledger.activeWithdrawalRequestId || ''), balanceMigrationStatus: 'VERIFIED' };
 }
 
 function fail(code, message, statusCode = 400, diagnostics = null) {
