@@ -97,3 +97,5 @@ jobs:
 # Validate funded treasury gate integration.
 
 # Re-run treasury gate tests after shell continuation fix.
+
+# Re-run corrected test command.
