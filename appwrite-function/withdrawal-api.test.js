@@ -8,13 +8,13 @@ const NOW = new Date('2026-12-15T09:00:00.000Z');
 const databaseId = 'fundB_database';
 const tableIds = { ledger: 'fundBusers_ledger', withdrawals: 'withdrawal_requests', audit: 'mining_audit_log' };
 const headers = { 'X-Appwrite-Project': 'test-project', 'X-Appwrite-Key': 'test-key' };
-const ledgerColumns = ['userId','testnetBalance','consecutiveDays','lastWeeklyWithdrawalAt'];
+const ledgerColumns = ['userId','testnetBalance','consecutiveDays','lastWeeklyWithdrawalAt','balanceUnits','reservedWithdrawalUnits','activeWithdrawalRequestId','balanceMigrationStatus'];
 const withdrawalColumns = ['userId','destinationAddress','amount','status','bscTestnetTxHash','createdAt',
   'amountUnits','idempotencyKey','statusCode','updatedAt','failureCode','confirmedAt','chainId','tokenContract'];
 
 function fakeStore({ schemaReady = true, balance = 60, days = 7 } = {}) {
   const state = {
-    ledger: { $id: 'ledger-row-1', userId: USER, testnetBalance: balance, consecutiveDays: days, lastWeeklyWithdrawalAt: null },
+    ledger: { $id: 'ledger-row-1', userId: USER, testnetBalance: balance, consecutiveDays: days, lastWeeklyWithdrawalAt: null, balanceUnits: (BigInt(Math.round(balance * 100)) * 10n ** 16n).toString(), reservedWithdrawalUnits: '0', activeWithdrawalRequestId: '', balanceMigrationStatus: 'VERIFIED' },
     withdrawals: new Map(), audit: new Map(), operations: [], committed: false
   };
   const request = async (path, method, _headers, body) => {
@@ -108,7 +108,7 @@ test('same idempotency key returns the original request without a second debit',
   assert.equal(store.state.withdrawals.size, 1);
 });
 
-test('schema mismatch fails closed before any transaction or ledger write', async () => {
+test('unverified exact-balance migration fails closed before any reservation', async () => {\n  const store = fakeStore();\n  store.state.ledger.balanceMigrationStatus = 'UNVERIFIED';\n  await assert.rejects(() => base(store, { amount: '21', destinationAddress: DEST, idempotencyKey: 'request-key-unverified' }),\n    { code: 'EXACT_BALANCE_MIGRATION_REQUIRED' });\n  assert.equal(store.state.committed, false);\n  assert.equal(store.state.ledger.testnetBalance, 60);\n  assert.equal(store.state.withdrawals.size, 0);\n});\n\ntest('exact balance mismatch fails closed before any reservation', async () => {\n  const store = fakeStore();\n  store.state.ledger.balanceUnits = (61n * 10n ** 18n).toString();\n  await assert.rejects(() => base(store, { amount: '21', destinationAddress: DEST, idempotencyKey: 'request-key-mismatch' }),\n    { code: 'EXACT_BALANCE_LEGACY_MISMATCH' });\n  assert.equal(store.state.committed, false);\n});\n\ntest('schema mismatch fails closed before any transaction or ledger write', async () => {
   const store = fakeStore({ schemaReady: false });
   await assert.rejects(
     () => base(store, { amount: '21', destinationAddress: DEST, idempotencyKey: 'request-key-000003' }),
@@ -159,7 +159,7 @@ const preview = store => handleWithdrawalAction({
 
 test('read-only withdrawal preview reports separate ledger and withdrawal states', async () => {
   const store = fakeStore({ balance: 60, days: 7 });
-  store.state.withdrawals.set('pending-1', {
+  store.state.ledger.balanceUnits = (63n * 10n ** 18n).toString();\n  store.state.ledger.reservedWithdrawalUnits = (3n * 10n ** 18n).toString();\n  store.state.ledger.activeWithdrawalRequestId = 'pending-1';\n  store.state.withdrawals.set('pending-1', {
     $id: 'pending-1', userId: USER, status: 'PENDING', statusCode: 'PENDING',
     amountUnits: (3n * 10n ** 18n).toString(), createdAt: NOW.toISOString()
   });
