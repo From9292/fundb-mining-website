@@ -18,7 +18,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       - name: Install function dependencies
         run: npm install --prefix appwrite-function --ignore-scripts --no-audit --no-fund
       - name: Check withdrawal module syntax
@@ -34,6 +34,8 @@ jobs:
           node --check appwrite-function/withdrawal-execution-ticket.js
           node --check cloudflare/fundb-turnkey-withdrawal-executor.js
           node --check cloudflare/fundb-withdrawal-replay-guard.js
+          node --check cloudflare/fundb-withdrawal-worker-runtime.mjs
+          node --check cloudflare/fundbturnkeystaging.mjs
       - name: Run withdrawal and payout safety regression tests
         run: |
           node --test \
@@ -44,7 +46,8 @@ jobs:
             appwrite-function/withdrawal-bridge-ticket.test.js \
             appwrite-function/withdrawal-execution-ticket.test.js \
             cloudflare/fundb-turnkey-withdrawal-executor.test.js \
-            cloudflare/fundb-withdrawal-bridge.test.js
+            cloudflare/fundb-withdrawal-bridge.test.js \\
+            cloudflare/fundb-withdrawal-worker-runtime.test.mjs
       - name: Verify Guardian withdrawal actions remain fail-closed
         run: |
           node - <<'NODE'
