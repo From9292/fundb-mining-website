@@ -14,21 +14,32 @@ const headers = { 'X-Appwrite-Project': 'test-project', 'X-Appwrite-Key': 'test-
 
 function fakeStore(status = 'PENDING') {
   const state = {
-    ledger: { $id: 'ledger-row-1', userId: USER, testnetBalance: 39, consecutiveDays: 7, lastWeeklyWithdrawalAt: null },
+    ledger: { $id: 'ledger-row-1', userId: USER, testnetBalance: 39, consecutiveDays: 7, lastWeeklyWithdrawalAt: null, balanceUnits: (60n * 10n ** 18n).toString(), reservedWithdrawalUnits: (21n * 10n ** 18n).toString(), activeWithdrawalRequestId: ID, balanceMigrationStatus: 'VERIFIED' },
     withdrawal: { $id: ID, userId: USER, destinationAddress: DEST, amount: 21,
       amountUnits: (21n * 10n ** 18n).toString(), status, statusCode: status, bscTestnetTxHash: '' },
-    audit: new Map(), operations: [], committed: false
+    audit: new Map(), operations: new Map(), committed: false, nextTx: 0
   };
   const request = async (path, method, _headers, body) => {
     if (path.endsWith('/tables/withdrawal_requests/rows/' + ID) && method === 'GET') return state.withdrawal;
     if (path.includes('/tables/fundBusers_ledger/rows?')) return { rows: [state.ledger], total: 1 };
-    if (path === '/tablesdb/transactions' && method === 'POST') return { $id: 'settlement-tx' };
-    if (path.endsWith('/transactions/settlement-tx/operations') && method === 'POST') {
-      state.operations = body.operations;
-      return { $id: 'settlement-tx' };
+    if (path === '/tablesdb/transactions' && method === 'POST') {
+      const id = 'settlement-tx-' + (++state.nextTx);
+      state.operations.set(id, []);
+      return { $id: id };
     }
-    if (path.endsWith('/transactions/settlement-tx') && method === 'PATCH' && body.commit) {
-      for (const op of state.operations) {
+    const operationsMatch = path.match(/\/transactions\/(settlement-tx-\d+)\/operations$/);
+    if (operationsMatch && method === 'POST') {
+      state.operations.set(operationsMatch[1], body.operations);
+      return { $id: operationsMatch[1] };
+    }
+    const transactionMatch = path.match(/\/transactions\/(settlement-tx-\d+)$/);
+    if (transactionMatch && method === 'PATCH' && body.commit) {
+      const operations = state.operations.get(transactionMatch[1]) || [];
+      const auditCreate = operations.find(op => op.action === 'create' && op.tableId === tableIds.audit);
+      if (auditCreate && state.audit.has(auditCreate.rowId)) {
+        throw Object.assign(new Error('Duplicate audit row'), { statusCode: 409, type: 'row_already_exists' });
+      }
+      for (const op of operations) {
         if (op.action === 'update' && op.tableId === tableIds.withdrawals) Object.assign(state.withdrawal, op.data);
         if (op.action === 'update' && op.tableId === tableIds.ledger) Object.assign(state.ledger, op.data);
         if (op.action === 'create' && op.tableId === tableIds.audit) state.audit.set(op.rowId, op.data);
@@ -36,7 +47,7 @@ function fakeStore(status = 'PENDING') {
       state.committed = true;
       return { status: 'committed' };
     }
-    if (path.endsWith('/transactions/settlement-tx') && method === 'PATCH' && body.rollback) return { status: 'rolled_back' };
+    if (transactionMatch && method === 'PATCH' && body.rollback) return { status: 'rolled_back' };
     throw new Error('Unexpected fake request: ' + method + ' ' + path);
   };
   return { state, request };
@@ -137,4 +148,18 @@ test('terminal settlement is idempotent only for the same terminal outcome', asy
   );
   assert.equal(store.state.ledger.testnetBalance, 39);
   assert.equal(store.state.committed, false);
+});
+
+
+test('concurrent terminal settlement can refund and audit only once', async () => {
+  const store = fakeStore('PENDING_SPONSOR_FUNDS');
+  const results = await Promise.all([
+    call(store, { outcome: 'FAILED' }),
+    call(store, { outcome: 'FAILED' })
+  ]);
+  assert.equal(results.filter(result => result.idempotent === false).length, 1);
+  assert.equal(results.filter(result => result.idempotent === true).length, 1);
+  assert.equal(store.state.ledger.testnetBalance, 60);
+  assert.equal(store.state.audit.size, 1);
+  assert.equal(store.state.withdrawal.statusCode, 'FAILED');
 });
