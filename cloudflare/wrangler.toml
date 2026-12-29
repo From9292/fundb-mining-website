@@ -1,0 +1,14 @@
+name = "fundbturnkeystaging"
+main = "fundbturnkeystaging.mjs"
+compatibility_date = "2026-12-21"
+
+[vars]
+TURNKEY_API_PUBLIC_KEY = "02cacedc28d6c4a3f4678beacee645ecce35863ab0fffcb7534c032829dc3ecfc6"
+
+[[durable_objects.bindings]]
+name = "WITHDRAWAL_REPLAY_GUARD"
+class_name = "FundBWithdrawalReplayGuard"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["FundBWithdrawalReplayGuard"]
