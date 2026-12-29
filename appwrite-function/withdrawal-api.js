@@ -18,7 +18,7 @@ function requireVerifiedExactBalance(ledger) {
   const reserved = exactUnits(ledger.reservedWithdrawalUnits == null ? '0' : ledger.reservedWithdrawalUnits);
   if (reserved > total) fail('EXACT_BALANCE_RESERVATION_MISMATCH', 'The reserved FUNDB amount exceeds the exact ledger balance.', 409);
   const legacy = toLedgerRaw(ledger.testnetBalance);
-  if (total % UNIT_2DP !== 0n || legacy !== total.toString()) {
+  if (total % UNIT_2DP !== 0n || reserved % UNIT_2DP !== 0n || legacy !== (total - reserved).toString()) {
     fail('EXACT_BALANCE_LEGACY_MISMATCH', 'The exact balance and legacy mining balance do not reconcile. No withdrawal was changed.', 409);
   }
   return { total, reserved, available: total - reserved };
