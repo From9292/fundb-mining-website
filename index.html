@@ -2768,7 +2768,9 @@ import { Client, Account } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+e
       }
       tBNB.textContent = result.balances.tBNB + ' tBNB';
       FUNDB.textContent = result.balances.FUNDB + ' FUNDB';
-      status.textContent = 'VERIFIED — Live BSC Testnet balances read for ' + result.balances.treasuryAddress + ' at ' + new Date(result.balances.checkedAt).toLocaleString() + '. Read-only only; signing and withdrawals remain disabled.';
+      const walletLabel = [result.balances.walletLabel, result.balances.walletName, result.balances.allocationWalletAddress, result.balances.treasuryAddress].find(value => typeof value === 'string' && value.trim()) || 'FundB staging treasury';
+      const checkedAt = result.balances.checkedAt ? new Date(result.balances.checkedAt).toLocaleString() : new Date().toLocaleString();
+      status.textContent = 'VERIFIED — Live BSC Testnet balances read for ' + walletLabel + ' at ' + checkedAt + '. Read-only only; signing and withdrawals remain disabled.';
       status.style.color = '#97dab8';
     } catch (error) {
       tBNB.textContent = 'Unavailable'; FUNDB.textContent = 'Unavailable';
