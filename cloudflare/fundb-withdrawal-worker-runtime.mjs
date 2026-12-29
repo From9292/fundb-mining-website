@@ -153,7 +153,8 @@ export async function executeFundBWithdrawal(request, env, deps) {
 
 
 export async function reconcileFundBWithdrawal(request, env, deps) {
-  if (env.FUNDB_WITHDRAWAL_EXECUTION_ENABLED !== 'true') error('WITHDRAWAL_EXECUTION_DISABLED', 503);
+  // Reconciliation must remain available while new payout execution is paused.
+  // This is status/receipt verification only; it cannot initiate a transfer.
   if (request.method !== 'POST') error('METHOD_NOT_ALLOWED', 405);
   let body;
   try { body = await request.json(); } catch { error('INVALID_JSON', 400); }
