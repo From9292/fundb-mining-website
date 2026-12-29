@@ -20,6 +20,25 @@ internal object BIP39PhraseNormalizer {
             .lowercase(Locale.ROOT)
             .replace(Regex("[\\p{Z}\\s]+"), " ")
             .trim()
+
+    /** Trust Wallet Core validates the English BIP-39 wordlist only. */
+    fun requireValidEnglishMnemonic(phrase: String) {
+        val words = phrase.split(' ').filter { it.isNotBlank() }
+        require(words.size in setOf(12, 15, 18, 21, 24)) {
+            "SafePal phrase has ${words.size} words. BIP-39 phrases must contain 12, 15, 18, 21 or 24 words."
+        }
+        val unsupportedPositions = words.mapIndexedNotNull { index, word ->
+            if (Mnemonic.isValidWord(word)) null else index + 1
+        }
+        require(unsupportedPositions.isEmpty()) {
+            "SafePal phrase contains words outside the supported English BIP-39 list at position(s): " +
+                unsupportedPositions.joinToString(", ") +
+                ". Check the selected SafePal recovery language and spelling. No phrase words were sent."
+        }
+        require(Mnemonic.isValid(phrase)) {
+            "The words are recognized, but the BIP-39 checksum is invalid. Recheck the word order and each word against SafePal. Nothing was sent."
+        }
+    }
 }
 
 /** Native-only BIP-39 / BIP-44 lifecycle for BNB Smart Chain-compatible accounts. */
@@ -51,7 +70,7 @@ internal class WalletKeyManager(private val context: Context, private val profil
     fun saveRecoveryPhrase(phraseInput: String, password: CharArray): String {
         check(!hasWallet()) { "A wallet already exists on this device" }
         val phrase = BIP39PhraseNormalizer.normalize(phraseInput)
-        require(Mnemonic.isValid(phrase)) { "Recovery phrase is invalid. Check all words and their order." }
+        BIP39PhraseNormalizer.requireValidEnglishMnemonic(phrase)
         val wallet = HDWallet(phrase, "")
         val address = wallet.getAddressForCoin(CoinType.ETHEREUM)
         require(isBscAddress(address)) { "Could not derive a valid BNB-compatible address" }
@@ -70,7 +89,7 @@ internal class WalletKeyManager(private val context: Context, private val profil
     @Synchronized
     fun resetPasswordFromRecoveryPhrase(phraseInput: String, newPassword: CharArray): String {
         val phrase = BIP39PhraseNormalizer.normalize(phraseInput)
-        require(Mnemonic.isValid(phrase)) { "Recovery phrase is invalid" }
+        BIP39PhraseNormalizer.requireValidEnglishMnemonic(phrase)
         val address = HDWallet(phrase, "").getAddressForCoin(CoinType.ETHEREUM)
         require(isBscAddress(address)) { "Recovery phrase did not derive a valid BNB address" }
         val recordedAddress = addressStore.read()
@@ -437,7 +456,7 @@ internal object NativeWalletCore {
 
     fun validateAndDeriveAddress(phrase: String): String {
         val normalized = BIP39PhraseNormalizer.normalize(phrase)
-        require(Mnemonic.isValid(normalized)) { "Invalid BIP-39 recovery phrase" }
+        BIP39PhraseNormalizer.requireValidEnglishMnemonic(normalized)
         val wallet = HDWallet(normalized, "")
         val address = wallet.getAddressForCoin(CoinType.ETHEREUM)
         require(address.matches(Regex("^0x[0-9a-fA-F]{40}$"))) {
