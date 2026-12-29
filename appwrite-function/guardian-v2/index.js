@@ -31,6 +31,50 @@ const ALLOWED_ORIGINS = new Set([
 ]);
 const WORDS = ['community', 'honesty', 'curiosity', 'respect', 'progress', 'resilience', 'discovery', 'kindness', 'responsibility', 'innovation', 'courage', 'patience', 'teamwork', 'integrity', 'opportunity', 'knowledge'];
 
+function evaluateTreasuryControl(row) {
+  const blockers = [];
+  if (!row || typeof row !== 'object') {
+    return { ready: false, blockers: ['TREASURY_CONTROL_ROW_MISSING'] };
+  }
+  const integer = (value, field) => {
+    const raw = String(value == null ? '' : value);
+    if (!/^\\d{1,78}$/.test(raw)) {
+      blockers.push('TREASURY_' + field.toUpperCase() + '_INVALID');
+      return 0n;
+    }
+    return BigInt(raw);
+  };
+  const allocation = integer(row.allocationUnits, 'allocation');
+  const paid = integer(row.paidUnits, 'paid');
+  const reserved = integer(row.reservedUnits, 'reserved');
+  const dailyCap = integer(row.dailyCapUnits, 'daily_cap');
+  const dailyPaid = integer(row.dailyPaidUnits, 'daily_paid');
+  const dailyReserved = integer(row.dailyReservedUnits, 'daily_reserved');
+  const weeklyCap = integer(row.weeklyCapUnits, 'weekly_cap');
+  const weeklyPaid = integer(row.weeklyPaidUnits, 'weekly_paid');
+  const weeklyReserved = integer(row.weeklyReservedUnits, 'weekly_reserved');
+  if (row.featureEnabled !== true) blockers.push('TREASURY_FEATURE_DISABLED');
+  if (allocation <= 0n) blockers.push('TREASURY_ALLOCATION_NOT_CONFIGURED');
+  if (dailyCap <= 0n) blockers.push('TREASURY_DAILY_CAP_NOT_CONFIGURED');
+  if (weeklyCap <= 0n) blockers.push('TREASURY_WEEKLY_CAP_NOT_CONFIGURED');
+  if (dailyCap > weeklyCap) blockers.push('TREASURY_DAILY_CAP_EXCEEDS_WEEKLY_CAP');
+  if (weeklyCap > allocation) blockers.push('TREASURY_WEEKLY_CAP_EXCEEDS_ALLOCATION');
+  if (paid + reserved > allocation) blockers.push('TREASURY_ALLOCATION_OVERCOMMITTED');
+  if (dailyPaid + dailyReserved > dailyCap) blockers.push('TREASURY_DAILY_CAP_EXCEEDED');
+  if (weeklyPaid + weeklyReserved > weeklyCap) blockers.push('TREASURY_WEEKLY_CAP_EXCEEDED');
+  const validWindow = (value, field) => {
+    if (typeof value !== 'string' || !Number.isFinite(Date.parse(value)) || Date.parse(value) > Date.now()) {
+      blockers.push('TREASURY_' + field.toUpperCase() + '_INVALID');
+    }
+  };
+  validWindow(row.dailyWindowStart, 'daily_window');
+  validWindow(row.weeklyWindowStart, 'weekly_window');
+  if (typeof row.controlKey !== 'string' || row.controlKey !== 'FUNDB_WITHDRAWAL_TREASURY') {
+    blockers.push('TREASURY_CONTROL_KEY_MISMATCH');
+  }
+  return { ready: blockers.length === 0, blockers };
+}
+
 function headers(origin) {
   const h = {
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
