@@ -17,12 +17,12 @@ const MODEL = process.env.FUNDB_GUARDIAN_MODEL || 'gpt-6.2-astra';
 const CHALLENGE_SECRET = process.env.FUNDB_GUARDIAN_CHALLENGE_SECRET || '';
 const GUARDIAN_DATABASE_ID = process.env.FUNDB_GUARDIAN_DATABASE_ID || '';
 const GUARDIAN_TABLE_ID = process.env.FUNDB_GUARDIAN_TABLE_ID || '';
-const MINING_DATABASE_ID = process.env.FUNDB_MINING_DATABASE_ID || '';
+const MINING_DATABASE_ID = process.env.FUNDB_MINING_DATABASE_ID || process.env.FUNDB_DATABASE_ID || process.env.FUNBDATAID || 'fundB_database';
 const MINING_TABLE_IDS = {
   sessions: process.env.FUNDB_MINING_SESSIONS_TABLE_ID || 'mining_sessions',
   ledger: process.env.FUNDB_MINING_LEDGER_TABLE_ID || 'fundBusers_ledger',
   audit: process.env.FUNDB_MINING_AUDIT_TABLE_ID || 'mining_audit_log',
-  withdrawals: process.env.FUNDB_MINING_WITHDRAWALS_TABLE_ID || 'withdrawal_requests'
+  withdrawals: process.env.FUNDB_WITHDRAWAL_TABLE_ID || process.env.FUNDB_MINING_WITHDRAWALS_TABLE_ID || 'withdrawal_requests'
 };
 const ALLOWED_ORIGINS = new Set([
   'https://fundb-secure-mining-staging.fundb-mining-website.pages.dev',
