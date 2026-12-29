@@ -87,3 +87,5 @@ jobs:
 # Re-run validation after staging test fixes.
 
 # Re-run validation after worker flag assertion correction.
+
+# Validate inline page JavaScript syntax.
