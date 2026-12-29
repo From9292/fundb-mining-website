@@ -4,6 +4,11 @@
 const https = require('https');
 const crypto = require('crypto');
 const { URL } = require('url');
+const { handleMiningAction } = require('../mining-api');
+const { resolveMiningStorageUserId } = require('../mining-scope');
+const { handleWithdrawalAction } = require('../withdrawal-api');
+const { issueReservedWithdrawalTicket } = require('../withdrawal-execution-ticket');
+const { submitReservedWithdrawal, reconcileReservedWithdrawal } = require('../withdrawal-execution-api');
 
 const PROJECT_ID = process.env.APPWRITE_FUNCTION_PROJECT_ID || '';
 const API_ENDPOINT = (process.env.APPWRITE_FUNCTION_API_ENDPOINT || 'https://nyc.cloud.appwrite.io/v1').replace(/\/+$/, '');
@@ -12,6 +17,13 @@ const MODEL = process.env.FUNDB_GUARDIAN_MODEL || 'gpt-6.2-astra';
 const CHALLENGE_SECRET = process.env.FUNDB_GUARDIAN_CHALLENGE_SECRET || '';
 const GUARDIAN_DATABASE_ID = process.env.FUNDB_GUARDIAN_DATABASE_ID || '';
 const GUARDIAN_TABLE_ID = process.env.FUNDB_GUARDIAN_TABLE_ID || '';
+const MINING_DATABASE_ID = process.env.FUNDB_MINING_DATABASE_ID || '';
+const MINING_TABLE_IDS = {
+  sessions: process.env.FUNDB_MINING_SESSIONS_TABLE_ID || 'mining_sessions',
+  ledger: process.env.FUNDB_MINING_LEDGER_TABLE_ID || 'fundBusers_ledger',
+  audit: process.env.FUNDB_MINING_AUDIT_TABLE_ID || 'mining_audit_log',
+  withdrawals: process.env.FUNDB_MINING_WITHDRAWALS_TABLE_ID || 'withdrawal_requests'
+};
 const ALLOWED_ORIGINS = new Set([
   'https://fundb-secure-mining-staging.fundb-mining-website.pages.dev',
   'https://fundb-production-hardening.fundb-mining-website.pages.dev',
@@ -761,6 +773,46 @@ module.exports = async context => {
     const body = readBody(req);
     body.__guardianApiKey = functionApiKey;
     let result;
+    const tableHeaders = { 'X-Appwrite-Project': PROJECT_ID, 'X-Appwrite-Key': functionApiKey };
+    const tableRequest = (path, method, _headers, payload) =>
+      requestJson(API_ENDPOINT + path, method, tableHeaders, payload);
+    const walletUserId = () => resolveMiningStorageUserId(account.$id, origin, body.clientOrigin);
+    const withdrawalsEnabled = process.env.FUNDB_WITHDRAWAL_REQUESTS_ENABLED === 'true' &&
+      process.env.FUNDB_WITHDRAWAL_EXECUTION_ENABLED === 'true';
+    const workerUrl = process.env.FUNDB_WITHDRAWAL_WORKER_URL ||
+      'https://fundbturnkeystaging.luckyutu9.workers.dev';
+    if (['miningStatus', 'miningStart', 'miningClaim'].includes(body.action)) {
+      stage = 'authenticated_mining_' + body.action;
+      if (!MINING_DATABASE_ID) throw Object.assign(new Error('FundB mining database is not configured.'), { code: 'MINING_DATABASE_NOT_CONFIGURED', statusCode: 503 });
+      result = await handleMiningAction({ action: body.action, userId: walletUserId(),
+        request: tableRequest, databaseId: MINING_DATABASE_ID, headers: tableHeaders, tableIds: MINING_TABLE_IDS });
+    } else if (['withdrawalPreview', 'withdrawalStatus', 'withdrawalRequest'].includes(body.action)) {
+      stage = 'authenticated_' + body.action;
+      if (!MINING_DATABASE_ID) throw Object.assign(new Error('FundB withdrawal database is not configured.'), { code: 'WITHDRAWAL_DATABASE_NOT_CONFIGURED', statusCode: 503 });
+      result = await handleWithdrawalAction({ action: body.action, userId: walletUserId(), body,
+        request: tableRequest, databaseId: MINING_DATABASE_ID, headers: tableHeaders,
+        tableIds: MINING_TABLE_IDS, withdrawalRequestsEnabled: withdrawalsEnabled });
+    } else if (body.action === 'withdrawalExecutionTicket') {
+      stage = 'withdrawal_execution_ticket';
+      if (!withdrawalsEnabled) throw Object.assign(new Error('Staging withdrawal execution is disabled until the payout path is verified.'), { code: 'WITHDRAWAL_EXECUTION_DISABLED', statusCode: 503 });
+      result = await issueReservedWithdrawalTicket({ requestId: String(body.requestId || ''),
+        userId: walletUserId(), request: tableRequest, databaseId: MINING_DATABASE_ID,
+        withdrawalsTableId: MINING_TABLE_IDS.withdrawals,
+        secret: process.env.FUNDB_WITHDRAWAL_BRIDGE_SECRET || '' });
+    } else if (body.action === 'withdrawalExecutionSubmit') {
+      stage = 'withdrawal_execution_submit';
+      if (!withdrawalsEnabled) throw Object.assign(new Error('Staging withdrawal execution is disabled until the payout path is verified.'), { code: 'WITHDRAWAL_EXECUTION_DISABLED', statusCode: 503 });
+      result = await submitReservedWithdrawal({ requestId: String(body.requestId || ''),
+        userId: walletUserId(), request: tableRequest, databaseId: MINING_DATABASE_ID,
+        headers: tableHeaders, tableIds: MINING_TABLE_IDS,
+        secret: process.env.FUNDB_WITHDRAWAL_BRIDGE_SECRET || '', workerUrl });
+    } else if (body.action === 'withdrawalExecutionReconcile') {
+      stage = 'withdrawal_execution_reconcile';
+      if (!withdrawalsEnabled) throw Object.assign(new Error('Staging withdrawal execution is disabled until the payout path is verified.'), { code: 'WITHDRAWAL_EXECUTION_DISABLED', statusCode: 503 });
+      result = await reconcileReservedWithdrawal({ requestId: String(body.requestId || ''),
+        userId: walletUserId(), request: tableRequest, databaseId: MINING_DATABASE_ID,
+        headers: tableHeaders, tableIds: MINING_TABLE_IDS, workerUrl });
+    }
     if (body.action === 'guardianQuestion') { stage = 'current_affairs_question'; result = await createCurrentAffairsTask(body, account.$id); }
     else if (body.action === 'guardianAnswer') { stage = 'current_affairs_answer'; result = await checkCurrentAffairs(body, account.$id); }
     else if (body.action === 'guardianSentenceCheck') { stage = 'sentence_check'; result = await checkSentence(body, account.$id); }
