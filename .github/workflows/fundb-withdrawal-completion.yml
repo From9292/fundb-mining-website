@@ -78,6 +78,6 @@ jobs:
           assert.match(html, /withdrawalExecutionSubmit/);
           assert.match(worker, /\/withdrawal\/execute/);
           assert.match(worker, /\/withdrawal\/reconcile/);
-          assert.match(worker, /FUNDB_WITHDRAWAL_EXECUTION_ENABLED === "true"/);
+          assert.match(worker, /FUNDB_WITHDRAWAL_EXECUTION_ENABLED==="true"/);
           console.log('Staging-only routing and fail-closed payout gates verified.');
           NODE
