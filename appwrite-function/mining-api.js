@@ -28,7 +28,7 @@ function exactBalanceAfterMiningClaim(ledger, nextBalance) {
   }
   const totalRaw = String(ledger.balanceUnits || '');
   const reservedRaw = String(ledger.reservedWithdrawalUnits == null ? '0' : ledger.reservedWithdrawalUnits);
-  if (!/^\\d{1,78}$/.test(totalRaw) || !/^\\d{1,78}$/.test(reservedRaw)) {
+  if (!/^\d{1,78}$/.test(totalRaw) || !/^\d{1,78}$/.test(reservedRaw)) {
     fail('EXACT_MINING_BALANCE_INVALID', 'The exact FUNDB balance is invalid; no mining reward was issued.', 409);
   }
   const total = BigInt(totalRaw), reserved = BigInt(reservedRaw);
