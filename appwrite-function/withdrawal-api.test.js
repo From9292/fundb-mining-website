@@ -85,6 +85,9 @@ test('withdrawal request atomically reserves balance, creates request and writes
   assert.equal(result.tokenContract, '0x6903A593920F9aA15D0673048A4D4eb40c5eE827');
   assert.equal(result.chainId, 97);
   assert.equal(store.state.ledger.testnetBalance, 39);
+  assert.equal(store.state.ledger.balanceUnits, (60n * 10n ** 18n).toString());
+  assert.equal(store.state.ledger.reservedWithdrawalUnits, (21n * 10n ** 18n).toString());
+  assert.equal(store.state.ledger.activeWithdrawalRequestId, result.requestId);
   assert.equal(store.state.withdrawals.size, 1);
   assert.equal(store.state.audit.size, 1);
   const saved = [...store.state.withdrawals.values()][0];
