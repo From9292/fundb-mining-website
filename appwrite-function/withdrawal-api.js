@@ -155,7 +155,8 @@ async function handleWithdrawalAction({ action, userId, body, request, databaseI
       if (error.code === 'EXACT_BALANCE_MIGRATION_REQUIRED') {
         return { ok: true, readOnly: true, withdrawalEnabled: false, policyEligible: false,
           policyReasons: ['EXACT_BALANCE_MIGRATION_REQUIRED'], migrationStatus: 'UNVERIFIED',
-          message: 'Exact FUNDB balance reconciliation is required before withdrawals can be enabled.' };
+          safeMigrationAvailable: userWithdrawals.length === 0 && exactUnits(ledger.reservedWithdrawalUnits == null ? '0' : ledger.reservedWithdrawalUnits) === 0n && !String(ledger.activeWithdrawalRequestId || ''),
+          message: 'A one-time exact-balance reconciliation is available only when this account has no prior withdrawal requests or outstanding reservations.' };
       }
       throw error;
     }
@@ -258,7 +259,22 @@ async function handleWithdrawalAction({ action, userId, body, request, databaseI
   const ledger = ledgerRows[0];
   const hasPending = userWithdrawals.some(row =>
     ['PENDING', 'PENDING_SPONSOR_FUNDS', 'PROCESSING'].includes(rowStatus(row)));
-  const exact = requireVerifiedExactBalance(ledger);
+  let exact;
+  let migrateExactBalance = false;
+  try { exact = requireVerifiedExactBalance(ledger); }
+  catch (migrationError) {
+    if (migrationError.code !== 'EXACT_BALANCE_MIGRATION_REQUIRED') throw migrationError;
+    const existingReserved = exactUnits(ledger.reservedWithdrawalUnits == null ? '0' : ledger.reservedWithdrawalUnits);
+    if (userWithdrawals.length !== 0 || existingReserved !== 0n || String(ledger.activeWithdrawalRequestId || '')) {
+      fail('EXACT_BALANCE_HISTORY_REVIEW_REQUIRED', 'Existing withdrawal history or reservations prevent automatic balance migration. No balance was changed; this account requires manual reconciliation.', 409);
+    }
+    const legacyUnits = BigInt(toLedgerRaw(ledger.testnetBalance));
+    if (ledger.balanceUnits != null && String(ledger.balanceUnits) !== '' && exactUnits(ledger.balanceUnits) !== legacyUnits) {
+      fail('EXACT_BALANCE_LEGACY_MISMATCH', 'The stored exact balance does not match the mining ledger. No balance was changed.', 409);
+    }
+    exact = { total: legacyUnits, reserved: 0n, available: legacyUnits };
+    migrateExactBalance = true;
+  }
   if (exact.reserved !== 0n || String(ledger.activeWithdrawalRequestId || '')) {
     fail('WITHDRAWAL_RESERVATION_MISMATCH', 'An existing exact-balance reservation must be reconciled before another withdrawal.', 409);
   }
@@ -286,7 +302,7 @@ async function handleWithdrawalAction({ action, userId, body, request, databaseI
   const nowIso = new Date(now).toISOString();
   const operations = [
     { action: 'update', databaseId, tableId: tableIds.ledger, rowId: ledger.$id,
-      data: { testnetBalance: nextBalance, reservedWithdrawalUnits: amountRaw, activeWithdrawalRequestId: requestId } },
+      data: { testnetBalance: nextBalance, balanceUnits: exact.total.toString(), reservedWithdrawalUnits: amountRaw, activeWithdrawalRequestId: requestId, ...(migrateExactBalance ? { balanceMigrationStatus: 'VERIFIED' } : {}) } },
     { action: 'create', databaseId, tableId: tableIds.withdrawals, rowId: requestId,
       data: {
         userId, destinationAddress: destination, amount: amountNumber,
