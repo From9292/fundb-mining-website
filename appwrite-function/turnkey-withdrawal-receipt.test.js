@@ -92,7 +92,7 @@ test('rejects wrong chain, sender, contract, recipient, amount and duplicate tra
     { receipt: validReceipt({ logs: [{ ...validReceipt().logs[0], data: '0x' + '0'.repeat(63) + '1' }] }), code: 'TRANSFER_EVENT_MISMATCH' }
   ];
   for (const item of cases) {
-    const mock = mockFetch({ chain: item.chain || '0x61', receipt: item.receipt });
+    const mock = mockFetch({ chain: item.chain || '0x61', receipt: item.receipt, transaction: item.transaction || validTransaction() });
     await assert.rejects(verifyTransferReceipt({
       transactionHash: hash, destinationAddress: DESTINATION, amountRaw: AMOUNT,
       fetchImpl: mock.fetch, rpcUrls: ['https://test-rpc.invalid']
