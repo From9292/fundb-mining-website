@@ -4,6 +4,7 @@
 const https = require('https');
 const crypto = require('crypto');
 const { handleWithdrawalAction } = require('../withdrawal-api');
+const { issueReservedWithdrawalTicket } = require('../withdrawal-execution-ticket');
 const { URL } = require('url');
 
 const PROJECT_ID = process.env.APPWRITE_FUNCTION_PROJECT_ID || '';
@@ -232,6 +233,14 @@ async function handleGuardianWithdrawal(action, body, userId, functionApiKey) {
   const headers = { 'X-Appwrite-Project': PROJECT_ID, 'X-Appwrite-Key': functionApiKey };
   const request = (path, method, requestHeaders, payload) =>
     requestJson(API_ENDPOINT + path, method, { ...headers, ...(requestHeaders || {}) }, payload);
+  if (action === 'withdrawalExecutionTicket') {
+    return issueReservedWithdrawalTicket({
+      requestId: String(body.requestId || ''), userId, request,
+      databaseId: WITHDRAWAL_DATABASE_ID,
+      withdrawalsTableId: WITHDRAWAL_TABLE_IDS.withdrawals,
+      secret: process.env.FUNDB_WITHDRAWAL_BRIDGE_SECRET || ''
+    });
+  }
   return handleWithdrawalAction({ action, userId, body, request, databaseId: WITHDRAWAL_DATABASE_ID,
     headers, tableIds: WITHDRAWAL_TABLE_IDS, withdrawalRequestsEnabled: false });
 }
@@ -789,7 +798,7 @@ module.exports = async context => {
       await saveGuardianChallenge(sentenceChallenge, sentenceChallengeToken, 'sentence', functionApiKey);
       result = { ok: true, word, sentenceChallengeToken };
     } else if (body.action === 'guardianVoiceToken') { stage = 'voice_token'; result = await createVoiceToken(account.$id, body); }
-    else if (['withdrawalPreview', 'withdrawalStatus', 'withdrawalRequest'].includes(body.action)) {
+    else if (['withdrawalPreview', 'withdrawalStatus', 'withdrawalRequest', 'withdrawalExecutionTicket'].includes(body.action)) {
       stage = 'withdrawal_' + body.action;
       result = await handleGuardianWithdrawal(body.action, body, account.$id, functionApiKey);
     }
