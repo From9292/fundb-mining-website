@@ -777,8 +777,19 @@ module.exports = async context => {
     const tableRequest = (path, method, _headers, payload) =>
       requestJson(API_ENDPOINT + path, method, tableHeaders, payload);
     const walletUserId = () => resolveMiningStorageUserId(account.$id, origin, body.clientOrigin);
-    const withdrawalsEnabled = process.env.FUNDB_WITHDRAWAL_REQUESTS_ENABLED === 'true' &&
+    const requestFlagsEnabled = process.env.FUNDB_WITHDRAWAL_REQUESTS_ENABLED === 'true' &&
       process.env.FUNDB_WITHDRAWAL_EXECUTION_ENABLED === 'true';
+    let treasuryControl = { ready:false, blockers:['TREASURY_CONTROL_NOT_CHECKED'] };
+    if (['withdrawalPreview', 'withdrawalRequest', 'withdrawalExecutionTicket', 'withdrawalExecutionSubmit'].includes(body.action)) {
+      try {
+        const treasury = await tableRequest('/tablesdb/' + encodeURIComponent(MINING_DATABASE_ID) +
+          '/tables/fundb_withdrawal_treasury/rows/FUNDB_WITHDRAWAL_TREASURY', 'GET', tableHeaders);
+        treasuryControl = evaluateTreasuryControl(treasury);
+      } catch (_) {
+        treasuryControl = { ready:false, blockers:['TREASURY_CONTROL_UNAVAILABLE'] };
+      }
+    }
+    const withdrawalsEnabled = requestFlagsEnabled && treasuryControl.ready;
     const workerUrl = process.env.FUNDB_WITHDRAWAL_WORKER_URL ||
       'https://fundbturnkeystaging.luckyutu9.workers.dev';
     if (['miningStatus', 'miningStart', 'miningClaim'].includes(body.action)) {
@@ -792,6 +803,11 @@ module.exports = async context => {
       result = await handleWithdrawalAction({ action: body.action, userId: walletUserId(), body,
         request: tableRequest, databaseId: MINING_DATABASE_ID, headers: tableHeaders,
         tableIds: MINING_TABLE_IDS, withdrawalRequestsEnabled: withdrawalsEnabled });
+      if (body.action === 'withdrawalPreview' && result && typeof result === 'object') {
+        result.treasuryControlReady = treasuryControl.ready;
+        result.withdrawalBlockers = treasuryControl.blockers;
+        if (!treasuryControl.ready) result.withdrawalEnabled = false;
+      }
     } else if (body.action === 'withdrawalExecutionTicket') {
       stage = 'withdrawal_execution_ticket';
       if (!withdrawalsEnabled) throw Object.assign(new Error('Staging withdrawal execution is disabled until the payout path is verified.'), { code: 'WITHDRAWAL_EXECUTION_DISABLED', statusCode: 503 });
@@ -808,7 +824,6 @@ module.exports = async context => {
         secret: process.env.FUNDB_WITHDRAWAL_BRIDGE_SECRET || '', workerUrl });
     } else if (body.action === 'withdrawalExecutionReconcile') {
       stage = 'withdrawal_execution_reconcile';
-      if (!withdrawalsEnabled) throw Object.assign(new Error('Staging withdrawal execution is disabled until the payout path is verified.'), { code: 'WITHDRAWAL_EXECUTION_DISABLED', statusCode: 503 });
       result = await reconcileReservedWithdrawal({ requestId: String(body.requestId || ''),
         userId: walletUserId(), request: tableRequest, databaseId: MINING_DATABASE_ID,
         headers: tableHeaders, tableIds: MINING_TABLE_IDS, workerUrl });
