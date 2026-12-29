@@ -1381,8 +1381,11 @@ class WalletActivity : FragmentActivity() {
                     Toast.makeText(this, "Enter the SafePal allocation recovery phrase on this device.", Toast.LENGTH_LONG).show()
                     return@setOnClickListener
                 }
-                val derived = runCatching { NativeWalletCore.validateAndDeriveAddress(phrase) }.getOrElse {
-                    Toast.makeText(this, "The recovery phrase is invalid. Nothing was sent.", Toast.LENGTH_LONG).show()
+                val derived = runCatching { NativeWalletCore.validateAndDeriveAddress(phrase) }.getOrElse { error ->
+                    // Validation messages contain only word positions and failure class, never recovery words.
+                    val safeReason = error.message?.take(220)
+                        ?: "SafePal phrase validation failed. Check its language, word count and checksum."
+                    Toast.makeText(this, safeReason, Toast.LENGTH_LONG).show()
                     return@setOnClickListener
                 }
                 if (!derived.equals(FundBWalletRoles.SAFEPAL_ALLOCATION_PAYOUT, ignoreCase = true)) {
