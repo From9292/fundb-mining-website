@@ -9,6 +9,6 @@ TURNKEY_API_PUBLIC_KEY = "02cacedc28d6c4a3f4678beacee645ecce35863ab0fffcb7534c03
 name = "WITHDRAWAL_REPLAY_GUARD"
 class_name = "FundBWithdrawalReplayGuard"
 
-[[migrations]]
-tag = "v1"
-new_sqlite_classes = ["FundBWithdrawalReplayGuard"]
+[exports.FundBWithdrawalReplayGuard]
+type = "durable-object"
+storage = "sqlite"
