@@ -164,9 +164,14 @@ export async function reconcileFundBWithdrawal(request, env, deps) {
   }
   const record = await callReplay(env, requestId, { action: 'get', requestId });
   const statusId = String(record.record?.send_transaction_status_id || '');
-  if (!record.record || record.record.state !== 'SUBMITTED' || !/^[A-Za-z0-9_-]{8,256}$/.test(statusId) ||
+  if (!record.record || !['SUBMITTED', 'FAILED'].includes(record.record.state) || !/^[A-Za-z0-9_-]{8,256}$/.test(statusId) ||
       (suppliedStatusId && record.record.send_transaction_status_id !== suppliedStatusId)) {
     error('WITHDRAWAL_RECONCILIATION_IDENTITY_MISMATCH', 409);
+  }
+  if (record.record.state === 'FAILED' && !record.record.tx_hash) {
+    return Response.json({ ok: true, requestId, sendTransactionStatusId: statusId,
+      status: 'FAILED', transactionHash: null, terminal: true, pending: false,
+      providerTerminalFailure: true }, { headers: { 'cache-control': 'no-store' } });
   }
   const identity = await deps.resolveTurnkeyIdentity(env);
   const result = await deps.turnkeyPost('query/get_send_transaction_status', {
@@ -175,6 +180,9 @@ export async function reconcileFundBWithdrawal(request, env, deps) {
   }, env);
   const status = String(result.txStatus || '').toUpperCase();
   const transactionHash = result.eth?.txHash || null;
+  if (status === 'FAILED' && !transactionHash) {
+    await callReplay(env, requestId, { action: 'provider-failed', requestId, sendTransactionStatusId: statusId });
+  }
   if (transactionHash) {
     if (!/^0x[a-fA-F0-9]{64}$/.test(transactionHash)) error('TURNKEY_INVALID_TRANSACTION_HASH', 502);
     await callReplay(env, requestId, {
@@ -183,7 +191,7 @@ export async function reconcileFundBWithdrawal(request, env, deps) {
   }
   return Response.json({
     ok: true, requestId, sendTransactionStatusId: statusId,
-    status, transactionHash,
+    status, transactionHash, providerTerminalFailure: status === 'FAILED' && !transactionHash,
     terminal: ['INCLUDED', 'FAILED'].includes(status),
     pending: !['INCLUDED', 'FAILED'].includes(status),
     txError: typeof result.txError === 'string' ? result.txError.slice(0, 240) : null
