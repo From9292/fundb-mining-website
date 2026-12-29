@@ -32,6 +32,7 @@ export class FundBWithdrawalReplayGuard {
           ticket_digest TEXT NOT NULL,
           state TEXT NOT NULL CHECK(state IN ('CLAIMED','SUBMITTED','CONFIRMED','FAILED')),
           tx_hash TEXT,
+          send_transaction_status_id TEXT,
           created_at INTEGER NOT NULL,
           updated_at INTEGER NOT NULL
         )
@@ -80,19 +81,21 @@ export class FundBWithdrawalReplayGuard {
 
     if (action === 'submitted') {
       const txHash = String(input.transactionHash || '');
-      if (!TX_HASH.test(txHash)) return response({ ok: false, error: 'INVALID_TRANSACTION_HASH' }, 400);
+      const statusId = String(input.sendTransactionStatusId || '');
+      if (txHash && !TX_HASH.test(txHash)) return response({ ok: false, error: 'INVALID_TRANSACTION_HASH' }, 400);
+      if (!txHash && !/^[A-Za-z0-9_-]{8,256}$/.test(statusId)) return response({ ok: false, error: 'INVALID_SEND_TRANSACTION_STATUS_ID' }, 400);
       const result = this.ctx.storage.sql.exec(
-        `UPDATE withdrawal_execution SET state='SUBMITTED',tx_hash=?,updated_at=?
-         WHERE request_id=? AND state='CLAIMED' AND tx_hash IS NULL`,
-        txHash, now, requestId
+        `UPDATE withdrawal_execution SET state='SUBMITTED',tx_hash=?,send_transaction_status_id=?,updated_at=?
+         WHERE request_id=? AND state='CLAIMED' AND tx_hash IS NULL AND send_transaction_status_id IS NULL`,
+        txHash || null, statusId || null, now, requestId
       );
       if (result.rowsWritten === 1) return response({ ok: true, state: 'SUBMITTED', transactionHash: txHash });
       const rows = this.ctx.storage.sql.exec(
         'SELECT state,tx_hash FROM withdrawal_execution WHERE request_id=?', requestId
       ).toArray();
       const row = rows[0];
-      if (row && row.state === 'SUBMITTED' && String(row.tx_hash).toLowerCase() === txHash.toLowerCase()) {
-        return response({ ok: true, idempotent: true, state: 'SUBMITTED', transactionHash: row.tx_hash });
+      if (row && row.state === 'SUBMITTED' && ((txHash && String(row.tx_hash).toLowerCase() === txHash.toLowerCase()) || (statusId && row.send_transaction_status_id === statusId))) {
+        return response({ ok: true, idempotent: true, state: 'SUBMITTED', transactionHash: row.tx_hash || null, sendTransactionStatusId: row.send_transaction_status_id || null });
       }
       return response({ ok: false, error: 'INVALID_EXECUTION_STATE' }, 409);
     }
@@ -105,7 +108,7 @@ export class FundBWithdrawalReplayGuard {
       }
       const result = this.ctx.storage.sql.exec(
         `UPDATE withdrawal_execution SET state=?,updated_at=?
-         WHERE request_id=? AND state='SUBMITTED' AND lower(tx_hash)=lower(?)`,
+         WHERE request_id=? AND state='SUBMITTED' AND lower(tx_hash)=lower(?) AND tx_hash IS NOT NULL`,
         outcome, now, requestId, txHash
       );
       if (result.rowsWritten === 1) return response({ ok: true, state: outcome });
@@ -121,7 +124,7 @@ export class FundBWithdrawalReplayGuard {
 
     if (action === 'get') {
       const rows = this.ctx.storage.sql.exec(
-        'SELECT request_id,state,tx_hash,created_at,updated_at FROM withdrawal_execution WHERE request_id=?',
+        'SELECT request_id,state,tx_hash,send_transaction_status_id,created_at,updated_at FROM withdrawal_execution WHERE request_id=?',
         requestId
       ).toArray();
       return rows.length ? response({ ok: true, record: rows[0] }) : response({ ok: false, error: 'NOT_FOUND' }, 404);
