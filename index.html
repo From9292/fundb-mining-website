@@ -789,10 +789,10 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
  </div>
  
  <div class="card" id="fundbTreasuryVerificationCard">
-  <div class="wallet-section-heading"><h2>FundB testnet treasury verification</h2><span class="pill">READ-ONLY</span></div>
-  <p class="muted">Verify that the authenticated FundB staging Turnkey account contains the configured treasury wallet on BNB Smart Chain Testnet. This check does not access your native wallet keys, sign transactions, move tokens or enable withdrawals.</p>
-  <button class="secondary full" id="fundbTreasuryVerifyButton" type="button">Verify FundB treasury</button>
-  <p class="muted" id="fundbTreasuryVerifyStatus" role="status" aria-live="polite">Not checked. Sign in to your FundB account, then run the read-only treasury check.</p>
+  <div class="wallet-section-heading"><h2>SafePal allocation payout verification</h2><span class="pill">READ-ONLY</span></div>
+  <p class="muted">Read the existing SafePal allocation payout wallet's live FUNDB and tBNB balances on BNB Smart Chain Testnet. This is a read-only on-chain check; it does not access wallet keys, sign transactions, move tokens or enable withdrawals.</p>
+  <button class="secondary full" id="fundbTreasuryVerifyButton" type="button">Verify SafePal payout balance</button>
+  <p class="muted" id="fundbTreasuryVerifyStatus" role="status" aria-live="polite">Not checked. Sign in to FundB, then check the SafePal allocation wallet balance.</p>
   <button class="ghost full" id="fundbTreasuryCopyButton" type="button" disabled>Copy verification result</button>
  </div>
  <details class="card" id="fundbWalletHowItWorks">
@@ -2692,8 +2692,8 @@ import { Client, Account } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+e
   const copy = document.getElementById('fundbTreasuryCopyButton');
   if (!button || !status || !copy || button.dataset.bound === 'true') return;
   button.dataset.bound = 'true';
-  const endpoint = 'https://fundbturnkeystaging.luckyutu9.workers.dev/turnkey/treasury-verify';
-  const expectedTreasury = '0x240D07198881c09Ec938680fDE83eC74B8853B2c';
+  const endpoint = 'https://fundbturnkeystaging.luckyutu9.workers.dev/turnkey/balance-verify';
+  const expectedAllocation = '0xD4B30732782754F64E52deF847586cffDfB7F115';
   const client = new Client().setEndpoint('https://nyc.cloud.appwrite.io/v1').setProject('6aedc1580001af2161b0');
   const account = new Account(client);
   let lastResult = '';
@@ -2706,7 +2706,7 @@ import { Client, Account } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+e
   button.addEventListener('click', async () => {
     button.disabled = true;
     copy.disabled = true;
-    show('Checking FundB sign-in and the staging treasury…');
+    show('Checking FundB sign-in and the SafePal allocation wallet…');
     try {
       await account.get();
       const session = await account.createJWT();
@@ -2726,19 +2726,20 @@ import { Client, Account } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+e
       });
       const result = await response.json();
       if (!response.ok || result.ok !== true || result.authenticated !== true || result.readOnly !== true || result.payoutsEnabled !== false) {
-        throw new Error(result.message || result.error || 'The read-only treasury check was not confirmed.');
+        throw new Error(result.message || result.error || 'The read-only SafePal balance check was not confirmed.');
       }
-      if (result.treasuryVerified === true &&
-          String(result.wallet?.address || '').toLowerCase() === expectedTreasury.toLowerCase() &&
-          result.network === 'BSC testnet (chain 97)') {
-        show('VERIFIED — FundB staging Turnkey contains the configured treasury on BSC Testnet (chain 97). Signing and payouts remain disabled.', true);
-      } else if (result.treasuryVerified === false) {
-        show('NOT VERIFIED — Turnkey authenticated successfully, but the configured treasury address was not found in the queried wallets. Payouts remain disabled.');
+      const balances = result.balances || {};
+      if (result.network === 'BSC testnet (chain 97)' &&
+          balances.chainId === 97 &&
+          String(balances.allocationWalletAddress || '').toLowerCase() === expectedAllocation.toLowerCase() &&
+          String(balances.tokenContract || '').toLowerCase() === '0x6903a593920f9aa15d0673048a4d4eb40c5ee827' &&
+          typeof balances.FUNDB === 'string' && typeof balances.tBNB === 'string') {
+        show('VERIFIED — SafePal allocation payout wallet on BSC Testnet (chain 97): ' + balances.FUNDB + ' tFUNDB and ' + balances.tBNB + ' tBNB. Read-only balance check; payouts remain disabled until the full settlement test passes.', true);
       } else {
-        show('NOT VERIFIED — The returned treasury address or network did not match the required FundB testnet configuration. Payouts remain disabled.');
+        show('NOT VERIFIED — The returned wallet, FUNDB contract or network did not match the required SafePal testnet payout configuration. Payouts remain disabled.');
       }
     } catch (error) {
-      show('CHECK FAILED — ' + (error?.message || 'Could not complete the read-only treasury check.') + ' No wallet balance or mining record was changed.');
+      show('CHECK FAILED — ' + (error?.message || 'Could not complete the read-only SafePal balance check.') + ' No wallet balance or mining record was changed.');
     } finally {
       button.disabled = false;
     }
@@ -4841,8 +4842,8 @@ import { Client, Account } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+e
   const copy = document.getElementById('fundbTreasuryCopyButton');
   if (!button || !status || !copy || button.dataset.bound === 'true') return;
   button.dataset.bound = 'true';
-  const endpoint = 'https://fundbturnkeystaging.luckyutu9.workers.dev/turnkey/treasury-verify';
-  const expectedTreasury = '0x240D07198881c09Ec938680fDE83eC74B8853B2c';
+  const endpoint = 'https://fundbturnkeystaging.luckyutu9.workers.dev/turnkey/balance-verify';
+  const expectedAllocation = '0xD4B30732782754F64E52deF847586cffDfB7F115';
   const client = new Client().setEndpoint('https://nyc.cloud.appwrite.io/v1').setProject('6aedc1580001af2161b0');
   const account = new Account(client);
   let lastResult = '';
@@ -4855,7 +4856,7 @@ import { Client, Account } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+e
   button.addEventListener('click', async () => {
     button.disabled = true;
     copy.disabled = true;
-    show('Checking FundB sign-in and the staging treasury…');
+    show('Checking FundB sign-in and the SafePal allocation wallet…');
     try {
       await account.get();
       const session = await account.createJWT();
@@ -4875,19 +4876,20 @@ import { Client, Account } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+e
       });
       const result = await response.json();
       if (!response.ok || result.ok !== true || result.authenticated !== true || result.readOnly !== true || result.payoutsEnabled !== false) {
-        throw new Error(result.message || result.error || 'The read-only treasury check was not confirmed.');
+        throw new Error(result.message || result.error || 'The read-only SafePal balance check was not confirmed.');
       }
-      if (result.treasuryVerified === true &&
-          String(result.wallet?.address || '').toLowerCase() === expectedTreasury.toLowerCase() &&
-          result.network === 'BSC testnet (chain 97)') {
-        show('VERIFIED — FundB staging Turnkey contains the configured treasury on BSC Testnet (chain 97). Signing and payouts remain disabled.', true);
-      } else if (result.treasuryVerified === false) {
-        show('NOT VERIFIED — Turnkey authenticated successfully, but the configured treasury address was not found in the queried wallets. Payouts remain disabled.');
+      const balances = result.balances || {};
+      if (result.network === 'BSC testnet (chain 97)' &&
+          balances.chainId === 97 &&
+          String(balances.allocationWalletAddress || '').toLowerCase() === expectedAllocation.toLowerCase() &&
+          String(balances.tokenContract || '').toLowerCase() === '0x6903a593920f9aa15d0673048a4d4eb40c5ee827' &&
+          typeof balances.FUNDB === 'string' && typeof balances.tBNB === 'string') {
+        show('VERIFIED — SafePal allocation payout wallet on BSC Testnet (chain 97): ' + balances.FUNDB + ' tFUNDB and ' + balances.tBNB + ' tBNB. Read-only balance check; payouts remain disabled until the full settlement test passes.', true);
       } else {
-        show('NOT VERIFIED — The returned treasury address or network did not match the required FundB testnet configuration. Payouts remain disabled.');
+        show('NOT VERIFIED — The returned wallet, FUNDB contract or network did not match the required SafePal testnet payout configuration. Payouts remain disabled.');
       }
     } catch (error) {
-      show('CHECK FAILED — ' + (error?.message || 'Could not complete the read-only treasury check.') + ' No wallet balance or mining record was changed.');
+      show('CHECK FAILED — ' + (error?.message || 'Could not complete the read-only SafePal balance check.') + ' No wallet balance or mining record was changed.');
     } finally {
       button.disabled = false;
     }
