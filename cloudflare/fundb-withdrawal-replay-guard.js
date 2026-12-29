@@ -91,7 +91,7 @@ export class FundBWithdrawalReplayGuard {
       );
       if (result.rowsWritten === 1) return response({ ok: true, state: 'SUBMITTED', transactionHash: txHash });
       const rows = this.ctx.storage.sql.exec(
-        'SELECT state,tx_hash FROM withdrawal_execution WHERE request_id=?', requestId
+        'SELECT state,tx_hash,send_transaction_status_id FROM withdrawal_execution WHERE request_id=?', requestId
       ).toArray();
       const row = rows[0];
       if (row && row.state === 'SUBMITTED' && ((txHash && String(row.tx_hash).toLowerCase() === txHash.toLowerCase()) || (statusId && row.send_transaction_status_id === statusId))) {
