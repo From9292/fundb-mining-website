@@ -4726,6 +4726,8 @@ import { Client, Account, Functions } from 'https://cdn.jsdelivr.net/npm/appwrit
       if (preview.migrationStatus === 'UNVERIFIED') fields.status.textContent += preview.safeMigrationAvailable
         ? ' A one-time exact-balance migration can be committed atomically with the first eligible request.'
         : ' Existing withdrawal history requires manual exact-balance reconciliation.';
+      if (preview.treasuryControlReady === false) fields.status.textContent +=
+        ' Treasury control is blocking new requests: ' + (Array.isArray(preview.withdrawalBlockers) ? preview.withdrawalBlockers.join(', ') : 'TREASURY_CONTROL_UNAVAILABLE') + '.';
       fields.submit.disabled = !(preview.withdrawalEnabled === true && preview.policyEligible === true);
       showAmountEstimate();
     } catch (error) {
