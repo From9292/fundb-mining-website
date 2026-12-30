@@ -26,6 +26,7 @@ const MINING_TABLE_IDS = {
 };
 const ALLOWED_ORIGINS = new Set([
   'https://fundb-secure-mining-staging.fundb-mining-website.pages.dev',
+  'https://fundb-withdrawal-completion.fundb-mining-website.pages.dev',
   'https://fundb-production-hardening.fundb-mining-website.pages.dev',
   'https://fundb-guardian-v2-clean-rebu.fundb-mining-website.pages.dev'
 ]);
