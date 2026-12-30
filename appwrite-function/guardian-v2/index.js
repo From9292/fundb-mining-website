@@ -40,7 +40,7 @@ async function verifyWithdrawalBridge(workerUrl, secret) {
   const timestamp = String(Date.now());
   const challenge = 'fundb-withdrawal-bridge-v1\\n' + nonce + '\\n' + timestamp;
   const signature = crypto.createHmac('sha256', secret).update(challenge).digest('hex');
-  const response = await fetch(workerUrl.replace(/\\/+$/, '') + '/withdrawal/bridge-preflight', {
+  const response = await fetch(workerUrl.replace(/\/+$/, '') + '/withdrawal/bridge-preflight', {
     method: 'POST',
     headers: { 'X-FundB-Bridge-Nonce': nonce, 'X-FundB-Bridge-Timestamp': timestamp,
       'X-FundB-Bridge-Signature': signature, 'Cache-Control': 'no-store' },
