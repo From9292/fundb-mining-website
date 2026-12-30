@@ -691,12 +691,15 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
    <div class="stat"><span class="eyebrow">FAILED / CANCELLED</span><strong id="fundbPreviewFailed">—</strong></div>
    <div class="stat"><span class="eyebrow">NEXT WITHDRAWAL WINDOW</span><strong id="fundbPreviewNextWindow">—</strong></div>
   </div>
+  <label for="fundbWithdrawalDestination">Payout destination · BSC Testnet address</label>
+  <input id="fundbWithdrawalDestination" type="text" inputmode="text" autocomplete="off" spellcheck="false" maxlength="42" placeholder="0x… receiving wallet address">
   <label for="fundbWithdrawalAmountPreview">Amount to calculate · tFUNDB</label>
   <input id="fundbWithdrawalAmountPreview" type="number" min="21" max="105" step="0.01" inputmode="decimal" placeholder="21.00">
   <p class="muted" id="fundbWithdrawalCalculatorResult" role="status" aria-live="polite">Check your eligibility to load the authoritative backend values.</p>
   <p class="muted" id="fundbWithdrawalPreviewStatus" role="status" aria-live="polite">No eligibility preview loaded.</p>
   <button class="secondary full" id="fundbWithdrawalPreviewRefresh" type="button">Check withdrawal eligibility</button>
-  <button class="wallet-disabled-action full" type="button" disabled aria-disabled="true">Withdraw tFUNDB · disabled pending sponsored distributor verification</button>
+  <button class="primary full" id="fundbWithdrawalSubmit" type="button" disabled>Submit sponsored withdrawal</button>
+  <button class="secondary full" id="fundbWithdrawalStatusRefresh" type="button" disabled>Refresh withdrawal status</button>
  </div>
  <div class="card" id="fundbExternalWalletCard">
   <div class="wallet-section-heading"><h2>Connected wallets</h2><span class="pill">BSC TESTNET ONLY</span></div>
@@ -2555,96 +2558,150 @@ import { Client, Account } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+e
 })();
 </script>
 <script type="module">
-import { Client, Account } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+esm';
+import { Client, Account, Functions } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+esm';
 (() => {
   const endpoint = 'https://nyc.cloud.appwrite.io/v1';
   const project = '6aedc1580001af2161b0';
+  const functionId = '6b0d53c10029895d1da0';
   const client = new Client().setEndpoint(endpoint).setProject(project);
   const account = new Account(client);
+  const functions = new Functions(client);
   const $ = id => document.getElementById(id);
   const button = $('fundbWithdrawalPreviewRefresh');
   if (!button || button.dataset.bound === 'true') return;
   button.dataset.bound = 'true';
   const fields = {
-    ledger: $('fundbPreviewLedgerBalance'),
-    available: $('fundbPreviewAvailable'),
-    pending: $('fundbPreviewPending'),
-    distributed: $('fundbPreviewDistributed'),
-    failed: $('fundbPreviewFailed'),
-    next: $('fundbPreviewNextWindow'),
-    status: $('fundbWithdrawalPreviewStatus'),
-    result: $('fundbWithdrawalCalculatorResult'),
-    amount: $('fundbWithdrawalAmountPreview')
+    ledger: $('fundbPreviewLedgerBalance'), available: $('fundbPreviewAvailable'),
+    pending: $('fundbPreviewPending'), distributed: $('fundbPreviewDistributed'),
+    failed: $('fundbPreviewFailed'), next: $('fundbPreviewNextWindow'),
+    status: $('fundbWithdrawalPreviewStatus'), result: $('fundbWithdrawalCalculatorResult'),
+    amount: $('fundbWithdrawalAmountPreview'), destination: $('fundbWithdrawalDestination'),
+    submit: $('fundbWithdrawalSubmit'), refreshStatus: $('fundbWithdrawalStatusRefresh')
   };
-  let preview = null;
+  const REQUEST_KEY = 'fundb_staging_withdrawal_request_v1';
+  let preview = null, activeRequestId = '';
+  try { activeRequestId = sessionStorage.getItem(REQUEST_KEY) || ''; } catch (_) {}
+  if (fields.refreshStatus) fields.refreshStatus.disabled = !/^[a-f0-9]{32}$/.test(activeRequestId);
+  const execute = async (action, payload = {}) => {
+    await account.get();
+    const execution = await functions.createExecution(functionId,
+      JSON.stringify({ action, clientOrigin: window.location.origin, ...payload }), false, '/', 'POST');
+    let data = {};
+    try { data = execution.responseBody ? JSON.parse(execution.responseBody) : {}; }
+    catch (_) { throw new Error('FundB returned an unreadable withdrawal response.'); }
+    if (execution.responseStatusCode < 200 || execution.responseStatusCode >= 300 || !data.ok) {
+      throw new Error(data.message || data.code || 'The authenticated withdrawal service rejected the request.');
+    }
+    return data;
+  };
   const showAmountEstimate = () => {
     if (!preview || !fields.amount || !fields.result) return;
     const raw = String(fields.amount.value || '').trim();
-    if (!raw) { fields.result.textContent = 'Enter an amount to see how it compares with the verified limits.'; return; }
+    if (!raw) { fields.result.textContent = 'Enter an amount to compare it with the verified withdrawal limits.'; return; }
     if (!/^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/.test(raw)) {
       fields.result.textContent = 'Enter a positive amount with no more than two decimal places.';
       return;
     }
-    const amount = Number(raw);
-    const minimum = Number(preview.minimumWithdrawal);
-    const maximum = Number(preview.maximumWithdrawal);
-    const available = Number(preview.availableWithdrawalBalance);
-    if (!Number.isFinite(amount) || amount < minimum) {
-      fields.result.textContent = 'The backend minimum is ' + preview.minimumWithdrawal + ' tFUNDB.';
-    } else if (amount > maximum) {
-      fields.result.textContent = 'The backend maximum is ' + preview.maximumWithdrawal + ' tFUNDB per eligible window.';
-    } else if (amount > available) {
-      fields.result.textContent = 'Your verified available balance is below this amount.';
-    } else if (!preview.policyEligible) {
-      fields.result.textContent = 'The amount is within the numerical limits, but your account does not currently meet all backend eligibility conditions.';
-    } else {
-      fields.result.textContent = 'The amount is within the verified numerical limits. Final authorization remains server-side; withdrawal submission is disabled until sponsored distribution is verified.';
-    }
+    const amount = Number(raw), minimum = Number(preview.minimumWithdrawal);
+    const maximum = Number(preview.maximumWithdrawal), available = Number(preview.availableWithdrawalBalance);
+    if (!Number.isFinite(amount) || amount < minimum) fields.result.textContent = 'The backend minimum is ' + preview.minimumWithdrawal + ' tFUNDB.';
+    else if (amount > maximum) fields.result.textContent = 'The backend maximum is ' + preview.maximumWithdrawal + ' tFUNDB per eligible window.';
+    else if (amount > available) fields.result.textContent = 'Your verified available balance is below this amount.';
+    else if (!preview.policyEligible) fields.result.textContent = 'Your account does not currently meet every backend eligibility condition.';
+    else fields.result.textContent = preview.withdrawalEnabled
+      ? 'The backend permits a request. Final payout still requires sponsored execution and receipt verification.'
+      : 'Eligibility may pass, but sponsored withdrawal execution is still disabled by the backend.';
   };
-  fields.amount?.addEventListener('input', showAmountEstimate);
   const refresh = async () => {
-    button.disabled = true;
-    button.textContent = 'Checking authenticated ledger…';
-    fields.status.textContent = 'Requesting a read-only eligibility preview from FundB.';
+    button.disabled = true; button.textContent = 'Checking authenticated ledger…';
+    fields.status.textContent = 'Reading your signed-in FundB mining ledger and withdrawal records…';
     try {
-      await account.get();
-      const session = await account.createJWT();
-      const response = await fetch('https://fundbwithdrawalpreview.luckyutu9.workers.dev/withdrawal/preview', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + session.jwt },
-        body: JSON.stringify({ action: 'withdrawalPreview', check: 'fundb-staging-withdrawal-preview' })
-      });
-      let data = {};
-      try { data = await response.json(); }
-      catch (_) { throw new Error('The read-only withdrawal preview returned an unreadable response.'); }
-      if (!response.ok || !data.ok || !data.readOnly || data.withdrawalEnabled !== false) {
-        throw new Error(data.message || 'The backend could not verify withdrawal eligibility.');
-      }
-      preview = data;
-      fields.ledger.textContent = data.confirmedLedgerBalance + ' tFUNDB';
-      fields.available.textContent = data.availableWithdrawalBalance + ' tFUNDB';
-      fields.pending.textContent = data.pendingWithdrawalAmount + ' tFUNDB';
-      fields.distributed.textContent = data.confirmedOnChainDistributedAmount + ' tFUNDB';
-      fields.failed.textContent = data.failedOrCancelledWithdrawalAmount + ' tFUNDB';
-      fields.next.textContent = data.nextWithdrawalAt
-        ? new Date(data.nextWithdrawalAt).toLocaleString()
-        : (data.cooldownActive ? 'Unavailable' : 'No prior confirmed withdrawal');
-      fields.status.textContent = data.policyEligible
-        ? 'Backend policy checks currently pass. This is not a payout approval; withdrawal submission remains disabled pending the separate sponsored distributor flow.'
-        : 'Not currently eligible: ' + (Array.isArray(data.policyReasons) ? data.policyReasons.join(', ') : 'backend policy requirements not met') + '.';
+      preview = await execute('withdrawalPreview');
+      fields.ledger.textContent = preview.confirmedLedgerBalance + ' tFUNDB';
+      fields.available.textContent = preview.availableWithdrawalBalance + ' tFUNDB';
+      fields.pending.textContent = preview.pendingWithdrawalAmount + ' tFUNDB';
+      fields.distributed.textContent = preview.confirmedOnChainDistributedAmount + ' tFUNDB';
+      fields.failed.textContent = preview.failedOrCancelledWithdrawalAmount + ' tFUNDB';
+      fields.next.textContent = preview.nextWithdrawalAt
+        ? new Date(preview.nextWithdrawalAt).toLocaleString()
+        : (preview.cooldownActive ? 'Unavailable' : 'No prior confirmed withdrawal');
+      fields.status.textContent = preview.policyEligible
+        ? (preview.withdrawalEnabled ? 'Backend eligibility passed and request submission is enabled.' :
+          'Eligibility checks pass, but payout execution remains disabled until the staging sponsor, funded reserve and signer are verified.')
+        : 'Not eligible: ' + (Array.isArray(preview.policyReasons) ? preview.policyReasons.join(', ') : 'backend policy requirements not met') + '.';
+      if (preview.migrationStatus === 'UNVERIFIED') fields.status.textContent += preview.safeMigrationAvailable
+        ? ' A one-time exact-balance migration can be committed atomically with the first eligible request.'
+        : ' Existing withdrawal history requires manual exact-balance reconciliation.';
+      if (preview.treasuryControlReady === false) fields.status.textContent +=
+        ' Treasury control is blocking new requests: ' + (Array.isArray(preview.withdrawalBlockers) ? preview.withdrawalBlockers.join(', ') : 'TREASURY_CONTROL_UNAVAILABLE') + '.';
+      fields.submit.disabled = !(preview.withdrawalEnabled === true && preview.policyEligible === true);
       showAmountEstimate();
     } catch (error) {
       preview = null;
-      Object.values(fields).forEach(field => {
-        if (field && ['ledger','available','pending','distributed','failed','next'].some(key => fields[key] === field)) field.textContent = 'Unavailable';
-      });
+      for (const key of ['ledger','available','pending','distributed','failed','next']) fields[key].textContent = 'Unavailable';
       fields.status.textContent = error?.message || 'Could not verify withdrawal eligibility. No balance was changed.';
-      fields.result.textContent = 'Calculator unavailable until the backend preview succeeds.';
+      fields.result.textContent = 'Calculator unavailable until the authenticated Guardian API responds.';
+      fields.submit.disabled = true;
     } finally {
-      button.disabled = false;
-      button.textContent = 'Check withdrawal eligibility';
+      button.disabled = false; button.textContent = 'Check withdrawal eligibility';
     }
   };
+  const submit = async () => {
+    if (!preview || preview.withdrawalEnabled !== true || preview.policyEligible !== true) {
+      fields.status.textContent = 'The backend has not enabled withdrawal submission. No request was created.';
+      return;
+    }
+    const amount = String(fields.amount.value || '').trim();
+    const destinationAddress = String(fields.destination.value || '').trim();
+    if (!/^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/.test(amount) || !/^0x[a-fA-F0-9]{40}$/.test(destinationAddress)) {
+      fields.status.textContent = 'Enter a valid amount and a BSC Testnet receiving address.';
+      return;
+    }
+    fields.submit.disabled = true; fields.status.textContent = 'Creating the authenticated withdrawal request…';
+    try {
+      const request = await execute('withdrawalRequest', {
+        amount, destinationAddress, idempotencyKey: crypto.randomUUID()
+      });
+      activeRequestId = request.requestId;
+      try { sessionStorage.setItem(REQUEST_KEY, activeRequestId); } catch (_) {}
+      fields.refreshStatus.disabled = false;
+      if (request.status === 'PENDING') {
+        fields.status.textContent = 'The exact ledger reservation was created. Starting the protected Turnkey submission…';
+        const sent = await execute('withdrawalExecutionSubmit', { requestId: activeRequestId });
+        fields.status.textContent = 'Withdrawal submitted to Turnkey and awaiting BSC Testnet confirmation. Request: ' + sent.requestId;
+      } else {
+        fields.status.textContent = 'Existing withdrawal request found. Refresh its status; no second payout was submitted.';
+      }
+    } catch (error) {
+      fields.status.textContent = (error?.message || 'Withdrawal request could not be submitted.') + ' Do not retry with a new request key until the request status has been checked.';
+    } finally {
+      fields.submit.disabled = !(preview && preview.withdrawalEnabled === true && preview.policyEligible === true);
+    }
+  };
+  const refreshStatus = async () => {
+    if (!/^[a-f0-9]{32}$/.test(activeRequestId)) return;
+    fields.refreshStatus.disabled = true; fields.status.textContent = 'Reconciling Turnkey status and BSC Testnet receipt…';
+    try {
+      const result = await execute('withdrawalExecutionReconcile', { requestId: activeRequestId });
+      if (result.status === 'CONFIRMED') {
+        fields.status.textContent = 'Withdrawal confirmed on BSC Testnet. Transaction: ' + (result.transactionHash || 'verified');
+        activeRequestId = ''; try { sessionStorage.removeItem(REQUEST_KEY); } catch (_) {}
+      } else if (result.status === 'FAILED' || result.status === 'CANCELLED') {
+        fields.status.textContent = 'Withdrawal reached terminal status: ' + result.status + '. The ledger reservation has been reconciled.';
+        activeRequestId = ''; try { sessionStorage.removeItem(REQUEST_KEY); } catch (_) {}
+      } else {
+        fields.status.textContent = 'Withdrawal remains pending provider or on-chain confirmation. No duplicate transfer was submitted.';
+      }
+      await refresh();
+    } catch (error) {
+      fields.status.textContent = error?.message || 'Status reconciliation is temporarily unavailable. Do not submit another request.';
+    } finally {
+      fields.refreshStatus.disabled = !/^[a-f0-9]{32}$/.test(activeRequestId);
+    }
+  };
+  fields.amount?.addEventListener('input', showAmountEstimate);
+  fields.submit?.addEventListener('click', submit);
+  fields.refreshStatus?.addEventListener('click', refreshStatus);
   button.addEventListener('click', refresh);
   window.addEventListener('fundb-auth-ready', refresh);
 })();
