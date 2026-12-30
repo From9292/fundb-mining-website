@@ -855,6 +855,18 @@ module.exports = async context => {
     const requestFlagEnabled = process.env.FUNDB_WITHDRAWAL_REQUESTS_ENABLED === 'true';
     const executionFlagEnabled = process.env.FUNDB_WITHDRAWAL_EXECUTION_ENABLED === 'true';
     let treasuryControl = { ready:false, blockers:['TREASURY_CONTROL_NOT_CHECKED'] };
+    let bridgeControl = { ready:false, blocker:'WITHDRAWAL_BRIDGE_NOT_CHECKED' };
+    if (['withdrawalPreview', 'withdrawalRequest', 'withdrawalExecutionTicket', 'withdrawalExecutionSubmit', 'withdrawalBridgePreflight'].includes(body.action)) {
+      try {
+        const verifiedBridge = await verifyWithdrawalBridge(
+          process.env.FUNDB_WITHDRAWAL_WORKER_URL || 'https://fundbturnkeystaging.luckyutu9.workers.dev',
+          process.env.FUNDB_WITHDRAWAL_BRIDGE_SECRET || ''
+        );
+        bridgeControl = { ready:true, verified:verifiedBridge.verified, chainId:verifiedBridge.chainId };
+      } catch (bridgeError) {
+        bridgeControl = { ready:false, blocker:String(bridgeError && bridgeError.code || 'WITHDRAWAL_BRIDGE_PREFLIGHT_FAILED') };
+      }
+    }
     if (['withdrawalPreview', 'withdrawalRequest', 'withdrawalExecutionTicket', 'withdrawalExecutionSubmit'].includes(body.action)) {
       try {
         const treasury = await tableRequest('/tablesdb/' + encodeURIComponent(MINING_DATABASE_ID) +
@@ -867,16 +879,15 @@ module.exports = async context => {
     // Request reservation and payout execution are separate controls. A request may
     // be accepted only when the explicit request flag and treasury controls are ready.
     // Signing/submission additionally requires the execution flag.
-    const withdrawalsEnabled = requestFlagEnabled && treasuryControl.ready;
-    const withdrawalExecutionEnabled = withdrawalsEnabled && executionFlagEnabled;
+    const withdrawalsEnabled = requestFlagEnabled && executionFlagEnabled && treasuryControl.ready && bridgeControl.ready;
+    const withdrawalExecutionEnabled = withdrawalsEnabled;
     const workerUrl = process.env.FUNDB_WITHDRAWAL_WORKER_URL ||
       'https://fundbturnkeystaging.luckyutu9.workers.dev';
     if (body.action === 'withdrawalBridgePreflight') {
       stage = 'withdrawal_bridge_preflight';
-      const bridge = await verifyWithdrawalBridge(workerUrl, process.env.FUNDB_WITHDRAWAL_BRIDGE_SECRET || '');
-      result = { ok: true, bridgeVerified: bridge.verified, chainId: bridge.chainId,
-        transferSubmitted: false, requestsEnabled: requestFlagEnabled,
-        executionEnabled: executionFlagEnabled };
+      result = { ok: true, bridgeVerified: bridgeControl.ready, chainId: bridgeControl.chainId || 97,
+        bridgeBlocker: bridgeControl.blocker || null, transferSubmitted: false,
+        requestsEnabled: requestFlagEnabled, executionEnabled: executionFlagEnabled };
     } else if (['miningStatus', 'miningStart', 'miningClaim'].includes(body.action)) {
       stage = 'authenticated_mining_' + body.action;
       if (!MINING_DATABASE_ID) throw Object.assign(new Error('FundB mining database is not configured.'), { code: 'MINING_DATABASE_NOT_CONFIGURED', statusCode: 503 });
@@ -890,8 +901,13 @@ module.exports = async context => {
         tableIds: MINING_TABLE_IDS, withdrawalRequestsEnabled: withdrawalsEnabled });
       if (body.action === 'withdrawalPreview' && result && typeof result === 'object') {
         result.treasuryControlReady = treasuryControl.ready;
-        result.withdrawalBlockers = treasuryControl.blockers;
-        if (!treasuryControl.ready) result.withdrawalEnabled = false;
+        result.bridgeVerified = bridgeControl.ready;
+        result.bridgeBlocker = bridgeControl.blocker || null;
+        result.withdrawalBlockers = [...treasuryControl.blockers,
+          ...(bridgeControl.ready ? [] : [bridgeControl.blocker || 'WITHDRAWAL_BRIDGE_NOT_VERIFIED']),
+          ...(requestFlagEnabled ? [] : ['WITHDRAWAL_REQUESTS_DISABLED']),
+          ...(executionFlagEnabled ? [] : ['WITHDRAWAL_EXECUTION_DISABLED'])];
+        if (!withdrawalsEnabled) result.withdrawalEnabled = false;
       }
     } else if (body.action === 'withdrawalExecutionTicket') {
       stage = 'withdrawal_execution_ticket';
