@@ -38,7 +38,7 @@ function evaluateTreasuryControl(row) {
   }
   const integer = (value, field) => {
     const raw = String(value == null ? '' : value);
-    if (!/^\\d{1,78}$/.test(raw)) {
+    if (!/^\d{1,78}$/.test(raw)) {
       blockers.push('TREASURY_' + field.toUpperCase() + '_INVALID');
       return 0n;
     }
