@@ -31,6 +31,37 @@ const ALLOWED_ORIGINS = new Set([
 ]);
 const WORDS = ['community', 'honesty', 'curiosity', 'respect', 'progress', 'resilience', 'discovery', 'kindness', 'responsibility', 'innovation', 'courage', 'patience', 'teamwork', 'integrity', 'opportunity', 'knowledge'];
 
+async function verifyWithdrawalBridge(workerUrl, secret) {
+  if (typeof workerUrl !== 'string' || !/^https:\/\//.test(workerUrl) ||
+      typeof secret !== 'string' || Buffer.byteLength(secret, 'utf8') < 32) {
+    const e = new Error('WITHDRAWAL_BRIDGE_NOT_CONFIGURED'); e.code = 'WITHDRAWAL_BRIDGE_NOT_CONFIGURED'; e.statusCode = 503; throw e;
+  }
+  const nonce = crypto.randomBytes(24).toString('base64url');
+  const timestamp = String(Date.now());
+  const challenge = 'fundb-withdrawal-bridge-v1\\n' + nonce + '\\n' + timestamp;
+  const signature = crypto.createHmac('sha256', secret).update(challenge).digest('hex');
+  const response = await fetch(workerUrl.replace(/\\/+$/, '') + '/withdrawal/bridge-preflight', {
+    method: 'POST',
+    headers: { 'X-FundB-Bridge-Nonce': nonce, 'X-FundB-Bridge-Timestamp': timestamp,
+      'X-FundB-Bridge-Signature': signature, 'Cache-Control': 'no-store' },
+    signal: AbortSignal.timeout(12000)
+  });
+  const data = await response.json().catch(() => null);
+  if (!response.ok || !data || data.ok !== true || data.verified !== true ||
+      data.transferSubmitted !== false || data.chainId !== 97 || data.nonce !== nonce || data.timestamp !== timestamp) {
+    const e = new Error(data && data.error || 'WITHDRAWAL_BRIDGE_PREFLIGHT_REJECTED');
+    e.code = e.message; e.statusCode = response.status || 503; throw e;
+  }
+  const expected = crypto.createHmac('sha256', secret)
+    .update('fundb-withdrawal-bridge-response-v1\\n' + nonce + '\\n' + timestamp + '\\n97').digest();
+  const supplied = Buffer.from(String(data.responseSignature || ''), 'hex');
+  if (supplied.length !== expected.length || !crypto.timingSafeEqual(supplied, expected)) {
+    const e = new Error('WITHDRAWAL_BRIDGE_RESPONSE_SIGNATURE_MISMATCH');
+    e.code = e.message; e.statusCode = 503; throw e;
+  }
+  return { verified: true, chainId: 97, transferSubmitted: false };
+}
+
 function evaluateTreasuryControl(row) {
   const blockers = [];
   if (!row || typeof row !== 'object') {
@@ -840,7 +871,13 @@ module.exports = async context => {
     const withdrawalExecutionEnabled = withdrawalsEnabled && executionFlagEnabled;
     const workerUrl = process.env.FUNDB_WITHDRAWAL_WORKER_URL ||
       'https://fundbturnkeystaging.luckyutu9.workers.dev';
-    if (['miningStatus', 'miningStart', 'miningClaim'].includes(body.action)) {
+    if (body.action === 'withdrawalBridgePreflight') {
+      stage = 'withdrawal_bridge_preflight';
+      const bridge = await verifyWithdrawalBridge(workerUrl, process.env.FUNDB_WITHDRAWAL_BRIDGE_SECRET || '');
+      result = { ok: true, bridgeVerified: bridge.verified, chainId: bridge.chainId,
+        transferSubmitted: false, requestsEnabled: requestFlagEnabled,
+        executionEnabled: executionFlagEnabled };
+    } else if (['miningStatus', 'miningStart', 'miningClaim'].includes(body.action)) {
       stage = 'authenticated_mining_' + body.action;
       if (!MINING_DATABASE_ID) throw Object.assign(new Error('FundB mining database is not configured.'), { code: 'MINING_DATABASE_NOT_CONFIGURED', statusCode: 503 });
       result = await handleMiningAction({ action: body.action, userId: walletUserId(),
