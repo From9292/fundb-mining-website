@@ -860,6 +860,46 @@ module.exports = async context => {
   const origin = req.headers.origin || '';
   if (origin && !ALLOWED_ORIGINS.has(origin)) return reply(res, 403, { ok: false, code: 'ORIGIN_NOT_ALLOWED', message: 'This website is not allowed to access Guardian.' }, origin);
   if (req.method === 'OPTIONS') return res.text('', 204, headers(origin));
+  // Read-only staging diagnostic: reports gate state only, never secrets, user data or payout actions.
+  // Origin allow-list is enforced above; this route intentionally does not require a user JWT.
+  if (req.method === 'GET' && req.path === '/withdrawal-bridge-check') {
+    if (!PROJECT_ID || !req.headers['x-appwrite-key']) {
+      return reply(res, 503, { ok: false, code: 'GUARDIAN_SERVER_CONFIGURATION' }, origin);
+    }
+    const functionApiKey = req.headers['x-appwrite-key'];
+    const tableHeaders = { 'X-Appwrite-Project': PROJECT_ID, 'X-Appwrite-Key': functionApiKey };
+    const requestFlagEnabled = process.env.FUNDB_WITHDRAWAL_REQUESTS_ENABLED === 'true';
+    const atomicReservationsEnabled = process.env.FUNDB_WITHDRAWAL_ATOMIC_RESERVATIONS_ENABLED === 'true';
+    const executionFlagEnabled = process.env.FUNDB_WITHDRAWAL_EXECUTION_ENABLED === 'true';
+    let bridgeControl = { ready: false, blocker: 'WITHDRAWAL_BRIDGE_NOT_CHECKED' };
+    let treasuryControl = { ready: false, blockers: ['TREASURY_CONTROL_NOT_CHECKED'] };
+    try {
+      const verified = await verifyWithdrawalBridge(
+        process.env.FUNDB_WITHDRAWAL_WORKER_URL || 'https://fundbturnkeystaging.luckyutu9.workers.dev',
+        process.env.FUNDB_WITHDRAWAL_BRIDGE_SECRET || ''
+      );
+      bridgeControl = { ready: true, chainId: verified.chainId };
+    } catch (e) {
+      bridgeControl = { ready: false, blocker: String(e && e.code || 'WITHDRAWAL_BRIDGE_PREFLIGHT_FAILED') };
+    }
+    try {
+      const treasury = await requestJson(API_ENDPOINT + '/tablesdb/' + encodeURIComponent(MINING_DATABASE_ID) +
+        '/tables/fundb_withdrawal_treasury/rows/FUNDB_WITHDRAWAL_TREASURY', 'GET', tableHeaders);
+      treasuryControl = evaluateTreasuryControl(treasury);
+    } catch (_) {
+      treasuryControl = { ready: false, blockers: ['TREASURY_CONTROL_UNAVAILABLE'] };
+    }
+    const admissionEnabled = requestFlagEnabled && atomicReservationsEnabled && treasuryControl.ready;
+    return reply(res, 200, {
+      ok: true, readOnly: true, chainId: 97,
+      bridgeVerified: bridgeControl.ready, bridgeBlocker: bridgeControl.blocker || null,
+      treasuryControlReady: treasuryControl.ready, treasuryBlockers: treasuryControl.blockers,
+      requestsFlagEnabled: requestFlagEnabled, atomicReservationsEnabled,
+      executionFlagEnabled, withdrawalAdmissionEnabled: admissionEnabled,
+      withdrawalExecutionEnabled: admissionEnabled && executionFlagEnabled && bridgeControl.ready,
+      transferSubmitted: false
+    }, origin);
+  }
   if (req.method !== 'POST') return reply(res, 405, { ok: false, code: 'METHOD_NOT_ALLOWED' }, origin);
   // Appwrite provides the per-execution ephemeral key in this injected runtime header.
   // APPWRITE_FUNCTION_API_KEY is a build-time variable, not a runtime substitute.
