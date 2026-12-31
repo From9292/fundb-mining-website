@@ -869,7 +869,7 @@ module.exports = async context => {
         bridgeControl = { ready:false, blocker:String(bridgeError && bridgeError.code || 'WITHDRAWAL_BRIDGE_PREFLIGHT_FAILED') };
       }
     }
-    if (['withdrawalPreview', 'withdrawalRequest', 'withdrawalExecutionTicket', 'withdrawalExecutionSubmit'].includes(body.action)) {
+    if (['withdrawalPreview', 'withdrawalRequest', 'withdrawalExecutionTicket', 'withdrawalExecutionSubmit', 'withdrawalBridgePreflight'].includes(body.action)) {
       try {
         const treasury = await tableRequest('/tablesdb/' + encodeURIComponent(MINING_DATABASE_ID) +
           '/tables/fundb_withdrawal_treasury/rows/FUNDB_WITHDRAWAL_TREASURY', 'GET', tableHeaders);
@@ -890,7 +890,7 @@ module.exports = async context => {
       stage = 'withdrawal_bridge_preflight';
       result = { ok: true, bridgeVerified: bridgeControl.ready, chainId: bridgeControl.chainId || 97,
         bridgeBlocker: bridgeControl.blocker || null, transferSubmitted: false,
-        requestsEnabled: requestFlagEnabled && atomicReservationsEnabled && treasuryControl.ready, executionEnabled: executionFlagEnabled && bridgeControl.ready, atomicReservationsEnabled };
+        requestsEnabled: withdrawalAdmissionEnabled, executionEnabled: withdrawalExecutionEnabled, atomicReservationsEnabled };
     } else if (['miningStatus', 'miningStart', 'miningClaim'].includes(body.action)) {
       stage = 'authenticated_mining_' + body.action;
       if (!MINING_DATABASE_ID) throw Object.assign(new Error('FundB mining database is not configured.'), { code: 'MINING_DATABASE_NOT_CONFIGURED', statusCode: 503 });
