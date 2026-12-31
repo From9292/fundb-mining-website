@@ -2,6 +2,7 @@
 
 const crypto = require('node:crypto');
 const rules = require('./withdrawal-rules');
+const weeklyCap = require('./withdrawal-weekly-cap');
 
 const UNIT_2DP = 10n ** 16n;
 const MAX_UINT256 = (1n << 256n) - 1n;
@@ -207,6 +208,7 @@ async function handleWithdrawalAction({ action, userId, body, request, databaseI
     const confirmedLedgerRaw = BigInt(balanceRaw) + pendingRaw;
     const confirmedRaw = sumRows(confirmedRows);
     const failedRaw = sumRows(failedRows);
+    const weeklyUsage = weeklyCap.rollingWeeklyUsage(userWithdrawals, now);
     const days = Math.max(0, Math.min(rules.REQUIRED_CONSECUTIVE_MINING_DAYS, Math.floor(Number(ledger.consecutiveDays || 0))));
     const nowMs = new Date(now).getTime();
     const previousMs = ledger.lastWeeklyWithdrawalAt ? new Date(ledger.lastWeeklyWithdrawalAt).getTime() : null;
@@ -221,6 +223,7 @@ async function handleWithdrawalAction({ action, userId, body, request, databaseI
     if (available < rules.MIN_WITHDRAWAL) policyReasons.push('WITHDRAWAL_BELOW_MINIMUM');
     if (cooldownActive) policyReasons.push('WEEKLY_WITHDRAWAL_COOLDOWN');
     if (pendingRows.length) policyReasons.push('WITHDRAWAL_ALREADY_PENDING');
+    if (weeklyUsage.remainingUnits < rules.MIN_WITHDRAWAL) policyReasons.push('WEEKLY_WITHDRAWAL_LIMIT_REACHED');
     return {
       ok: true,
       readOnly: true,
@@ -237,6 +240,10 @@ async function handleWithdrawalAction({ action, userId, body, request, databaseI
       minimumWithdrawal: rules.formatTokenAmount(rules.MIN_WITHDRAWAL),
       maximumWithdrawal: rules.formatTokenAmount(rules.MAX_WITHDRAWAL),
       cooldownHours: rules.WITHDRAWAL_COOLDOWN_HOURS,
+      weeklyWithdrawalMaximum: rules.formatTokenAmount(weeklyCap.MAX_WEEKLY_UNITS),
+      weeklyWithdrawalUsed: rules.formatTokenAmount(weeklyUsage.usedUnits),
+      weeklyWithdrawalRemaining: rules.formatTokenAmount(weeklyUsage.remainingUnits),
+      weeklyWindowStart: weeklyUsage.windowStart,
       nextWithdrawalAt,
       cooldownActive,
       pendingWithdrawalCount: pendingRows.length,
@@ -308,6 +315,10 @@ async function handleWithdrawalAction({ action, userId, body, request, databaseI
     fail('WITHDRAWAL_RESERVATION_MISMATCH', 'An existing exact-balance reservation must be reconciled before another withdrawal.', 409);
   }
   const balanceRaw = exact.available.toString();
+  const weeklyDecision = weeklyCap.validateWeeklyLimit(userWithdrawals, amountRaw, now);
+  if (!weeklyDecision.eligible) {
+    fail('WITHDRAWAL_ABOVE_WEEKLY_MAXIMUM', 'The maximum total withdrawal is 105 FUNDB per user in any rolling seven-day period.', 409);
+  }
   const decision = rules.validateWithdrawal({
     amount: String(body.amount), balanceRaw,
     consecutiveDays: Number(ledger.consecutiveDays || 0),
@@ -320,7 +331,7 @@ async function handleWithdrawalAction({ action, userId, body, request, databaseI
       SEVEN_DAY_MINING_STREAK_REQUIRED: 'Complete seven uninterrupted days of main FundB mining first.',
       WEEKLY_WITHDRAWAL_COOLDOWN: 'A full seven-day interval is required between confirmed withdrawals.',
       WITHDRAWAL_BELOW_MINIMUM: 'The minimum weekly withdrawal is 21 FUNDB.',
-      WITHDRAWAL_ABOVE_WEEKLY_MAXIMUM: 'The maximum weekly withdrawal is 105 FUNDB.',
+      WITHDRAWAL_ABOVE_WEEKLY_MAXIMUM: 'The maximum total withdrawal is 105 FUNDB per user in any rolling seven-day period.',
       INSUFFICIENT_AVAILABLE_BALANCE: 'Your available mining balance is not sufficient.'
     };
     fail(decision.code, messages[decision.code] || 'This withdrawal is not eligible.', 409);
