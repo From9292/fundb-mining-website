@@ -32,6 +32,11 @@ const ALLOWED_ORIGINS = new Set([
 ]);
 const WORDS = ['community', 'honesty', 'curiosity', 'respect', 'progress', 'resilience', 'discovery', 'kindness', 'responsibility', 'innovation', 'courage', 'patience', 'teamwork', 'integrity', 'opportunity', 'knowledge'];
 
+function withdrawalBridgeSecret() {
+  // Prefer the rotated staging variable; retain the original as a controlled fallback.
+  return process.env.FUNDB_WITHDRAWAL_BRIDGE_HMAC_V2 || process.env.FUNDB_WITHDRAWAL_BRIDGE_SECRET || '';
+}
+
 async function verifyWithdrawalBridge(workerUrl, secret) {
   if (typeof workerUrl !== 'string' || !/^https:\/\//.test(workerUrl) ||
       typeof secret !== 'string' || Buffer.byteLength(secret, 'utf8') < 32) {
@@ -876,7 +881,7 @@ module.exports = async context => {
     try {
       const verified = await verifyWithdrawalBridge(
         process.env.FUNDB_WITHDRAWAL_WORKER_URL || 'https://fundbturnkeystaging.luckyutu9.workers.dev',
-        process.env.FUNDB_WITHDRAWAL_BRIDGE_SECRET || ''
+        withdrawalBridgeSecret()
       );
       bridgeControl = { ready: true, chainId: verified.chainId };
     } catch (e) {
@@ -933,7 +938,7 @@ module.exports = async context => {
       try {
         const verifiedBridge = await verifyWithdrawalBridge(
           process.env.FUNDB_WITHDRAWAL_WORKER_URL || 'https://fundbturnkeystaging.luckyutu9.workers.dev',
-          process.env.FUNDB_WITHDRAWAL_BRIDGE_SECRET || ''
+          withdrawalBridgeSecret()
         );
         bridgeControl = { ready:true, verified:verifiedBridge.verified, chainId:verifiedBridge.chainId };
       } catch (bridgeError) {
@@ -994,14 +999,14 @@ module.exports = async context => {
       result = await issueReservedWithdrawalTicket({ requestId: String(body.requestId || ''),
         userId: walletUserId(), request: tableRequest, databaseId: MINING_DATABASE_ID,
         withdrawalsTableId: MINING_TABLE_IDS.withdrawals,
-        secret: process.env.FUNDB_WITHDRAWAL_BRIDGE_SECRET || '' });
+        secret: withdrawalBridgeSecret() });
     } else if (body.action === 'withdrawalExecutionSubmit') {
       stage = 'withdrawal_execution_submit';
       if (!withdrawalExecutionEnabled) throw Object.assign(new Error('Staging withdrawal execution is disabled until the payout path is verified.'), { code: 'WITHDRAWAL_EXECUTION_DISABLED', statusCode: 503 });
       result = await submitReservedWithdrawal({ requestId: String(body.requestId || ''),
         userId: walletUserId(), request: tableRequest, databaseId: MINING_DATABASE_ID,
         headers: tableHeaders, tableIds: MINING_TABLE_IDS,
-        secret: process.env.FUNDB_WITHDRAWAL_BRIDGE_SECRET || '', workerUrl });
+        secret: withdrawalBridgeSecret(), workerUrl });
     } else if (body.action === 'withdrawalExecutionReconcile') {
       stage = 'withdrawal_execution_reconcile';
       result = await reconcileReservedWithdrawal({ requestId: String(body.requestId || ''),
