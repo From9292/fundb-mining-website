@@ -568,7 +568,9 @@ def main() -> int:
                      "functions.createExecution(functionId",
                      "execute('withdrawalPreview')",
                      "execution.responseStatusCode",
-                     "preview.withdrawalEnabled === true && preview.policyEligible === true"):
+                     "preview.withdrawalExecutionEnabled === true && preview.policyEligible === true",
+                     "allocationCheck?.ok === true",
+                     "matchedAddresses?.some(address => address.toLowerCase() === ALLOCATION_WALLET)"):
         require(required in website,
                 f"Withdrawal eligibility calculator must use the authenticated read-only Guardian preview: {required}")
     withdrawal_api_path = ROOT.parent / "appwrite-function/withdrawal-api.js"
