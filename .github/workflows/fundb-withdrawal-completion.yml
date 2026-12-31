@@ -40,6 +40,7 @@ jobs:
           node --check appwrite-function/turnkey-sponsored-payout.js
           node --check appwrite-function/withdrawal-treasury-control.js
           node --check appwrite-function/withdrawal-queue-core.js
+          node --check appwrite-function/withdrawal-queue-coordinator.js
           node --check appwrite-function/withdrawal-weekly-cap.js
       - name: Test mining, exact balance, ticket, receipt and settlement safeguards
         run: |
