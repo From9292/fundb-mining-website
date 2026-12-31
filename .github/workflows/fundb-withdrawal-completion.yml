@@ -76,7 +76,12 @@ jobs:
         run: |
           node --input-type=module <<'NODE'
           import assert from 'node:assert/strict';
-          const url = process.env.FUNDB_WORKER_URL + '/__allocation-wallet-check';
+          const base = process.env.FUNDB_WORKER_URL;
+          const healthResponse = await fetch(base + '/health', { signal: AbortSignal.timeout(15000), headers: { accept: 'application/json' } });
+          const health = await healthResponse.json();
+          assert.equal(healthResponse.ok, true, 'Staging Worker health check must respond');
+          assert.equal(health.withdrawalExecutionEnabled, true, 'Staging Worker execution gate must be enabled');
+          const url = base + '/__allocation-wallet-check';
           const response = await fetch(url, { signal: AbortSignal.timeout(180000), headers: { accept: 'application/json' } });
           const data = await response.json();
           assert.equal(response.ok, true, 'SafePal read-only verification endpoint must respond successfully');
