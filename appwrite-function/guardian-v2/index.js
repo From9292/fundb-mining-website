@@ -898,6 +898,10 @@ module.exports = async context => {
     return reply(res, 200, {
       ok: true, readOnly: true, chainId: 97,
       bridgeVerified: bridgeControl.ready, bridgeBlocker: bridgeControl.blocker || null,
+      bridgeSecretConfigured: Buffer.byteLength(withdrawalBridgeSecret(), 'utf8') >= 32,
+      bridgeSecretLength: Buffer.byteLength(withdrawalBridgeSecret(), 'utf8'),
+      bridgeSecretSource: process.env.FUNDB_WITHDRAWAL_BRIDGE_HMAC_V2 ? 'V2' : (process.env.FUNDB_WITHDRAWAL_BRIDGE_SECRET ? 'LEGACY' : 'NONE'),
+      workerUrlConfigured: /^https:\/\//.test(process.env.FUNDB_WITHDRAWAL_WORKER_URL || ''),
       treasuryControlReady: treasuryControl.ready, treasuryBlockers: treasuryControl.blockers,
       requestsFlagEnabled: requestFlagEnabled, atomicReservationsEnabled,
       executionFlagEnabled, withdrawalAdmissionEnabled: admissionEnabled,
