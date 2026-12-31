@@ -3,6 +3,7 @@
 const crypto = require('node:crypto');
 const rules = require('./withdrawal-rules');
 const weeklyCap = require('./withdrawal-weekly-cap');
+const queue = require('./withdrawal-queue-coordinator');
 
 const UNIT_2DP = 10n ** 16n;
 const MAX_UINT256 = (1n << 256n) - 1n;
@@ -198,7 +199,7 @@ async function handleWithdrawalAction({ action, userId, body, request, databaseI
       return total + BigInt(raw);
     }, 0n);
     const pendingRows = userWithdrawals.filter(row =>
-      ['PENDING', 'PENDING_SPONSOR_FUNDS', 'PROCESSING'].includes(statusOf(row)));
+      ['QUEUED', 'PENDING', 'PENDING_SPONSOR_FUNDS', 'PROCESSING'].includes(statusOf(row)));
     const confirmedRows = userWithdrawals.filter(row => statusOf(row) === 'CONFIRMED');
     const failedRows = userWithdrawals.filter(row => ['FAILED', 'CANCELLED'].includes(statusOf(row)));
     if (pendingRows.some(row => !(row.createdAt || row.reservedAt))) {
@@ -287,14 +288,19 @@ async function handleWithdrawalAction({ action, userId, body, request, databaseI
     return { ok: true, created: false, idempotent: true, requestId, status: rowStatus(existingById), amount: rules.formatTokenAmount(amountRaw), amountRaw };
   }
 
-  const [ledgerRows, userWithdrawals] = await Promise.all([
+  // Drain older FIFO entries before admitting this request. If an older request
+  // remains at the head of the queue, this new request must join behind it.
+  await queue.promote({ request, headers, databaseId, withdrawalsTableId: tableIds.withdrawals, now });
+  const [ledgerRows, userWithdrawals, treasuryRow, queuedAhead] = await Promise.all([
     listRows(request, ledgerPath, headers, 'userId', userId),
-    listRows(request, withdrawalsPath, headers, 'userId', userId)
+    listRows(request, withdrawalsPath, headers, 'userId', userId),
+    queue.readTreasury(request, headers, databaseId),
+    queue.queuedRows(request, headers, databaseId, tableIds.withdrawals, 1)
   ]);
   if (ledgerRows.length !== 1) fail('MINING_LEDGER_NOT_UNIQUE', 'Exactly one mining ledger is required before withdrawal. No balance was changed.', 409);
   const ledger = ledgerRows[0];
   const hasPending = userWithdrawals.some(row =>
-    ['PENDING', 'PENDING_SPONSOR_FUNDS', 'PROCESSING'].includes(rowStatus(row)));
+    ['QUEUED', 'PENDING', 'PENDING_SPONSOR_FUNDS', 'PROCESSING'].includes(rowStatus(row)));
   let exact;
   let migrateExactBalance = false;
   try { exact = requireVerifiedExactBalance(ledger); }
@@ -341,6 +347,17 @@ async function handleWithdrawalAction({ action, userId, body, request, databaseI
   const amountNumber = Number(rules.formatTokenAmount(amountRaw));
   const nextBalance = toLedgerNumber(decision.nextAvailableRaw);
   const nowIso = new Date(now).toISOString();
+  const treasurySnapshot = queue.snapshot(treasuryRow, now);
+  const treasuryDecision = queue.reserve(treasurySnapshot, amountRaw);
+  // Never let a new arrival jump ahead of an older queued request, even if
+  // the new request would fit in the remaining treasury capacity.
+  if (queuedAhead.length && treasuryDecision.ok) {
+    treasuryDecision.ok = false;
+    treasuryDecision.status = 'QUEUED';
+    treasuryDecision.data.reservedUnits = treasurySnapshot.reserved.toString();
+    treasuryDecision.data.dailyReservedUnits = treasurySnapshot.dailyReserved.toString();
+    treasuryDecision.data.weeklyReservedUnits = treasurySnapshot.weeklyReserved.toString();
+  }
   const operations = [
     { action: 'update', databaseId, tableId: tableIds.ledger, rowId: ledger.$id,
       data: { testnetBalance: nextBalance, balanceUnits: exact.total.toString(), reservedWithdrawalUnits: amountRaw, activeWithdrawalRequestId: requestId, ...(migrateExactBalance ? { balanceMigrationStatus: 'VERIFIED' } : {}) } },
@@ -348,16 +365,17 @@ async function handleWithdrawalAction({ action, userId, body, request, databaseI
       data: {
         userId, destinationAddress: destination, amount: amountNumber,
         amountUnits: amountRaw, idempotencyKey: idempotencyHash,
-        status: 'PENDING', statusCode: 'PENDING', bscTestnetTxHash: '',
+        status: 'PENDING', statusCode: treasuryDecision.status, bscTestnetTxHash: '',
         createdAt: nowIso, updatedAt: nowIso, failureCode: '',
         chainId: rules.CHAIN_ID, tokenContract: rules.CONTRACT_ADDRESS
       } },
+    { action: 'update', databaseId, tableId: queue.TABLE, rowId: queue.ROW, data: treasuryDecision.data },
     { action: 'create', databaseId, tableId: tableIds.audit,
       rowId: crypto.createHash('sha256').update('fundb-withdrawal-request:' + requestId).digest('hex').slice(0, 32),
       data: { userId, eventType: 'WITHDRAWAL_REQUESTED', amount: amountNumber, txHash: '', timestamp: nowIso } }
   ];
   try {
-    await transact(request, headers, operations);
+    await queue.transact(request, headers, operations);
   } catch (writeError) {
     // If the commit succeeded but its response was lost, only the deterministic
     // request row plus matching immutable payload can prove idempotent success.
@@ -376,7 +394,10 @@ async function handleWithdrawalAction({ action, userId, body, request, databaseI
     amount: rules.formatTokenAmount(amountRaw), amountRaw, destinationAddress: destination,
     tokenContract: rules.CONTRACT_ADDRESS, chainId: rules.CHAIN_ID,
     sponsorPayout: 'NOT_YET_SUBMITTED',
-    message: 'Your FUNDB amount is reserved in the internal ledger. No blockchain transfer has been sent yet.'
+    queuePosition: treasuryDecision.status === 'QUEUED' ? 'FIFO_PENDING' : null,
+    message: treasuryDecision.status === 'QUEUED'
+      ? 'Your FUNDB amount is reserved in your ledger and placed in the fair first-in, first-out treasury queue. No blockchain transfer has been sent.'
+      : 'Your FUNDB amount is reserved in both your ledger and the staging treasury. No blockchain transfer has been sent yet.'
   };
 }
 
