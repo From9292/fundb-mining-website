@@ -19,7 +19,7 @@ test('counts confirmed withdrawals inside the rolling seven-day window', () => {
   const usage = rollingWeeklyUsage([
     row('CONFIRMED', 63, '2026-12-28T10:00:00.000Z'),
     row('CONFIRMED', 21, '2026-12-25T10:00:00.000Z'),
-    row('CONFIRMED', 21, '2026-12-23T10:00:00.000Z')
+    row('CONFIRMED', 21, '2026-12-24T12:00:00.000Z')
   ], NOW);
   assert.equal(usage.usedUnits, 105n * unit);
   assert.equal(usage.remainingUnits, 0n);
