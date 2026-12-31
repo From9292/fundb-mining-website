@@ -19,7 +19,7 @@ const treasury = {
 };
 
 function queued(id, amount, createdAt) {
-  return { $id: id, statusCode: 'QUEUED', amountUnits: amount, createdAt };
+  return { $id: id, userId: 'user-' + id, statusCode: 'QUEUED', amountUnits: amount, createdAt };
 }
 
 test('reserves the oldest requests first within both global caps', () => {
@@ -78,5 +78,43 @@ test('fails closed for malformed token-unit values', () => {
       requests: []
     }),
     error => error.code === 'INVALID_DAILY_CAP'
+  );
+});
+
+test('enforces the 105 FUNDB rolling-week maximum cumulatively per user', () => {
+  const requests = [
+    { ...queued('u1-next', '21000000000000000000', '2026-12-31T00:01:00.000Z'), userId: 'user-1' },
+    { ...queued('u2-full', '21000000000000000000', '2026-12-31T00:02:00.000Z'), userId: 'user-2' }
+  ];
+  const result = planFifoReservations({
+    treasury,
+    requests,
+    userWeeklyUsage: { 'user-1': '84000000000000000000', 'user-2': '105000000000000000000' }
+  });
+  assert.deepEqual(result.reservations.map(item => item.requestId), ['u1-next']);
+  assert.equal(result.reservedUnits, '21000000000000000000');
+  assert.equal(result.nextRequestId, 'u2-full');
+});
+
+test('allows exactly 105 FUNDB per user but never 126 within the same rolling week', () => {
+  const exact = planFifoReservations({
+    treasury,
+    requests: [{ ...queued('exact-cap', '21000000000000000000', '2026-12-31T00:00:00.000Z'), userId: 'user-1' }],
+    userWeeklyUsage: { 'user-1': '84000000000000000000' }
+  });
+  assert.equal(exact.reservedUnits, '21000000000000000000');
+  const over = planFifoReservations({
+    treasury,
+    requests: [{ ...queued('over-cap', '42000000000000000000', '2026-12-31T00:00:00.000Z'), userId: 'user-1' }],
+    userWeeklyUsage: { 'user-1': '84000000000000000000' }
+  });
+  assert.deepEqual(over.reservations, []);
+  assert.equal(over.nextRequestId, 'over-cap');
+});
+
+test('fails closed if a caller attempts to change the individual weekly cap', () => {
+  assert.throws(
+    () => planFifoReservations({ treasury, requests: [], userWeeklyCapUnits: '106000000000000000000' }),
+    error => error.code === 'USER_WEEKLY_CAP_MUST_BE_105_FUNDB'
   );
 });
