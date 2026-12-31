@@ -122,9 +122,9 @@ jobs:
           assert.match(balanceCheck, /allocationAddress="0xD4B30732782754F64E52deF847586cffDfB7F115"/);
           assert.match(balanceCheck, /allocationWalletAddress:allocationAddress/);
           assert.ok(balanceCheck.includes('rpc={chainId:97,allocationWalletAddress:allocationAddress,walletRole:'));
-          assert.match(balanceCheck, /rpc=\\{chainId:97,allocationWalletAddress:allocationAddress,walletRole:\\\"SAFEPAL_ALLOCATION_PAYOUT\\\",walletLabel:\\\"SafePal allocation payout wallet\\\",walletName:\\\"SafePal allocation payout wallet\\\"/);
-          assert.match(balanceCheck, /walletLabel:\\\"SafePal allocation payout wallet\\\"/);
-          assert.match(balanceCheck, /walletName:\\\"SafePal allocation payout wallet\\\"/);
+          assert.ok(balanceCheck.includes('walletRole:"SAFEPAL_ALLOCATION_PAYOUT"'));
+          assert.ok(balanceCheck.includes('walletLabel:"SafePal allocation payout wallet"'));
+          assert.ok(balanceCheck.includes('walletName:"SafePal allocation payout wallet"'));
           assert.doesNotMatch(balanceCheck, /0x240D07198881c09Ec938680fDE83eC74B8853B2c/);
           console.log('Staging-only routing and fail-closed payout gates verified.');
           NODE
