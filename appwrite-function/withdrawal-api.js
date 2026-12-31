@@ -248,6 +248,9 @@ async function handleWithdrawalAction({ action, userId, body, request, databaseI
       nextWithdrawalAt,
       cooldownActive,
       pendingWithdrawalCount: pendingRows.length,
+      pendingWithdrawalRequestId: pendingRows.length === 1 ? String(pendingRows[0].$id || '') : '',
+      pendingWithdrawalRequestAmount: pendingRows.length === 1 ? rules.formatTokenAmount(rowAmountRaw(pendingRows[0])) : '',
+      pendingWithdrawalDestination: pendingRows.length === 1 ? String(pendingRows[0].destinationAddress || '') : '',
       sponsorStatus: 'HANDLED_SEPARATELY',
       message: 'This is a read-only eligibility preview. Withdrawal submission remains disabled until the separate sponsored-distributor flow is verified.'
     };
