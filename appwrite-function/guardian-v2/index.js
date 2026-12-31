@@ -854,6 +854,7 @@ module.exports = async context => {
       requestJson(API_ENDPOINT + path, method, tableHeaders, payload);
     const walletUserId = () => resolveMiningStorageUserId(account.$id, origin, body.clientOrigin);
     const requestFlagEnabled = process.env.FUNDB_WITHDRAWAL_REQUESTS_ENABLED === 'true';
+    const atomicReservationsEnabled = process.env.FUNDB_WITHDRAWAL_ATOMIC_RESERVATIONS_ENABLED === 'true';
     const executionFlagEnabled = process.env.FUNDB_WITHDRAWAL_EXECUTION_ENABLED === 'true';
     let treasuryControl = { ready:false, blockers:['TREASURY_CONTROL_NOT_CHECKED'] };
     let bridgeControl = { ready:false, blocker:'WITHDRAWAL_BRIDGE_NOT_CHECKED' };
@@ -877,18 +878,19 @@ module.exports = async context => {
         treasuryControl = { ready:false, blockers:['TREASURY_CONTROL_UNAVAILABLE'] };
       }
     }
-    // Request reservation and payout execution are separate controls. A request may
-    // be accepted only when the explicit request flag and treasury controls are ready.
-    // Signing/submission additionally requires the execution flag.
-    const withdrawalsEnabled = requestFlagEnabled && executionFlagEnabled && treasuryControl.ready && bridgeControl.ready;
-    const withdrawalExecutionEnabled = withdrawalsEnabled;
+    // Admission and payout execution are deliberately independent safety gates.
+    // Admission stays fail-closed until the atomic user+treasury reservation path is
+    // explicitly enabled after integration tests. It does not depend on Turnkey.
+    // Execution additionally requires a verified bridge and its separate operator flag.
+    const withdrawalAdmissionEnabled = requestFlagEnabled && atomicReservationsEnabled && treasuryControl.ready;
+    const withdrawalExecutionEnabled = withdrawalAdmissionEnabled && executionFlagEnabled && bridgeControl.ready;
     const workerUrl = process.env.FUNDB_WITHDRAWAL_WORKER_URL ||
       'https://fundbturnkeystaging.luckyutu9.workers.dev';
     if (body.action === 'withdrawalBridgePreflight') {
       stage = 'withdrawal_bridge_preflight';
       result = { ok: true, bridgeVerified: bridgeControl.ready, chainId: bridgeControl.chainId || 97,
         bridgeBlocker: bridgeControl.blocker || null, transferSubmitted: false,
-        requestsEnabled: requestFlagEnabled, executionEnabled: executionFlagEnabled };
+        requestsEnabled: requestFlagEnabled && atomicReservationsEnabled && treasuryControl.ready, executionEnabled: executionFlagEnabled && bridgeControl.ready, atomicReservationsEnabled };
     } else if (['miningStatus', 'miningStart', 'miningClaim'].includes(body.action)) {
       stage = 'authenticated_mining_' + body.action;
       if (!MINING_DATABASE_ID) throw Object.assign(new Error('FundB mining database is not configured.'), { code: 'MINING_DATABASE_NOT_CONFIGURED', statusCode: 503 });
@@ -899,16 +901,18 @@ module.exports = async context => {
       if (!MINING_DATABASE_ID) throw Object.assign(new Error('FundB withdrawal database is not configured.'), { code: 'WITHDRAWAL_DATABASE_NOT_CONFIGURED', statusCode: 503 });
       result = await handleWithdrawalAction({ action: body.action, userId: walletUserId(), body,
         request: tableRequest, databaseId: MINING_DATABASE_ID, headers: tableHeaders,
-        tableIds: MINING_TABLE_IDS, withdrawalRequestsEnabled: withdrawalsEnabled });
+        tableIds: MINING_TABLE_IDS, withdrawalRequestsEnabled: withdrawalAdmissionEnabled });
       if (body.action === 'withdrawalPreview' && result && typeof result === 'object') {
         result.treasuryControlReady = treasuryControl.ready;
         result.bridgeVerified = bridgeControl.ready;
         result.bridgeBlocker = bridgeControl.blocker || null;
         result.withdrawalBlockers = [...treasuryControl.blockers,
-          ...(bridgeControl.ready ? [] : [bridgeControl.blocker || 'WITHDRAWAL_BRIDGE_NOT_VERIFIED']),
           ...(requestFlagEnabled ? [] : ['WITHDRAWAL_REQUESTS_DISABLED']),
-          ...(executionFlagEnabled ? [] : ['WITHDRAWAL_EXECUTION_DISABLED'])];
-        if (!withdrawalsEnabled) result.withdrawalEnabled = false;
+          ...(atomicReservationsEnabled ? [] : ['ATOMIC_TREASURY_RESERVATIONS_NOT_ENABLED']),
+          ...(executionFlagEnabled && bridgeControl.ready ? [] : ['WITHDRAWAL_EXECUTION_DISABLED'])];
+        result.withdrawalAdmissionEnabled = withdrawalAdmissionEnabled;
+        result.withdrawalExecutionEnabled = withdrawalExecutionEnabled;
+        if (!withdrawalAdmissionEnabled) result.withdrawalEnabled = false;
       }
     } else if (body.action === 'withdrawalExecutionTicket') {
       stage = 'withdrawal_execution_ticket';
