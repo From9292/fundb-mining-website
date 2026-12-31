@@ -249,7 +249,7 @@ async function handleWithdrawalAction({ action, userId, body, request, databaseI
       cooldownActive,
       pendingWithdrawalCount: pendingRows.length,
       sponsorStatus: 'HANDLED_SEPARATELY',
-      message: 'This is a read-only eligibility preview. Withdrawal submission remains disabled until the separate sponsored-distributor flow is verified.'
+      message: 'This read-only preview reflects staging withdrawal eligibility. Eligible requests may enter the FIFO queue and reserve ledger/treasury capacity; no blockchain transfer is sent. Payout execution remains disabled pending sponsored-distributor verification.'
     };
   }
 
@@ -267,7 +267,7 @@ async function handleWithdrawalAction({ action, userId, body, request, databaseI
   }
   if (action !== 'withdrawalRequest') fail('UNSUPPORTED_ACTION', 'This withdrawal action is not available.');
   if (withdrawalRequestsEnabled !== true) {
-    fail('WITHDRAWALS_DISABLED', 'Withdrawal requests remain disabled until the Turnkey signer and project-funded gas sponsor are fully verified. No balance was reserved.', 503);
+    fail('WITHDRAWALS_DISABLED', 'Staging withdrawal request admission is disabled by operator configuration. No balance was reserved and no transfer was sent.', 503);
   }
   await requireSchema(request, headers, databaseId, tableIds.ledger, tableIds.withdrawals);
 
