@@ -63,3 +63,11 @@ test('fails closed on malformed timestamps, amounts and unknown states', () => {
     error => error.code === 'WITHDRAWAL_HISTORY_STATUS_INVALID');
   assert.equal(MAX_WEEKLY_UNITS, 105n * unit);
 });
+
+test('conservatively counts legacy confirmed rows with no timestamp as current-week usage', () => {
+  const usage = rollingWeeklyUsage([
+    { statusCode: 'CONFIRMED', amountUnits: String(21n * unit) }
+  ], NOW);
+  assert.equal(usage.usedUnits, 21n * unit);
+  assert.equal(usage.remainingUnits, 84n * unit);
+});
