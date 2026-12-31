@@ -103,7 +103,7 @@ jobs:
           const assert = require('node:assert/strict');
           const html = fs.readFileSync('index.html', 'utf8');
           const sw = fs.readFileSync('sw.js', 'utf8');
-          assert.match(html, /window\\.__fundbMiningCreateExecution\\s*=\\s*\\(action\\)/);
+          assert.ok(html.includes('window.__fundbMiningCreateExecution = (action) => {'));
           assert.ok(html.includes("['miningStatus', 'miningStart', 'miningClaim'].includes(action)"));
           assert.ok(html.includes('functions.createExecution('));
           assert.ok(html.includes('window.__fundbMiningCreateExecution(action)'));
