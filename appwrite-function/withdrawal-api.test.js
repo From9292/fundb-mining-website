@@ -28,7 +28,7 @@ function fakeStore({ schemaReady = true, balance = 60, days = 7 } = {}) {
     }
     if (path.includes('/tables/fundBusers_ledger/rows?')) return { rows: [state.ledger], total: 1 };
     if (path.includes('/tables/fundb_withdrawal_treasury/rows/FUNDB_WITHDRAWAL_TREASURY') && method === 'GET') return state.treasury;
-    if (path.includes('/tables/withdrawal_requests/rows?')) { const rows=[...state.withdrawals.values()].filter(r => r.statusCode === 'QUEUED' ? true : r.userId === USER); return { rows: rows.filter(r => r.statusCode === 'QUEUED' ? path.includes('QUEUED') : true), total: rows.length }; }
+    if (path.includes('/tables/withdrawal_requests/rows?')) { const all=[...state.withdrawals.values()]; const rows=path.includes('statusCode') ? all.filter(r => r.statusCode === 'QUEUED') : all.filter(r => r.userId === USER); return { rows, total: rows.length }; }
     if (path.startsWith('/tablesdb/fundB_database/tables/withdrawal_requests/rows/')) {
       const id = decodeURIComponent(path.split('/').pop());
       const row = state.withdrawals.get(id);
