@@ -315,6 +315,7 @@ async function handleWithdrawalAction({ action, userId, body, request, databaseI
     fail('WITHDRAWAL_RESERVATION_MISMATCH', 'An existing exact-balance reservation must be reconciled before another withdrawal.', 409);
   }
   const balanceRaw = exact.available.toString();
+  if (hasPending) fail('WITHDRAWAL_ALREADY_PENDING', 'You already have a withdrawal being processed.', 409);
   const weeklyDecision = weeklyCap.validateWeeklyLimit(userWithdrawals, amountRaw, now);
   if (!weeklyDecision.eligible) {
     fail('WITHDRAWAL_ABOVE_WEEKLY_MAXIMUM', 'The maximum total withdrawal is 105 FUNDB per user in any rolling seven-day period.', 409);
