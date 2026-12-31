@@ -3,6 +3,7 @@
 const crypto = require('node:crypto');
 const rules = require('./withdrawal-rules');
 const { toLedgerNumber, requireVerifiedExactBalance } = require('./withdrawal-api');
+const queue = require('./withdrawal-queue-coordinator');
 
 function fail(code, message, statusCode = 409) {
   const error = new Error(message);
@@ -77,6 +78,12 @@ async function settleWithdrawal({ requestId, outcome, txHash = '', proof = null,
     updatedAt: nowIso
   };
   const ledgerUpdate = {};
+  const hasTreasuryReservation = currentStatus !== 'QUEUED';
+  let treasuryUpdate = null;
+  if (hasTreasuryReservation) {
+    const treasuryRow = await queue.readTreasury(request, headers, databaseId);
+    treasuryUpdate = queue.settlementData(queue.snapshot(treasuryRow, now), amountRaw, outcome);
+  }
 
   if (outcome === 'CONFIRMED') {
     if (currentStatus !== 'PROCESSING' || !validTxHash(txHash) || !proof ||
@@ -97,7 +104,7 @@ async function settleWithdrawal({ requestId, outcome, txHash = '', proof = null,
     ledgerUpdate.lastWeeklyWithdrawalAt = nowIso;
     ledgerUpdate.consecutiveDays = 0;
   } else {
-    const preSubmission = ['PENDING', 'PENDING_SPONSOR_FUNDS'].includes(currentStatus);
+    const preSubmission = ['QUEUED', 'PENDING', 'PENDING_SPONSOR_FUNDS'].includes(currentStatus);
     const verifiedRevert = currentStatus === 'PROCESSING' && proof &&
       proof.verified === true && proof.failed === true && proof.receiptFailed === true &&
       Number(proof.chainId) === rules.CHAIN_ID &&
@@ -133,14 +140,18 @@ async function settleWithdrawal({ requestId, outcome, txHash = '', proof = null,
   const auditId = crypto.createHash('sha256')
     .update('fundb-withdrawal-settlement:' + requestId)
     .digest('hex').slice(0, 32);
-  try {
-    await transact(request, headers, [
+  const settlementOperations = [
       { action: 'update', databaseId, tableId: tableIds.withdrawals, rowId: requestId, data: withdrawalUpdate },
       { action: 'update', databaseId, tableId: tableIds.ledger, rowId: ledger.$id, data: ledgerUpdate },
       { action: 'create', databaseId, tableId: tableIds.audit, rowId: auditId,
         data: { userId, eventType, amount: Number(rules.formatTokenAmount(amountRaw)),
           txHash: validTxHash(txHash) ? txHash : '', timestamp: nowIso } }
-    ]);
+  ];
+  if (treasuryUpdate) settlementOperations.push({
+    action: 'update', databaseId, tableId: queue.TABLE, rowId: queue.ROW, data: treasuryUpdate
+  });
+  try {
+    await transact(request, headers, settlementOperations);
   } catch (error) {
     // A competing settlement may have committed the same deterministic audit
     // row first. Re-read state before deciding whether this is a safe retry.
@@ -152,7 +163,17 @@ async function settleWithdrawal({ requestId, outcome, txHash = '', proof = null,
     }
     throw error;
   }
-  return { ok: true, idempotent: false, requestId, status: outcome };
+  let queuePromotion = { promoted: 0, pending: false };
+  try {
+    queuePromotion = await queue.promote({
+      request, headers, databaseId, withdrawalsTableId: tableIds.withdrawals, now
+    });
+  } catch (_) {
+    // Settlement is already durable. Leave the FIFO head queued; the next
+    // admission/settlement retries promotion without replaying a payout.
+    queuePromotion = { promoted: 0, pending: true };
+  }
+  return { ok: true, idempotent: false, requestId, status: outcome, queuePromotion };
 }
 
 module.exports = { settleWithdrawal, validTxHash };
