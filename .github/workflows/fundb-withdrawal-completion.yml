@@ -7,6 +7,8 @@ on:
       - 'appwrite-function/**'
       - 'cloudflare/**'
       - 'index.html'
+      - 'sw.js'
+      - 'guardian-v2.mjs'
       - '.github/workflows/fundb-withdrawal-completion.yml'
   pull_request:
     branches: [fundb-withdrawal-completion-staging]
@@ -14,6 +16,8 @@ on:
       - 'appwrite-function/**'
       - 'cloudflare/**'
       - 'index.html'
+      - 'sw.js'
+      - 'guardian-v2.mjs'
       - '.github/workflows/fundb-withdrawal-completion.yml'
   workflow_dispatch:
 
@@ -76,12 +80,12 @@ jobs:
           const fs = require('node:fs');
           const { execFileSync } = require('node:child_process');
           const html = fs.readFileSync('index.html', 'utf8');
-          const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
+          const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
           let checked = 0;
           for (const match of scripts) {
             const attrs = match[1] || '';
             const type = (attrs.match(/type=["']([^"']+)["']/i) || [])[1] || 'text/javascript';
-            if (!/(?:javascript|module)/i.test(type) || /\bsrc\s*=/i.test(attrs)) continue;
+            if (!/(?:javascript|module)/i.test(type) || /\\bsrc\\s*=/i.test(attrs)) continue;
             const source = match[2] || '';
             if (!source.trim()) continue;
             const file = '/tmp/fundb-inline-' + checked + '.mjs';
@@ -108,19 +112,19 @@ jobs:
           assert.match(guardian, /treasuryControl.ready/);
           assert.match(html, /FUNDB_MINING_FUNCTION_ID = '6b0d53c10029895d1da0'/);
           assert.match(html, /const functionId = '6b0d53c10029895d1da0'/);
-          assert.match(guardian, /fundb-withdrawal-completion\.fundb-mining-website\.pages\.dev/);
-          assert.match(worker, /fundb-withdrawal-completion\.fundb-mining-website\.pages\.dev/);
+          assert.match(guardian, /fundb-withdrawal-completion\\.fundb-mining-website\\.pages\\.dev/);
+          assert.match(worker, /fundb-withdrawal-completion\\.fundb-mining-website\\.pages\\.dev/);
           assert.match(html, /withdrawalExecutionSubmit/);
-          assert.match(worker, /\/withdrawal\/execute/);
-          assert.match(worker, /\/withdrawal\/reconcile/);
+          assert.match(worker, /\\/withdrawal\\/execute/);
+          assert.match(worker, /\\/withdrawal\\/reconcile/);
           assert.match(worker, /FUNDB_WITHDRAWAL_EXECUTION_ENABLED==="true"/);
           const balanceCheck = worker.slice(worker.indexOf('if(balance){'), worker.indexOf('let organizationId=String(env.TURNKEY_ORGANIZATION_ID'));
           assert.match(balanceCheck, /allocationAddress="0xD4B30732782754F64E52deF847586cffDfB7F115"/);
           assert.match(balanceCheck, /allocationWalletAddress:allocationAddress/);
-          assert.match(balanceCheck, /rpc=\{chainId:97,allocationWalletAddress:allocationAddress,walletRole:/);
-          assert.match(balanceCheck, /rpc=\{chainId:97,allocationWalletAddress:allocationAddress,walletRole:\"SAFEPAL_ALLOCATION_PAYOUT\",walletLabel:\"SafePal allocation payout wallet\",walletName:\"SafePal allocation payout wallet\"/);
-          assert.match(balanceCheck, /walletLabel:\"SafePal allocation payout wallet\"/);
-          assert.match(balanceCheck, /walletName:\"SafePal allocation payout wallet\"/);
+          assert.match(balanceCheck, /rpc=\\{chainId:97,allocationWalletAddress:allocationAddress,walletRole:/);
+          assert.match(balanceCheck, /rpc=\\{chainId:97,allocationWalletAddress:allocationAddress,walletRole:\\\"SAFEPAL_ALLOCATION_PAYOUT\\\",walletLabel:\\\"SafePal allocation payout wallet\\\",walletName:\\\"SafePal allocation payout wallet\\\"/);
+          assert.match(balanceCheck, /walletLabel:\\\"SafePal allocation payout wallet\\\"/);
+          assert.match(balanceCheck, /walletName:\\\"SafePal allocation payout wallet\\\"/);
           assert.doesNotMatch(balanceCheck, /0x240D07198881c09Ec938680fDE83eC74B8853B2c/);
           console.log('Staging-only routing and fail-closed payout gates verified.');
           NODE
