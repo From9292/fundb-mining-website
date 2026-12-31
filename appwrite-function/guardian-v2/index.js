@@ -33,8 +33,30 @@ const ALLOWED_ORIGINS = new Set([
 const WORDS = ['community', 'honesty', 'curiosity', 'respect', 'progress', 'resilience', 'discovery', 'kindness', 'responsibility', 'innovation', 'courage', 'patience', 'teamwork', 'integrity', 'opportunity', 'knowledge'];
 
 function withdrawalBridgeSecret() {
-  // Prefer the rotated staging variable; retain the original as a controlled fallback.
-  return process.env.FUNDB_WITHDRAWAL_BRIDGE_HMAC_V2 || process.env.FUNDB_WITHDRAWAL_BRIDGE_SECRET || '';
+  // Prefer V2 only when it is long enough to be a valid HMAC key.
+  // A stale/short V2 value must not mask a valid legacy staging key.
+  const v2 = typeof process.env.FUNDB_WITHDRAWAL_BRIDGE_HMAC_V2 === 'string'
+    ? process.env.FUNDB_WITHDRAWAL_BRIDGE_HMAC_V2 : '';
+  const legacy = typeof process.env.FUNDB_WITHDRAWAL_BRIDGE_SECRET === 'string'
+    ? process.env.FUNDB_WITHDRAWAL_BRIDGE_SECRET : '';
+  if (Buffer.byteLength(v2, 'utf8') >= 32) return v2;
+  if (Buffer.byteLength(legacy, 'utf8') >= 32) return legacy;
+  return v2 || legacy || '';
+}
+function withdrawalBridgeSecretDiagnostics() {
+  const v2 = typeof process.env.FUNDB_WITHDRAWAL_BRIDGE_HMAC_V2 === 'string'
+    ? process.env.FUNDB_WITHDRAWAL_BRIDGE_HMAC_V2 : '';
+  const legacy = typeof process.env.FUNDB_WITHDRAWAL_BRIDGE_SECRET === 'string'
+    ? process.env.FUNDB_WITHDRAWAL_BRIDGE_SECRET : '';
+  const selected = withdrawalBridgeSecret();
+  return {
+    v2Length: Buffer.byteLength(v2, 'utf8'),
+    legacyLength: Buffer.byteLength(legacy, 'utf8'),
+    selectedLength: Buffer.byteLength(selected, 'utf8'),
+    selectedSource: Buffer.byteLength(v2, 'utf8') >= 32 ? 'V2'
+      : (Buffer.byteLength(legacy, 'utf8') >= 32 ? 'LEGACY'
+      : (v2 ? 'V2_SHORT' : (legacy ? 'LEGACY_SHORT' : 'NONE')))
+  };
 }
 
 async function verifyWithdrawalBridge(workerUrl, secret) {
@@ -899,8 +921,7 @@ module.exports = async context => {
       ok: true, readOnly: true, chainId: 97,
       bridgeVerified: bridgeControl.ready, bridgeBlocker: bridgeControl.blocker || null,
       bridgeSecretConfigured: Buffer.byteLength(withdrawalBridgeSecret(), 'utf8') >= 32,
-      bridgeSecretLength: Buffer.byteLength(withdrawalBridgeSecret(), 'utf8'),
-      bridgeSecretSource: process.env.FUNDB_WITHDRAWAL_BRIDGE_HMAC_V2 ? 'V2' : (process.env.FUNDB_WITHDRAWAL_BRIDGE_SECRET ? 'LEGACY' : 'NONE'),
+      ...withdrawalBridgeSecretDiagnostics(),
       workerUrlConfigured: /^https:\/\//.test(process.env.FUNDB_WITHDRAWAL_WORKER_URL || ''),
       treasuryControlReady: treasuryControl.ready, treasuryBlockers: treasuryControl.blockers,
       requestsFlagEnabled: requestFlagEnabled, atomicReservationsEnabled,
