@@ -115,8 +115,8 @@ jobs:
           assert.match(guardian, /fundb-withdrawal-completion\\.fundb-mining-website\\.pages\\.dev/);
           assert.match(worker, /fundb-withdrawal-completion\\.fundb-mining-website\\.pages\\.dev/);
           assert.match(html, /withdrawalExecutionSubmit/);
-          assert.match(worker, /\\/withdrawal\\/execute/);
-          assert.match(worker, /\\/withdrawal\\/reconcile/);
+          assert.ok(worker.includes('/withdrawal/execute'));
+          assert.ok(worker.includes('/withdrawal/reconcile'));
           assert.match(worker, /FUNDB_WITHDRAWAL_EXECUTION_ENABLED==="true"/);
           const balanceCheck = worker.slice(worker.indexOf('if(balance){'), worker.indexOf('let organizationId=String(env.TURNKEY_ORGANIZATION_ID'));
           assert.match(balanceCheck, /allocationAddress="0xD4B30732782754F64E52deF847586cffDfB7F115"/);
