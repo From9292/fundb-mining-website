@@ -917,12 +917,28 @@ module.exports = async context => {
       treasuryControl = { ready: false, blockers: ['TREASURY_CONTROL_UNAVAILABLE'] };
     }
     const admissionEnabled = requestFlagEnabled && atomicReservationsEnabled && treasuryControl.ready;
+    let workerKeyCheck = { status: 'NOT_CHECKED', configured: null, keyLength: null };
+    try {
+      const workerResponse = await fetch((process.env.FUNDB_WITHDRAWAL_WORKER_URL || 'https://fundbturnkeystaging.luckyutu9.workers.dev') + '/__bridge-key-check', {
+        method: 'GET',
+        headers: { 'Accept': 'application/json' }
+      });
+      const workerData = await workerResponse.json().catch(() => ({}));
+      workerKeyCheck = {
+        status: workerResponse.ok ? 'OK' : String(workerData.error || 'HTTP_' + workerResponse.status),
+        configured: workerData.configured === true,
+        keyLength: Number.isInteger(workerData.keyLength) ? workerData.keyLength : null
+      };
+    } catch (_) {
+      workerKeyCheck = { status: 'UNREACHABLE_FROM_GUARDIAN', configured: null, keyLength: null };
+    }
     return reply(res, 200, {
       ok: true, readOnly: true, chainId: 97,
       bridgeVerified: bridgeControl.ready, bridgeBlocker: bridgeControl.blocker || null,
       bridgeSecretConfigured: Buffer.byteLength(withdrawalBridgeSecret(), 'utf8') >= 32,
       ...withdrawalBridgeSecretDiagnostics(),
       workerUrlConfigured: /^https:\/\//.test(process.env.FUNDB_WITHDRAWAL_WORKER_URL || ''),
+      workerKeyCheck,
       treasuryControlReady: treasuryControl.ready, treasuryBlockers: treasuryControl.blockers,
       requestsFlagEnabled: requestFlagEnabled, atomicReservationsEnabled,
       executionFlagEnabled, withdrawalAdmissionEnabled: admissionEnabled,
