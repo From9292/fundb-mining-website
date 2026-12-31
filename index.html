@@ -4733,7 +4733,7 @@ import { Client, Account, Functions } from 'https://cdn.jsdelivr.net/npm/appwrit
       if (preview.treasuryControlReady === false) fields.status.textContent +=
         ' Treasury control is blocking new requests: ' + (Array.isArray(preview.withdrawalBlockers) ? preview.withdrawalBlockers.join(', ') : 'TREASURY_CONTROL_UNAVAILABLE') + '.';
       if (allocationCheck?.ok === true && allocationCheck?.matchedAddresses?.some(address => String(address).toLowerCase() === '0xd4b30732782754f64e52def847586cffdfb7f115')) {
-        fields.status.textContent += ' SafePal allocation wallet is matched in Turnkey on BSC Testnet; read-only balance and authorization check passed. Payout signing remains separately disabled.';
+        fields.status.textContent += ' SafePal allocation wallet is verified in Turnkey on BSC Testnet. The staging payout path is enabled; transfers are submitted only after you press Withdraw and the backend rechecks the reserved request.';
       } else {
         fields.status.textContent += ' SafePal allocation wallet verification is not complete: ' + String(allocationCheck?.reason || 'ALLOCATION_WALLET_NOT_MATCHED') + '. Payout signing remains disabled.';
       }
@@ -4768,10 +4768,16 @@ import { Client, Account, Functions } from 'https://cdn.jsdelivr.net/npm/appwrit
       activeRequestId = request.requestId;
       try { sessionStorage.setItem(REQUEST_KEY, activeRequestId); } catch (_) {}
       fields.refreshStatus.disabled = false;
-      if (request.status === 'PENDING' || request.status === 'QUEUED') {
-        fields.status.textContent = 'Your withdrawal request is safely recorded in the FIFO queue. No transfer or signing has been started. The request will remain queued until the staging payout checks are verified and execution is explicitly enabled.';
+      if (request.created === true && request.status === 'PENDING') {
+        fields.status.textContent = 'Request reserved. Submitting the verified BSC Testnet transfer through Turnkey…';
+        const submitted = await execute('withdrawalExecutionSubmit', { requestId: activeRequestId });
+        fields.status.textContent = submitted.status === 'PROCESSING'
+          ? 'Turnkey accepted the withdrawal. Waiting for the BSC Testnet transaction receipt; use Refresh status to reconcile it. Do not submit another request.'
+          : 'Withdrawal submission is pending provider confirmation. Refresh status before taking any further action.';
+      } else if (request.status === 'QUEUED') {
+        fields.status.textContent = 'Your withdrawal is safely recorded in the FIFO queue. It will be submitted automatically only after treasury capacity is reserved and the request is promoted to PENDING.';
       } else {
-        fields.status.textContent = 'Existing withdrawal request found. Refresh its status; no second payout was submitted.';
+        fields.status.textContent = 'Existing withdrawal request found. Refresh its status; no duplicate transfer was submitted.';
       }
     } catch (error) {
       fields.status.textContent = (error?.message || 'Withdrawal request could not be submitted.') + ' Do not retry with a new request key until the request status has been checked.';
