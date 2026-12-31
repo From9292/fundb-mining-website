@@ -66,6 +66,8 @@ test('failed pre-submission request refunds exactly once and writes audit atomic
   const result = await call(store, { outcome: 'FAILED' });
   assert.equal(result.status, 'FAILED');
   assert.equal(store.state.ledger.testnetBalance, 60);
+  assert.equal(store.state.treasury.reservedUnits, '0');
+  assert.equal(store.state.treasury.paidUnits, '0');
   assert.equal(store.state.withdrawal.status, 'FAILED');
   assert.equal(store.state.audit.size, 1);
   const retry = await call(store, { outcome: 'FAILED' });
@@ -74,6 +76,17 @@ test('failed pre-submission request refunds exactly once and writes audit atomic
   assert.equal(store.state.audit.size, 1);
 });
 
+test('cancelling a queued request releases the user ledger reservation without decrementing treasury', async () => {
+  const store = fakeStore('QUEUED');
+  store.state.treasury.reservedUnits = '0';
+  store.state.treasury.dailyReservedUnits = '0';
+  store.state.treasury.weeklyReservedUnits = '0';
+  const result = await call(store, { outcome: 'CANCELLED' });
+  assert.equal(result.status, 'CANCELLED');
+  assert.equal(store.state.ledger.testnetBalance, 60);
+  assert.equal(store.state.treasury.reservedUnits, '0');
+  assert.equal(store.state.treasury.paidUnits, '0');
+});
 test('cancelled pre-submission request refunds the internal reservation', async () => {
   const store = fakeStore('PENDING');
   const result = await call(store, { outcome: 'CANCELLED' });
@@ -92,6 +105,10 @@ test('confirmed settlement requires exact selected contract, chain, recipient, a
   assert.equal(store.state.ledger.testnetBalance, 39);
   assert.equal(store.state.ledger.consecutiveDays, 0);
   assert.equal(store.state.ledger.lastWeeklyWithdrawalAt, NOW.toISOString());
+  assert.equal(store.state.treasury.reservedUnits, '0');
+  assert.equal(store.state.treasury.paidUnits, (21n * 10n ** 18n).toString());
+  assert.equal(store.state.treasury.dailyPaidUnits, (21n * 10n ** 18n).toString());
+  assert.equal(store.state.treasury.weeklyPaidUnits, (21n * 10n ** 18n).toString());
   assert.equal(store.state.withdrawal.bscTestnetTxHash, HASH);
   assert.equal(store.state.withdrawal.confirmedAt, NOW.toISOString());
 });
