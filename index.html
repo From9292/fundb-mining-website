@@ -4711,6 +4711,15 @@ import { Client, Account, Functions } from 'https://cdn.jsdelivr.net/npm/appwrit
     fields.status.textContent = 'Reading your signed-in FundB mining ledger and withdrawal records…';
     try {
       preview = await execute('withdrawalPreview');
+      if (preview.pendingWithdrawalRequestId && /^[a-f0-9]{32}$/.test(preview.pendingWithdrawalRequestId)) {
+        activeRequestId = preview.pendingWithdrawalRequestId;
+        try { sessionStorage.setItem(REQUEST_KEY, activeRequestId); } catch (_) {}
+        fields.refreshStatus.disabled = false;
+        if (preview.pendingWithdrawalRequestStatus === 'PENDING') {
+          if (fields.amount && preview.pendingWithdrawalRequestAmount) fields.amount.value = preview.pendingWithdrawalRequestAmount;
+          if (fields.destination && preview.pendingWithdrawalDestination) fields.destination.value = preview.pendingWithdrawalDestination;
+        }
+      }
       allocationCheck = null;
       try { allocationCheck = await execute('withdrawalAllocationCheck'); } catch (checkError) {
         allocationCheck = { ok: false, reason: checkError?.message || 'ALLOCATION_CHECK_UNAVAILABLE' };
@@ -4723,10 +4732,12 @@ import { Client, Account, Functions } from 'https://cdn.jsdelivr.net/npm/appwrit
       fields.next.textContent = preview.nextWithdrawalAt
         ? new Date(preview.nextWithdrawalAt).toLocaleString()
         : (preview.cooldownActive ? 'Unavailable' : 'No prior confirmed withdrawal');
-      fields.status.textContent = preview.policyEligible
-        ? (preview.withdrawalEnabled ? 'Backend eligibility passed and request submission is enabled.' :
-          'Eligibility checks pass, but payout execution remains disabled until the staging sponsor, funded reserve and signer are verified.')
-        : 'Not eligible: ' + (Array.isArray(preview.policyReasons) ? preview.policyReasons.join(', ') : 'backend policy requirements not met') + '.';
+      fields.status.textContent = preview.pendingWithdrawalRequestId
+        ? 'Existing withdrawal ' + preview.pendingWithdrawalRequestStatus + ' · ' + preview.pendingWithdrawalRequestAmount + ' tFUNDB. This is your reserved request; continue it below. Do not create another request.'
+        : (preview.policyEligible
+          ? (preview.withdrawalEnabled ? 'Backend eligibility passed and request submission is enabled.' :
+            'Eligibility checks pass, but payout execution remains disabled until the staging sponsor, funded reserve and signer are verified.')
+          : 'Not eligible: ' + (Array.isArray(preview.policyReasons) ? preview.policyReasons.join(', ') : 'backend policy requirements not met') + '.');
       if (preview.migrationStatus === 'UNVERIFIED') fields.status.textContent += preview.safeMigrationAvailable
         ? ' A one-time exact-balance migration can be committed atomically with the first eligible request.'
         : ' Existing withdrawal history requires manual exact-balance reconciliation.';
@@ -4737,7 +4748,10 @@ import { Client, Account, Functions } from 'https://cdn.jsdelivr.net/npm/appwrit
       } else {
         fields.status.textContent += ' SafePal allocation wallet verification is not complete: ' + String(allocationCheck?.reason || 'ALLOCATION_WALLET_NOT_MATCHED') + '. Payout signing remains disabled.';
       }
-      fields.submit.disabled = !(preview.withdrawalExecutionEnabled === true && preview.policyEligible === true && allocationCheck?.ok === true && allocationCheck?.matchedAddresses?.some(address => String(address).toLowerCase() === '0xd4b30732782754f64e52def847586cffdfb7f115'));
+      const allocationVerified = allocationCheck?.ok === true && allocationCheck?.matchedAddresses?.some(address => String(address).toLowerCase() === '0xd4b30732782754f64e52def847586cffdfb7f115');
+      const canResume = preview.pendingWithdrawalRequestId && preview.pendingWithdrawalRequestStatus === 'PENDING';
+      fields.submit.textContent = canResume ? 'Continue existing sponsored withdrawal' : 'Submit sponsored withdrawal';
+      fields.submit.disabled = !(preview.withdrawalExecutionEnabled === true && allocationVerified && (canResume || preview.policyEligible === true));
       showAmountEstimate();
     } catch (error) {
       preview = null;
@@ -4750,8 +4764,26 @@ import { Client, Account, Functions } from 'https://cdn.jsdelivr.net/npm/appwrit
     }
   };
   const submit = async () => {
-    if (!preview || preview.withdrawalExecutionEnabled !== true || preview.policyEligible !== true || allocationCheck?.ok !== true || !allocationCheck?.matchedAddresses?.some(address => String(address).toLowerCase() === '0xd4b30732782754f64e52def847586cffdfb7f115')) {
-      fields.status.textContent = 'The backend has not enabled withdrawal submission. No request was created.';
+    const allocationVerified = allocationCheck?.ok === true && allocationCheck?.matchedAddresses?.some(address => String(address).toLowerCase() === '0xd4b30732782754f64e52def847586cffdfb7f115');
+    const resumeExisting = Boolean(preview?.pendingWithdrawalRequestId && preview.pendingWithdrawalRequestStatus === 'PENDING' &&
+      activeRequestId === preview.pendingWithdrawalRequestId);
+    if (!preview || preview.withdrawalExecutionEnabled !== true || !allocationVerified || (!resumeExisting && preview.policyEligible !== true)) {
+      fields.status.textContent = 'The backend has not enabled this withdrawal action. No new request was created.';
+      return;
+    }
+    if (resumeExisting) {
+      fields.submit.disabled = true;
+      fields.status.textContent = 'Continuing your existing reserved request through the verified staging sponsor…';
+      try {
+        const submitted = await execute('withdrawalExecutionSubmit', { requestId: activeRequestId });
+        fields.status.textContent = submitted.status === 'PROCESSING'
+          ? 'Turnkey accepted the existing withdrawal. Refresh status to verify its BSC Testnet receipt. Do not submit another request.'
+          : 'The existing withdrawal is awaiting provider confirmation. Refresh status before any further action.';
+      } catch (error) {
+        fields.status.textContent = (error?.message || 'Existing withdrawal could not be submitted.') + ' The same request remains reserved; do not create another.';
+      } finally {
+        fields.submit.disabled = true;
+      }
       return;
     }
     const amount = String(fields.amount.value || '').trim();
@@ -4782,7 +4814,9 @@ import { Client, Account, Functions } from 'https://cdn.jsdelivr.net/npm/appwrit
     } catch (error) {
       fields.status.textContent = (error?.message || 'Withdrawal request could not be submitted.') + ' Do not retry with a new request key until the request status has been checked.';
     } finally {
-      fields.submit.disabled = !(preview && preview.withdrawalExecutionEnabled === true && preview.policyEligible === true && allocationCheck?.ok === true && allocationCheck?.matchedAddresses?.some(address => String(address).toLowerCase() === '0xd4b30732782754f64e52def847586cffdfb7f115'));
+      const allocationVerifiedAfter = allocationCheck?.ok === true && allocationCheck?.matchedAddresses?.some(address => String(address).toLowerCase() === '0xd4b30732782754f64e52def847586cffdfb7f115');
+      const resumableAfter = preview?.pendingWithdrawalRequestId && preview.pendingWithdrawalRequestStatus === 'PENDING';
+      fields.submit.disabled = !(preview && preview.withdrawalExecutionEnabled === true && allocationVerifiedAfter && (resumableAfter || preview.policyEligible === true));
     }
   };
   const refreshStatus = async () => {
