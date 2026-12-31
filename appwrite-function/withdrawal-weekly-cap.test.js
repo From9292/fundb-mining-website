@@ -55,7 +55,7 @@ test('allows a request only when confirmed plus pending plus requested is at mos
 });
 
 test('fails closed on malformed timestamps, amounts and unknown states', () => {
-  assert.throws(() => rollingWeeklyUsage([{ statusCode: 'CONFIRMED', amountUnits: '21000000000000000000' }], NOW),
+  assert.throws(() => rollingWeeklyUsage([{ statusCode: 'CONFIRMED', confirmedAt: 'not-a-time', amountUnits: '21000000000000000000' }], NOW),
     error => error.code === 'WITHDRAWAL_HISTORY_TIMESTAMP_INVALID');
   assert.throws(() => rollingWeeklyUsage([{ statusCode: 'CONFIRMED', confirmedAt: '2026-12-30T10:00:00Z', amountUnits: '21.0' }], NOW),
     error => error.code === 'WITHDRAWAL_HISTORY_AMOUNT_INVALID');
