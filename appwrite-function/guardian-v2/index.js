@@ -63,6 +63,37 @@ async function verifyWithdrawalBridge(workerUrl, secret) {
   return { verified: true, chainId: 97, transferSubmitted: false };
 }
 
+async function readOnlyAllocationCheck(workerUrl) {
+  if (typeof workerUrl !== 'string' || !/^https:\/\//.test(workerUrl)) {
+    const e = new Error('WITHDRAWAL_WORKER_NOT_CONFIGURED'); e.code = e.message; e.statusCode = 503; throw e;
+  }
+  const response = await fetch(workerUrl.replace(/\/+$/, '') + '/__allocation-wallet-check', {
+    method: 'GET', headers: { 'Cache-Control': 'no-store' }, signal: AbortSignal.timeout(90000)
+  });
+  const data = await response.json().catch(() => null);
+  if (!response.ok || !data || data.readOnly !== true) {
+    const e = new Error(data && data.reason || 'ALLOCATION_WALLET_CHECK_FAILED');
+    e.code = e.message; e.statusCode = response.status || 503; throw e;
+  }
+  return {
+    ok: data.ok === true, readOnly: true, turnkeyManaged: data.turnkeyManaged === true,
+    matchedAddresses: Array.isArray(data.matchedAddresses) ? data.matchedAddresses : [],
+    checkedAddresses: Array.isArray(data.checkedAddresses) ? data.checkedAddresses : [],
+    balances: Array.isArray(data.balances) ? data.balances : null,
+    network: data.network || 'BSC testnet (chain 97)',
+    tokenContract: data.tokenContract || '',
+    authorizationAudit: data.authorizationAudit ? {
+      userQueryOk: data.authorizationAudit.userQueryOk === true,
+      apiKeyMatchesIdentity: data.authorizationAudit.apiKeyMatchesIdentity === true,
+      policiesQueryOk: data.authorizationAudit.policiesQueryOk === true,
+      importPolicyMatches: Array.isArray(data.authorizationAudit.importPolicyMatches) ? data.authorizationAudit.importPolicyMatches : [],
+      rootQuorum: data.authorizationAudit.rootQuorum || null
+    } : null,
+    payoutsEnabled: false, signingEnabled: false,
+    reason: data.reason || 'ADDRESS_AND_BALANCE_CHECK_ONLY_NO_PAYOUT'
+  };
+}
+
 function evaluateTreasuryControl(row) {
   const blockers = [];
   if (!row || typeof row !== 'object') {
@@ -886,7 +917,10 @@ module.exports = async context => {
     const withdrawalExecutionEnabled = withdrawalAdmissionEnabled && executionFlagEnabled && bridgeControl.ready;
     const workerUrl = process.env.FUNDB_WITHDRAWAL_WORKER_URL ||
       'https://fundbturnkeystaging.luckyutu9.workers.dev';
-    if (body.action === 'withdrawalBridgePreflight') {
+    if (body.action === 'withdrawalAllocationCheck') {
+      stage = 'withdrawal_allocation_readonly_check';
+      result = await readOnlyAllocationCheck(workerUrl);
+    } else if (body.action === 'withdrawalBridgePreflight') {
       stage = 'withdrawal_bridge_preflight';
       result = { ok: true, bridgeVerified: bridgeControl.ready, chainId: bridgeControl.chainId || 97,
         bridgeBlocker: bridgeControl.blocker || null, transferSubmitted: false,
