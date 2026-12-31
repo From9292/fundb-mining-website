@@ -390,7 +390,7 @@ async function handleWithdrawalAction({ action, userId, body, request, databaseI
     throw writeError;
   }
   return {
-    ok: true, created: true, requestId, status: 'PENDING',
+    ok: true, created: true, requestId, status: treasuryDecision.status,
     amount: rules.formatTokenAmount(amountRaw), amountRaw, destinationAddress: destination,
     tokenContract: rules.CONTRACT_ADDRESS, chainId: rules.CHAIN_ID,
     sponsorPayout: 'NOT_YET_SUBMITTED',
