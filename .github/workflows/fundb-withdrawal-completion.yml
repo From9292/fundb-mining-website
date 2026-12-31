@@ -96,6 +96,24 @@ jobs:
           if (!checked) throw new Error('No inline JavaScript blocks were checked.');
           console.log('Syntax checked ' + checked + ' inline JavaScript blocks.');
           NODE
+      - name: Verify fresh-script caching and mining execution bridge
+        run: |
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const assert = require('node:assert/strict');
+          const html = fs.readFileSync('index.html', 'utf8');
+          const sw = fs.readFileSync('sw.js', 'utf8');
+          assert.match(html, /window\\.__fundbMiningCreateExecution\\s*=\\s*\\(action\\)/);
+          assert.ok(html.includes("['miningStatus', 'miningStart', 'miningClaim'].includes(action)"));
+          assert.ok(html.includes('functions.createExecution('));
+          assert.ok(html.includes('window.__fundbMiningCreateExecution(action)'));
+          assert.ok(!html.includes('functions.createExecution(FUNDB_MINING_FUNCTION_ID,JSON.stringify({action,clientOrigin:window.location.origin}),false'));
+          assert.match(sw, /const CACHE = 'fundb-mining-v2-8-3'/);
+          assert.ok(sw.includes('if (isAppPage || isScript)'));
+          assert.ok(sw.includes("fetch(request, { cache: 'no-store' })"));
+          assert.ok(sw.includes('caches.match(request).then(cached => cached || (isAppPage'));
+          console.log('Mining bridge is restricted and executable scripts refresh network-first.');
+          NODE
       - name: Verify staging gates and frontend routing
         run: |
           node - <<'NODE'
