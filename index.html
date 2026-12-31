@@ -758,7 +758,7 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
   <p class="muted" id="fundbWithdrawalCalculatorResult" role="status" aria-live="polite">Check your eligibility to load the authoritative backend values.</p>
   <p class="muted" id="fundbWithdrawalPreviewStatus" role="status" aria-live="polite">No eligibility preview loaded.</p>
   <button class="secondary full" id="fundbWithdrawalPreviewRefresh" type="button">Check withdrawal eligibility</button>
-  <button class="primary full" id="fundbWithdrawalSubmit" type="button" disabled>Submit sponsored withdrawal</button>
+  <button class="primary full" id="fundbWithdrawalSubmit" type="button" disabled>Submit withdrawal queue request</button>
   <button class="secondary full" id="fundbWithdrawalStatusRefresh" type="button" disabled>Refresh withdrawal status</button>
  </div>
  <div class="card" id="fundbExternalWalletCard">
@@ -4720,8 +4720,9 @@ import { Client, Account, Functions } from 'https://cdn.jsdelivr.net/npm/appwrit
         ? new Date(preview.nextWithdrawalAt).toLocaleString()
         : (preview.cooldownActive ? 'Unavailable' : 'No prior confirmed withdrawal');
       fields.status.textContent = preview.policyEligible
-        ? (preview.withdrawalEnabled ? 'Backend eligibility passed and request submission is enabled.' :
-          'Eligibility checks pass, but payout execution remains disabled until the staging sponsor, funded reserve and signer are verified.')
+        ? (preview.withdrawalEnabled
+          ? 'Eligibility passed. You may submit a queue request, which reserves the requested ledger amount. Queue admission does not send FUNDB; sponsored payout execution remains separately gated and disabled until the staging sponsor, funded reserve, signer and on-chain receipt flow are verified.'
+          : 'Eligibility checks pass, but withdrawal queue admission is disabled. No balance is reserved and no transfer is sent.')
         : 'Not eligible: ' + (Array.isArray(preview.policyReasons) ? preview.policyReasons.join(', ') : 'backend policy requirements not met') + '.';
       if (preview.migrationStatus === 'UNVERIFIED') fields.status.textContent += preview.safeMigrationAvailable
         ? ' A one-time exact-balance migration can be committed atomically with the first eligible request.'
@@ -4759,13 +4760,9 @@ import { Client, Account, Functions } from 'https://cdn.jsdelivr.net/npm/appwrit
       activeRequestId = request.requestId;
       try { sessionStorage.setItem(REQUEST_KEY, activeRequestId); } catch (_) {}
       fields.refreshStatus.disabled = false;
-      if (request.status === 'PENDING') {
-        fields.status.textContent = 'The exact ledger reservation was created. Starting the protected Turnkey submission…';
-        const sent = await execute('withdrawalExecutionSubmit', { requestId: activeRequestId });
-        fields.status.textContent = 'Withdrawal submitted to Turnkey and awaiting BSC Testnet confirmation. Request: ' + sent.requestId;
-      } else {
-        fields.status.textContent = 'Existing withdrawal request found. Refresh its status; no second payout was submitted.';
-      }
+      await refresh();
+      fields.status.textContent = 'Withdrawal queue request recorded with status ' + String(request.status || 'PENDING') +
+        '. The ledger reservation is managed by the FIFO queue. No Turnkey signing or blockchain transfer was attempted. Request: ' + activeRequestId;
     } catch (error) {
       fields.status.textContent = (error?.message || 'Withdrawal request could not be submitted.') + ' Do not retry with a new request key until the request status has been checked.';
     } finally {
@@ -4776,17 +4773,15 @@ import { Client, Account, Functions } from 'https://cdn.jsdelivr.net/npm/appwrit
     if (!/^[a-f0-9]{32}$/.test(activeRequestId)) return;
     fields.refreshStatus.disabled = true; fields.status.textContent = 'Reconciling Turnkey status and BSC Testnet receipt…';
     try {
-      const result = await execute('withdrawalExecutionReconcile', { requestId: activeRequestId });
-      if (result.status === 'CONFIRMED') {
-        fields.status.textContent = 'Withdrawal confirmed on BSC Testnet. Transaction: ' + (result.transactionHash || 'verified');
-        activeRequestId = ''; try { sessionStorage.removeItem(REQUEST_KEY); } catch (_) {}
-      } else if (result.status === 'FAILED' || result.status === 'CANCELLED') {
-        fields.status.textContent = 'Withdrawal reached terminal status: ' + result.status + '. The ledger reservation has been reconciled.';
-        activeRequestId = ''; try { sessionStorage.removeItem(REQUEST_KEY); } catch (_) {}
-      } else {
-        fields.status.textContent = 'Withdrawal remains pending provider or on-chain confirmation. No duplicate transfer was submitted.';
-      }
+      const result = await execute('withdrawalStatus', { requestId: activeRequestId });
+      const currentId = activeRequestId;
       await refresh();
+      fields.status.textContent = 'Backend queue status: ' + String(result.status || 'UNKNOWN') +
+        '. This status check does not submit, sign or reconcile an on-chain transfer. Request: ' + currentId +
+        (result.transactionHash ? ' · Recorded transaction: ' + result.transactionHash : '');
+      if (['CONFIRMED', 'FAILED', 'CANCELLED'].includes(String(result.status || '').toUpperCase())) {
+        activeRequestId = ''; try { sessionStorage.removeItem(REQUEST_KEY); } catch (_) {}
+      }
     } catch (error) {
       fields.status.textContent = error?.message || 'Status reconciliation is temporarily unavailable. Do not submit another request.';
     } finally {
