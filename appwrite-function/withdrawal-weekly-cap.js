@@ -19,7 +19,7 @@ function rollingWeeklyUsage(rows, now = new Date()) {
   for (const row of rows) {
     const status = String(row && (row.statusCode || row.status) || '').toUpperCase();
     if (['FAILED', 'CANCELLED'].includes(status)) continue;
-    if (!['PENDING', 'PENDING_SPONSOR_FUNDS', 'PROCESSING', 'CONFIRMED'].includes(status)) {
+    if (!['QUEUED', 'PENDING', 'PENDING_SPONSOR_FUNDS', 'PROCESSING', 'CONFIRMED'].includes(status)) {
       fail('WITHDRAWAL_HISTORY_STATUS_INVALID');
     }
     const timestampValue = status === 'CONFIRMED'
