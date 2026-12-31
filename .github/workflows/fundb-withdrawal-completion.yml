@@ -114,7 +114,7 @@ jobs:
           assert.match(html, /const functionId = '6b0d53c10029895d1da0'/);
           assert.ok(guardian.includes('fundb-withdrawal-completion.fundb-mining-website.pages.dev'));
           assert.ok(worker.includes('fundb-withdrawal-completion.fundb-mining-website.pages.dev'));
-          assert.match(html, /withdrawalExecutionSubmit/);
+          assert.doesNotMatch(html, /execute\(['\"]withdrawalExecutionSubmit['\"]/);
           assert.ok(worker.includes('/withdrawal/execute'));
           assert.ok(worker.includes('/withdrawal/reconcile'));
           assert.match(worker, /FUNDB_WITHDRAWAL_EXECUTION_ENABLED==="true"/);
