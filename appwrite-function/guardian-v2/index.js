@@ -917,12 +917,38 @@ module.exports = async context => {
       treasuryControl = { ready: false, blockers: ['TREASURY_CONTROL_UNAVAILABLE'] };
     }
     const admissionEnabled = requestFlagEnabled && atomicReservationsEnabled && treasuryControl.ready;
+    let workerBridgeProbe = { status: 'NOT_CHECKED', configured: null };
+    try {
+      const workerUrl = process.env.FUNDB_WITHDRAWAL_WORKER_URL || 'https://fundbturnkeystaging.luckyutu9.workers.dev';
+      const probeNonce = '0123456789abcdefghijklmnopqrstuv';
+      const probeTimestamp = String(Date.now());
+      const probe = await fetch(workerUrl.replace(/\\/$/, '') + '/withdrawal/bridge-preflight', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-FundB-Bridge-Nonce': probeNonce,
+          'X-FundB-Bridge-Timestamp': probeTimestamp,
+          'X-FundB-Bridge-Signature': '0'.repeat(64),
+          'Origin': 'https://fundb-secure-mining-staging.fundb-mining-website.pages.dev'
+        },
+        body: '{}',
+        signal: AbortSignal.timeout(5000)
+      });
+      const probeBody = await probe.json().catch(() => ({}));
+      workerBridgeProbe = {
+        status: String(probeBody.error || (probe.status === 401 ? 'SIGNATURE_REJECTED' : 'HTTP_' + probe.status)),
+        configured: probe.status === 401 && probeBody.error === 'BRIDGE_SIGNATURE_MISMATCH'
+      };
+    } catch (_) {
+      workerBridgeProbe = { status: 'PROBE_UNAVAILABLE', configured: null };
+    }
     return reply(res, 200, {
       ok: true, readOnly: true, chainId: 97,
       bridgeVerified: bridgeControl.ready, bridgeBlocker: bridgeControl.blocker || null,
       bridgeSecretConfigured: Buffer.byteLength(withdrawalBridgeSecret(), 'utf8') >= 32,
       ...withdrawalBridgeSecretDiagnostics(),
       workerUrlConfigured: /^https:\/\//.test(process.env.FUNDB_WITHDRAWAL_WORKER_URL || ''),
+      workerBridgeProbe,
       treasuryControlReady: treasuryControl.ready, treasuryBlockers: treasuryControl.blockers,
       requestsFlagEnabled: requestFlagEnabled, atomicReservationsEnabled,
       executionFlagEnabled, withdrawalAdmissionEnabled: admissionEnabled,
