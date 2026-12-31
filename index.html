@@ -4673,7 +4673,7 @@ import { Client, Account, Functions } from 'https://cdn.jsdelivr.net/npm/appwrit
     submit: $('fundbWithdrawalSubmit'), refreshStatus: $('fundbWithdrawalStatusRefresh')
   };
   const REQUEST_KEY = 'fundb_staging_withdrawal_request_v1';
-  let preview = null, activeRequestId = '';
+  let preview = null, allocationCheck = null, activeRequestId = '';
   try { activeRequestId = sessionStorage.getItem(REQUEST_KEY) || ''; } catch (_) {}
   if (fields.refreshStatus) fields.refreshStatus.disabled = !/^[a-f0-9]{32}$/.test(activeRequestId);
   const execute = async (action, payload = {}) => {
@@ -4711,7 +4711,7 @@ import { Client, Account, Functions } from 'https://cdn.jsdelivr.net/npm/appwrit
     fields.status.textContent = 'Reading your signed-in FundB mining ledger and withdrawal records…';
     try {
       preview = await execute('withdrawalPreview');
-      let allocationCheck = null;
+      allocationCheck = null;
       try { allocationCheck = await execute('withdrawalAllocationCheck'); } catch (checkError) {
         allocationCheck = { ok: false, reason: checkError?.message || 'ALLOCATION_CHECK_UNAVAILABLE' };
       }
@@ -4737,7 +4737,7 @@ import { Client, Account, Functions } from 'https://cdn.jsdelivr.net/npm/appwrit
       } else {
         fields.status.textContent += ' SafePal allocation wallet verification is not complete: ' + String(allocationCheck?.reason || 'ALLOCATION_WALLET_NOT_MATCHED') + '. Payout signing remains disabled.';
       }
-      fields.submit.disabled = !(preview.withdrawalEnabled === true && preview.policyEligible === true);
+      fields.submit.disabled = !(preview.withdrawalExecutionEnabled === true && preview.policyEligible === true && allocationCheck?.ok === true && allocationCheck?.matchedAddresses?.some(address => String(address).toLowerCase() === '0xd4b30732782754f64e52def847586cffdfb7f115'));
       showAmountEstimate();
     } catch (error) {
       preview = null;
@@ -4750,7 +4750,7 @@ import { Client, Account, Functions } from 'https://cdn.jsdelivr.net/npm/appwrit
     }
   };
   const submit = async () => {
-    if (!preview || preview.withdrawalEnabled !== true || preview.policyEligible !== true) {
+    if (!preview || preview.withdrawalExecutionEnabled !== true || preview.policyEligible !== true || allocationCheck?.ok !== true || !allocationCheck?.matchedAddresses?.some(address => String(address).toLowerCase() === '0xd4b30732782754f64e52def847586cffdfb7f115')) {
       fields.status.textContent = 'The backend has not enabled withdrawal submission. No request was created.';
       return;
     }
@@ -4776,7 +4776,7 @@ import { Client, Account, Functions } from 'https://cdn.jsdelivr.net/npm/appwrit
     } catch (error) {
       fields.status.textContent = (error?.message || 'Withdrawal request could not be submitted.') + ' Do not retry with a new request key until the request status has been checked.';
     } finally {
-      fields.submit.disabled = !(preview && preview.withdrawalEnabled === true && preview.policyEligible === true);
+      fields.submit.disabled = !(preview && preview.withdrawalExecutionEnabled === true && preview.policyEligible === true && allocationCheck?.ok === true && allocationCheck?.matchedAddresses?.some(address => String(address).toLowerCase() === '0xd4b30732782754f64e52def847586cffdfb7f115'));
     }
   };
   const refreshStatus = async () => {
