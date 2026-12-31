@@ -4711,6 +4711,10 @@ import { Client, Account, Functions } from 'https://cdn.jsdelivr.net/npm/appwrit
     fields.status.textContent = 'Reading your signed-in FundB mining ledger and withdrawal records…';
     try {
       preview = await execute('withdrawalPreview');
+      let allocationCheck = null;
+      try { allocationCheck = await execute('withdrawalAllocationCheck'); } catch (checkError) {
+        allocationCheck = { ok: false, reason: checkError?.message || 'ALLOCATION_CHECK_UNAVAILABLE' };
+      }
       fields.ledger.textContent = preview.confirmedLedgerBalance + ' tFUNDB';
       fields.available.textContent = preview.availableWithdrawalBalance + ' tFUNDB';
       fields.pending.textContent = preview.pendingWithdrawalAmount + ' tFUNDB';
@@ -4728,6 +4732,11 @@ import { Client, Account, Functions } from 'https://cdn.jsdelivr.net/npm/appwrit
         : ' Existing withdrawal history requires manual exact-balance reconciliation.';
       if (preview.treasuryControlReady === false) fields.status.textContent +=
         ' Treasury control is blocking new requests: ' + (Array.isArray(preview.withdrawalBlockers) ? preview.withdrawalBlockers.join(', ') : 'TREASURY_CONTROL_UNAVAILABLE') + '.';
+      if (allocationCheck?.ok === true && allocationCheck?.matchedAddresses?.some(address => String(address).toLowerCase() === '0xd4b30732782754f64e52def847586cffdfb7f115')) {
+        fields.status.textContent += ' SafePal allocation wallet is matched in Turnkey on BSC Testnet; read-only balance and authorization check passed. Payout signing remains separately disabled.';
+      } else {
+        fields.status.textContent += ' SafePal allocation wallet verification is not complete: ' + String(allocationCheck?.reason || 'ALLOCATION_WALLET_NOT_MATCHED') + '. Payout signing remains disabled.';
+      }
       fields.submit.disabled = !(preview.withdrawalEnabled === true && preview.policyEligible === true);
       showAmountEstimate();
     } catch (error) {
@@ -4759,10 +4768,8 @@ import { Client, Account, Functions } from 'https://cdn.jsdelivr.net/npm/appwrit
       activeRequestId = request.requestId;
       try { sessionStorage.setItem(REQUEST_KEY, activeRequestId); } catch (_) {}
       fields.refreshStatus.disabled = false;
-      if (request.status === 'PENDING') {
-        fields.status.textContent = 'The exact ledger reservation was created. Starting the protected Turnkey submission…';
-        const sent = await execute('withdrawalExecutionSubmit', { requestId: activeRequestId });
-        fields.status.textContent = 'Withdrawal submitted to Turnkey and awaiting BSC Testnet confirmation. Request: ' + sent.requestId;
+      if (request.status === 'PENDING' || request.status === 'QUEUED') {
+        fields.status.textContent = 'Your withdrawal request is safely recorded in the FIFO queue. No transfer or signing has been started. The request will remain queued until the staging payout checks are verified and execution is explicitly enabled.';
       } else {
         fields.status.textContent = 'Existing withdrawal request found. Refresh its status; no second payout was submitted.';
       }
