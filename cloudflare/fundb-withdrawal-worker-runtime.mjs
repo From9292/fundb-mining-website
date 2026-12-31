@@ -84,6 +84,11 @@ async function callReplay(env, requestId, body) {
     method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body)
   });
   const result = await response.json().catch(() => null);
+  // A fresh PENDING request has no replay row yet. Treat only the Durable Object's
+  // explicit NOT_FOUND as not submitted; every other rejection remains fail-closed.
+  if (response.status === 404 && result && result.error === 'NOT_FOUND') {
+    return { ok: true, notFound: true, record: null };
+  }
   if (!response.ok || !result || result.ok !== true) error('WITHDRAWAL_REPLAY_GUARD_REJECTED', 503);
   return result;
 }
@@ -164,6 +169,10 @@ export async function reconcileFundBWithdrawal(request, env, deps) {
     error('INVALID_WITHDRAWAL_RECONCILIATION_REQUEST', 400);
   }
   const record = await callReplay(env, requestId, { action: 'get', requestId });
+  if (record.notFound === true) {
+    return Response.json({ ok: true, requestId, status: 'PENDING', pending: true,
+      notSubmitted: true, transactionHash: null }, { headers: { 'cache-control': 'no-store' } });
+  }
   const statusId = String(record.record?.send_transaction_status_id || '');
   if (!record.record || !['SUBMITTED', 'FAILED'].includes(record.record.state) || !/^[A-Za-z0-9_-]{8,256}$/.test(statusId) ||
       (suppliedStatusId && record.record.send_transaction_status_id !== suppliedStatusId)) {
