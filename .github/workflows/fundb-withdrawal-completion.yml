@@ -121,7 +121,7 @@ jobs:
           const balanceCheck = worker.slice(worker.indexOf('if(balance){'), worker.indexOf('let organizationId=String(env.TURNKEY_ORGANIZATION_ID'));
           assert.match(balanceCheck, /allocationAddress="0xD4B30732782754F64E52deF847586cffDfB7F115"/);
           assert.match(balanceCheck, /allocationWalletAddress:allocationAddress/);
-          assert.match(balanceCheck, /rpc=\\{chainId:97,allocationWalletAddress:allocationAddress,walletRole:/);
+          assert.ok(balanceCheck.includes('rpc={chainId:97,allocationWalletAddress:allocationAddress,walletRole:'));
           assert.match(balanceCheck, /rpc=\\{chainId:97,allocationWalletAddress:allocationAddress,walletRole:\\\"SAFEPAL_ALLOCATION_PAYOUT\\\",walletLabel:\\\"SafePal allocation payout wallet\\\",walletName:\\\"SafePal allocation payout wallet\\\"/);
           assert.match(balanceCheck, /walletLabel:\\\"SafePal allocation payout wallet\\\"/);
           assert.match(balanceCheck, /walletName:\\\"SafePal allocation payout wallet\\\"/);
