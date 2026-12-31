@@ -15,7 +15,8 @@ const withdrawalColumns = ['userId','destinationAddress','amount','status','bscT
 function fakeStore({ schemaReady = true, balance = 60, days = 7 } = {}) {
   const state = {
     ledger: { $id: 'ledger-row-1', userId: USER, testnetBalance: balance, consecutiveDays: days, lastWeeklyWithdrawalAt: null, balanceUnits: (BigInt(Math.round(balance * 100)) * 10n ** 16n).toString(), reservedWithdrawalUnits: '0', activeWithdrawalRequestId: '', balanceMigrationStatus: 'VERIFIED' },
-    withdrawals: new Map(), audit: new Map(), operations: [], committed: false
+    withdrawals: new Map(), audit: new Map(), operations: [], committed: false,
+    treasury: { $id:'FUNDB_WITHDRAWAL_TREASURY', controlKey:'FUNDB_WITHDRAWAL_TREASURY', featureEnabled:true, allocationUnits:(1000n*10n**18n).toString(), paidUnits:'0', reservedUnits:'0', dailyCapUnits:(105n*10n**18n).toString(), dailyPaidUnits:'0', dailyReservedUnits:'0', weeklyCapUnits:(500n*10n**18n).toString(), weeklyPaidUnits:'0', weeklyReservedUnits:'0', dailyWindowStart:'2026-12-15T00:00:00.000Z', weeklyWindowStart:'2026-12-15T00:00:00.000Z' }
   };
   const request = async (path, method, _headers, body) => {
     if (path.endsWith('/tables/fundBusers_ledger/columns?limit=100')) {
@@ -26,7 +27,8 @@ function fakeStore({ schemaReady = true, balance = 60, days = 7 } = {}) {
       return { columns: columns.map(key => ({ key, ...(key === 'statusCode' ? { size: 32 } : {}) })) };
     }
     if (path.includes('/tables/fundBusers_ledger/rows?')) return { rows: [state.ledger], total: 1 };
-    if (path.includes('/tables/withdrawal_requests/rows?')) return { rows: [...state.withdrawals.values()].filter(r => r.userId === USER), total: state.withdrawals.size };
+    if (path.includes('/tables/fundb_withdrawal_treasury/rows/FUNDB_WITHDRAWAL_TREASURY') && method === 'GET') return state.treasury;
+    if (path.includes('/tables/withdrawal_requests/rows?')) { const all=[...state.withdrawals.values()]; const rows=path.includes('statusCode') ? all.filter(r => r.statusCode === 'QUEUED') : all.filter(r => r.userId === USER); return { rows, total: rows.length }; }
     if (path.startsWith('/tablesdb/fundB_database/tables/withdrawal_requests/rows/')) {
       const id = decodeURIComponent(path.split('/').pop());
       const row = state.withdrawals.get(id);
@@ -43,6 +45,7 @@ function fakeStore({ schemaReady = true, balance = 60, days = 7 } = {}) {
         if (op.action === 'update' && op.tableId === tableIds.ledger) Object.assign(state.ledger, op.data);
         if (op.action === 'create' && op.tableId === tableIds.withdrawals) state.withdrawals.set(op.rowId, { $id: op.rowId, ...op.data });
         if (op.action === 'create' && op.tableId === tableIds.audit) state.audit.set(op.rowId, { $id: op.rowId, ...op.data });
+        if (op.action === 'update' && op.tableId === 'fundb_withdrawal_treasury') Object.assign(state.treasury, op.data);
       }
       state.committed = true;
       return { status: 'committed' };
@@ -100,6 +103,19 @@ test('withdrawal request atomically reserves balance, creates request and writes
   assert.equal(result.sponsorPayout, 'NOT_YET_SUBMITTED');
 });
 
+test('queues an eligible request when global treasury capacity is exhausted without over-reserving treasury', async () => {
+  const store = fakeStore();
+  store.state.treasury.reservedUnits = (105n * 10n ** 18n).toString();
+  store.state.treasury.dailyReservedUnits = (105n * 10n ** 18n).toString();
+  store.state.treasury.weeklyReservedUnits = (105n * 10n ** 18n).toString();
+  const result = await base(store, { amount: '21', destinationAddress: DEST, idempotencyKey: 'request-key-queue-0001' });
+  assert.equal(result.status, 'QUEUED');
+  assert.equal(store.state.ledger.reservedWithdrawalUnits, (21n * 10n ** 18n).toString());
+  assert.equal(store.state.treasury.reservedUnits, (105n * 10n ** 18n).toString());
+  const saved = [...store.state.withdrawals.values()][0];
+  assert.equal(saved.statusCode, 'QUEUED');
+  assert.equal(saved.status, 'PENDING');
+});
 test('same idempotency key returns the original request without a second debit', async () => {
   const store = fakeStore();
   const body = { amount: '21', destinationAddress: DEST, idempotencyKey: 'request-key-000002' };

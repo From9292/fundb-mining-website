@@ -39,6 +39,9 @@ jobs:
           node --check appwrite-function/turnkey-withdrawal-receipt.js
           node --check appwrite-function/turnkey-sponsored-payout.js
           node --check appwrite-function/withdrawal-treasury-control.js
+          node --check appwrite-function/withdrawal-queue-core.js
+          node --check appwrite-function/withdrawal-queue-coordinator.js
+          node --check appwrite-function/withdrawal-weekly-cap.js
       - name: Test mining, exact balance, ticket, receipt and settlement safeguards
         run: |
           node --test \
@@ -50,7 +53,10 @@ jobs:
             appwrite-function/withdrawal-bridge-ticket.test.js \
             appwrite-function/turnkey-withdrawal-receipt.test.js \
             appwrite-function/turnkey-sponsored-payout.test.js \
-            appwrite-function/withdrawal-treasury-control.test.js
+            appwrite-function/withdrawal-treasury-control.test.js \
+            appwrite-function/withdrawal-queue-core.test.js \
+            appwrite-function/withdrawal-queue-coordinator.test.js \
+            appwrite-function/withdrawal-weekly-cap.test.js
       - name: Check Cloudflare Worker modules
         run: |
           node --check cloudflare/fundb-withdrawal-bridge.js

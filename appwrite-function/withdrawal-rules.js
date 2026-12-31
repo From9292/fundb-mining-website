@@ -10,7 +10,7 @@ const MAX_WITHDRAWAL = economics.MAXIMUM_WITHDRAWAL_RAW;
 const CONTRACT_ADDRESS = economics.TESTNET_TOKEN_CONTRACT;
 const CHAIN_ID = economics.TESTNET_CHAIN_ID;
 const STATUSES = Object.freeze([
-  'PENDING', 'PENDING_SPONSOR_FUNDS', 'PROCESSING',
+  'QUEUED', 'PENDING', 'PENDING_SPONSOR_FUNDS', 'PROCESSING',
   'CONFIRMED', 'FAILED', 'CANCELLED'
 ]);
 const TERMINAL = new Set(['CONFIRMED', 'FAILED', 'CANCELLED']);
@@ -82,6 +82,7 @@ function getSponsorDecision({ paused = true, pauseReason = '', allocatedRaw = '0
 
 function canTransition(from, to) {
   const allowed = {
+    QUEUED: ['CANCELLED', 'FAILED'],
     PENDING: ['PENDING_SPONSOR_FUNDS', 'PROCESSING', 'CANCELLED', 'FAILED'],
     PENDING_SPONSOR_FUNDS: ['PROCESSING', 'CANCELLED', 'FAILED'],
     PROCESSING: ['CONFIRMED', 'FAILED', 'PENDING_SPONSOR_FUNDS']

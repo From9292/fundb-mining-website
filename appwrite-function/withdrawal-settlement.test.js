@@ -17,11 +17,14 @@ function fakeStore(status = 'PENDING') {
     ledger: { $id: 'ledger-row-1', userId: USER, testnetBalance: 39, consecutiveDays: 7, lastWeeklyWithdrawalAt: null, balanceUnits: (60n * 10n ** 18n).toString(), reservedWithdrawalUnits: (21n * 10n ** 18n).toString(), activeWithdrawalRequestId: ID, balanceMigrationStatus: 'VERIFIED' },
     withdrawal: { $id: ID, userId: USER, destinationAddress: DEST, amount: 21,
       amountUnits: (21n * 10n ** 18n).toString(), status, statusCode: status, bscTestnetTxHash: '' },
-    audit: new Map(), operations: new Map(), committed: false, nextTx: 0
+    audit: new Map(), operations: new Map(), committed: false, nextTx: 0,
+    treasury: { $id:'FUNDB_WITHDRAWAL_TREASURY', controlKey:'FUNDB_WITHDRAWAL_TREASURY', featureEnabled:true, allocationUnits:(1000n*10n**18n).toString(), paidUnits:'0', reservedUnits:(21n*10n**18n).toString(), dailyCapUnits:(105n*10n**18n).toString(), dailyPaidUnits:'0', dailyReservedUnits:(21n*10n**18n).toString(), weeklyCapUnits:(500n*10n**18n).toString(), weeklyPaidUnits:'0', weeklyReservedUnits:(21n*10n**18n).toString(), dailyWindowStart:'2026-12-15T00:00:00.000Z', weeklyWindowStart:'2026-12-15T00:00:00.000Z' }
   };
   const request = async (path, method, _headers, body) => {
     if (path.endsWith('/tables/withdrawal_requests/rows/' + ID) && method === 'GET') return state.withdrawal;
     if (path.includes('/tables/fundBusers_ledger/rows?')) return { rows: [state.ledger], total: 1 };
+    if (path.includes('/tables/fundb_withdrawal_treasury/rows/FUNDB_WITHDRAWAL_TREASURY') && method === 'GET') return state.treasury;
+    if (path.includes('/tables/withdrawal_requests/rows?')) return { rows: [], total: 0 };
     if (path === '/tablesdb/transactions' && method === 'POST') {
       const id = 'settlement-tx-' + (++state.nextTx);
       state.operations.set(id, []);
@@ -42,6 +45,7 @@ function fakeStore(status = 'PENDING') {
       for (const op of operations) {
         if (op.action === 'update' && op.tableId === tableIds.withdrawals) Object.assign(state.withdrawal, op.data);
         if (op.action === 'update' && op.tableId === tableIds.ledger) Object.assign(state.ledger, op.data);
+        if (op.action === 'update' && op.tableId === 'fundb_withdrawal_treasury') Object.assign(state.treasury, op.data);
         if (op.action === 'create' && op.tableId === tableIds.audit) state.audit.set(op.rowId, op.data);
       }
       state.committed = true;
@@ -62,6 +66,8 @@ test('failed pre-submission request refunds exactly once and writes audit atomic
   const result = await call(store, { outcome: 'FAILED' });
   assert.equal(result.status, 'FAILED');
   assert.equal(store.state.ledger.testnetBalance, 60);
+  assert.equal(store.state.treasury.reservedUnits, '0');
+  assert.equal(store.state.treasury.paidUnits, '0');
   assert.equal(store.state.withdrawal.status, 'FAILED');
   assert.equal(store.state.audit.size, 1);
   const retry = await call(store, { outcome: 'FAILED' });
@@ -70,6 +76,17 @@ test('failed pre-submission request refunds exactly once and writes audit atomic
   assert.equal(store.state.audit.size, 1);
 });
 
+test('cancelling a queued request releases the user ledger reservation without decrementing treasury', async () => {
+  const store = fakeStore('QUEUED');
+  store.state.treasury.reservedUnits = '0';
+  store.state.treasury.dailyReservedUnits = '0';
+  store.state.treasury.weeklyReservedUnits = '0';
+  const result = await call(store, { outcome: 'CANCELLED' });
+  assert.equal(result.status, 'CANCELLED');
+  assert.equal(store.state.ledger.testnetBalance, 60);
+  assert.equal(store.state.treasury.reservedUnits, '0');
+  assert.equal(store.state.treasury.paidUnits, '0');
+});
 test('cancelled pre-submission request refunds the internal reservation', async () => {
   const store = fakeStore('PENDING');
   const result = await call(store, { outcome: 'CANCELLED' });
@@ -88,6 +105,10 @@ test('confirmed settlement requires exact selected contract, chain, recipient, a
   assert.equal(store.state.ledger.testnetBalance, 39);
   assert.equal(store.state.ledger.consecutiveDays, 0);
   assert.equal(store.state.ledger.lastWeeklyWithdrawalAt, NOW.toISOString());
+  assert.equal(store.state.treasury.reservedUnits, '0');
+  assert.equal(store.state.treasury.paidUnits, (21n * 10n ** 18n).toString());
+  assert.equal(store.state.treasury.dailyPaidUnits, (21n * 10n ** 18n).toString());
+  assert.equal(store.state.treasury.weeklyPaidUnits, (21n * 10n ** 18n).toString());
   assert.equal(store.state.withdrawal.bscTestnetTxHash, HASH);
   assert.equal(store.state.withdrawal.confirmedAt, NOW.toISOString());
 });
