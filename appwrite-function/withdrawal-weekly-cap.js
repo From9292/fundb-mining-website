@@ -23,9 +23,12 @@ function rollingWeeklyUsage(rows, now = new Date()) {
       fail('WITHDRAWAL_HISTORY_STATUS_INVALID');
     }
     const timestampValue = status === 'CONFIRMED'
-      ? row.confirmedAt
+      ? (row.confirmedAt || row.updatedAt || row.createdAt)
       : (row.reservedAt || row.createdAt);
-    const timestamp = Date.parse(String(timestampValue || ''));
+    // Older legacy rows may lack a timestamp. Count them as if they occurred
+    // now so missing history can never create extra weekly withdrawal capacity.
+    const timestamp = timestampValue == null || timestampValue === ''
+      ? nowMs : Date.parse(String(timestampValue));
     if (!Number.isFinite(timestamp) || timestamp > nowMs) {
       fail('WITHDRAWAL_HISTORY_TIMESTAMP_INVALID');
     }
