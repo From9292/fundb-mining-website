@@ -1,4 +1,4 @@
-const CACHE = 'fundb-mining-v2-8-2';
+const CACHE = 'fundb-mining-v2-8-3';
 const FILES = ['./', './index.html', './manifest.webmanifest', './assets/fundb-logo.png', './guardian-v2.mjs'];
 
 self.addEventListener('install', event => {
@@ -23,25 +23,26 @@ self.addEventListener('fetch', event => {
 
   const url = new URL(request.url);
   const isAppPage = request.mode === 'navigate' || url.pathname.endsWith('/index.html');
+  const isScript = request.destination === 'script' || /\\.(?:m?js)$/i.test(url.pathname);
 
-  // Always check the network for the app shell so a new GitHub deployment
-  // cannot remain hidden behind an old cached index.html.
-  if (isAppPage) {
+  // Always refresh the app shell and executable code from the network first.
+  // This prevents an old cached module from surviving a staging deployment.
+  if (isAppPage || isScript) {
     event.respondWith(
       fetch(request, { cache: 'no-store' })
         .then(response => {
-          if (response && response.ok) {
+          if (response && response.ok && url.origin === self.location.origin) {
             const copy = response.clone();
             caches.open(CACHE).then(cache => cache.put(request, copy));
           }
           return response;
         })
-        .catch(() => caches.match(request).then(cached => cached || caches.match('./index.html')))
+        .catch(() => caches.match(request).then(cached => cached || (isAppPage ? caches.match('./index.html') : Promise.reject(new Error('Script unavailable offline')))))
     );
     return;
   }
 
-  // Cache static assets for faster repeat visits.
+  // Cache non-executable static assets for faster repeat visits.
   event.respondWith(
     caches.match(request).then(cached => cached || fetch(request).then(response => {
       if (response && response.ok && url.origin === self.location.origin) {
