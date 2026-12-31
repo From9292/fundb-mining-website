@@ -7,7 +7,7 @@
 
 function units(value, field) {
   const raw = String(value == null ? '' : value);
-  if (!/^\\d{1,78}$/.test(raw)) {
+  if (!/^\d{1,78}$/.test(raw)) {
     const error = new Error('INVALID_' + field.toUpperCase());
     error.code = 'INVALID_' + field.toUpperCase();
     throw error;
