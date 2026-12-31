@@ -103,6 +103,19 @@ test('withdrawal request atomically reserves balance, creates request and writes
   assert.equal(result.sponsorPayout, 'NOT_YET_SUBMITTED');
 });
 
+test('queues an eligible request when global treasury capacity is exhausted without over-reserving treasury', async () => {
+  const store = fakeStore();
+  store.state.treasury.reservedUnits = (105n * 10n ** 18n).toString();
+  store.state.treasury.dailyReservedUnits = (105n * 10n ** 18n).toString();
+  store.state.treasury.weeklyReservedUnits = (105n * 10n ** 18n).toString();
+  const result = await base(store, { amount: '21', destinationAddress: DEST, idempotencyKey: 'request-key-queue-0001' });
+  assert.equal(result.status, 'QUEUED');
+  assert.equal(store.state.ledger.reservedWithdrawalUnits, (21n * 10n ** 18n).toString());
+  assert.equal(store.state.treasury.reservedUnits, (105n * 10n ** 18n).toString());
+  const saved = [...store.state.withdrawals.values()][0];
+  assert.equal(saved.statusCode, 'QUEUED');
+  assert.equal(saved.status, 'PENDING');
+});
 test('same idempotency key returns the original request without a second debit', async () => {
   const store = fakeStore();
   const body = { amount: '21', destinationAddress: DEST, idempotencyKey: 'request-key-000002' };
