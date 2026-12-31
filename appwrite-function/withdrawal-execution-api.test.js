@@ -26,7 +26,8 @@ function storeFor(status = 'PENDING') {
       balanceUnits:(60n*10n**18n).toString(), reservedWithdrawalUnits:AMOUNT,
       activeWithdrawalRequestId:ID, balanceMigrationStatus:'VERIFIED',
       consecutiveDays:7, lastWeeklyWithdrawalAt:null },
-    audits: new Map(), operations:new Map(), nextTx:0
+    audits: new Map(), operations:new Map(), nextTx:0,
+    treasury: { $id:'FUNDB_WITHDRAWAL_TREASURY', controlKey:'FUNDB_WITHDRAWAL_TREASURY', featureEnabled:true, allocationUnits:(1000n*10n**18n).toString(), paidUnits:'0', reservedUnits:AMOUNT, dailyCapUnits:(105n*10n**18n).toString(), dailyPaidUnits:'0', dailyReservedUnits:AMOUNT, weeklyCapUnits:(500n*10n**18n).toString(), weeklyPaidUnits:'0', weeklyReservedUnits:AMOUNT, dailyWindowStart:new Date().toISOString(), weeklyWindowStart:new Date().toISOString() }
   };
   const request = async (path, method, _headers, body) => {
     const rowMatch = path.match(/\/tables\/([^/]+)\/rows\/([^/?]+)/);
@@ -40,6 +41,8 @@ function storeFor(status = 'PENDING') {
       }
     }
     if (method === 'GET' && path.includes('/tables/' + TABLES.ledger + '/rows?')) return { rows:[state.ledger], total:1 };
+    if (method === 'GET' && path.includes('/tables/fundb_withdrawal_treasury/rows/FUNDB_WITHDRAWAL_TREASURY')) return state.treasury;
+    if (method === 'GET' && path.includes('/tables/' + TABLES.withdrawals + '/rows?')) return { rows:[], total:0 };
     if (path === '/tablesdb/transactions' && method === 'POST') {
       const id = 'tx-' + (++state.nextTx); state.operations.set(id, []); return { $id:id };
     }
@@ -50,6 +53,7 @@ function storeFor(status = 'PENDING') {
       for (const op of state.operations.get(tx[1]) || []) {
         if (op.action === 'update' && op.tableId === TABLES.withdrawals) Object.assign(state.withdrawal, op.data);
         if (op.action === 'update' && op.tableId === TABLES.ledger) Object.assign(state.ledger, op.data);
+        if (op.action === 'update' && op.tableId === 'fundb_withdrawal_treasury') Object.assign(state.treasury, op.data);
         if (op.action === 'create' && op.tableId === TABLES.audit) {
           if (state.audits.has(op.rowId)) throw Object.assign(new Error('Duplicate audit'), { statusCode:409 });
           state.audits.set(op.rowId, { $id:op.rowId, ...op.data });
