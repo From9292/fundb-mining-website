@@ -2607,7 +2607,11 @@ import { Client, Account, Functions } from 'https://cdn.jsdelivr.net/npm/appwrit
     if (!Number.isFinite(amount) || amount < minimum) fields.result.textContent = 'The backend minimum is ' + preview.minimumWithdrawal + ' tFUNDB.';
     else if (amount > maximum) fields.result.textContent = 'The backend maximum is ' + preview.maximumWithdrawal + ' tFUNDB per eligible window.';
     else if (amount > available) fields.result.textContent = 'Your verified available balance is below this amount.';
-    else if (!preview.policyEligible) fields.result.textContent = 'Your account does not currently meet every backend eligibility condition.';
+    else if (preview.pendingWithdrawalRequestId && preview.pendingWithdrawalRequestStatus === 'PENDING') {
+      fields.result.textContent = preview.withdrawalExecutionEnabled === true
+        ? 'Your existing 21 tFUNDB reservation is ready to continue through the sponsor.'
+        : 'Your existing reservation is safe. The sponsor bridge has not yet passed its backend verification; no new request is needed.';
+    } else if (!preview.policyEligible) fields.result.textContent = 'Your account does not currently meet every backend eligibility condition.';
     else fields.result.textContent = preview.withdrawalEnabled
       ? 'The backend permits a request. Final payout still requires sponsored execution and receipt verification.'
       : 'Eligibility may pass, but sponsored withdrawal execution is still disabled by the backend.';
@@ -2645,6 +2649,15 @@ import { Client, Account, Functions } from 'https://cdn.jsdelivr.net/npm/appwrit
         : ' Existing withdrawal history requires manual exact-balance reconciliation.';
       if (preview.treasuryControlReady === false) fields.status.textContent +=
         ' Treasury control is blocking new requests: ' + (Array.isArray(preview.withdrawalBlockers) ? preview.withdrawalBlockers.join(', ') : 'TREASURY_CONTROL_UNAVAILABLE') + '.';
+      if (preview.pendingWithdrawalRequestId && preview.pendingWithdrawalRequestStatus === 'PENDING' &&
+          preview.withdrawalExecutionEnabled !== true) {
+        const sponsorBlockers = Array.isArray(preview.withdrawalBlockers) ? [...preview.withdrawalBlockers] : [];
+        if (preview.bridgeBlocker) sponsorBlockers.push(preview.bridgeBlocker);
+        const uniqueSponsorBlockers = [...new Set(sponsorBlockers.filter(Boolean))];
+        fields.status.textContent += ' Sponsor execution is still blocked: ' +
+          (uniqueSponsorBlockers.length ? uniqueSponsorBlockers.join(', ') : 'SPONSOR_PREFLIGHT_NOT_VERIFIED') +
+          '. Your existing reservation remains attached to this request.';
+      }
       const canResume = preview.pendingWithdrawalRequestId && preview.pendingWithdrawalRequestStatus === 'PENDING';
       fields.submit.textContent = canResume ? 'Continue existing sponsored withdrawal' : 'Submit sponsored withdrawal';
       fields.submit.disabled = !(preview.withdrawalExecutionEnabled === true &&
