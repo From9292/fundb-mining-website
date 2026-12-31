@@ -133,7 +133,8 @@ jobs:
           assert.match(guardian, /fundb-withdrawal-completion\.fundb-mining-website\.pages\.dev/);
           assert.match(worker, /fundb-withdrawal-completion\.fundb-mining-website\.pages\.dev/);
           assert.match(html, /withdrawalAllocationCheck/);
-          assert.doesNotMatch(html, /execute\(['"]withdrawalExecutionSubmit['"]/);
+          assert.match(html, /request\.created === true && request\.status === 'PENDING'/);
+          assert.match(html, /execute\('withdrawalExecutionSubmit', \{ requestId: activeRequestId \}\)/);
           assert.match(worker, /\/withdrawal\/execute/);
           assert.match(worker, /\/withdrawal\/reconcile/);
           assert.match(worker, /FUNDB_WITHDRAWAL_EXECUTION_ENABLED==="true"/);
