@@ -160,6 +160,12 @@ async function reconcileReservedWithdrawal({
     return { ok: true, idempotent: true, requestId, status: currentStatus, transactionHash: withdrawal.bscTestnetTxHash || null };
   }
   const provider = await callWorker(workerUrl, '/withdrawal/reconcile', { requestId }, fetchImpl);
+  // No replay row means no Turnkey submission was ever claimed. Keep the existing
+  // reservation PENDING and let the user submit this same request ID; never mint a new one.
+  if (provider.notSubmitted === true) {
+    return { ok: true, requestId, status: 'PENDING', pending: true,
+      notSubmitted: true, transactionHash: null };
+  }
   if (!/^[A-Za-z0-9_-]{8,256}$/.test(String(provider.sendTransactionStatusId || ''))) {
     fail('TURNKEY_STATUS_ID_INVALID', 'The replay-protected Turnkey status identifier is missing.', 502);
   }
