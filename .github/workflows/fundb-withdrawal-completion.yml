@@ -112,8 +112,8 @@ jobs:
           assert.match(guardian, /treasuryControl.ready/);
           assert.match(html, /FUNDB_MINING_FUNCTION_ID = '6b0d53c10029895d1da0'/);
           assert.match(html, /const functionId = '6b0d53c10029895d1da0'/);
-          assert.match(guardian, /fundb-withdrawal-completion\\.fundb-mining-website\\.pages\\.dev/);
-          assert.match(worker, /fundb-withdrawal-completion\\.fundb-mining-website\\.pages\\.dev/);
+          assert.ok(guardian.includes('fundb-withdrawal-completion.fundb-mining-website.pages.dev'));
+          assert.ok(worker.includes('fundb-withdrawal-completion.fundb-mining-website.pages.dev'));
           assert.match(html, /withdrawalExecutionSubmit/);
           assert.ok(worker.includes('/withdrawal/execute'));
           assert.ok(worker.includes('/withdrawal/reconcile'));
