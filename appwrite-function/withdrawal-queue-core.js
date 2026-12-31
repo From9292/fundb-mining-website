@@ -61,7 +61,7 @@ function compareQueueOrder(a, b) {
 // Strict FIFO: if the oldest eligible request cannot fit the remaining
 // capacity, later requests do not jump ahead. The caller must persist the
 // returned reservations atomically under a single-writer lock.
-function planFifoReservations({ treasury, requests }) {
+function planFifoReservations({ treasury, requests, userWeeklyUsage = {}, userWeeklyCapUnits = '105000000000000000000' }) {
   const snapshot = treasurySnapshot(treasury);
   if (!Array.isArray(requests)) {
     const error = new Error('QUEUE_REQUESTS_INVALID');
@@ -72,6 +72,31 @@ function planFifoReservations({ treasury, requests }) {
     .filter(row => String(row.statusCode || row.status || '').toUpperCase() === 'QUEUED')
     .slice()
     .sort(compareQueueOrder);
+  const userCap = units(userWeeklyCapUnits, 'user_weekly_cap');
+  if (userCap !== 105000000000000000000n) {
+    const error = new Error('USER_WEEKLY_CAP_MUST_BE_105_FUNDB');
+    error.code = 'USER_WEEKLY_CAP_MUST_BE_105_FUNDB';
+    throw error;
+  }
+  if (!userWeeklyUsage || typeof userWeeklyUsage !== 'object' || Array.isArray(userWeeklyUsage)) {
+    const error = new Error('USER_WEEKLY_USAGE_INVALID');
+    error.code = 'USER_WEEKLY_USAGE_INVALID';
+    throw error;
+  }
+  const perUserUsed = new Map();
+  for (const [userId, raw] of Object.entries(userWeeklyUsage)) {
+    if (!userId) {
+      const error = new Error('USER_WEEKLY_USAGE_INVALID');
+      error.code = 'USER_WEEKLY_USAGE_INVALID';
+      throw error;
+    }
+    perUserUsed.set(userId, units(raw, 'user_weekly_usage'));
+    if (perUserUsed.get(userId) > userCap) {
+      const error = new Error('USER_WEEKLY_CAP_ALREADY_EXCEEDED');
+      error.code = 'USER_WEEKLY_CAP_ALREADY_EXCEEDED';
+      throw error;
+    }
+  }
   let remaining = [
     snapshot.allocation - snapshot.paid - snapshot.reserved,
     snapshot.dailyCap - snapshot.dailyPaid - snapshot.dailyReserved,
@@ -86,13 +111,22 @@ function planFifoReservations({ treasury, requests }) {
       error.code = 'QUEUE_WITHDRAWAL_AMOUNT_INVALID';
       throw error;
     }
-    if (amount > remaining) break;
+    const userId = String(row.userId || '');
+    if (!userId) {
+      const error = new Error('QUEUE_REQUEST_OWNER_MISSING');
+      error.code = 'QUEUE_REQUEST_OWNER_MISSING';
+      throw error;
+    }
+    const userUsed = perUserUsed.get(userId) || 0n;
+    if (amount > remaining || userUsed + amount > userCap) break;
     reservations.push({
       requestId: String(row.$id || row.requestId || ''),
+      userId,
       amountUnits: amount.toString()
     });
     reservedUnits += amount;
     remaining -= amount;
+    perUserUsed.set(userId, userUsed + amount);
   }
   return {
     reservations,
