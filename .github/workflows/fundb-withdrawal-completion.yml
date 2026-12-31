@@ -70,6 +70,28 @@ jobs:
             cloudflare/fundb-withdrawal-bridge.test.js \
             cloudflare/fundb-withdrawal-worker-runtime.test.mjs \
             cloudflare/fundb-turnkey-withdrawal-executor.test.js
+      - name: Verify live SafePal allocation wallet on BSC Testnet (read-only)
+        env:
+          FUNDB_WORKER_URL: https://fundbturnkeystaging.luckyutu9.workers.dev
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          const url = process.env.FUNDB_WORKER_URL + '/__allocation-wallet-check';
+          const response = await fetch(url, { signal: AbortSignal.timeout(180000), headers: { accept: 'application/json' } });
+          const data = await response.json();
+          assert.equal(response.ok, true, 'SafePal read-only verification endpoint must respond successfully');
+          assert.equal(data.ok, true, 'Turnkey allocation verification must complete');
+          assert.equal(data.readOnly, true, 'Allocation verification must remain read-only');
+          assert.equal(data.network, 'BSC testnet (chain 97)', 'Wrong network');
+          assert.equal(data.tokenContract?.toLowerCase(), '0x6903a593920f9aa15d0673048a4d4eb40c5ee827', 'Wrong FUNDB testnet token');
+          const expected = '0xd4b30732782754f64e52def847586cffdfb7f115';
+          assert.ok(data.matchedAddresses?.some(a => String(a).toLowerCase() === expected), 'SafePal allocation address is not registered in Turnkey');
+          const balance = data.balances?.find(b => String(b.address).toLowerCase() === expected);
+          assert.ok(balance, 'SafePal allocation balances were not returned');
+          assert.ok(Number(balance.tBNB) > 0, 'SafePal allocation wallet has no testnet gas');
+          assert.ok(Number(balance.tFUNDB) >= 21, 'SafePal allocation wallet cannot cover the minimum withdrawal');
+          console.log(JSON.stringify({ ok: true, readOnly: true, network: data.network, addressMatched: true, tBNB: balance.tBNB, tFUNDB: balance.tFUNDB, authAudit: { apiKeyMatchesIdentity: data.authorizationAudit?.apiKeyMatchesIdentity, rootQuorum: data.authorizationAudit?.rootQuorum } }));
+          NODE
       - name: Syntax-check every inline JavaScript block in staging HTML
         run: |
           node - <<'NODE'
