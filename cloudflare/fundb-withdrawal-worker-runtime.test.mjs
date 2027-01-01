@@ -86,9 +86,9 @@ test('submits only one approved sponsored FUNDB transfer and records replay stat
     turnkeyPost: async (path, body) => {
       assert.equal(path, 'submit/eth_send_transaction');
       sent = body;
-      return { activity: { result: { activity: { result: {
+      return { result: { activity: { result: {
         ethSendTransactionResultV2: { sendTransactionStatusId: 'status-id-12345678' }
-      } } } } };
+      } } } };
     }
   });
   const body = await response.json();
