@@ -280,6 +280,28 @@ class WalletActivity : FragmentActivity() {
             addCard(content, nativeActivityCard, 14)
             refreshTbnbHistory(savedAddress, nativeActivityStatus, nativeActivityList, loadOlderNativeActivity, refreshNativeActivity)
 
+            val withdrawalStatusCard = makeCard()
+            withdrawalStatusCard.addView(makeText("WITHDRAWAL STATUS", 11f, gold, true))
+            withdrawalStatusCard.addView(makeText("Existing pending withdrawal", 16f, white, true, 8))
+            val withdrawalAmount = makeText("Not checked", 22f, white, true, 8)
+            val withdrawalState = makeText(
+                if (appwriteWalletJwt.isNullOrBlank()) "Sign in to FundB and reopen the wallet to check your existing reservation."
+                else "Refresh to check the existing FundB withdrawal reservation. This is read-only and cannot submit or duplicate a payout.",
+                12f, muted, false, 8
+            )
+            withdrawalStatusCard.addView(withdrawalAmount)
+            withdrawalStatusCard.addView(withdrawalState)
+            val refreshWithdrawal = makeButton("Refresh pending withdrawal status") {}
+            refreshWithdrawal.isEnabled = !appwriteWalletJwt.isNullOrBlank()
+            refreshWithdrawal.setOnClickListener {
+                refreshWithdrawalStatus(withdrawalAmount, withdrawalState, refreshWithdrawal)
+            }
+            withdrawalStatusCard.addView(refreshWithdrawal, buttonParams())
+            addCard(content, withdrawalStatusCard, 14)
+            if (!appwriteWalletJwt.isNullOrBlank()) {
+                refreshWithdrawalStatus(withdrawalAmount, withdrawalState, refreshWithdrawal)
+            }
+
             val miningLedgerCard = makeCard()
             miningLedgerCard.addView(makeText("MINING DASHBOARD REWARDS", 11f, gold, true))
             miningLedgerCard.addView(makeText("Separate from your on-chain wallet balance", 16f, white, true, 8))
@@ -438,6 +460,86 @@ class WalletActivity : FragmentActivity() {
      * A compact dashboard introduction. All figures below remain sourced from the
      * existing read-only chain services; this header deliberately shows no invented balance.
      */
+    /**
+     * Read-only Guardian preview for the signed-in account. It never creates,
+     * updates, cancels, or submits a withdrawal and never touches wallet keys.
+     */
+    private fun refreshWithdrawalStatus(amountView: TextView, statusView: TextView, button: Button) {
+        val jwt = appwriteWalletJwt?.takeIf { it.isNotBlank() }
+        if (jwt == null) {
+            statusView.text = "Sign in to FundB and reopen the wallet to check your existing reservation."
+            button.isEnabled = false
+            return
+        }
+        button.isEnabled = false
+        statusView.text = "Checking your existing withdrawal reservation securely…"
+        rpcExecutor.execute {
+            val result = runCatching {
+                val actionBody = org.json.JSONObject()
+                    .put("action", "withdrawalPreview")
+                    .put("clientOrigin", "https://fundb-secure-mining-staging.fundb-mining-website.pages.dev")
+                    .toString()
+                val payload = org.json.JSONObject()
+                    .put("body", actionBody)
+                    .put("async", false)
+                    .put("path", "/")
+                    .put("method", "POST")
+                    .toString()
+                val connection = (java.net.URL(
+                    "https://nyc.cloud.appwrite.io/v1/functions/6b0d53c10029895d1da0/executions"
+                ).openConnection() as java.net.HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    connectTimeout = 12_000
+                    readTimeout = 18_000
+                    doOutput = true
+                    setRequestProperty("X-Appwrite-Project", "6aedc1580001af2161b0")
+                    setRequestProperty("X-Appwrite-JWT", jwt)
+                    setRequestProperty("Content-Type", "application/json")
+                    setRequestProperty("Accept", "application/json")
+                    setRequestProperty("Cache-Control", "no-store")
+                }
+                try {
+                    connection.outputStream.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
+                    val httpStatus = connection.responseCode
+                    val stream = if (httpStatus in 200..299) connection.inputStream else connection.errorStream
+                    val responseText = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+                    check(httpStatus in 200..299) { "Guardian status check could not be reached (HTTP $httpStatus)." }
+                    val execution = org.json.JSONObject(responseText)
+                    val responseCode = execution.optInt("responseStatusCode", 0)
+                    val responseBody = org.json.JSONObject(execution.optString("responseBody", "{}"))
+                    check(responseCode in 200..299 && responseBody.optBoolean("ok")) {
+                        val code = responseBody.optString("code", "WITHDRAWAL_STATUS_UNAVAILABLE")
+                        val stage = responseBody.optString("stage", "")
+                        "Status check: " + code + if (stage.isNotBlank()) " · " + stage else ""
+                    }
+                    val pendingAmount = responseBody.optString("pendingWithdrawalAmount", "0")
+                    val pendingCount = responseBody.optInt("pendingWithdrawalCount", 0)
+                    val formatted = pendingAmount.toBigDecimalOrNull()?.stripTrailingZeros()?.toPlainString() ?: "0"
+                    Pair(formatted, pendingCount)
+                } finally {
+                    connection.disconnect()
+                }
+            }
+            mainHandler.post {
+                if (isFinishing || isDestroyed) return@post
+                result.onSuccess { (pendingAmount, pendingCount) ->
+                    val hasPending = pendingCount > 0 || pendingAmount.toBigDecimalOrNull()?.signum() == 1
+                    amountView.text = if (hasPending) "$pendingAmount tFUNDB" else "No pending amount reported"
+                    statusView.text = if (hasPending) {
+                        "PENDING · Existing reservation reported by FundB Guardian. This wallet has not submitted another request."
+                    } else {
+                        "Guardian currently reports no pending amount for this account. Do not submit a new request if you believe an earlier reservation is still active."
+                    }
+                }.onFailure { failure ->
+                    amountView.text = "Status not verified"
+                    statusView.text = (failure.message ?: "Unable to verify the existing reservation.") +
+                        " Your saved withdrawal is not cancelled by this check."
+                }
+                button.isEnabled = !appwriteWalletJwt.isNullOrBlank()
+            }
+        }
+    }
+
     private fun addDashboardHero() {
         val hero = makeCard().apply {
             setPadding(dp(20), dp(20), dp(20), dp(20))
