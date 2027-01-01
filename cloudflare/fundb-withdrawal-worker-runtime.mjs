@@ -100,8 +100,12 @@ function encodeTransfer(destination, amountRaw) {
     BigInt(amountRaw).toString(16).padStart(64, '0');
 }
 function statusIdFrom(response) {
-  return response?.activity?.result?.activity?.result?.ethSendTransactionResultV2?.sendTransactionStatusId ||
-    response?.activity?.result?.ethSendTransactionResultV2?.sendTransactionStatusId || '';
+  const candidates = [
+    response?.activity?.result?.activity?.result?.ethSendTransactionResultV2?.sendTransactionStatusId,
+    response?.activity?.result?.ethSendTransactionResultV2?.sendTransactionStatusId,
+    response?.result?.activity?.result?.ethSendTransactionResultV2?.sendTransactionStatusId
+  ];
+  return candidates.find(value => typeof value === 'string' && /^[A-Za-z0-9_-]{8,256}$/.test(value)) || '';
 }
 
 export async function executeFundBWithdrawal(request, env, deps) {
