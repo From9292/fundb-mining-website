@@ -640,6 +640,12 @@ main{max-width:760px;width:100%;padding:10px 14px 28px}
   <p class="muted" id="fundbWebBalanceSync" role="status" aria-live="polite">No public wallet balance has been checked yet.</p>
   <button class="secondary full" id="fundbRefreshPublicBalances" type="button">Refresh public balances</button>
  </div>
+ <div class="card" id="fundbWalletPendingWithdrawalCard" aria-live="polite">
+  <div class="wallet-section-heading"><h2>Withdrawal status</h2><span class="pill">BSC TESTNET</span></div>
+  <div class="wallet-asset-row"><span class="wallet-asset-icon">↗</span><div class="wallet-asset-copy"><b id="fundbWalletPendingWithdrawalAmount">Checking pending withdrawal…</b><small id="fundbWalletPendingWithdrawalState">Sign in to read your authenticated withdrawal record.</small></div><span class="wallet-asset-state" id="fundbWalletPendingWithdrawalBadge">CHECKING</span></div>
+  <p class="muted" id="fundbWalletPendingWithdrawalNote">This status is read from your existing FundB withdrawal reservation. It does not create or submit a new request.</p>
+  <a class="wallet-secondary-action" href="#fundbWithdrawalPreviewCard">View withdrawal details</a>
+ </div>
  <div class="card" id="fundbWebHistoryCard">
   <div class="wallet-section-heading"><h2>On-chain activity</h2><span class="pill">READ ONLY</span></div>
   <p class="muted">Recent confirmed tFUNDB transfers for your linked public address on BNB Smart Chain Testnet. This view does not include native tBNB transfers or FundB's separate mining ledger.</p>
@@ -2583,7 +2589,9 @@ import { Client, Account, Functions } from 'https://cdn.jsdelivr.net/npm/appwrit
     failed: $('fundbPreviewFailed'), next: $('fundbPreviewNextWindow'),
     status: $('fundbWithdrawalPreviewStatus'), result: $('fundbWithdrawalCalculatorResult'),
     amount: $('fundbWithdrawalAmountPreview'), destination: $('fundbWithdrawalDestination'),
-    submit: $('fundbWithdrawalSubmit'), refreshStatus: $('fundbWithdrawalStatusRefresh')
+    submit: $('fundbWithdrawalSubmit'), refreshStatus: $('fundbWithdrawalStatusRefresh'),
+    walletPendingAmount: $('fundbWalletPendingWithdrawalAmount'), walletPendingState: $('fundbWalletPendingWithdrawalState'),
+    walletPendingBadge: $('fundbWalletPendingWithdrawalBadge'), walletPendingNote: $('fundbWalletPendingWithdrawalNote')
   };
   const REQUEST_KEY = 'fundb_staging_withdrawal_request_v1';
   let preview = null, activeRequestId = '';
@@ -2641,6 +2649,11 @@ import { Client, Account, Functions } from 'https://cdn.jsdelivr.net/npm/appwrit
       fields.ledger.textContent = preview.confirmedLedgerBalance + ' tFUNDB';
       fields.available.textContent = preview.availableWithdrawalBalance + ' tFUNDB';
       fields.pending.textContent = preview.pendingWithdrawalAmount + ' tFUNDB';
+      const hasPendingWalletWithdrawal = Boolean(preview.pendingWithdrawalRequestId && Number(preview.pendingWithdrawalAmount) > 0);
+      if (fields.walletPendingAmount) fields.walletPendingAmount.textContent = hasPendingWalletWithdrawal ? Number(preview.pendingWithdrawalAmount).toFixed(2) + ' tFUNDB reserved' : 'No pending withdrawal';
+      if (fields.walletPendingState) fields.walletPendingState.textContent = hasPendingWalletWithdrawal ? 'Request ' + preview.pendingWithdrawalRequestStatus + ' · existing reservation' : 'No active withdrawal reservation was returned by the ledger.';
+      if (fields.walletPendingBadge) fields.walletPendingBadge.textContent = hasPendingWalletWithdrawal ? String(preview.pendingWithdrawalRequestStatus || 'PENDING').toUpperCase() : 'CLEAR';
+      if (fields.walletPendingNote) fields.walletPendingNote.textContent = hasPendingWalletWithdrawal ? 'Your reserved withdrawal remains linked to its original request. Use the withdrawal details below to refresh or continue it; do not create another request.' : 'No pending withdrawal is currently recorded in the authenticated ledger.';
       fields.distributed.textContent = preview.confirmedOnChainDistributedAmount + ' tFUNDB';
       fields.failed.textContent = preview.failedOrCancelledWithdrawalAmount + ' tFUNDB';
       fields.next.textContent = preview.nextWithdrawalAt
@@ -2676,6 +2689,10 @@ import { Client, Account, Functions } from 'https://cdn.jsdelivr.net/npm/appwrit
       for (const key of ['ledger','available','distributed','failed','next']) fields[key].textContent = 'Unavailable';
       fields.pending.textContent = /^[a-f0-9]{32}$/.test(activeRequestId)
         ? 'Previously reserved · status check needed' : 'Unable to verify';
+      if (fields.walletPendingAmount) fields.walletPendingAmount.textContent = /^[a-f0-9]{32}$/.test(activeRequestId) ? '21.00 tFUNDB · previously reserved' : 'Status unavailable';
+      if (fields.walletPendingState) fields.walletPendingState.textContent = /^[a-f0-9]{32}$/.test(activeRequestId) ? 'Existing request · status check needed' : 'Sign in and refresh to verify your withdrawal.';
+      if (fields.walletPendingBadge) fields.walletPendingBadge.textContent = /^[a-f0-9]{32}$/.test(activeRequestId) ? 'PENDING' : 'UNKNOWN';
+      if (fields.walletPendingNote) fields.walletPendingNote.textContent = /^[a-f0-9]{32}$/.test(activeRequestId) ? 'The saved request has not been marked cancelled. Refresh its status below; do not submit a second request.' : 'No withdrawal status could be verified. No balance was changed.';
       fields.status.textContent = /^[a-f0-9]{32}$/.test(activeRequestId)
         ? 'Guardian is temporarily rejecting the status check. Your previously saved withdrawal request has not been marked cancelled. Use Refresh withdrawal status to reconcile the same request; do not create another.'
         : (error?.message || 'Could not verify withdrawal eligibility. No balance was changed.');
