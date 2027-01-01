@@ -16,7 +16,7 @@ function fakeStore(status = 'PENDING') {
   const state = {
     ledger: { $id: 'ledger-row-1', userId: USER, testnetBalance: 39, consecutiveDays: 7, lastWeeklyWithdrawalAt: null },
     withdrawal: { $id: ID, userId: USER, destinationAddress: DEST, amount: 21,
-      amountRaw: (21n * 10n ** 18n).toString(), status, bscTestnetTxHash: '' },
+      amountUnits: (21n * 10n ** 18n).toString(), status, statusCode: status, bscTestnetTxHash: '' },
     audit: new Map(), operations: [], committed: false
   };
   const request = async (path, method, _headers, body) => {

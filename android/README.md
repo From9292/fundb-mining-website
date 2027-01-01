@@ -65,3 +65,8 @@ gradle --no-daemon connectedDebugAndroidTest
 ```
 
 CI runs this suite on an Android API 35 emulator before uploading the preview APK. Passing emulator tests do not replace physical-device testing or independent security review.
+
+
+## Wallet completion staging verification (2026-12-26)
+
+The staging wallet implementation is being verified separately from the legacy WebView host description above. The latest staging pull-request CI run completed the Android debug build, 78 instrumentation tests on API 29, 78 instrumentation tests on API 30, and 155 backend safety tests with zero failures. These automated checks do not prove live Appwrite ledger availability, sponsored transaction eligibility, physical-device biometrics, or external provider functionality. The protected side-by-side migration APK must be built and signature-verified by the staging-push workflow before distribution. Features without a complete live service must remain visibly unavailable; mining and withdrawal records must not be modified to make a UI test pass.

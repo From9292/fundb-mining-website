@@ -12,6 +12,7 @@ import java.net.URL
  * Appwrite Function. The server derives the account identity from the JWT.
  * This client never reads arbitrary user IDs and never sends a write action.
  */
+// Staging verification: authenticated ledger balance parsing remains read-only; session review never mutates Appwrite rows.
 internal object FundbMiningLedgerService {
     private const val ENDPOINT =
         "https://nyc.cloud.appwrite.io/v1/functions/FundBRewardsAPI/executions"
@@ -23,7 +24,8 @@ internal object FundbMiningLedgerService {
     data class Snapshot(
         val balance: String,
         val consecutiveDays: Int,
-        val sessionSummary: String
+        val sessionSummary: String,
+        val sessionVerified: Boolean = true
     )
 
     fun read(appwriteJwt: String): Snapshot {
@@ -92,16 +94,47 @@ internal object FundbMiningLedgerService {
                 }
                 val execution = JSONObject(responseBytes.toString(Charsets.UTF_8))
                 val functionStatus = execution.optInt("responseStatusCode", 0)
-                if (functionStatus !in 200..299) {
-                    throw IllegalStateException(
-                        "The authenticated FundB mining service did not return a successful status. No balance was changed."
-                    )
-                }
                 val rawBody = execution.optString("responseBody")
                 require(rawBody.isNotBlank() && rawBody.length <= MAX_RESPONSE_BYTES) {
                     "FundB returned an empty or oversized mining response."
                 }
                 val data = JSONObject(rawBody)
+
+                // A duplicate live-session guard must pause session actions, but it
+                // must not hide a single, authenticated ledger balance. The existing
+                // API includes owner-scoped diagnostics for this exact 409 case.
+                // Surface only the balance from one identified ledger; never infer
+                // a session, claimability, or reward from duplicate session rows.
+                if (functionStatus == 409 &&
+                    data.optString("code") == "DUPLICATE_ACTIVE_SESSIONS") {
+                    val diagnostics = data.optJSONObject("diagnostics")
+                    val ledgerId = diagnostics?.optString("ledgerId").orEmpty()
+                    val ledgerFound = diagnostics?.optBoolean("ledgerFound", false) == true
+                    val activeCount = diagnostics?.optInt("activeSessionCount", 0) ?: 0
+                    val rawLedgerBalance = diagnostics?.opt("ledgerBalance")
+                    val verifiedBalance = when (rawLedgerBalance) {
+                        is Number -> BigDecimal(rawLedgerBalance.toString())
+                        is String -> runCatching { BigDecimal(rawLedgerBalance) }.getOrNull()
+                        else -> null
+                    }?.setScale(6, RoundingMode.DOWN)
+                    if (ledgerFound && ledgerId.isNotBlank() && activeCount > 1 &&
+                        verifiedBalance != null && verifiedBalance.signum() >= 0) {
+                        return Snapshot(
+                            balance = verifiedBalance.toPlainString(),
+                            consecutiveDays = (diagnostics?.optInt("consecutiveDays", 0) ?: 0).coerceAtLeast(0),
+                            sessionSummary = "Session status requires review · duplicate active sessions detected",
+                            sessionVerified = false
+                        )
+                    }
+                }
+
+                if (functionStatus !in 200..299) {
+                    val safeMessage = data.optString("message").takeIf { it.isNotBlank() }
+                    throw IllegalStateException(
+                        (safeMessage ?: "The authenticated FundB mining service did not return a successful status.") +
+                            " No balance or mining record was changed."
+                    )
+                }
                 check(data.optBoolean("ok")) {
                     "FundB could not verify the mining ledger for this signed-in account."
                 }

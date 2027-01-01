@@ -12,15 +12,19 @@ on:
       - fundb-production-hardening
       - fundb-secure-mining-staging
       - fundb-wallet-directive-integration
-    paths:
-      - "android/**"
-      - ".github/workflows/android-build.yml"
+      - fundb-wallet-completion-staging
 
 permissions:
   contents: read
 
+concurrency:
+  group: fundb-android-build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   debug-build:
+    # Staging wallet changes must not produce APKs until the owner explicitly approves a build.
+    if: (github.event_name != 'push' || github.ref != 'refs/heads/fundb-wallet-completion-staging') && (github.event_name != 'pull_request' || (github.base_ref != 'fundb-wallet-completion-staging' && github.base_ref != 'fundb-native-ledger-readonly-staging'))
     # Intel macOS provides Hypervisor.Framework for hardware-accelerated x86_64 Android emulation.
     # This avoids unstable software-only TCG emulation on standard Linux hosted runners.
     runs-on: macos-15-intel
@@ -70,7 +74,7 @@ jobs:
           retention-days: 7
 
   release-build:
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[release-build]'))
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[release-build]')
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
@@ -142,7 +146,8 @@ jobs:
   secure-preview-migration-build:
     # Only build this side-by-side migration package from secure staging pushes.
     # It never replaces the production application ID or modifies the old preview app.
-    if: github.event_name == 'push' && github.ref == 'refs/heads/fundb-secure-mining-staging'
+    # The wallet-completion staging branch is manual-build only; no APK is built on pushes.
+    if: (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/fundb-wallet-completion-staging') || (github.event_name == 'push' && (github.ref == 'refs/heads/fundb-secure-mining-staging' || github.ref == 'refs/heads/fundb-wallet-completion-staging')) || (github.event_name == 'pull_request' && github.head_ref == 'fundb-wallet-completion-staging' && github.base_ref == 'fundb-native-ledger-readonly-staging') || (github.event_name == 'push' && github.ref == 'refs/heads/fundb-wallet-completion-staging' && contains(github.event.head_commit.message, '[build-secure-preview]')) || (github.event_name == 'pull_request' && github.head_ref == 'fundb-wallet-completion-staging' && github.base_ref == 'fundb-native-ledger-readonly-staging')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

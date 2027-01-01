@@ -34,6 +34,33 @@ test('inspects testnet chain, contract code, native gas and selected-token balan
   assert.deepEqual(calls.map(c => c.method).sort(), ['eth_call','eth_chainId','eth_getBalance','eth_getCode'].sort());
 });
 
+
+const ALLOCATION_WALLET = '0xD4B30732782754F64E52deF847586cffDfB7F115';
+
+test('inspects the FundB SafePal allocation wallet on BNB testnet without enabling signing', async () => {
+  const calls = [];
+  const rpc = async (_url, method, params) => {
+    calls.push({ method, params });
+    if (method === 'eth_chainId') return '0x61';
+    if (method === 'eth_getCode') return '0x6001600055';
+    if (method === 'eth_getBalance') return '0x1';
+    if (method === 'eth_call') return '0x2';
+    throw new Error('Unexpected RPC method');
+  };
+  const result = await inspectSponsor({
+    rpcUrl: 'https://bsc-testnet-dataseed.bnbchain.org',
+    walletAddress: ALLOCATION_WALLET,
+    rpc
+  });
+  assert.equal(result.walletAddress, ALLOCATION_WALLET);
+  assert.equal(result.chainId, 97);
+  assert.equal(result.contract, '0x6903A593920F9aA15D0673048A4D4eb40c5eE827');
+  assert.equal(result.payoutEnabled, false);
+  assert.equal(result.reason, 'SECURE_SIGNER_AND_ADMIN_LIMITS_NOT_CONFIGURED');
+  assert.ok(calls.some(call => call.method === 'eth_getBalance' && call.params[0] === ALLOCATION_WALLET));
+  assert.ok(calls.some(call => call.method === 'eth_call' && call.params[0].data.endsWith(ALLOCATION_WALLET.slice(2).toLowerCase())));
+});
+
 test('disables sponsor readiness on the wrong chain', async () => {
   const result = await inspectSponsor({
     rpcUrl: 'https://bsc-testnet-dataseed.bnbchain.org', walletAddress: WALLET,
@@ -219,29 +246,19 @@ test('rejects receipt without the exact selected-token Transfer event', async ()
 });
 
 
-test('treasury signer fails closed when required server secrets or limits are absent', async () => {
+test('legacy direct treasury signer is blocked even when all configuration is present', async () => {
   const { submitSponsoredTransfer } = require('./payout-sponsor');
+  let ethersConstructed = false;
+  const ethersLib = { JsonRpcProvider: class { constructor() { ethersConstructed = true; } } };
   await assert.rejects(
-    submitSponsoredTransfer({ destinationAddress: WALLET, amountRaw: '1', env: {
-      FUNDB_BSC_TESTNET_RPC_URL: 'https://bsc-testnet-dataseed.bnbchain.org',
-      FUNDB_TREASURY_ADDRESS: WALLET,
-      FUNDB_PAYOUT_MAX_TRANSFER_RAW: '100',
-      FUNDB_MIN_TBNB_RESERVE_WEI: '1'
-    } }),
-    error => error.code === 'TREASURY_SIGNER_NOT_CONFIGURED'
-  );
-});
-
-test('treasury signer refuses a signing key that does not match the approved treasury address', async () => {
-  const { submitSponsoredTransfer } = require('./payout-sponsor');
-  await assert.rejects(
-    submitSponsoredTransfer({ destinationAddress: WALLET, amountRaw: '1', env: {
+    submitSponsoredTransfer({ destinationAddress: WALLET, amountRaw: '1', ethersLib, env: {
       FUNDB_BSC_TESTNET_RPC_URL: 'https://bsc-testnet-dataseed.bnbchain.org',
       FUNDB_TREASURY_PRIVATE_KEY: '0x' + '11'.repeat(32),
       FUNDB_TREASURY_ADDRESS: WALLET,
       FUNDB_PAYOUT_MAX_TRANSFER_RAW: '100',
       FUNDB_MIN_TBNB_RESERVE_WEI: '1'
     } }),
-    error => error.code === 'TREASURY_SIGNER_ADDRESS_MISMATCH'
+    error => error.code === 'SPONSORED_DISTRIBUTOR_NOT_CONFIGURED'
   );
+  assert.equal(ethersConstructed, false);
 });

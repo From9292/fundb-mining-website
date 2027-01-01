@@ -74,6 +74,18 @@ async function invoke(bodyJson, requestOrigin = 'https://fundb-secure-mining-sta
   return res;
 }
 
+test('parses serialized Appwrite bodyJson so explicit actions are not silently treated as profile sync', async () => {
+  const calls = installAccountMock();
+  const res = await invoke(JSON.stringify({
+    action: 'not-a-real-action',
+    userId: 'attacker',
+    balance: 999999
+  }));
+  assert.equal(res.statusCode, 400);
+  assert.equal(res.payload.code, 'UNSUPPORTED_ACTION');
+  assert.deepEqual(calls.map(call => call.path), ['/v1/account']);
+});
+
 test('rejects unknown and non-string API actions before any profile or ledger operation', async () => {
   for (const action of ['withdraw', 'transfer', 'approveMission', 'adminOverride', { name: 'profileSync' }]) {
     const calls = installAccountMock();

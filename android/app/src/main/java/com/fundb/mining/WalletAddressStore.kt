@@ -6,8 +6,10 @@ import java.io.File
 import java.io.IOException
 
 /** Stores only the public wallet address so recovery-phrase password resets can verify identity. */
-internal class WalletAddressStore(context: Context) {
-    private val file = AtomicFile(File(context.noBackupFilesDir, FILE_NAME))
+internal class WalletAddressStore(context: Context, profileId: String = "primary") {
+    init { require(profileId.matches(Regex("^[a-z0-9_-]{1,40}$"))) }
+    private val suffix = profileId.takeIf { it != "primary" }?.let { "-$it" } ?: ""
+    private val file = AtomicFile(File(context.noBackupFilesDir, FILE_NAME.removeSuffix(".txt") + suffix + ".txt"))
 
     @Synchronized fun read(): String? {
         if (!file.baseFile.isFile) return null

@@ -21,7 +21,12 @@ import javax.crypto.spec.GCMParameterSpec
  * password-encrypted wallet. The password vault remains the recovery fallback;
  * this vault never replaces or deletes it.
  */
-internal class BiometricSeedVault(context: Context) {
+internal class BiometricSeedVault(context: Context, profileId: String = "primary") {
+    init { require(profileId.matches(Regex("^[a-z0-9_-]{1,40}$"))) }
+    private val suffix = profileId.takeIf { it != "primary" }?.let { "-$it" } ?: ""
+    private val keyAlias = KEY_ALIAS + suffix
+    private val file = AtomicFile(File(context.noBackupFilesDir, FILE_NAME.removeSuffix(".bin") + suffix + ".bin"))
+    private val aad = if (profileId == "primary") AAD else (AAD.toString(Charsets.UTF_8) + ":" + profileId).toByteArray(Charsets.UTF_8)
     data class Pending internal constructor(
         val cipher: Cipher,
         internal val payload: ByteArray,
@@ -30,8 +35,6 @@ internal class BiometricSeedVault(context: Context) {
     ) {
         fun clear() { payload.fill(0); iv?.fill(0) }
     }
-
-    private val file = AtomicFile(File(context.noBackupFilesDir, FILE_NAME))
 
     fun isAvailable(context: Context): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return false
@@ -51,7 +54,7 @@ internal class BiometricSeedVault(context: Context) {
         require(secret.isNotEmpty() && secret.size <= MAX_SECRET_BYTES)
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
-        cipher.updateAAD(AAD)
+        cipher.updateAAD(aad)
         return Pending(cipher, secret.copyOf(), cipher.iv.copyOf(), true)
     }
 
@@ -78,7 +81,7 @@ internal class BiometricSeedVault(context: Context) {
             val encrypted = ByteArray(buffer.remaining()).also(buffer::get)
             val cipher = Cipher.getInstance(TRANSFORMATION)
             cipher.init(Cipher.DECRYPT_MODE, getExistingKey(), GCMParameterSpec(TAG_BITS, iv))
-            cipher.updateAAD(AAD)
+            cipher.updateAAD(aad)
             return Pending(cipher, encrypted, iv, false)
         } finally { envelope.fill(0) }
     }
@@ -115,7 +118,7 @@ internal class BiometricSeedVault(context: Context) {
     fun delete() {
         file.delete()
         val store = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
-        if (store.containsAlias(KEY_ALIAS)) store.deleteEntry(KEY_ALIAS)
+        if (store.containsAlias(keyAlias)) store.deleteEntry(keyAlias)
     }
 
     private fun getOrCreateKey(): SecretKey {
@@ -124,7 +127,7 @@ internal class BiometricSeedVault(context: Context) {
         val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE)
         generator.init(
             KeyGenParameterSpec.Builder(
-                KEY_ALIAS,
+                keyAlias,
                 KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
             )
                 .setKeySize(256)
@@ -143,7 +146,7 @@ internal class BiometricSeedVault(context: Context) {
 
     private fun getExistingKeyOrNull(): SecretKey? {
         val store = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
-        return store.getKey(KEY_ALIAS, null) as? SecretKey
+        return store.getKey(keyAlias, null) as? SecretKey
     }
 
     private fun java.io.InputStream.readBytesBounded(maxBytes: Int): ByteArray {

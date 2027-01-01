@@ -17,8 +17,14 @@ import javax.crypto.spec.SecretKeySpec
  * The password is never persisted. The salt and authenticated ciphertext are
  * stored in an AtomicFile under noBackupFilesDir.
  */
-internal class PasswordProtectedSeedVault(context: Context) {
-    private val file = AtomicFile(File(context.noBackupFilesDir, FILE_NAME))
+internal class PasswordProtectedSeedVault(context: Context, profileId: String = "primary") {
+    init { require(profileId.matches(Regex("^[a-z0-9_-]{1,40}$"))) }
+    private val suffix = profileId.takeIf { it != "primary" }?.let { "-$it" } ?: ""
+    private val file = AtomicFile(File(context.noBackupFilesDir, FILE_NAME.removeSuffix(".bin") + suffix + ".bin"))
+    // Keep the password envelope AAD portable so an encrypted backup can be restored
+    // into a different local profile or installation. The per-profile file path and
+    // independent public-address metadata keep local profiles separate.
+    private val aad = AAD
 
     @Synchronized fun exists(): Boolean = file.baseFile.isFile
 
@@ -34,7 +40,7 @@ internal class PasswordProtectedSeedVault(context: Context) {
         val encrypted = try {
             Cipher.getInstance(TRANSFORMATION).run {
                 init(Cipher.ENCRYPT_MODE, SecretKeySpec(keyBytes, "AES"), GCMParameterSpec(TAG_BITS, iv))
-                updateAAD(AAD)
+                updateAAD(aad)
                 doFinal(secret)
             }
         } finally { keyBytes.fill(0) }
@@ -84,13 +90,48 @@ internal class PasswordProtectedSeedVault(context: Context) {
             try {
                 return Cipher.getInstance(TRANSFORMATION).run {
                     init(Cipher.DECRYPT_MODE, SecretKeySpec(keyBytes, "AES"), GCMParameterSpec(TAG_BITS, iv))
-                    updateAAD(AAD)
+                    updateAAD(aad)
                     doFinal(encrypted)
                 }
             } finally {
                 salt.fill(0); iv.fill(0); encrypted.fill(0); keyBytes.fill(0)
             }
         } finally { envelope.fill(0) }
+    }
+
+    /** Returns the already-encrypted, password-derived envelope for portable backup. */
+    @Synchronized
+    @Throws(Exception::class)
+    fun exportEncryptedEnvelope(password: CharArray): ByteArray {
+        // Authenticate before exposing the ciphertext to the caller.
+        val verified = load(password)
+        verified.fill(0)
+        return file.openRead().use { it.readBytesBounded(MAX_ENVELOPE_BYTES) }
+    }
+
+    /** Installs a portable encrypted envelope only into an empty vault and verifies its password. */
+    @Synchronized
+    @Throws(Exception::class)
+    fun importEncryptedEnvelope(envelope: ByteArray, password: CharArray): ByteArray {
+        check(!exists()) { "A wallet is already stored on this device" }
+        require(envelope.isNotEmpty() && envelope.size <= MAX_ENVELOPE_BYTES) {
+            "Encrypted wallet backup has an invalid size"
+        }
+        var output: java.io.FileOutputStream? = null
+        try {
+            output = file.startWrite()
+            output.write(envelope)
+            output.fd.sync()
+            file.finishWrite(output)
+            output = null
+            return load(password)
+        } catch (error: Exception) {
+            if (output != null) file.failWrite(output)
+            // The destination was empty before this operation. Remove only the
+            // unverified imported copy; the source app and source backup are untouched.
+            file.delete()
+            throw error
+        }
     }
 
     @Synchronized fun delete() { file.delete() }
