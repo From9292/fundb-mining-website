@@ -2597,7 +2597,8 @@ import { Client, Account, Functions } from 'https://cdn.jsdelivr.net/npm/appwrit
     try { data = execution.responseBody ? JSON.parse(execution.responseBody) : {}; }
     catch (_) { throw new Error('FundB returned an unreadable withdrawal response.'); }
     if (execution.responseStatusCode < 200 || execution.responseStatusCode >= 300 || !data.ok) {
-      throw new Error(data.message || data.code || 'The authenticated withdrawal service rejected the request.');
+      const diagnostic = [data.code, data.stage, data.message].filter(value => typeof value === 'string' && value.trim()).join(' · ');
+      throw new Error(diagnostic || 'The authenticated withdrawal service rejected the request.');
     }
     return data;
   };
