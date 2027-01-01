@@ -214,4 +214,61 @@ export async function reconcileFundBWithdrawal(request, env, deps) {
   }, { headers: { 'cache-control': 'no-store' } });
 }
 
+
+// Read-only recovery audit for the one existing 21 tFUNDB request.
+// It never claims or updates the replay guard and never submits a Turnkey activity.
+export async function auditOriginalFundBWithdrawal(env, deps) {
+  const identity = await deps.resolveTurnkeyIdentity(env);
+  const requestId = 'b1b35f87d801768a46d299532a497539';
+  const sender = SENDER;
+  const destination = '0xeccfc01cbf7dcbfad98f87485361f70c8080e833';
+  const amountRaw = '21000000000000000000';
+  const calldata = encodeTransfer(destination, amountRaw).toLowerCase();
+  const listed = await deps.turnkeyPost('query/list_activities', {
+    organizationId: identity.organizationId,
+    paginationOptions: { limit: '100' }
+  }, env);
+  const activities = Array.isArray(listed?.activities) ? listed.activities : [];
+  const matching = [];
+  for (const item of activities) {
+    const type = String(item?.type || '');
+    if (!['ACTIVITY_TYPE_ETH_SEND_TRANSACTION_V2','ACTIVITY_TYPE_ETH_SEND_TRANSACTION'].includes(type)) continue;
+    let detail = item;
+    if (item?.id) {
+      const queried = await deps.turnkeyPost('query/get_activity', {
+        organizationId: identity.organizationId, activityId: item.id
+      }, env);
+      detail = queried?.activity || queried?.result?.activity || queried || item;
+    }
+    const serialized = JSON.stringify(detail?.intent || detail || {}).toLowerCase();
+    const fields = {
+      sender: serialized.includes(sender),
+      chain: serialized.includes('eip155:97'),
+      token: serialized.includes(TOKEN),
+      destination: serialized.includes(destination.toLowerCase()),
+      amount: serialized.includes(calldata)
+    };
+    if (Object.values(fields).every(Boolean)) {
+      const result = detail?.result || {};
+      const statusId = statusIdFrom(detail) ||
+        result?.ethSendTransactionResultV2?.sendTransactionStatusId ||
+        result?.ethSendTransactionResult?.sendTransactionStatusId || '';
+      matching.push({
+        activityId: String(detail?.id || item?.id || ''),
+        type, status: String(detail?.status || item?.status || 'UNKNOWN'),
+        sendTransactionStatusId: /^[A-Za-z0-9_-]{8,256}$/.test(String(statusId)) ? String(statusId) : null,
+        fields
+      });
+    }
+  }
+  return Response.json({
+    ok: true, readOnly: true, requestId, network: 'BSC testnet (chain 97)',
+    sender, tokenContract: TOKEN, destination, amountRaw,
+    scannedActivities: activities.length, scanLimit: 100,
+    paginationCursorPresent: !!(listed?.pagination?.next || listed?.next || listed?.nextCursor),
+    matchingActivities: matching,
+    conclusion: matching.length ? 'EXACT_ACTIVITY_FOUND_RECONCILE_ONLY' : 'NO_MATCH_IN_LATEST_100_ACTIVITIES_NOT_PROOF_OF_ABSENCE'
+  }, { headers: { 'cache-control': 'no-store' } });
+}
+
 export { FundBWithdrawalReplayGuard, verifyExecutionTicket, encodeTransfer };
