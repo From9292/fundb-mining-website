@@ -4684,7 +4684,11 @@ import { Client, Account, Functions } from 'https://cdn.jsdelivr.net/npm/appwrit
     try { data = execution.responseBody ? JSON.parse(execution.responseBody) : {}; }
     catch (_) { throw new Error('FundB returned an unreadable withdrawal response.'); }
     if (execution.responseStatusCode < 200 || execution.responseStatusCode >= 300 || !data.ok) {
-      throw new Error(data.message || data.code || 'The authenticated withdrawal service rejected the request.');
+      const failure = new Error(data.message || data.code || 'The authenticated withdrawal service rejected the request.');
+      failure.code = data.code || 'WITHDRAWAL_SERVICE_REJECTED';
+      failure.stage = data.stage || '';
+      failure.statusCode = execution.responseStatusCode || 0;
+      throw failure;
     }
     return data;
   };
@@ -4773,14 +4777,33 @@ import { Client, Account, Functions } from 'https://cdn.jsdelivr.net/npm/appwrit
     }
     if (resumeExisting) {
       fields.submit.disabled = true;
-      fields.status.textContent = 'Continuing your existing reserved request through the verified staging sponsor…';
+      fields.status.textContent = 'Checking the existing Turnkey submission before any retry…';
       try {
+        const reconciled = await execute('withdrawalExecutionReconcile', { requestId: activeRequestId });
+        if (reconciled.status === 'CONFIRMED') {
+          fields.status.textContent = 'Existing withdrawal is confirmed on BSC Testnet. Transaction: ' + (reconciled.transactionHash || 'verified');
+          activeRequestId = ''; try { sessionStorage.removeItem(REQUEST_KEY); } catch (_) {}
+          return;
+        }
+        if (reconciled.status === 'FAILED' || reconciled.status === 'CANCELLED') {
+          fields.status.textContent = 'Existing withdrawal reached terminal status: ' + reconciled.status + '. No replacement request was created.';
+          return;
+        }
+        if (reconciled.notSubmitted !== true) {
+          fields.status.textContent = reconciled.status === 'PROCESSING'
+            ? 'Turnkey already has this existing request. It is processing; refresh status for its BSC Testnet receipt. No second submission was sent.'
+            : 'The existing request has an ambiguous sponsor state. Automatic retry is blocked to prevent a duplicate payout. The same request needs operator reconciliation.';
+          return;
+        }
+        fields.status.textContent = 'No Turnkey submission exists for this request. Continuing the same reserved request now…';
         const submitted = await execute('withdrawalExecutionSubmit', { requestId: activeRequestId });
         fields.status.textContent = submitted.status === 'PROCESSING'
           ? 'Turnkey accepted the existing withdrawal. Refresh status to verify its BSC Testnet receipt. Do not submit another request.'
           : 'The existing withdrawal is awaiting provider confirmation. Refresh status before any further action.';
       } catch (error) {
-        fields.status.textContent = (error?.message || 'Existing withdrawal could not be submitted.') + ' The same request remains reserved; do not create another.';
+        const diagnostic = [error?.code, error?.stage, error?.message].filter(Boolean).join(' · ');
+        fields.status.textContent = (diagnostic || 'Existing withdrawal could not be reconciled.') +
+          ' No replacement request was created; do not retry until the existing sponsor state is resolved.';
       } finally {
         fields.submit.disabled = true;
       }
