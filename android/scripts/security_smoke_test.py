@@ -374,7 +374,7 @@ def main() -> int:
                      "VERIFIED TESTNET CONTRACT TOTAL SUPPLY",
                      "walletMiningStreakDays"):
         require(required in wallet_section, f"Trust-style wallet overview or security disclosure is incomplete: {required}")
-    require("action: 'withdrawalPreview'" in website,
+    require("execute('withdrawalPreview')" in website and "const execute = async (action" in website,
             "Withdrawal eligibility calculator must use the authenticated backend preview action")
     require("No live wallet, deposit address, custody, transfer, swap or withdrawal service is enabled." not in wallet_section,
             "Do not incorrectly describe the native Android testnet receive wallet as unavailable.")
