@@ -2587,7 +2587,7 @@ import { Client, Account, Functions } from 'https://cdn.jsdelivr.net/npm/appwrit
   };
   const REQUEST_KEY = 'fundb_staging_withdrawal_request_v1';
   let preview = null, activeRequestId = '';
-  try { activeRequestId = sessionStorage.getItem(REQUEST_KEY) || ''; } catch (_) {}
+  try { activeRequestId = localStorage.getItem(REQUEST_KEY) || sessionStorage.getItem(REQUEST_KEY) || ''; } catch (_) {}
   if (fields.refreshStatus) fields.refreshStatus.disabled = !/^[a-f0-9]{32}$/.test(activeRequestId);
   const execute = async (action, payload = {}) => {
     await account.get();
@@ -2631,7 +2631,7 @@ import { Client, Account, Functions } from 'https://cdn.jsdelivr.net/npm/appwrit
       preview = await execute('withdrawalPreview');
       if (preview.pendingWithdrawalRequestId && /^[a-f0-9]{32}$/.test(preview.pendingWithdrawalRequestId)) {
         activeRequestId = preview.pendingWithdrawalRequestId;
-        try { sessionStorage.setItem(REQUEST_KEY, activeRequestId); } catch (_) {}
+        try { sessionStorage.setItem(REQUEST_KEY, activeRequestId); localStorage.setItem(REQUEST_KEY, activeRequestId); } catch (_) {}
         fields.refreshStatus.disabled = false;
         if (preview.pendingWithdrawalRequestStatus === 'PENDING') {
           if (fields.amount && preview.pendingWithdrawalRequestAmount) fields.amount.value = preview.pendingWithdrawalRequestAmount;
@@ -2673,9 +2673,14 @@ import { Client, Account, Functions } from 'https://cdn.jsdelivr.net/npm/appwrit
       showAmountEstimate();
     } catch (error) {
       preview = null;
-      for (const key of ['ledger','available','pending','distributed','failed','next']) fields[key].textContent = 'Unavailable';
-      fields.status.textContent = error?.message || 'Could not verify withdrawal eligibility. No balance was changed.';
+      for (const key of ['ledger','available','distributed','failed','next']) fields[key].textContent = 'Unavailable';
+      fields.pending.textContent = /^[a-f0-9]{32}$/.test(activeRequestId)
+        ? 'Previously reserved · status check needed' : 'Unable to verify';
+      fields.status.textContent = /^[a-f0-9]{32}$/.test(activeRequestId)
+        ? 'Guardian is temporarily rejecting the status check. Your previously saved withdrawal request has not been marked cancelled. Use Refresh withdrawal status to reconcile the same request; do not create another.'
+        : (error?.message || 'Could not verify withdrawal eligibility. No balance was changed.');
       fields.result.textContent = 'Calculator unavailable until the authenticated Guardian API responds.';
+      fields.refreshStatus.disabled = !/^[a-f0-9]{32}$/.test(activeRequestId);
       fields.submit.disabled = true;
     } finally {
       button.disabled = false; button.textContent = 'Check withdrawal eligibility';
@@ -2716,7 +2721,7 @@ import { Client, Account, Functions } from 'https://cdn.jsdelivr.net/npm/appwrit
         amount, destinationAddress, idempotencyKey: crypto.randomUUID()
       });
       activeRequestId = request.requestId;
-      try { sessionStorage.setItem(REQUEST_KEY, activeRequestId); } catch (_) {}
+      try { sessionStorage.setItem(REQUEST_KEY, activeRequestId); localStorage.setItem(REQUEST_KEY, activeRequestId); } catch (_) {}
       fields.refreshStatus.disabled = false;
       if (request.status === 'PENDING') {
         fields.status.textContent = 'The exact ledger reservation was created. Starting the protected Turnkey submission…';
@@ -2740,10 +2745,10 @@ import { Client, Account, Functions } from 'https://cdn.jsdelivr.net/npm/appwrit
       const result = await execute('withdrawalExecutionReconcile', { requestId: activeRequestId });
       if (result.status === 'CONFIRMED') {
         fields.status.textContent = 'Withdrawal confirmed on BSC Testnet. Transaction: ' + (result.transactionHash || 'verified');
-        activeRequestId = ''; try { sessionStorage.removeItem(REQUEST_KEY); } catch (_) {}
+        activeRequestId = ''; try { sessionStorage.removeItem(REQUEST_KEY); localStorage.removeItem(REQUEST_KEY); } catch (_) {}
       } else if (result.status === 'FAILED' || result.status === 'CANCELLED') {
         fields.status.textContent = 'Withdrawal reached terminal status: ' + result.status + '. The ledger reservation has been reconciled.';
-        activeRequestId = ''; try { sessionStorage.removeItem(REQUEST_KEY); } catch (_) {}
+        activeRequestId = ''; try { sessionStorage.removeItem(REQUEST_KEY); localStorage.removeItem(REQUEST_KEY); } catch (_) {}
       } else {
         fields.status.textContent = 'Withdrawal remains pending provider or on-chain confirmation. No duplicate transfer was submitted.';
       }
