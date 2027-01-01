@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0d12">
+<title>FundB · Existing withdrawal recovery audit</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0d12;--panel:#151a21;--line:#343c46;--gold:#f5c65b;--muted:#aeb8c3;--green:#9fe0b8}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#342819 0,#0b0d12 55%);color:#f5f6f7;font:15px system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh;padding:24px 14px}
+main{max-width:620px;margin:auto}.card{background:linear-gradient(145deg,#1a2028,#10141a);border:1px solid var(--line);border-radius:20px;padding:20px;margin:14px 0;box-shadow:0 12px 28px #0006}
+h1{font-size:24px;color:var(--gold);margin:0 0 8px}h2{font-size:17px;margin:0 0 12px}.muted{color:var(--muted);line-height:1.6;font-size:13px}
+.status{white-space:pre-wrap;overflow-wrap:anywhere;padding:14px;border-radius:13px;background:#0b1015;border:1px solid #303b46;line-height:1.6;margin-top:12px}
+button{width:100%;border:0;border-radius:13px;padding:14px 16px;margin-top:12px;background:linear-gradient(135deg,#ffe39a,#c18a27);color:#211807;font-weight:900;font-size:14px;min-height:48px}
+button:disabled{opacity:.45}code{overflow-wrap:anywhere;color:#ffe39a}.good{color:var(--green)}.warn{color:#f4d68a}
+</style>
+</head>
+<body>
+<main>
+<section class="card">
+<p class="muted">FUNDB · STAGING ONLY · BNB SMART CHAIN TESTNET · CHAIN 97</p>
+<h1>Existing 21 tFUNDB withdrawal</h1>
+<p class="muted">This page checks the original Turnkey activity for the existing reservation. The audit is read-only: it does not submit a transfer, reset the replay guard, change mining records or alter the reservation.</p>
+<div class="status" id="auditStatus" role="status" aria-live="polite">Ready. Sign in to your existing FundB account on this same staging website, then run the read-only audit.</div>
+<button id="auditButton" type="button">Run read-only Turnkey activity audit</button>
+</section>
+<section class="card" id="reconcileCard" hidden>
+<h2>Exact activity found</h2>
+<p class="muted">A matching activity must include the original sender, BSC Testnet chain, FUNDB contract, original destination and exact 21 tFUNDB transfer. Only then can its provider status be checked.</p>
+<div class="status" id="matchStatus"></div>
+<button id="reconcileButton" type="button">Reconcile this exact existing activity</button>
+<p class="muted">This checks the Turnkey status and updates only the existing replay record with a verified transaction hash or terminal provider failure. It cannot initiate a transfer.</p>
+</section>
+</main>
+<script type="module">
+import { Client, Account } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+esm';
+const APPWRITE_ENDPOINT='https://nyc.cloud.appwrite.io/v1';
+const APPWRITE_PROJECT='6aedc1580001af2161b0';
+const WORKER='https://fundbturnkeystaging.luckyutu9.workers.dev';
+const REQUEST_ID='b1b35f87d801768a46d299532a497539';
+const EXPECTED_DESTINATION='0xeccfc01cbf7dcbfad98f87485361f70c8080e833';
+const client=new Client().setEndpoint(APPWRITE_ENDPOINT).setProject(APPWRITE_PROJECT);
+const account=new Account(client);
+const auditButton=document.getElementById('auditButton');
+const auditStatus=document.getElementById('auditStatus');
+const reconcileCard=document.getElementById('reconcileCard');
+const matchStatus=document.getElementById('matchStatus');
+const reconcileButton=document.getElementById('reconcileButton');
+let matchedStatusId='';
+const show=(node,message,good=false)=>{node.textContent=message;node.className='status '+(good?'good':'warn')};
+async function getJwt(){
+  await account.get();
+  const session=await account.createJWT();
+  if(typeof session?.jwt!=='string'||session.jwt.length<20)throw new Error('FundB could not create a short-lived sign-in proof. Sign in again on the staging website.');
+  return session.jwt;
+}
+auditButton.addEventListener('click',async()=>{
+  auditButton.disabled=true;reconcileCard.hidden=true;matchedStatusId='';
+  show(auditStatus,'Checking your existing FundB sign-in and querying the original Turnkey activity. No transfer will be submitted.');
+  try{
+    const jwt=await getJwt();
+    const response=await fetch(WORKER+'/withdrawal/activity-audit',{method:'POST',mode:'cors',credentials:'omit',cache:'no-store',headers:{'Authorization':'Bearer '+jwt,'Content-Type':'application/json'},body:'{}'});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||data.ok!==true||data.readOnly!==true)throw new Error(data.error||'The read-only audit was not accepted.');
+    if(data.requestId!==REQUEST_ID||data.network!=='BSC testnet (chain 97)'||String(data.destination||'').toLowerCase()!==EXPECTED_DESTINATION)throw new Error('Audit identity did not match the original reserved request. No reconciliation was attempted.');
+    const summary='Audit completed · READ ONLY\nRequest: '+data.requestId+'\nNetwork: '+data.network+'\nDestination: '+data.destination+'\nAmount: 21 tFUNDB\nTurnkey activities scanned: '+data.scannedActivities+' / '+data.scanLimit+'\nMore activities available: '+(data.paginationCursorPresent?'yes':'not reported')+'\nConclusion: '+data.conclusion;
+    const matches=Array.isArray(data.matchingActivities)?data.matchingActivities:[];
+    if(matches.length){
+      const m=matches[0],f=m.fields||{};
+      if(f.sender&&f.chain&&f.token&&f.destination&&f.amount&&typeof m.sendTransactionStatusId==='string'&&m.sendTransactionStatusId.length>=8){
+        matchedStatusId=m.sendTransactionStatusId;
+        show(auditStatus,summary+'\n\nExact activity found. Provider status ID is available. No transfer was sent.',true);
+        show(matchStatus,'Activity ID: '+m.activityId+'\nActivity type: '+m.type+'\nTurnkey activity status: '+m.status+'\nSend status ID: '+matchedStatusId+'\nAll five transfer identity checks passed.',true);
+        reconcileCard.hidden=false;
+      }else{
+        show(auditStatus,summary+'\n\nA possible activity was found, but its exact identity or status ID is incomplete. Reconciliation is blocked; no replay record was changed.');
+      }
+    }else{
+      show(auditStatus,summary+'\n\nNo exact match was found in the latest 100 activities. This is not proof that no activity exists. The replay record remains untouched; do not retry the transfer.');
+    }
+  }catch(error){show(auditStatus,'AUDIT NOT COMPLETED\n'+(error?.message||'Unknown error')+'\nNo transfer was submitted and no replay record was changed.');}
+  finally{auditButton.disabled=false;}
+});
+reconcileButton.addEventListener('click',async()=>{
+  if(!matchedStatusId)return;
+  reconcileButton.disabled=true;
+  show(matchStatus,'Querying the Turnkey status for the exact matched activity. This does not submit a transaction.');
+  try{
+    const response=await fetch(WORKER+'/withdrawal/reconcile',{method:'POST',mode:'cors',credentials:'omit',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({requestId:REQUEST_ID,sendTransactionStatusId:matchedStatusId})});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||data.ok!==true)throw new Error(data.error||'Turnkey status reconciliation was rejected.');
+    const result='Reconciliation result · '+data.status+'\nRequest: '+data.requestId+'\nSend status ID: '+(data.sendTransactionStatusId||matchedStatusId)+'\nTransaction: '+(data.transactionHash||'Not yet available')+'\nPending: '+String(data.pending)+'\nTerminal: '+String(data.terminal)+'\n'+(data.txError?'Provider detail: '+data.txError:'');
+    show(matchStatus,result,data.status==='INCLUDED'||data.status==='CONFIRMED');
+    if(data.status==='FAILED')show(auditStatus,'Turnkey reports a terminal provider failure for the exact original activity. No new transfer was submitted. The reservation still requires backend reconciliation before any new request.',false);
+    else if(data.transactionHash)show(auditStatus,'A transaction hash was returned for the original activity. Verify the BSC Testnet receipt and recipient before considering the reservation settled.',true);
+    else show(auditStatus,'The original Turnkey activity is still pending. No duplicate transfer was submitted and the reservation remains pending.',false);
+  }catch(error){show(matchStatus,'RECONCILIATION NOT COMPLETED\n'+(error?.message||'Unknown error')+'\nNo new transfer was submitted.');}
+  finally{reconcileButton.disabled=false;}
+});
+</script>
+</body>
+</html>
