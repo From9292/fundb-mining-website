@@ -2468,12 +2468,13 @@ import { Client, Account } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+e
 </script>
 
 <script type="module">
-import { Client, Account } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+esm';
+import { Client, Account, Functions } from 'https://cdn.jsdelivr.net/npm/appwrite@17.0.0/+esm';
 (() => {
   const endpoint = 'https://nyc.cloud.appwrite.io/v1';
   const project = '6aedc1580001af2161b0';
   const client = new Client().setEndpoint(endpoint).setProject(project);
   const account = new Account(client);
+  const functions = new Functions(client);
   const $ = id => document.getElementById(id);
   const button = $('walletMiningLedgerRefresh');
   if (!button || button.dataset.bound === 'true') return;
