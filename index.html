@@ -2714,13 +2714,30 @@ import { Client, Account, Functions } from 'https://cdn.jsdelivr.net/npm/appwrit
     }
     if (resumeExisting) {
       fields.submit.disabled = true;
-      fields.status.textContent = 'Resuming your existing reserved request. No duplicate request will be created.';
+      fields.status.textContent = 'Checking the existing Turnkey submission before any retry…';
       try {
+        const reconciled = await execute('withdrawalExecutionReconcile', { requestId: activeRequestId });
+        if (reconciled.status === 'CONFIRMED') {
+          fields.status.textContent = 'Existing withdrawal is confirmed on BSC Testnet. Transaction: ' + (reconciled.transactionHash || 'verified');
+          activeRequestId = ''; try { sessionStorage.removeItem(REQUEST_KEY); localStorage.removeItem(REQUEST_KEY); } catch (_) {}
+          return;
+        }
+        if (reconciled.status === 'FAILED' || reconciled.status === 'CANCELLED') {
+          fields.status.textContent = 'Existing withdrawal reached terminal status: ' + reconciled.status + '. No replacement request was created.';
+          return;
+        }
+        if (reconciled.notSubmitted !== true) {
+          fields.status.textContent = reconciled.status === 'PROCESSING'
+            ? 'Turnkey already has this existing request. It is processing; refresh status for its BSC Testnet receipt. No second submission was sent.'
+            : 'The existing request has an ambiguous sponsor state. Automatic retry is blocked to prevent a duplicate payout. The same request needs operator reconciliation.';
+          return;
+        }
+        fields.status.textContent = 'No Turnkey submission exists for this request. Continuing the same reserved request now…';
         const sent = await execute('withdrawalExecutionSubmit', { requestId: activeRequestId });
         fields.status.textContent = 'Existing withdrawal sent to Turnkey and awaiting BSC Testnet confirmation. Request: ' + sent.requestId;
       } catch (error) {
-        fields.status.textContent = (error?.message || 'The existing request was not accepted by the staging payout service.') +
-          ' Your reservation remains attached to the original request. Do not create another request.';
+        fields.status.textContent = (error?.message || 'The existing request could not be reconciled.') +
+          ' No replacement request was created; do not retry until the existing sponsor state is resolved.';
       } finally {
         fields.submit.disabled = true;
       }
