@@ -63,7 +63,7 @@ auditButton.addEventListener('click',async()=>{
     const data=await response.json().catch(()=>({}));
     if(!response.ok||data.ok!==true||data.readOnly!==true)throw new Error(data.error||'The read-only audit was not accepted.');
     if(data.requestId!==REQUEST_ID||data.network!=='BSC testnet (chain 97)'||String(data.destination||'').toLowerCase()!==EXPECTED_DESTINATION)throw new Error('Audit identity did not match the original reserved request. No reconciliation was attempted.');
-    const summary='Audit completed · READ ONLY\nRequest: '+data.requestId+'\nNetwork: '+data.network+'\nDestination: '+data.destination+'\nAmount: 21 tFUNDB\nTurnkey activities scanned: '+data.scannedActivities+' / '+data.scanLimit+'\nMore activities available: '+(data.paginationCursorPresent?'yes':'not reported')+'\nConclusion: '+data.conclusion;
+    const summary='Audit completed · READ ONLY\nRequest: '+data.requestId+'\nNetwork: '+data.network+'\nDestination: '+data.destination+'\nAmount: 21 tFUNDB\nTurnkey activities scanned: '+data.scannedActivities+' / '+data.scanLimit+'\nPages scanned: '+(Number.isInteger(data.pagesScanned)?data.pagesScanned:'not reported')+'\nPage sizes: '+(Array.isArray(data.pageSizes)?data.pageSizes.join(', '):'not reported')+'\nCursor direction: '+(data.cursorDirection||'not reported')+'\nCursor exhausted: '+(data.scanComplete===true?'reported yes':data.scanComplete===false?'no':'not reported')+'\nMore activities available: '+(data.paginationCursorPresent===true?'yes':data.paginationCursorPresent===false?'no cursor reported':'not reported')+'\nConclusion: '+data.conclusion;
     const matches=Array.isArray(data.matchingActivities)?data.matchingActivities:[];
     if(matches.length){
       const m=matches[0],f=m.fields||{};
@@ -76,7 +76,7 @@ auditButton.addEventListener('click',async()=>{
         show(auditStatus,summary+'\n\nA possible activity was found, but its exact identity or status ID is incomplete. Reconciliation is blocked; no replay record was changed.');
       }
     }else{
-      show(auditStatus,summary+'\n\nNo exact match was found in the latest 100 activities. This is not proof that no activity exists. The replay record remains untouched; do not retry the transfer.');
+      show(auditStatus,summary+'\n\nNo exact match was found in the activities returned by this Turnkey query. Even if the query reports its cursor exhausted, that does not independently prove the activity is absent from another Turnkey organization or account history. The replay record remains untouched; do not retry the transfer.');
     }
   }catch(error){show(auditStatus,'AUDIT NOT COMPLETED\n'+(error?.message||'Unknown error')+'\nNo transfer was submitted and no replay record was changed.');}
   finally{auditButton.disabled=false;}
